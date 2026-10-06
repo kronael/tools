@@ -1,15 +1,17 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import os
 import re
 import signal
+import subprocess
 from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
-READ_TOOLS = ["Read", "Glob", "Grep"]
+from ship.config import Config, Role
 
 
 class ClaudeError(RuntimeError):
@@ -19,45 +21,29 @@ class ClaudeError(RuntimeError):
         self.session_id = session_id
 
 
+def _git(cwd: str, *args: str) -> bytes:
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True).stdout
+
+
+def _tree_state(cwd: str, ignore_dirs: list[str]) -> str:
+    top_out = _git(cwd, "rev-parse", "--show-toplevel").decode().strip()
+    if not top_out:
+        return ""
+    top = Path(top_out).resolve()
+    paths = ["--", "."]
+    for d in ignore_dirs:
+        p = Path(cwd, d).resolve()
+        if p != top and p.is_relative_to(top):
+            paths.append(f":(exclude){p.relative_to(top)}")
+    h = hashlib.sha256()
+    h.update(_git(str(top), "rev-parse", "HEAD"))
+    h.update(_git(str(top), "status", "--porcelain", "--untracked-files=all", *paths))
+    h.update(_git(str(top), "diff", "HEAD", "--binary", *paths))
+    return h.hexdigest()
+
+
 class ClaudeCodeClient:
     """claude CLI wrapper; returns (output, session_id)"""
-
-    # common dev tools to allow in sandbox
-    DEFAULT_ALLOWED_TOOLS = [
-        "Bash(make:*)",
-        "Bash(go:*)",
-        "Bash(npm:*)",
-        "Bash(npx:*)",
-        "Bash(node:*)",
-        "Bash(python:*)",
-        "Bash(python3:*)",
-        "Bash(uv:*)",
-        "Bash(pytest:*)",
-        "Bash(cargo:*)",
-        "Bash(rustc:*)",
-        "Bash(grep:*)",
-        "Bash(sed:*)",
-        "Bash(awk:*)",
-        "Bash(find:*)",
-        "Bash(cat:*)",
-        "Bash(head:*)",
-        "Bash(tail:*)",
-        "Bash(ls:*)",
-        "Bash(mkdir:*)",
-        "Bash(rm:*)",
-        "Bash(cp:*)",
-        "Bash(mv:*)",
-        "Bash(chmod:*)",
-        "Bash(git:*)",
-        "Bash(curl:*)",
-        "Bash(tar:*)",
-        "Bash(unzip:*)",
-        "Read",
-        "Write",
-        "Edit",
-        "Glob",
-        "Grep",
-    ]
 
     def __init__(
         self,
@@ -65,40 +51,70 @@ class ClaudeCodeClient:
         cwd: str = ".",
         permission_mode: str = "bypassPermissions",
         max_turns: int | None = None,
-        allowed_tools: list[str] | None = None,
-        tools: list[str] | None = None,
         role: str = "unknown",
+        effort: str = "high",
+        timeout: int = 120,
+        ignore_dirs: list[str] | None = None,
     ):
         self.model = model
         self.cwd = cwd
         self.permission_mode = permission_mode
         self.max_turns = max_turns
-        self.allowed_tools = allowed_tools or self.DEFAULT_ALLOWED_TOOLS
-        self.tools = tools
         self.role = role
+        self.effort = effort
+        self.timeout = timeout
+        self.ignore_dirs = ignore_dirs or []
         self._proc: asyncio.subprocess.Process | None = None
+
+    @classmethod
+    def for_role(
+        cls,
+        cfg: Config,
+        role: Role,
+        name: str = "",
+    ) -> ClaudeCodeClient:
+        """client with the role table's model, effort, timeout and mode;
+        name overrides the SHIP_ROLE value"""
+        rc = cfg.role(role)
+        return cls(
+            model=rc.model,
+            permission_mode=rc.mode,
+            role=name or role.value,
+            effort=rc.effort,
+            timeout=rc.timeout,
+            ignore_dirs=[cfg.data_dir, cfg.log_dir, ".ship"],
+        )
 
     async def execute(
         self,
         prompt: str,
-        timeout: int = 120,
+        timeout: int | None = None,
         on_progress: Callable[[str], None] | None = None,
         on_text: Callable[[str], None] | None = None,
     ) -> tuple[str, str]:
         """returns (output, session_id); raises ClaudeError on failure/timeout
 
         output is the final result only; on_text receives every assistant
-        text block, the final one included. tools=None leaves the CLI's
-        full tool set; a list becomes --tools, which restricts even under
-        bypassPermissions. the child sees SHIP_ROLE=<role>, so the user's
-        hooks can tell a ship child from an interactive session
+        text block, the final one included, and the plan an ExitPlanMode
+        call carries. timeout defaults to the client's. the child runs the
+        user's full setup (settings, hooks, skills, CLAUDE.md) and sees
+        SHIP_ROLE=<role>, so the user's hooks can tell a ship child from
+        an interactive session. in plan mode a change to the worktree
+        outside ignore_dirs fails the call
         """
+        if timeout is None:
+            timeout = self.timeout
+        # never --bare: it skips hooks, skills and CLAUDE.md, the setup every
+        # role needs; no --tools or --allowedTools either, so the user's
+        # permission rules and the mode alone decide
         args = [
             "claude",
             "-p",
             prompt,
             "--model",
             self.model,
+            "--effort",
+            self.effort,
             "--permission-mode",
             self.permission_mode,
             "--output-format",
@@ -108,12 +124,14 @@ class ClaudeCodeClient:
         ]
         if self.max_turns is not None:
             args.extend(["--max-turns", str(self.max_turns)])
-        if self.allowed_tools:
-            args.extend(["--allowedTools", " ".join(self.allowed_tools)])
-        if self.tools is not None:
-            args.extend(["--tools", ",".join(self.tools)])
         env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
         env["SHIP_ROLE"] = self.role
+        read_only = self.permission_mode == "plan"
+        tree_before = ""
+        if read_only:
+            tree_before = await asyncio.to_thread(
+                _tree_state, self.cwd, self.ignore_dirs
+            )
         proc = await asyncio.create_subprocess_exec(
             *args,
             cwd=self.cwd,
@@ -145,9 +163,12 @@ class ClaudeCodeClient:
                     if etype == "assistant":
                         msg = event.get("message", {})
                         for block in msg.get("content", []):
-                            if block.get("type") != "text":
+                            if block.get("type") == "text":
+                                text = block.get("text", "")
+                            elif block.get("name") == "ExitPlanMode":
+                                text = block.get("input", {}).get("plan", "")
+                            else:
                                 continue
-                            text = block.get("text", "")
                             if on_text:
                                 on_text(text)
                             if on_progress:
@@ -182,6 +203,25 @@ class ClaudeCodeClient:
             )
         finally:
             self._proc = None
+
+        if read_only:
+            tree_after = await asyncio.to_thread(
+                _tree_state, self.cwd, self.ignore_dirs
+            )
+            if tree_after != tree_before:
+                self._trace(
+                    len(prompt),
+                    0,
+                    timeout,
+                    False,
+                    prompt=prompt,
+                    response=result_text,
+                )
+                raise ClaudeError(
+                    f"{self.role} changed the worktree in plan mode",
+                    partial=result_text,
+                    session_id=session_id,
+                )
 
         if proc.returncode != 0:
             stderr_text = stderr_bytes.decode().strip()
@@ -256,6 +296,7 @@ class ClaudeCodeClient:
                 "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"),
                 "role": self.role,
                 "model": self.model,
+                "effort": self.effort,
                 "prompt_len": prompt_len,
                 "response_len": response_len,
                 "timeout": timeout,

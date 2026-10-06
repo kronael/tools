@@ -6,8 +6,8 @@ import random
 import re
 import uuid
 
-from ship.claude_code import READ_TOOLS, ClaudeCodeClient
-from ship.config import Config
+from ship.claude_code import ClaudeCodeClient
+from ship.config import Config, Role
 from ship.display import display, log_entry, write_progress_md
 from ship.prompts import JUDGE_TASK
 from ship.prompts import VERIFIER
@@ -51,11 +51,7 @@ class Judge:
         self._replan_timeouts = 0
         self._max_timeouts = 3
         self.worker_tasks: dict[str, str] = {}
-        self.claude = ClaudeCodeClient(
-            model=cfg.model,
-            role="judge",
-            tools=[*READ_TOOLS, "Write", "Edit"],
-        )
+        self.claude = ClaudeCodeClient.for_role(cfg, Role.REVIEWER)
         self.refiner = Refiner(
             state,
             project_context,
@@ -89,16 +85,22 @@ class Judge:
         prompt = JUDGE_TASK.format(
             description=task.description,
             result=(task.result or "")[:500],
-            progress_path=self.progress_path,
         )
 
         display.event(f"  judging: {task.description[:50]}", min_level=2)
 
+        texts: list[str] = []
         try:
-            await self.claude.execute(prompt, timeout=self.cfg.role_timeout(45))
+            result, _ = await self.claude.execute(prompt, on_text=texts.append)
         except RuntimeError as e:
             logging.warning(f"judge task failed: {e}")
             log_entry(f"judge skip: {task.description[:40]}")
+            return
+        text = "\n".join(texts) or result
+        verdict = re.search(r"<verdict>(.*?)</verdict>", text, re.DOTALL)
+        if verdict:
+            summary = " ".join(verdict.group(1).split())
+            log_entry(f"judge: {task.description[:40]}: {summary}")
 
     def _update_tui(self, tasks: list[Task]) -> None:
         def _entry(t: Task) -> tuple[str, TaskStatus, str, str, str]:
@@ -167,11 +169,7 @@ class Judge:
         if not work:
             return True
 
-        verifier = ClaudeCodeClient(
-            model=self.cfg.model,
-            role="verifier",
-            tools=READ_TOOLS,
-        )
+        verifier = ClaudeCodeClient.for_role(self.cfg, Role.REVIEWER, name="verifier")
         prompt = VERIFIER.format(
             goal_text=work.goal_text[:2000],
             project_context=self.project_context,
@@ -184,7 +182,9 @@ class Judge:
         texts: list[str] = []
         try:
             result, _ = await verifier.execute(
-                prompt, timeout=self.cfg.role_timeout(600), on_text=texts.append
+                prompt,
+                timeout=self.cfg.role(Role.VERIFIER).timeout,
+                on_text=texts.append,
             )
         except RuntimeError as e:
             self._adv_timeouts += 1

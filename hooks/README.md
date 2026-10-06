@@ -227,9 +227,9 @@ reported as unreadable rather than assumed clean.
 Under the [`ship` CLI](../ship/), each
 `claude` process it starts carries its role in `SHIP_ROLE`. A worker
 (`worker-<id>`) gets both nudges — the commit nudge is what makes it commit.
-Any other non-empty role (planner, judge, verifier, validator, replanner)
-judges rather than builds, and the hook exits silently for it, on Stop and
-PostToolUse alike.
+Any other non-empty role (validator, spec-check, planner, replanner,
+reviewer, verifier) judges rather than builds, and the hook exits silently
+for it, on Stop and PostToolUse alike.
 
 The hook reports a missing or stale diary entry and never writes a header —
 run `/diary` deliberately when a session is worth recording. Pure script, no

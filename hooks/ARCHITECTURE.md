@@ -334,8 +334,8 @@ advisory `hookSpecificOutput.additionalContext` on PostToolUse, or silent.
 1. With `CLAUDE_EVAL` set, or `SHIP_ROLE` set and not starting with
    `worker`, exit silently before any git call and before the event split,
    so PostToolUse is silent too. The `ship` CLI sets `SHIP_ROLE` per
-   `claude` child (`planner`, `judge`, `verifier`, `validator`,
-   `replanner`, `worker-<id>`); only workers build and commit.
+   `claude` child (`validator`, `spec-check`, `planner`, `replanner`,
+   `reviewer`, `verifier`, `worker-<id>`); only workers build and commit.
 2. With `stop_hook_active` set, skip the nudges — this prevents recursion, and
    with nothing left to say the hook is silent.
 3. Check `git status --porcelain -uno`; if dirty and the stamp is missing or

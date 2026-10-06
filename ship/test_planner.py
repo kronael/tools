@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
+import subprocess
+from pathlib import Path
 from unittest.mock import AsyncMock
 from unittest.mock import patch
 
@@ -13,10 +16,13 @@ from click.testing import CliRunner
 from ship.__main__ import _reeval_spec_change
 from ship.__main__ import _spec_hash
 from ship.__main__ import run
-from ship.claude_code import READ_TOOLS
 from ship.claude_code import ClaudeCodeClient
 from ship.claude_code import ClaudeError
+from ship.codex_cli import CodexClient
+from ship.config import Backend
 from ship.config import Config
+from ship.config import Role
+from ship.display import write_progress_md
 from ship.judge import Judge
 from ship.judge import is_cascade_error
 from ship.planner import Planner
@@ -39,6 +45,8 @@ def _make_config(tmp_path):
         use_codex=False,
         model="sonnet",
         timeout_scale=1.0,
+        plan_model="fable",
+        review_model="opus",
     )
 
 
@@ -71,6 +79,82 @@ def test_config_load_env_then_cli(tmp_path, monkeypatch):
     assert from_env.role_timeout(180) == 720
     assert from_cli.model == "opus"
     assert from_cli.role_timeout(180) == 450
+
+
+def test_config_model_precedence(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    for name in "MODEL", "PLAN_MODEL", "REVIEW_MODEL":
+        monkeypatch.delenv(name, raising=False)
+
+    defaults = Config.load()
+    (tmp_path / ".env").write_text(
+        "MODEL=dot-m\nPLAN_MODEL=dot-p\nREVIEW_MODEL=dot-r\n"
+    )
+    from_dotenv = Config.load()
+    monkeypatch.setenv("MODEL", "env-m")
+    monkeypatch.setenv("PLAN_MODEL", "env-p")
+    monkeypatch.setenv("REVIEW_MODEL", "env-r")
+    from_env = Config.load()
+    from_cli = Config.load(model="cli-m", plan_model="cli-p", review_model="cli-r")
+
+    def models(cfg: Config) -> list[str]:
+        return [cfg.model, cfg.plan_model, cfg.review_model]
+
+    assert models(defaults) == ["sonnet", "fable", "opus"]
+    assert models(from_dotenv) == ["dot-m", "dot-p", "dot-r"]
+    assert models(from_env) == ["env-m", "env-p", "env-r"]
+    assert models(from_cli) == ["cli-m", "cli-p", "cli-r"]
+
+
+def test_cli_passes_model_flags(tmp_path, monkeypatch):
+    spec = _setup_run(tmp_path, monkeypatch)
+    argv = ["--model", "m1", "--plan-model", "m2", "--review-model", "m3"]
+
+    with patch("ship.__main__.Config.load", side_effect=RuntimeError("stop")) as load:
+        result = CliRunner().invoke(run, [*argv, str(spec)])
+
+    assert result.exit_code == 1, result.output
+    kwargs = load.call_args.kwargs
+    assert [kwargs["model"], kwargs["plan_model"], kwargs["review_model"]] == [
+        "m1",
+        "m2",
+        "m3",
+    ]
+
+
+def test_role_table(config):
+    worker = config.role(Role.WORKER)
+    planner = config.role(Role.PLANNER)
+    spec_check = config.role(Role.SPEC_CHECK)
+    verifier = config.role(Role.VERIFIER)
+    scaled = dataclasses.replace(config, timeout_scale=2.0)
+
+    assert [worker.model, worker.effort, worker.mode, worker.timeout] == [
+        "sonnet",
+        "high",
+        "bypassPermissions",
+        config.task_timeout,
+    ]
+    assert [planner.model, planner.effort, planner.mode, planner.timeout] == [
+        "fable",
+        "xhigh",
+        "plan",
+        600,
+    ]
+    assert [spec_check.model, spec_check.timeout] == ["opus", 300]
+    assert verifier.backend is Backend.CODEX
+    assert [verifier.model, verifier.effort, verifier.mode, verifier.timeout] == [
+        "gpt-6-astra",
+        "high",
+        "read-only",
+        900,
+    ]
+    assert scaled.role(Role.PLANNER).timeout == 1200
+    assert scaled.role(Role.WORKER).timeout == config.task_timeout
+    for role in Role.INCORPORATE, Role.DETAIL_PLANNER, Role.REPLANNER:
+        assert config.role(role).backend is Backend.CLAUDE
+    for role in Role.VALIDATOR, Role.REVIEWER:
+        assert config.role(role).model == "opus"
 
 
 def test_config_load_rejects_bad_scale(tmp_path, monkeypatch):
@@ -562,7 +646,7 @@ async def test_run_adversarial_round(tmp_path):
         with patch("ship.judge.ClaudeCodeClient") as mock_cls:
             mock_client = AsyncMock()
             mock_client.execute = AsyncMock(return_value=(challenges_xml, ""))
-            mock_cls.return_value = mock_client
+            mock_cls.for_role.return_value = mock_client
 
             await j._run_adversarial_round()
 
@@ -632,7 +716,7 @@ async def test_adv_round_dedup(tmp_path):
     with patch("ship.judge.ClaudeCodeClient") as mock_cls:
         mock_client = AsyncMock()
         mock_client.execute = AsyncMock(return_value=(challenges_xml, ""))
-        mock_cls.return_value = mock_client
+        mock_cls.for_role.return_value = mock_client
 
         # first round picks 2
         gave_up = await j._run_adversarial_round()
@@ -797,63 +881,264 @@ async def test_execute_error_uses_stderr():
             await client.execute("test")
 
 
-# -- tool restriction --
+# -- roles: model, effort, permission mode, full setup --
+
+ROLE_OUTPUT = (
+    "<validation><decision>accept</decision><gaps></gaps></validation>"
+    "<tasks><task>Create the server module</task></tasks>"
+    "<challenges></challenges><keep/><verdict>done</verdict>"
+)
 
 
 @pytest.mark.asyncio
-async def test_execute_passes_tools():
-    fake = FakeProcess([_result_line("ok")])
+async def test_every_role_runs_full_setup_with_its_model(tmp_path, config, state):
+    await state.init_work("test.txt", "build something")
+    task = Task(
+        id="t1",
+        description="Build the thing",
+        files=[],
+        status=TaskStatus.PENDING,
+    )
+    await state.add_task(task)
+    judge = Judge(config, state, asyncio.Queue())
 
-    with patch("asyncio.create_subprocess_exec", return_value=fake) as spawn:
-        await ClaudeCodeClient(tools=READ_TOOLS).execute("test")
+    def spawn(*args, **kwargs):
+        return FakeProcess([_result_line(ROLE_OUTPUT)])
 
-    args = list(spawn.call_args.args)
-    assert args[args.index("--tools") + 1] == "Read,Glob,Grep"
-    assert args[args.index("--permission-mode") + 1] == "bypassPermissions"
+    with patch("asyncio.create_subprocess_exec", side_effect=spawn) as fake:
+        await Validator(config).validate("spec")
+        await Planner(config, state)._parse_design("spec")
+        await Replanner(config, state).replan()
+        await judge._judge_task(task)
+        await judge._run_adversarial_round()
+        await _reeval_spec_change(tmp_path, [], "new spec", config)
+        await Worker("w0", config, state)._execute(task)
+
+    argv = {
+        c.kwargs["env"]["SHIP_ROLE"]: list(c.args)
+        for c in fake.call_args_list
+        if c.args[0] == "claude"
+    }
+    expected = {
+        "validator": ["opus", "xhigh", "plan"],
+        "planner": ["fable", "xhigh", "plan"],
+        "replanner": ["fable", "xhigh", "plan"],
+        "reviewer": ["opus", "xhigh", "plan"],
+        "verifier": ["opus", "xhigh", "plan"],
+        "spec-check": ["opus", "xhigh", "plan"],
+        "worker-w0": ["sonnet", "high", "bypassPermissions"],
+    }
+    assert sorted(argv) == sorted(expected)
+    for role, (model, effort, mode) in expected.items():
+        args = argv[role]
+        assert args[args.index("--model") + 1] == model, role
+        assert args[args.index("--effort") + 1] == effort, role
+        assert args[args.index("--permission-mode") + 1] == mode, role
+        assert "--tools" not in args, role
+        assert "--bare" not in args, role
+        assert "--allowedTools" not in args, role
 
 
 @pytest.mark.asyncio
-async def test_execute_unrestricted_without_tools():
-    fake = FakeProcess([_result_line("ok")])
+async def test_codex_argv_carries_model_effort_and_schema():
+    schema = {"type": "object", "properties": {"claim": {"type": "string"}}}
+    seen: dict[str, object] = {}
 
-    with patch("asyncio.create_subprocess_exec", return_value=fake) as spawn:
-        await ClaudeCodeClient().execute("test")
+    class _CodexProc:
+        returncode = 0
+        pid = 99999
 
-    assert "--tools" not in spawn.call_args.args
+        async def communicate(self, input: bytes = b"") -> tuple[bytes, bytes]:
+            return b"", b""
+
+    def spawn(*args, **kwargs):
+        argv = list(args)
+        schema_path = Path(argv[argv.index("--output-schema") + 1])
+        seen["argv"] = argv
+        seen["schema_path"] = schema_path
+        seen["schema"] = json.loads(schema_path.read_text())
+        Path(argv[argv.index("--output-last-message") + 1]).write_text("ok")
+        return _CodexProc()
+
+    with (
+        patch("ship.codex_cli.shutil.which", return_value="/usr/bin/codex"),
+        patch("asyncio.create_subprocess_exec", side_effect=spawn),
+    ):
+        client = CodexClient(model="gpt-6-astra", effort="high", output_schema=schema)
+        output = await client.execute("find gaps")
+
+    argv = seen["argv"]
+    assert isinstance(argv, list)
+    assert output == "ok"
+    assert argv[argv.index("--model") + 1] == "gpt-6-astra"
+    assert argv[argv.index("-c") + 1] == "model_reasoning_effort=high"
+    assert argv[argv.index("--sandbox") + 1] == "read-only"
+    assert seen["schema"] == schema
+    schema_path = seen["schema_path"]
+    assert isinstance(schema_path, Path)
+    assert not schema_path.exists()
 
 
-def test_judging_roles_cannot_edit_repo(tmp_path, config, state):
+def _git(repo: Path, *args: str) -> None:
+    subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.email=t@t",
+            "-c",
+            "user.name=t",
+            "-c",
+            "commit.gpgsign=false",
+            *args,
+        ],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+    )
+
+
+def _dirty_repo(tmp_path: Path) -> Path:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q")
+    (repo / "a.txt").write_text("a\n")
+    _git(repo, "add", "a.txt")
+    _git(repo, "commit", "-q", "-m", "seed")
+    (repo / "a.txt").write_text("a dirty\n")
+    (repo / "new").mkdir()
+    (repo / "new" / "b.txt").write_text("b\n")
+    return repo
+
+
+def _mutate_new_file(repo: Path) -> None:
+    (repo / "new" / "c.txt").write_text("c\n")
+
+
+def _mutate_dirty_file(repo: Path) -> None:
+    (repo / "a.txt").write_text("a dirtier\n")
+
+
+def _mutate_commit(repo: Path) -> None:
+    _git(repo, "commit", "-q", "-am", "sneaky")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "mutate", [_mutate_new_file, _mutate_dirty_file, _mutate_commit]
+)
+async def test_plan_mode_role_fails_when_tree_changes(tmp_path, mutate):
+    repo = _dirty_repo(tmp_path)
+    client = ClaudeCodeClient(
+        cwd=str(repo),
+        permission_mode="plan",
+        role="reviewer",
+        ignore_dirs=[str(repo / ".ship")],
+    )
+
+    def spawn(*args, **kwargs):
+        mutate(repo)
+        return FakeProcess([_result_line("<clean/>")])
+
+    with patch("asyncio.create_subprocess_exec", side_effect=spawn):
+        with pytest.raises(ClaudeError, match="changed the worktree"):
+            await client.execute("review")
+
+
+@pytest.mark.asyncio
+async def test_plan_mode_role_may_write_ship_state(tmp_path):
+    repo = _dirty_repo(tmp_path)
+    data_dir = repo / ".ship"
+    client = ClaudeCodeClient(
+        cwd=str(repo),
+        permission_mode="plan",
+        role="reviewer",
+        ignore_dirs=[str(data_dir)],
+    )
+
+    def spawn(*args, **kwargs):
+        (data_dir / "log").mkdir(parents=True, exist_ok=True)
+        (data_dir / "log" / "ship.log").write_text("line\n")
+        return FakeProcess([_result_line("<clean/>")])
+
+    with patch("asyncio.create_subprocess_exec", side_effect=spawn):
+        output, _ = await client.execute("review")
+
+    assert output == "<clean/>"
+
+
+@pytest.mark.asyncio
+async def test_execute_reads_exit_plan_mode_payload():
+    exit_plan = _ndjson(
+        {
+            "type": "assistant",
+            "message": {
+                "content": [
+                    {
+                        "type": "tool_use",
+                        "name": "ExitPlanMode",
+                        "input": {"plan": "<keep/>"},
+                    }
+                ]
+            },
+        }
+    )
+    fake = FakeProcess([exit_plan, _result_line("plan not approved")])
+    texts: list[str] = []
+
+    with patch("asyncio.create_subprocess_exec", return_value=fake):
+        await ClaudeCodeClient().execute("test", on_text=texts.append)
+
+    assert texts == ["<keep/>"]
+
+
+@pytest.mark.asyncio
+async def test_planner_writes_plan_md_from_text(planner, config):
+    fake = _tags_then_chatter(
+        "<project><plan># PLAN\n\n## goal\nship it</plan>"
+        "<tasks><task>Create the server module</task></tasks></project>"
+    )
+
+    with patch("asyncio.create_subprocess_exec", return_value=fake):
+        _, tasks, _ = await planner._parse_design("spec")
+
+    assert len(tasks) == 1
+    plan = Path(config.data_dir) / "PLAN.md"
+    assert plan.read_text() == "# PLAN\n\n## goal\nship it\n"
+
+
+@pytest.mark.asyncio
+async def test_judge_logs_verdict_from_text(tmp_path):
     j = _make_judge(tmp_path)
+    task = Task(
+        id="t1",
+        description="Build the parser",
+        files=[],
+        status=TaskStatus.COMPLETED,
+    )
+    fake = _tags_then_chatter("<verdict>parser has no tests</verdict>")
 
-    assert Validator(config).claude.tools == READ_TOOLS
-    assert Planner(config, state).claude.tools == [*READ_TOOLS, "Write"]
-    assert j.claude.tools == [*READ_TOOLS, "Write", "Edit"]
-    assert j.replanner.claude.tools == [*READ_TOOLS, "Write", "Edit"]
-    assert Worker("w0", config, state).claude.tools is None
+    with patch("asyncio.create_subprocess_exec", return_value=fake):
+        await j._judge_task(task)
 
-
-@pytest.mark.asyncio
-async def test_verifier_is_read_only(tmp_path):
-    j = _make_judge(tmp_path)
-    await j.state.init_work("test.txt", "build a web app")
-
-    with patch("ship.judge.ClaudeCodeClient") as mock_cls:
-        mock_cls.return_value.execute = AsyncMock(
-            return_value=("<challenges></challenges>", "")
-        )
-        await j._run_adversarial_round()
-
-    assert mock_cls.call_args.kwargs["tools"] == READ_TOOLS
+    progress = tmp_path / "PROGRESS.md"
+    write_progress_md(1, 1, 0, 0, 0, [], path=str(progress))
+    assert "Build the parser: parser has no tests" in progress.read_text()
 
 
 @pytest.mark.asyncio
-async def test_spec_change_check_is_read_only(tmp_path, config):
-    with patch("ship.__main__.ClaudeCodeClient") as mock_cls:
-        mock_cls.return_value.execute = AsyncMock(return_value=("<keep/>", ""))
-        decision = await _reeval_spec_change(tmp_path, [], "new spec", config)
+async def test_replanner_logs_assessment_from_text(tmp_path, config, state):
+    await state.init_work("test.txt", "build something")
+    fake = _tags_then_chatter(
+        "<assessment>80% met;\nthe API lacks auth</assessment><tasks></tasks>"
+    )
 
-    assert decision == "keep"
-    assert mock_cls.call_args.kwargs["tools"] == READ_TOOLS
+    with patch("asyncio.create_subprocess_exec", return_value=fake):
+        tasks = await Replanner(config, state).replan()
+
+    assert tasks == []
+    progress = tmp_path / "PROGRESS.md"
+    write_progress_md(1, 1, 0, 0, 0, [], path=str(progress))
+    assert "assessment: 80% met; the API lacks auth" in progress.read_text()
 
 
 @pytest.mark.asyncio

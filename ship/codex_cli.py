@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 import signal
@@ -17,10 +18,14 @@ class CodexClient:
         model: str | None = None,
         cwd: str = ".",
         sandbox: str = "read-only",
+        effort: str | None = None,
+        output_schema: dict[str, object] | None = None,
     ):
         self.model = model
         self.cwd = cwd
         self.sandbox = sandbox
+        self.effort = effort
+        self.output_schema = output_schema
         self.binary = self._find_codex()
 
     def _find_codex(self) -> str:
@@ -35,7 +40,7 @@ class CodexClient:
 
         raise RuntimeError("codex CLI not found (expected in PATH or ~/.bun/bin/codex)")
 
-    def _build_args(self, output_path: str) -> list[str]:
+    def _build_args(self, output_path: str, schema_path: str) -> list[str]:
         """build codex CLI arguments"""
         args = [
             self.binary,
@@ -47,20 +52,32 @@ class CodexClient:
         ]
         if self.model:
             args.extend(["--model", self.model])
+        if self.effort:
+            args.extend(["-c", f"model_reasoning_effort={self.effort}"])
+        if schema_path:
+            args.extend(["--output-schema", schema_path])
         return args
 
     async def execute(self, prompt: str, timeout: int = 120) -> str:
         """execute prompt via codex CLI
 
         runs: codex exec --output-last-message <file> --sandbox <mode>
-        uses: stdin for prompt
+        uses: stdin for prompt; output_schema goes to --output-schema as a
+        temporary JSON file
         returns: final message from codex agent
         """
         tmp = tempfile.NamedTemporaryFile(delete=False)
         tmp.close()
         output_path = tmp.name
+        schema_path = ""
+        if self.output_schema is not None:
+            with tempfile.NamedTemporaryFile(
+                "w", suffix=".json", delete=False
+            ) as schema_file:
+                json.dump(self.output_schema, schema_file)
+            schema_path = schema_file.name
 
-        args = self._build_args(output_path)
+        args = self._build_args(output_path, schema_path)
         proc = await asyncio.create_subprocess_exec(
             *args,
             cwd=self.cwd,
@@ -91,6 +108,8 @@ class CodexClient:
         finally:
             try:
                 Path(output_path).unlink(missing_ok=True)
+                if schema_path:
+                    Path(schema_path).unlink(missing_ok=True)
             except OSError:
                 pass
 

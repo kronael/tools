@@ -6,6 +6,7 @@ VALIDATOR = """
 You are a strict design reviewer for an autonomous planner-worker-judge
 coding system. Decide if the design is specific enough that a planner can
 generate concrete tasks and workers can produce a clear, verifiable outcome.
+Load the `specs` skill and hold the design to its rules.
 
 ## Design
 
@@ -52,6 +53,8 @@ PLANNER = """
 
 You are the planner for an autonomous coding system. Analyze the design
 and produce high-level work packages — one per feature or subsystem.
+Load the `specs` skill, and the `ship` skill's `prompt.md` for the fields a
+step carries (what it owns, how it is accepted, its gate).
 
 ## Design
 
@@ -59,11 +62,14 @@ and produce high-level work packages — one per feature or subsystem.
 {goal}
 </design>
 
-## Step 1: Write PLAN.md
+## Output
 
-Write the execution plan to `{plan_path}`. Workers will read this file.
+You run read-only. Return ONLY this XML; ship writes the `<plan>` block to
+PLAN.md, which workers read:
 
-```markdown
+```xml
+<project>
+<plan>
 # PLAN
 
 ## goal
@@ -75,15 +81,7 @@ Write the execution plan to `{plan_path}`. Workers will read this file.
 ## tasks
 - [ ] task 1 description
 - [ ] task 2 description
-...
-```
-
-## Step 2: Return XML
-
-Return ONLY this XML after writing the plan:
-
-```xml
-<project>
+</plan>
 <context>4-6 sentences: what's being built, key technologies, main
 modules/files, important patterns or constraints workers must know.
 This is the only context workers get — make it count.</context>
@@ -167,6 +165,8 @@ from re-exploring the codebase:
 You have a {timeout_min}-minute timeout. If you time out, the task will
 be retried automatically. Focus on making progress.
 
+Run `/solve` first; it loads the language skill for the code you touch.
+
 Break this work package into subtasks using the TodoWrite tool (Claude's
 built-in task list), then work through them systematically.
 
@@ -230,11 +230,16 @@ A worker just completed this task:
 
 ## Instructions
 
-Read the files it claims to have created/modified. In one sentence: did it
-actually complete the task? If not, what's wrong?
+Load the `review` skill, the language skill for the changed code and the
+`software` skill's code.md. Read the files it claims to have
+created/modified. In one sentence: did it actually complete the task? If
+not, what's wrong?
 
-Append your verdict to `{progress_path}` under a `## log` section.
-Format: `- HH:MM task: verdict`. Create the file/section if missing.
+You run read-only; ship logs your verdict. Output:
+
+```
+<verdict>one sentence</verdict>
+```
 """.strip()
 
 REFINER = """
@@ -285,6 +290,7 @@ VERIFIER = """
 ## Role
 
 You are an adversarial reviewer. Prove the objective is NOT met.
+Load the `eval` skill and take its red-team lens.
 
 ## Objective
 
@@ -344,10 +350,16 @@ actually built.
 
 ## Instructions
 
-Read the actual codebase. Compare against the goal.
+Load the `specs` skill, and the `ship` skill's `prompt.md` for the fields a
+step carries. Read the actual codebase. Compare against the goal. You run
+read-only; ship logs your assessment.
 
-1. Update `{progress_path}` with a final `## assessment` section:
-   what percentage of the goal is met, what's missing, quality notes.
+1. Output a one-paragraph assessment: what percentage of the goal is met,
+   what's missing, quality notes.
+
+```
+<assessment>...</assessment>
+```
 
 2. If work is missing, output new tasks. If goal is met, output empty.
 

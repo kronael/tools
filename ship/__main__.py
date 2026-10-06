@@ -14,8 +14,8 @@ from pathlib import Path
 
 import click
 
-from ship.claude_code import READ_TOOLS, ClaudeCodeClient, ClaudeError
-from ship.config import Config
+from ship.claude_code import ClaudeCodeClient, ClaudeError
+from ship.config import Config, Role
 from ship.display import display
 from ship.judge import Judge
 from ship.planner import Planner
@@ -140,7 +140,20 @@ def _dump_log(verbose: int) -> None:
 )
 @click.option("-t", "--timeout", type=int, help="task timeout in seconds")
 @click.option("-m", "--max-turns", type=int, help="max agentic turns per task")
-@click.option("--model", help="claude model for every role (default: sonnet)")
+@click.option(
+    "--model", help="claude model for worker and incorporate (default: sonnet)"
+)
+@click.option(
+    "--plan-model",
+    help="claude model for planner, detail planner, replanner (default: fable)",
+)
+@click.option(
+    "--review-model",
+    help=(
+        "claude model for validator, reviewer, verifier, spec-change check"
+        " (default: opus)"
+    ),
+)
 @click.option(
     "--timeout-scale",
     type=float,
@@ -170,6 +183,8 @@ def run(
     timeout: int | None,
     max_turns: int | None,
     model: str | None,
+    plan_model: str | None,
+    review_model: str | None,
     timeout_scale: float | None,
     verbose: int,
     quiet: bool,
@@ -215,6 +230,8 @@ def run(
                 verbosity,
                 codex,
                 override_prompt,
+                plan_model,
+                review_model,
             )
         )
     except KeyboardInterrupt:
@@ -245,7 +262,7 @@ async def _reeval_spec_change(
 
     prompt = (
         "The spec has changed. Evaluate whether the existing completed work "
-        "is still valid under the new spec.\n\n"
+        "is still valid under the new spec. Load the `specs` skill.\n\n"
         f"Old plan:\n{old_plan}\n\n"
         f"Task summary ({done} done, {pending} remaining):\n{task_summary}\n\n"
         f"New spec:\n{new_spec}\n\n"
@@ -259,12 +276,10 @@ async def _reeval_spec_change(
         print("\n[spec-change re-evaluation prompt]")
         print(prompt[:500] + "..." if len(prompt) > 500 else prompt)
 
-    client = ClaudeCodeClient(model=cfg.model, role="replanner", tools=READ_TOOLS)
+    client = ClaudeCodeClient.for_role(cfg, Role.SPEC_CHECK)
     texts: list[str] = []
     try:
-        result, _ = await client.execute(
-            prompt, timeout=cfg.role_timeout(120), on_text=texts.append
-        )
+        result, _ = await client.execute(prompt, on_text=texts.append)
     except Exception as e:
         logging.warning(f"spec-change eval failed: {e}, defaulting to replan")
         return "replan"
@@ -287,6 +302,8 @@ async def _main(
     verbosity: int,
     use_codex: bool = False,
     override_prompt: str = "",
+    plan_model: str | None = None,
+    review_model: str | None = None,
 ) -> None:
     slug = _spec_slug(context)
     data_dir_arg = f".ship/{slug}" if slug else None
@@ -301,6 +318,8 @@ async def _main(
             data_dir=data_dir_arg,
             model=model,
             timeout_scale=timeout_scale,
+            plan_model=plan_model,
+            review_model=review_model,
         )
     except RuntimeError as e:
         display.error(f"error: {e}")
@@ -581,7 +600,8 @@ async def _main(
 
     display.set_worker_count(num_workers)
     display.banner(
-        f"ship v{VERSION} | {cfg.model} | {num_workers} workers"
+        f"ship v{VERSION} | {cfg.model} | plan {cfg.plan_model}"
+        f" | review {cfg.review_model} | {num_workers} workers"
         f" | {exec_mode} | timeout {cfg.task_timeout}s"
     )
     if completed > 0:

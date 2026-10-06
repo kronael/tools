@@ -3,8 +3,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from ship.claude_code import READ_TOOLS, ClaudeCodeClient, ClaudeError
-from ship.config import Config
+from ship.claude_code import ClaudeCodeClient, ClaudeError
+from ship.config import Config, Role
 from ship.prompts import VALIDATOR
 
 
@@ -20,11 +20,7 @@ class Validator:
 
     def __init__(self, cfg: Config):
         self.cfg = cfg
-        self.claude = ClaudeCodeClient(
-            model=cfg.model,
-            role="validator",
-            tools=READ_TOOLS,
-        )
+        self.claude = ClaudeCodeClient.for_role(cfg, Role.VALIDATOR)
 
     async def validate(
         self,
@@ -53,11 +49,7 @@ class Validator:
 
             texts: list[str] = []
             try:
-                result, _ = await self.claude.execute(
-                    prompt,
-                    timeout=self.cfg.role_timeout(180),
-                    on_text=texts.append,
-                )
+                result, _ = await self.claude.execute(prompt, on_text=texts.append)
             except ClaudeError as e:
                 if attempt < max_retries:
                     if self.cfg.verbosity >= 1:

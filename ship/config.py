@@ -2,9 +2,78 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 
 from dotenv import load_dotenv
+
+DEFAULT_PLAN_MODEL = "fable"
+DEFAULT_REVIEW_MODEL = "opus"
+
+
+class Backend(Enum):
+    CLAUDE = "claude"
+    CODEX = "codex"
+
+
+class Tier(Enum):
+    """which model flag a role follows: --model, --plan-model, --review-model"""
+
+    WORK = "work"
+    PLAN = "plan"
+    REVIEW = "review"
+
+
+class Role(Enum):
+    WORKER = "worker"
+    INCORPORATE = "incorporate"
+    DETAIL_PLANNER = "detail-planner"
+    PLANNER = "planner"
+    REPLANNER = "replanner"
+    VALIDATOR = "validator"
+    SPEC_CHECK = "spec-check"
+    REVIEWER = "reviewer"
+    VERIFIER = "verifier"
+
+
+@dataclass(frozen=True, slots=True)
+class RoleSpec:
+    """one row of the role table
+
+    model is a Tier, or a literal model name for a role no flag moves;
+    timeout is the base seconds TIMEOUT_SCALE multiplies, None for the
+    task timeout; mode is the claude permission mode or the codex sandbox
+    """
+
+    backend: Backend
+    model: Tier | str
+    effort: str
+    timeout: int | None
+    mode: str
+
+
+ROLES: dict[Role, RoleSpec] = {
+    Role.WORKER: RoleSpec(Backend.CLAUDE, Tier.WORK, "high", None, "bypassPermissions"),
+    Role.INCORPORATE: RoleSpec(
+        Backend.CLAUDE, Tier.WORK, "high", None, "bypassPermissions"
+    ),
+    Role.DETAIL_PLANNER: RoleSpec(Backend.CLAUDE, Tier.PLAN, "xhigh", 600, "plan"),
+    Role.PLANNER: RoleSpec(Backend.CLAUDE, Tier.PLAN, "xhigh", 600, "plan"),
+    Role.REPLANNER: RoleSpec(Backend.CLAUDE, Tier.PLAN, "xhigh", 600, "plan"),
+    Role.VALIDATOR: RoleSpec(Backend.CLAUDE, Tier.REVIEW, "xhigh", 600, "plan"),
+    Role.SPEC_CHECK: RoleSpec(Backend.CLAUDE, Tier.REVIEW, "xhigh", 300, "plan"),
+    Role.REVIEWER: RoleSpec(Backend.CLAUDE, Tier.REVIEW, "xhigh", 600, "plan"),
+    Role.VERIFIER: RoleSpec(Backend.CODEX, "gpt-6-astra", "high", 900, "read-only"),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class RoleConfig:
+    backend: Backend
+    model: str
+    effort: str
+    timeout: int
+    mode: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,9 +93,28 @@ class Config:
     use_codex: bool
     model: str
     timeout_scale: float
+    plan_model: str = DEFAULT_PLAN_MODEL
+    review_model: str = DEFAULT_REVIEW_MODEL
 
     def role_timeout(self, base: int) -> int:
         return int(base * self.timeout_scale)
+
+    def role(self, role: Role) -> RoleConfig:
+        spec = ROLES[role]
+        match spec.model:
+            case Tier.WORK:
+                model = self.model
+            case Tier.PLAN:
+                model = self.plan_model
+            case Tier.REVIEW:
+                model = self.review_model
+            case str():
+                model = spec.model
+        if spec.timeout is None:
+            timeout = self.task_timeout
+        else:
+            timeout = self.role_timeout(spec.timeout)
+        return RoleConfig(spec.backend, model, spec.effort, timeout, spec.mode)
 
     @staticmethod
     def load(
@@ -38,6 +126,8 @@ class Config:
         data_dir: str | None = None,
         model: str | None = None,
         timeout_scale: float | None = None,
+        plan_model: str | None = None,
+        review_model: str | None = None,
     ) -> Config:
         """load config from .env file and environment variables
 
@@ -85,4 +175,8 @@ class Config:
             use_codex=use_codex,
             model=model or os.getenv("MODEL") or "sonnet",
             timeout_scale=timeout_scale,
+            plan_model=plan_model or os.getenv("PLAN_MODEL") or DEFAULT_PLAN_MODEL,
+            review_model=(
+                review_model or os.getenv("REVIEW_MODEL") or DEFAULT_REVIEW_MODEL
+            ),
         )

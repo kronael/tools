@@ -23,7 +23,7 @@ ship -h                    # all flags
 A run starts one `claude -p` process for each role call:
 
 1. The validator accepts the spec, or writes its gaps to `REJECTION.md` and stops the run.
-2. The planner splits the spec into tasks and writes `PLAN.md`.
+2. The planner splits the spec into tasks, and ship writes its plan to `PLAN.md`.
 3. The workers build the tasks, up to four at a time by default.
 4. The judge retries a failed task up to 10 times.
 5. When no task is left, the replanner compares the result with the spec and adds missing tasks.
@@ -31,6 +31,10 @@ A run starts one `claude -p` process for each role call:
    round. Three rounds without a failed challenge end the run.
 
 With `-x`, a `codex` review adds tasks before step 5.
+
+Each role runs on the model of its tier, at the effort and permission mode that the role table in
+`config.py` fixes: the workers at effort `high` with `bypassPermissions`, every other role at
+`xhigh` in `plan` mode, where a change to the worktree outside ship's own state fails the call.
 
 ## State and configuration
 
@@ -45,7 +49,9 @@ and plans again. `-f` deletes the state.
 | `NUM_WORKERS` | `-n` | 4 |
 | `TASK_TIMEOUT` | `-t` | 2400 seconds for one task |
 | `MAX_TURNS` | `-m` | 50 turns for one task |
-| `MODEL` | `--model` | `sonnet`, for every role |
+| `MODEL` | `--model` | `sonnet`, for the workers |
+| `PLAN_MODEL` | `--plan-model` | `fable`, for the planner and the replanner |
+| `REVIEW_MODEL` | `--review-model` | `opus`, for the validator, the spec-change check, the reviewer and the verifier |
 | `TIMEOUT_SCALE` | `--timeout-scale` | 1, a factor on the fixed role timeouts |
 | `DATA_DIR` | | as above |
 | `LOG_DIR` | | `log` under `DATA_DIR` |
@@ -55,9 +61,9 @@ directory.
 
 ## Hook contract
 
-Each `claude` process gets its role in `SHIP_ROLE`: `validator`, `planner`, `judge`, `replanner`,
-`verifier` or `worker-<id>`. The Stop hook of this repository reads the variable:
-[hooks/README.md](../hooks/README.md).
+Each `claude` process gets its role in `SHIP_ROLE`: `validator`, `spec-check`, `planner`,
+`replanner`, `reviewer`, `verifier` or `worker-<id>`. The Stop hook of this repository reads the
+variable: [hooks/README.md](../hooks/README.md).
 
 ## Limits
 

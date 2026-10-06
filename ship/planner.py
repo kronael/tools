@@ -5,8 +5,8 @@ import re
 import uuid
 from pathlib import Path
 
-from ship.claude_code import READ_TOOLS, ClaudeCodeClient
-from ship.config import Config
+from ship.claude_code import ClaudeCodeClient
+from ship.config import Config, Role
 from ship.prompts import PLANNER
 from ship.state import StateManager
 from ship.types_ import Task, TaskStatus
@@ -22,11 +22,7 @@ class Planner:
     ):
         self.cfg = cfg
         self.state = state
-        self.claude = ClaudeCodeClient(
-            model=cfg.model,
-            role="planner",
-            tools=[*READ_TOOLS, "Write"],
-        )
+        self.claude = ClaudeCodeClient.for_role(cfg, Role.PLANNER)
 
     async def plan_once(self) -> list[Task]:
         work = self.state.get_work_state()
@@ -55,26 +51,34 @@ class Planner:
     async def _parse_design(
         self, goal: str, override_prompt: str = ""
     ) -> tuple[str, list[Task], str]:
-        plan_path = str(Path(self.cfg.data_dir) / "PLAN.md")
+        plan_path = Path(self.cfg.data_dir) / "PLAN.md"
         override_section = (
             f"Override instructions: {override_prompt}\n\n" if override_prompt else ""
         )
-        prompt = override_section + PLANNER.format(goal=goal, plan_path=plan_path)
+        prompt = override_section + PLANNER.format(goal=goal)
         if self.cfg.verbosity >= 3:
             print(f"\n{'=' * 60}\nPLANNER PROMPT:\n{'=' * 60}\n{prompt}\n{'=' * 60}\n")
         texts: list[str] = []
         try:
-            result, _ = await self.claude.execute(
-                prompt, timeout=self.cfg.role_timeout(180), on_text=texts.append
-            )
+            result, _ = await self.claude.execute(prompt, on_text=texts.append)
             if self.cfg.verbosity >= 3:
                 print(
                     f"\n{'=' * 60}\nPLANNER RESPONSE:\n{'=' * 60}\n{result}\n{'=' * 60}\n"
                 )
-            return self._parse_xml("\n".join(texts) or result)
+            text = "\n".join(texts) or result
+            self._write_plan(text, plan_path)
+            return self._parse_xml(text)
         except RuntimeError as e:
             logging.warning(f"claude parsing failed: {e}")
             return "", [], "parallel"
+
+    def _write_plan(self, text: str, plan_path: Path) -> None:
+        m = re.search(r"<plan>(.*?)</plan>", text, re.DOTALL)
+        if not m:
+            logging.warning(f"planner returned no <plan>, {plan_path} not written")
+            return
+        plan_path.parent.mkdir(parents=True, exist_ok=True)
+        plan_path.write_text(m.group(1).strip() + "\n")
 
     def _parse_xml(self, text: str) -> tuple[str, list[Task], str]:
         context_match = re.search(r"<context>(.*?)</context>", text, re.DOTALL)

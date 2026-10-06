@@ -5,9 +5,9 @@ import re
 import uuid
 from pathlib import Path
 
-from ship.claude_code import READ_TOOLS, ClaudeCodeClient
-from ship.config import Config
-from ship.display import display
+from ship.claude_code import ClaudeCodeClient
+from ship.config import Config, Role
+from ship.display import display, log_entry
 from ship.prompts import REPLANNER
 from ship.state import StateManager
 from ship.types_ import Task, TaskStatus
@@ -25,11 +25,7 @@ class Replanner:
         self.state = state
         self.project_context = project_context
         self.progress_path = progress_path
-        self.claude = ClaudeCodeClient(
-            model=cfg.model,
-            role="replanner",
-            tools=[*READ_TOOLS, "Write", "Edit"],
-        )
+        self.claude = ClaudeCodeClient.for_role(cfg, Role.REPLANNER)
 
     async def replan(self) -> list[Task]:
         work = self.state.get_work_state()
@@ -70,7 +66,6 @@ class Replanner:
             progress_section=progress_section,
             completed_summary=completed_summary,
             failed_summary=failed_summary,
-            progress_path=self.progress_path,
         )
 
         if self.cfg.verbosity >= 3:
@@ -80,12 +75,14 @@ class Replanner:
 
         texts: list[str] = []
         try:
-            result, _ = await self.claude.execute(
-                prompt, timeout=self.cfg.role_timeout(300), on_text=texts.append
-            )
+            result, _ = await self.claude.execute(prompt, on_text=texts.append)
             if self.cfg.verbosity >= 3:
                 display.event(f"  replanner response: {len(result)} chars", min_level=3)
-            new_tasks = self._parse_tasks("\n".join(texts) or result)
+            text = "\n".join(texts) or result
+            assessment = re.search(r"<assessment>(.*?)</assessment>", text, re.DOTALL)
+            if assessment:
+                log_entry(f"assessment: {' '.join(assessment.group(1).split())}")
+            new_tasks = self._parse_tasks(text)
             for task in new_tasks:
                 await self.state.add_task(task)
                 logging.info(f"replanner created task: {task.description}")
