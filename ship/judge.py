@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import random
 import re
 import uuid
+from dataclasses import dataclass
 
 from ship.claude_code import ClaudeCodeClient
+from ship.claude_code import ClaudeUnavailable
 from ship.config import Config, Role
 from ship.display import display, log_entry, write_progress_md
 from ship.prompts import JUDGE_TASK
@@ -18,7 +21,17 @@ from ship.types_ import Task, TaskStatus
 
 
 MAX_RETRIES = 10
+# EX_TEMPFAIL: the same command succeeds once the limit resets or after /login
+EXIT_UNAVAILABLE = 75
 CASCADE_PREFIX = "cascade:"
+
+
+@dataclass(frozen=True, slots=True)
+class Halt:
+    """why the run stops before its goal is met, and the process exit code"""
+
+    reason: str
+    code: int
 
 
 def is_cascade_error(error: str) -> bool:
@@ -37,6 +50,8 @@ class Judge:
         max_refine_rounds: int = 10,
         max_replan_rounds: int = 1,
         progress_path: str = "PROGRESS.md",
+        step: bool = False,
+        poll_seconds: float = 5,
     ):
         self.cfg = cfg
         self.state = state
@@ -71,6 +86,33 @@ class Judge:
         self.max_adv_attempts = 3
         self._adv_timeouts = 0
         self._seen_challenges: set[str] = set()
+        self.step = step
+        self.poll_seconds = poll_seconds
+        self.halted: Halt | None = None
+        self._halt_event = asyncio.Event()
+
+    def halt(self, reason: str, code: int) -> None:
+        """stop the run without marking it complete; workers take no new
+        task and the judge returns at its next cycle. the highest code
+        wins, so a limit is never reported as a finished step"""
+        if self.halted is None or code > self.halted.code:
+            self.halted = Halt(reason, code)
+            logging.info(f"halt ({code}): {reason}")
+        self._halt_event.set()
+
+    def finish_step(self, status: TaskStatus) -> None:
+        """in step mode, halt once a task reaches COMPLETED or FAILED"""
+        if not self.step:
+            return
+        if status is TaskStatus.COMPLETED:
+            self.halt("step completed", 0)
+        else:
+            self.halt("step failed", 1)
+
+    async def _wait_cycle(self) -> None:
+        with contextlib.suppress(TimeoutError):
+            async with asyncio.timeout(self.poll_seconds):
+                await self._halt_event.wait()
 
     def set_worker_task(self, worker_id: str, desc: str) -> None:
         self.worker_tasks[worker_id] = desc
@@ -92,6 +134,8 @@ class Judge:
         texts: list[str] = []
         try:
             result, _ = await self.claude.execute(prompt, on_text=texts.append)
+        except ClaudeUnavailable:
+            raise
         except RuntimeError as e:
             logging.warning(f"judge task failed: {e}")
             log_entry(f"judge skip: {task.description[:40]}")
@@ -186,6 +230,8 @@ class Judge:
                 timeout=self.cfg.role(Role.VERIFIER).timeout,
                 on_text=texts.append,
             )
+        except ClaudeUnavailable:
+            raise
         except RuntimeError as e:
             self._adv_timeouts += 1
             logging.warning(f"verifier timed out or errored: {e}")
@@ -252,7 +298,10 @@ class Judge:
 
         try:
             while True:
-                await asyncio.sleep(5)
+                await self._wait_cycle()
+                if self.halted is not None:
+                    logging.info(f"judge halted: {self.halted.reason}")
+                    return
 
                 while self._completed_queue:
                     task = self._completed_queue.pop(0)
@@ -331,6 +380,8 @@ class Judge:
                     display.refresh()
                     try:
                         new_tasks = await self.refiner.refine()
+                    except ClaudeUnavailable:
+                        raise
                     except RuntimeError:
                         self._refine_timeouts += 1
                         if self._refine_timeouts >= self._max_timeouts:
@@ -359,6 +410,8 @@ class Judge:
                     display.refresh()
                     try:
                         new_tasks = await self.replanner.replan()
+                    except ClaudeUnavailable:
+                        raise
                     except RuntimeError:
                         self._replan_timeouts += 1
                         if self._replan_timeouts >= self._max_timeouts:
@@ -389,6 +442,8 @@ class Judge:
                     return
                 continue
 
+        except ClaudeUnavailable as err:
+            self.halt(str(err), EXIT_UNAVAILABLE)
         except asyncio.CancelledError:
             logging.info("judge stopping")
             raise

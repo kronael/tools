@@ -9,6 +9,9 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from ship.claude_code import ClaudeUnavailable
+from ship.claude_code import is_unavailable
+
 
 class CodexClient:
     """client for calling Codex CLI non-interactively"""
@@ -65,6 +68,8 @@ class CodexClient:
         uses: stdin for prompt; output_schema goes to --output-schema as a
         temporary JSON file
         returns: final message from codex agent
+        raises: ClaudeUnavailable when a failed call reports a usage limit,
+        a spend cap or a lost login; RuntimeError on any other failure
         """
         tmp = tempfile.NamedTemporaryFile(delete=False)
         tmp.close()
@@ -124,6 +129,8 @@ class CodexClient:
 
         if proc.returncode != 0:
             error = stderr.decode().strip() or stdout.decode().strip()
+            if is_unavailable(error):
+                raise ClaudeUnavailable(f"codex CLI unavailable: {error}")
             raise RuntimeError(f"codex CLI failed: {error}")
 
         if not output_text:

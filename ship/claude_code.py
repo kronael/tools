@@ -21,6 +21,22 @@ class ClaudeError(RuntimeError):
         self.session_id = session_id
 
 
+class ClaudeUnavailable(ClaudeError):
+    """a usage limit or a lost login: no retry helps until the limit
+    resets or the owner logs in again, so the run stops with state kept"""
+
+
+UNAVAILABLE = re.compile(
+    r"usage limit reached|session limit|hit your [^\n]{0,40}?(?:limit|cap)"
+    r"|not logged in",
+    re.IGNORECASE,
+)
+
+
+def is_unavailable(text: str) -> bool:
+    return UNAVAILABLE.search(text) is not None
+
+
 def _git(cwd: str, *args: str) -> bytes:
     return subprocess.run(["git", *args], cwd=cwd, capture_output=True).stdout
 
@@ -72,6 +88,7 @@ class ClaudeCodeClient:
         cfg: Config,
         role: Role,
         name: str = "",
+        max_turns: int | None = None,
     ) -> ClaudeCodeClient:
         """client with the role table's model, effort, timeout and mode;
         name overrides the SHIP_ROLE value"""
@@ -79,6 +96,7 @@ class ClaudeCodeClient:
         return cls(
             model=rc.model,
             permission_mode=rc.mode,
+            max_turns=max_turns,
             role=name or role.value,
             effort=rc.effort,
             timeout=rc.timeout,
@@ -93,6 +111,8 @@ class ClaudeCodeClient:
         on_text: Callable[[str], None] | None = None,
     ) -> tuple[str, str]:
         """returns (output, session_id); raises ClaudeError on failure/timeout
+        and ClaudeUnavailable when a failed call reports a usage limit or
+        a lost login
 
         output is the final result only; on_text receives every assistant
         text block, the final one included, and the plan an ExitPlanMode
@@ -147,6 +167,7 @@ class ClaudeCodeClient:
         result_text = ""
         session_id = ""
         subtype = ""
+        is_error = False
         try:
             async with asyncio.timeout(timeout):
                 assert proc.stdout is not None
@@ -181,6 +202,7 @@ class ClaudeCodeClient:
                         result_text = event.get("result", "")
                         session_id = event.get("session_id", "")
                         subtype = event.get("subtype", "")
+                        is_error = event.get("is_error", False) is True
                 stderr_bytes = await proc.stderr.read()
                 await proc.wait()
         except asyncio.CancelledError:
@@ -204,6 +226,26 @@ class ClaudeCodeClient:
         finally:
             self._proc = None
 
+        stderr_text = stderr_bytes.decode().strip()
+        # only a failed call is scanned: a successful report may well
+        # mention a limit or a login
+        failed = proc.returncode != 0 or is_error
+        reported = [t for t in (result_text, stderr_text) if is_unavailable(t)]
+        if failed and reported:
+            self._trace(
+                len(prompt),
+                0,
+                timeout,
+                False,
+                prompt=prompt,
+                response=result_text,
+            )
+            raise ClaudeUnavailable(
+                f"claude CLI unavailable: {reported[0]}",
+                partial=result_text,
+                session_id=session_id,
+            )
+
         if read_only:
             tree_after = await asyncio.to_thread(
                 _tree_state, self.cwd, self.ignore_dirs
@@ -224,7 +266,6 @@ class ClaudeCodeClient:
                 )
 
         if proc.returncode != 0:
-            stderr_text = stderr_bytes.decode().strip()
             error = stderr_text or result_text or f"exit {proc.returncode}"
             self._trace(
                 len(prompt),

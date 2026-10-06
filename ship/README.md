@@ -16,6 +16,7 @@ binary on `PATH`, with or without `-x`.
 ship spec.md               # one spec file
 ship specs                 # every *.md file in a directory
 ship "add a health check"  # the goal as text
+ship -1 spec.md            # one task, then stop: exit 0 completed, exit 1 failed
 ship -k spec.md            # check the spec only: exit 0 accepted, exit 1 rejected
 ship -h                    # all flags
 ```
@@ -35,6 +36,10 @@ With `-x`, a `codex` review adds tasks before step 5.
 Each role runs on the model of its tier, at the effort and permission mode that the role table in
 `config.py` fixes: the workers at effort `high` with `bypassPermissions`, every other role at
 `xhigh` in `plan` mode, where a change to the worktree outside ship's own state fails the call.
+
+A usage limit, a spend cap or a lost login stops the run with exit 75 and keeps the state; the next
+launch continues. A limit during planning still exits 1. `-1` runs one worker unless `-n` is given
+and makes no reviewer call.
 
 ## State and configuration
 

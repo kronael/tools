@@ -4,17 +4,18 @@ import asyncio
 import logging
 import re
 from pathlib import Path
-from typing import TYPE_CHECKING
 
-from ship.claude_code import ClaudeCodeClient, ClaudeError
+from ship.claude_code import ClaudeCodeClient
+from ship.claude_code import ClaudeError
+from ship.claude_code import ClaudeUnavailable
 from ship.config import Config
+from ship.config import Role
 from ship.display import display, log_entry
+from ship.judge import EXIT_UNAVAILABLE
+from ship.judge import Judge
 from ship.prompts import WORKER
 from ship.state import StateManager
 from ship.types_ import Task, TaskStatus
-
-if TYPE_CHECKING:
-    from ship.judge import Judge
 
 
 class Worker:
@@ -37,27 +38,38 @@ class Worker:
         self.override_prompt = override_prompt
         self.judge = judge
         self.spec_files = spec_files
-        self.claude = ClaudeCodeClient(
-            model=cfg.model,
+        self.claude = ClaudeCodeClient.for_role(
+            cfg,
+            Role.WORKER,
+            name=f"worker-{worker_id}",
             max_turns=cfg.max_turns,
-            role=f"worker-{worker_id}",
         )
 
+    def _is_halted(self) -> bool:
+        return self.judge is not None and self.judge.halted is not None
+
     async def run(self, queue: asyncio.Queue[Task]) -> None:
+        """take tasks until cancelled or the judge halts; a task taken
+        after a halt stays PENDING for the next launch"""
         logging.info(f"{self.worker_id} starting")
 
         try:
             while True:
                 task = await queue.get()
                 try:
-                    await self._execute(task)
+                    if self._is_halted():
+                        logging.info(f"{self.worker_id} halted")
+                        return
+                    status = await self._execute(task)
                 finally:
                     queue.task_done()
+                if self.judge:
+                    self.judge.finish_step(status)
         except asyncio.CancelledError:
             logging.info(f"{self.worker_id} stopping")
             raise
 
-    async def _execute(self, task: Task) -> None:
+    async def _execute(self, task: Task) -> TaskStatus:
         short_desc = task.description[:60]
         display.event(f"  [{self.worker_id}] {short_desc}", min_level=2)
 
@@ -118,7 +130,6 @@ class Worker:
             texts: list[str] = []
             result, session_id = await self.claude.execute(
                 prompt,
-                timeout=self.cfg.task_timeout,
                 on_progress=on_progress,
                 on_text=texts.append,
             )
@@ -136,7 +147,7 @@ class Worker:
                 log_entry(f"partial: {task.description[:60]}")
                 display.event(f"  [{self.worker_id}] partial", min_level=2)
                 logging.warning(f"{self.worker_id} partial: {task.description}")
-                return
+                return TaskStatus.FAILED
 
             await self.state.update_task(
                 task.id,
@@ -163,6 +174,20 @@ class Worker:
                 min_level=2,
             )
             logging.info(f"{self.worker_id} completed: {task.description}")
+            return TaskStatus.COMPLETED
+
+        except ClaudeUnavailable as err:
+            await self.state.update_task(
+                task.id,
+                TaskStatus.FAILED,
+                error=str(err),
+                result=err.partial,
+            )
+            display.event(f"  [{self.worker_id}] stopped: {err}")
+            logging.error(f"{self.worker_id} stopped: {task.description}: {err}")
+            if self.judge:
+                self.judge.halt(str(err), EXIT_UNAVAILABLE)
+            return TaskStatus.FAILED
 
         except ClaudeError as e:
             error_msg = str(e) if str(e) else type(e).__name__
@@ -192,12 +217,14 @@ class Worker:
                 logging.error(
                     f"{self.worker_id} failed: {task.description}: {error_msg}"
                 )
+            return TaskStatus.FAILED
 
         except Exception as e:
             error_msg = str(e) if str(e) else type(e).__name__
             await self.state.update_task(task.id, TaskStatus.FAILED, error=error_msg)
             display.event(f"  [{self.worker_id}] error: {error_msg}")
             logging.error(f"{self.worker_id} failed: {task.description}: {error_msg}")
+            return TaskStatus.FAILED
 
         finally:
             display.clear_worker(self.worker_id)

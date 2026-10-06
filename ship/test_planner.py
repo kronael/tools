@@ -18,11 +18,13 @@ from ship.__main__ import _spec_hash
 from ship.__main__ import run
 from ship.claude_code import ClaudeCodeClient
 from ship.claude_code import ClaudeError
+from ship.claude_code import ClaudeUnavailable
 from ship.codex_cli import CodexClient
 from ship.config import Backend
 from ship.config import Config
 from ship.config import Role
 from ship.display import write_progress_md
+from ship.judge import EXIT_UNAVAILABLE
 from ship.judge import Judge
 from ship.judge import is_cascade_error
 from ship.planner import Planner
@@ -1493,6 +1495,7 @@ def test_resume_requeues_failed_tasks_and_keeps_completed(tmp_path, monkeypatch)
         patch("ship.__main__.Worker") as worker,
     ):
         judge.return_value.run = AsyncMock()
+        judge.return_value.halted = None
         worker.return_value.run = AsyncMock()
         result = CliRunner().invoke(run, [str(spec)])
 
@@ -1509,3 +1512,429 @@ def test_resume_requeues_failed_tasks_and_keeps_completed(tmp_path, monkeypatch)
     assert reloaded.tasks["c"].status is TaskStatus.PENDING
     assert reloaded.tasks["a"].status is TaskStatus.COMPLETED
     assert reloaded.tasks["a"].result == "ok"
+
+
+# -- halt: usage limit or lost login, and -1/--step --
+
+LIMIT_MESSAGES = [
+    "You've hit your session limit · resets 1:40pm (UTC)",
+    "You've hit your weekly limit · resets Oct 9",
+    "Claude AI usage limit reached|1759999999",
+    "Not logged in · Please run /login",
+]
+
+
+def _failed_result(text: str, returncode: int = 1) -> FakeProcess:
+    line = _ndjson(
+        {
+            "type": "result",
+            "subtype": "success",
+            "is_error": True,
+            "result": text,
+            "session_id": "",
+        }
+    )
+    return FakeProcess([line], returncode=returncode)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("text", LIMIT_MESSAGES)
+async def test_limit_result_raises_unavailable(text):
+    with patch("asyncio.create_subprocess_exec", return_value=_failed_result(text)):
+        with pytest.raises(ClaudeUnavailable, match=text[:12]):
+            await ClaudeCodeClient().execute("test")
+
+
+@pytest.mark.asyncio
+async def test_limit_stderr_raises_unavailable():
+    fake = FakeProcess(
+        [], stderr=b"Not logged in \xc2\xb7 Please run /login", returncode=1
+    )
+
+    with patch("asyncio.create_subprocess_exec", return_value=fake):
+        with pytest.raises(ClaudeUnavailable, match="Not logged in"):
+            await ClaudeCodeClient().execute("test")
+
+
+@pytest.mark.asyncio
+async def test_limit_error_result_on_exit_zero_raises_unavailable():
+    fake = _failed_result(LIMIT_MESSAGES[0], returncode=0)
+
+    with patch("asyncio.create_subprocess_exec", return_value=fake):
+        with pytest.raises(ClaudeUnavailable):
+            await ClaudeCodeClient().execute("test")
+
+
+@pytest.mark.asyncio
+async def test_limit_words_in_a_successful_result_do_not_halt():
+    text = "<verdict>adds the session limit check; not logged in is handled</verdict>"
+    fake = FakeProcess([_result_line(text)])
+
+    with patch("asyncio.create_subprocess_exec", return_value=fake):
+        output, _ = await ClaudeCodeClient().execute("test")
+
+    assert output == text
+
+
+@pytest.mark.asyncio
+async def test_codex_limit_raises_unavailable():
+    class _CodexProc:
+        returncode = 1
+        pid = 99999
+
+        async def communicate(self, input: bytes = b"") -> tuple[bytes, bytes]:
+            return b"", b"ERROR: You've hit your usage limit. Upgrade to Plus"
+
+    with (
+        patch("ship.codex_cli.shutil.which", return_value="/usr/bin/codex"),
+        patch("asyncio.create_subprocess_exec", return_value=_CodexProc()),
+    ):
+        with pytest.raises(ClaudeUnavailable, match="hit your usage limit"):
+            await CodexClient().execute("find gaps")
+
+
+def _spawn_claude(respond):
+    """subprocess fake: claude calls go to respond(role, prompt), git gets
+    an empty answer; returns (spawn, calls) with calls as (role, prompt)"""
+    calls: list[tuple[str, str]] = []
+
+    def spawn(*args, **kwargs):
+        if args[0] != "claude":
+            return _FakeGitProc()
+        role = kwargs["env"]["SHIP_ROLE"]
+        prompt = args[args.index("-p") + 1]
+        calls.append((role, prompt))
+        return respond(role, prompt)
+
+    return spawn, calls
+
+
+def _done(role: str, prompt: str) -> FakeProcess:
+    return FakeProcess([_result_line("<status>done</status><summary>ok</summary>")])
+
+
+def _limit(role: str, prompt: str) -> FakeProcess:
+    return _failed_result(LIMIT_MESSAGES[0])
+
+
+def _two_tasks() -> list[Task]:
+    return [
+        Task(id="a", description="build step one", files=[], status=TaskStatus.PENDING),
+        Task(id="b", description="build step two", files=[], status=TaskStatus.PENDING),
+    ]
+
+
+def _halting_judge(config, state, step=False):
+    progress = Path(config.data_dir) / "PROGRESS.md"
+    return Judge(
+        config,
+        state,
+        asyncio.Queue(),
+        progress_path=str(progress),
+        step=step,
+        poll_seconds=0.01,
+    )
+
+
+async def _run_judge_and_worker(config, state, judge):
+    queue = judge.queue
+    for t in await state.get_pending_tasks():
+        await queue.put(t)
+    worker = Worker("w0", config, state, judge=judge)
+    wt = asyncio.create_task(worker.run(queue))
+    try:
+        await asyncio.wait_for(judge.run(), timeout=5)
+    finally:
+        wt.cancel()
+        await asyncio.gather(wt, return_exceptions=True)
+
+
+@pytest.mark.asyncio
+async def test_worker_limit_fails_task_and_halts(config, state):
+    await state.init_work("spec.md", "goal")
+    for t in _two_tasks():
+        await state.add_task(t)
+    judge = _halting_judge(config, state)
+    spawn, calls = _spawn_claude(_limit)
+
+    with (
+        patch("asyncio.create_subprocess_exec", side_effect=spawn),
+        patch.object(StateManager, "mark_complete") as mark_complete,
+    ):
+        await _run_judge_and_worker(config, state, judge)
+
+    tasks = {t.id: t for t in await state.get_all_tasks()}
+    assert tasks["a"].status is TaskStatus.FAILED
+    assert "session limit" in tasks["a"].error
+    assert tasks["a"].retries == 0
+    assert tasks["b"].status is TaskStatus.PENDING
+    assert [role for role, _ in calls] == ["worker-w0"]
+    assert judge.halted is not None
+    assert judge.halted.code == EXIT_UNAVAILABLE
+    assert not await state.is_complete()
+    mark_complete.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_judge_halt_returns_without_mark_complete(config, state):
+    await state.init_work("spec.md", "goal")
+    await state.add_task(
+        Task(id="a", description="done one", files=[], status=TaskStatus.COMPLETED)
+    )
+    judge = _halting_judge(config, state)
+    judge.halt("stop here", 0)
+
+    with patch("asyncio.create_subprocess_exec") as spawn:
+        await asyncio.wait_for(judge.run(), timeout=5)
+
+    spawn.assert_not_called()
+    assert state.work is not None
+    assert not state.work.is_complete
+
+
+@pytest.mark.asyncio
+async def test_judge_halt_keeps_the_most_severe_code(config, state):
+    judge = Judge(config, state, asyncio.Queue())
+    judge.halt("step finished", 0)
+    judge.halt("You've hit your session limit", EXIT_UNAVAILABLE)
+    judge.halt("step failed", 1)
+
+    assert judge.halted is not None
+    assert judge.halted.code == EXIT_UNAVAILABLE
+    assert "session limit" in judge.halted.reason
+
+
+@pytest.mark.asyncio
+async def test_replanner_limit_halts_the_judge(config, state):
+    await state.init_work("spec.md", "goal")
+    await state.add_task(
+        Task(id="a", description="done one", files=[], status=TaskStatus.COMPLETED)
+    )
+    judge = _halting_judge(config, state)
+    spawn, calls = _spawn_claude(_limit)
+
+    with (
+        patch("asyncio.create_subprocess_exec", side_effect=spawn),
+        patch.object(StateManager, "mark_complete") as mark_complete,
+    ):
+        await asyncio.wait_for(judge.run(), timeout=5)
+
+    assert [role for role, _ in calls] == ["replanner"]
+    assert judge.halted is not None
+    assert judge.halted.code == EXIT_UNAVAILABLE
+    mark_complete.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_reviewer_limit_halts_the_judge(config, state):
+    await state.init_work("spec.md", "goal")
+    task = Task(id="a", description="done one", files=[], status=TaskStatus.PENDING)
+    await state.add_task(task)
+    judge = _halting_judge(config, state)
+    judge.notify_completed(task)
+    spawn, calls = _spawn_claude(_limit)
+
+    with patch("asyncio.create_subprocess_exec", side_effect=spawn):
+        await asyncio.wait_for(judge.run(), timeout=5)
+
+    assert [role for role, _ in calls] == ["reviewer"]
+    assert judge.halted is not None
+    assert judge.halted.code == EXIT_UNAVAILABLE
+
+
+@pytest.mark.asyncio
+async def test_verifier_limit_is_not_counted_as_a_timeout(tmp_path):
+    j = _make_judge(tmp_path)
+    await j.state.init_work("spec.md", "goal")
+    spawn, _ = _spawn_claude(_limit)
+
+    with patch("asyncio.create_subprocess_exec", side_effect=spawn):
+        with pytest.raises(ClaudeUnavailable):
+            await j._run_adversarial_round()
+
+    assert j._adv_timeouts == 0
+
+
+@pytest.mark.asyncio
+async def test_spec_check_limit_raises(tmp_path, config):
+    spawn, _ = _spawn_claude(_limit)
+
+    with patch("asyncio.create_subprocess_exec", side_effect=spawn):
+        with pytest.raises(ClaudeUnavailable):
+            await _reeval_spec_change(tmp_path, [], "new spec", config)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("respond", "status", "code"),
+    [
+        (_done, TaskStatus.COMPLETED, 0),
+        (
+            lambda role, prompt: FakeProcess(
+                [_result_line("<status>partial</status>")]
+            ),
+            TaskStatus.FAILED,
+            1,
+        ),
+    ],
+)
+async def test_step_mode_halts_after_one_task(config, state, respond, status, code):
+    await state.init_work("spec.md", "goal")
+    for t in _two_tasks():
+        await state.add_task(t)
+    judge = _halting_judge(config, state, step=True)
+    spawn, calls = _spawn_claude(respond)
+
+    with (
+        patch("asyncio.create_subprocess_exec", side_effect=spawn),
+        patch.object(StateManager, "mark_complete") as mark_complete,
+    ):
+        await _run_judge_and_worker(config, state, judge)
+
+    tasks = {t.id: t for t in await state.get_all_tasks()}
+    assert tasks["a"].status is status
+    assert tasks["a"].retries == 0
+    assert tasks["b"].status is TaskStatus.PENDING
+    assert len(calls) == 1
+    assert judge.halted is not None
+    assert judge.halted.code == code
+    mark_complete.assert_not_called()
+
+
+def test_worker_client_follows_the_role_table(config, state):
+    cfg = dataclasses.replace(config, model="haiku", task_timeout=999)
+
+    client = Worker("w3", cfg, state).claude
+
+    rc = cfg.role(Role.WORKER)
+    assert client.model == "haiku"
+    assert client.effort == rc.effort
+    assert client.permission_mode == rc.mode
+    assert client.timeout == 999
+    assert client.max_turns == cfg.max_turns
+    assert client.role == "worker-w3"
+
+
+def _seed_pending_run(tmp_path, spec, tasks):
+    async def seed():
+        st = StateManager(_state_dir(tmp_path))
+        await st.init_work(
+            str(spec), spec.read_text(), spec_hash=_spec_hash(spec.read_text().strip())
+        )
+        for t in tasks:
+            await st.add_task(t)
+
+    asyncio.run(seed())
+
+
+def _worker_prompts(calls, desc):
+    return [p for role, p in calls if role.startswith("worker") and desc in p]
+
+
+def test_cli_help_lists_step_option():
+    result = CliRunner().invoke(run, ["--help"])
+
+    assert result.exit_code == 0
+    text = " ".join(result.output.split())
+    assert "-1, --step stop after each finished step; run again to continue" in text
+
+
+def test_cli_step_runs_one_task_per_launch(tmp_path, monkeypatch):
+    spec = _setup_run(tmp_path, monkeypatch)
+    _seed_pending_run(tmp_path, spec, _two_tasks())
+    spawn, calls = _spawn_claude(_done)
+
+    with patch("asyncio.create_subprocess_exec", side_effect=spawn):
+        first = CliRunner().invoke(run, ["-1", str(spec)])
+        after_first = StateManager(_state_dir(tmp_path))
+        second = CliRunner().invoke(run, ["--step", str(spec)])
+
+    assert first.exit_code == 0, first.output
+    assert "| 1 workers |" in first.output
+    assert after_first.tasks["a"].status is TaskStatus.COMPLETED
+    assert after_first.tasks["b"].status is TaskStatus.PENDING
+    assert after_first.work is not None
+    assert not after_first.work.is_complete
+    assert second.exit_code == 0, second.output
+    after_second = StateManager(_state_dir(tmp_path))
+    assert after_second.tasks["b"].status is TaskStatus.COMPLETED
+    assert len(_worker_prompts(calls, "build step one")) == 1
+    assert len(_worker_prompts(calls, "build step two")) == 1
+    assert [role for role, _ in calls] == ["worker-w0", "worker-w0"]
+
+
+def test_cli_step_exits_1_after_a_failed_task(tmp_path, monkeypatch):
+    spec = _setup_run(tmp_path, monkeypatch)
+    _seed_pending_run(tmp_path, spec, _two_tasks())
+    spawn, _ = _spawn_claude(
+        lambda role, prompt: FakeProcess([_result_line("<status>partial</status>")])
+    )
+
+    with patch("asyncio.create_subprocess_exec", side_effect=spawn):
+        result = CliRunner().invoke(run, ["-1", str(spec)])
+
+    assert result.exit_code == 1, result.output
+    st = StateManager(_state_dir(tmp_path))
+    assert st.tasks["a"].status is TaskStatus.FAILED
+    assert st.tasks["b"].status is TaskStatus.PENDING
+
+
+def test_cli_limit_exits_75_and_resume_requeues(tmp_path, monkeypatch):
+    spec = _setup_run(tmp_path, monkeypatch)
+    _seed_pending_run(tmp_path, spec, _two_tasks())
+    spawn, calls = _spawn_claude(_limit)
+
+    with (
+        patch("asyncio.create_subprocess_exec", side_effect=spawn),
+        patch.object(StateManager, "mark_complete") as mark_complete,
+    ):
+        limited = CliRunner().invoke(run, ["-n", "1", str(spec)])
+
+    assert limited.exit_code == EXIT_UNAVAILABLE, limited.output
+    assert "session limit" in limited.output
+    mark_complete.assert_not_called()
+    st = StateManager(_state_dir(tmp_path))
+    assert st.work is not None
+    assert not st.work.is_complete
+    assert st.tasks["a"].status is TaskStatus.FAILED
+    assert st.tasks["b"].status is TaskStatus.PENDING
+    assert [role for role, _ in calls] == ["worker-w0"]
+
+    spawn, calls = _spawn_claude(_done)
+    with patch("asyncio.create_subprocess_exec", side_effect=spawn):
+        resumed = CliRunner().invoke(run, ["-1", str(spec)])
+
+    assert resumed.exit_code == 0, resumed.output
+    assert "re-queued ✗ build step one  [claude CLI" in resumed.output
+    st = StateManager(_state_dir(tmp_path))
+    assert st.tasks["a"].status is TaskStatus.COMPLETED
+    assert st.tasks["b"].status is TaskStatus.PENDING
+    assert len(_worker_prompts(calls, "build step one")) == 1
+
+
+def test_cli_validator_limit_exits_75(tmp_path, monkeypatch):
+    spec = _setup_run(tmp_path, monkeypatch)
+    spawn, calls = _spawn_claude(_limit)
+
+    with patch("asyncio.create_subprocess_exec", side_effect=spawn):
+        result = CliRunner().invoke(run, [str(spec)])
+
+    assert result.exit_code == EXIT_UNAVAILABLE, result.output
+    assert {role for role, _ in calls} == {"validator"}
+
+
+def test_cli_spec_check_limit_exits_75_and_keeps_state(tmp_path, monkeypatch):
+    spec = _setup_run(tmp_path, monkeypatch)
+    _seed_pending_run(tmp_path, spec, _two_tasks())
+    spec.write_text("# goal\n\nbuild the other thing\n")
+    spawn, calls = _spawn_claude(_limit)
+
+    with patch("asyncio.create_subprocess_exec", side_effect=spawn):
+        result = CliRunner().invoke(run, [str(spec)])
+
+    assert result.exit_code == EXIT_UNAVAILABLE, result.output
+    assert [role for role, _ in calls] == ["spec-check"]
+    st = StateManager(_state_dir(tmp_path))
+    assert sorted(st.tasks) == ["a", "b"]
+    assert st.work is not None
+    assert st.work.spec_hash != _spec_hash(spec.read_text().strip())

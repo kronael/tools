@@ -40,9 +40,11 @@ other role `xhigh` in `plan` mode. ALWAYS report the fixed efforts before
 choosing this executor, and pass the models `dispatch` selects; NEVER claim
 its defaults implement the routing policy. An explicit owner exception may
 authorize a bounded run.
-The CLI runs its tasks back to back, so no diff is read before the next task;
-ALWAYS read the whole diff after the run and run the gates yourself
-(`BUGS.md` SHIP-INTO-TOOLS-AS-STEP-RUNNER, SHIP-CLI-ONE-MODEL-FOR-ALL-ROLES).
+`-1` (`--step`) stops after one task, exit 0 when it completed and 1 when it
+failed, with one worker unless `-n` is given and no reviewer call. ALWAYS
+launch with `-1`, read the step's diff and run the gates before the next
+launch (`BUGS.md` SHIP-INTO-TOOLS-AS-STEP-RUNNER). A usage limit or a lost
+login exits 75 with the state kept; the next launch continues the task.
 `ship -k <spec>` runs only the spec validator, which proves the
 login and the spec. The validator runs in `plan` mode, and ship fails any
 plan-mode call that changes the worktree outside its own state; a run writes
