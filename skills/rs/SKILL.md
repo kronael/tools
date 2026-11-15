@@ -183,7 +183,10 @@ fn main() -> eyre::Result<()> {
   ALWAYS a scoped `ast-grep scan` rule instead (`astgrep` skill).
 
 ## Development Workflow
-- `cargo check` fastest for error checking (no codegen)
-- Debug builds/tests too slow? The nightly cranelift backend (opt-in per
+- `cargo check` fastest for error checking (no codegen, no link: 1.3 s after
+  an edit where `cargo build` takes 2.1 s)
+- ALWAYS read `fast-builds.md` before adding a profile, linker, cache or
+  `rustflags` entry: it holds the house dev profile for stable.
+- Debug builds/tests still too slow? The nightly cranelift backend (opt-in per
   invocation, or pinned for the project) and the crates that must stay on
   LLVM are in `cranelift.md`.
