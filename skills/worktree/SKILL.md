@@ -62,8 +62,9 @@ ALWAYS reconcile and verify the diff before removing it (§ Removing a worktree)
 
 Removal deletes the directory, files included: the one lift of WISDOM § Shell's
 ban on recursive removal, and it covers `git worktree remove --force` only.
-ALWAYS remove this task's worktree once reconciled, and a worktree the user asks
-removed; NEVER another task's worktree on your own call.
+ALWAYS remove this task's worktree once reconciled, a worktree the user asks
+removed, and a finished one under `fin` § Cleanup before done; NEVER another
+task's worktree on your own call.
 
 ALWAYS pass both checks first, in this order, and state each result:
 
