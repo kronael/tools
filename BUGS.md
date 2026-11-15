@@ -2,6 +2,15 @@
 
 ## Bundle
 
+- **CRANELIFT-7X-UNSOURCED** (LOW, docs) — found 2026-11-15.
+  `skills/rs/cranelift.md` states "~7× faster rebuilds on codegen-heavy
+  crates". The 2026 project goal
+  (https://goals.rust-lang.org/2026/improve-cg_clif-performance.html) reports
+  5–12% on Zed and 10–15% per crate; Bevy's setup guide says about 30%. No
+  source read supports 7×, and it was not measured here (no nightly). **Fix:**
+  measure on a nightly toolchain and state the number with its crate, or
+  drop it. No test — docs.
+
 - **STRICT-TYPING-STATES-A-DEFAULT** (LOW, docs) — CONFIRMED 2026-11-10.
   `skills/software/strict-typing.md` § basedpyright lists
   `enableTypeIgnoreComments = false` among "only the non-default lines" with
