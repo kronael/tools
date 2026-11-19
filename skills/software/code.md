@@ -97,21 +97,17 @@ your diff against every `##` heading here before calling an edit done.
 
 ## Boring code
 
-- ALWAYS choose the boring solution: debugging is twice as hard as writing, so
-  write simpler than you are capable of, clarity over cleverness.
+- ALWAYS choose the boring solution: write simpler than you are capable of,
+  clarity over cleverness.
 - ALWAYS pick the construct that takes the least mental model when two are
   equivalent: a combinator chain with a non-trivial body → a plain `for` loop.
 - ALWAYS bind a value once, from one expression, when every part is known at
   the binding: `changes = follows + unfollows`. NEVER assign it and then grow
   it with `+=`, `append` or `update`; a loop that adds under a condition
   stays a loop.
-- ALWAYS copy a thing two or three times before you abstract it. Every line is
-  a liability, deletion lowers cost, and a premature abstraction freezes the
-  wrong shape in place. ALWAYS design for replaceability.
-- ALWAYS extend what exists before writing anything new — the runner, the
-  helper, the parameter, the test that creates the database and reads the
-  result. A new module, stage, helper or knob is the plan's or the owner's
-  decision, NEVER the executor's.
+- ALWAYS copy a thing two or three times before you abstract it: a premature
+  abstraction freezes the wrong shape in place. ALWAYS design for
+  replaceability.
 - NEVER call an abstraction simpler when it brings concepts the call sites do
   not have — function pointers, closures, generics, combinator chains. It has
   to cut TOTAL complexity; judge by cognitive overhead, not diff size.
@@ -127,16 +123,11 @@ your diff against every `##` heading here before calling an edit done.
   requirement and is a liability. ALWAYS use the owning protection and let the
   first real call fail. ALWAYS add a check only for a concrete uncovered failure.
 - NEVER braid components: if A cannot be understood without tracking B's
-  state, separate them — braided code grows combinatorially, separated code
-  composes linearly. ALWAYS minimise state and make what remains explicit; an
-  `f(x)` whose result changes over time leaks that complexity to every caller.
+  state, separate them. ALWAYS minimise state and make what remains explicit.
 - ALWAYS hold information as plain data over objects; encapsulate I/O, expose
-  information. Ten structures and ten functions give a hundred composable
-  operations; a hundred classes of ten methods give a thousand and no
-  composition.
+  information.
 - NEVER spend an innovation token on fashion — there are roughly three, for
-  where they buy competitive advantage. Every new technology is an unknown
-  failure mode; boring, documented tech is a solved one.
+  where they buy competitive advantage.
 
 ## Design
 
@@ -214,10 +205,13 @@ your diff against every `##` heading here before calling an edit done.
 
 - ALWAYS copy code verbatim into new components; list each destination-forced difference and its reason.
   NEVER include discretionary cleanup, including comment or formatting changes.
-- ALWAYS grep for the existing mechanism (guard, helper, runner, table, log
-  site, config) before adding one, and extend the ORIGINAL. NEVER a parallel
-  second path, a stage beside it or a helper around it — two paths drift. If
-  the original is wrong, fix it or say so; NEVER route around it.
+- ALWAYS grep for the existing mechanism (guard, helper, runner, parameter,
+  table, log site, config, the test that creates the database and reads the
+  result) before adding one, and extend the ORIGINAL. NEVER a parallel second
+  path, a stage beside it or a helper around it — two paths drift. A new
+  module, stage, helper or knob is the plan's or the owner's decision, NEVER
+  the executor's. If the original is wrong, fix it or say so; NEVER route
+  around it.
 - ALWAYS copy the repo's framework, routes, config loader, logging and `main` idioms.
   NEVER add a dependency that duplicates a role the repo already covers.
 - ALWAYS fail loud, to the user: an error on a user-facing path MUST surface
@@ -234,7 +228,6 @@ your diff against every `##` heading here before calling an edit done.
   after sign-off on its `BUGS.md` proposal (WISDOM § Bug triage).
 - NEVER improve beyond what the task asks — no drive-by cleanup, rename or
   feature in the same change; park it (`next`, `bugs`).
-- ALWAYS apply § Review sign-off to shared-library behavior and runtime changes.
 - ALWAYS retry inside a job or request only a failure that returns fast —
   refused or reset connection, a cut body, a rate-limit answer — on short
   delays (1, 1, 2, 5 s) under one deadline per call. NEVER retry a timeout
