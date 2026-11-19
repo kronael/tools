@@ -32,19 +32,19 @@ artifacts.
 | Audit | Challenge a whole change, release or plan; assess systemic assumptions, CEO/CTO concerns, security or red-team risks | Fable / high | `gpt-6-astra` / high | Judgment |
 | Spec | Define high-level product purpose, users, behavior, contracts, scope and acceptance; leave code edits to planning | Opus / high | `gpt-6.1-sol` / high | Judgment |
 
-A Judgment task ALWAYS runs one effort level above Coding: high while Coding
-is medium. ALWAYS move every Judgment row with a change to Coding's effort.
-A Rules review is the one Implementation row at high: it quotes rules against
-paths and judges no behavior, so Sonnet or Terra suffice.
-On Claude, Fable runs ONLY Audit, the task whose judgment rests on a whole
-change's context; every other Judgment task runs on Opus. When the owner
-names Fable for implementation, Fable ALWAYS plans and hands each step to a
-Sonnet Coding worker; NEVER let Fable make the edits. Every Fable launch
-goes through an Opus lead (`claude` § 1). On a Fable safety refusal, the Opus
-lead ALWAYS relaunches Fable with a task-only brief; after the third, it
-ALWAYS stops and reports the request ids. ONLY a Sonnet sweep
-runs at low, because its list is input that the next agent checks; a sweep
-errs toward including more.
+- A Judgment task ALWAYS runs one effort level above Coding: high while Coding
+  is medium. ALWAYS move every Judgment row with a change to Coding's effort.
+- A Rules review is the one Implementation row at high: it quotes rules
+  against paths and judges no behavior, so Sonnet or Terra suffice.
+- On Claude, Fable runs ONLY Audit, the task whose judgment rests on a whole
+  change's context; every other Judgment task runs on Opus.
+- When the owner names Fable for implementation, Fable ALWAYS plans and hands
+  each step to a Sonnet Coding worker; NEVER let Fable make the edits. Every
+  Fable launch goes through an Opus lead (`claude` § 1).
+- On a Fable safety refusal, the Opus lead ALWAYS relaunches Fable with a
+  task-only brief; after the third, it ALWAYS stops and reports the request ids.
+- ONLY a Sonnet sweep runs at low, because its list is input that the next
+  agent checks; a sweep errs toward including more.
 
 ALWAYS keep Luna within Sweep or Mechanical and doc edits within Documentation.
 ALWAYS reclassify when the requested output changes, before continuing.
