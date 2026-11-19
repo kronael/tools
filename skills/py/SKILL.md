@@ -12,6 +12,14 @@ comments, design and the boring-code rules. Also requires
 `-X dev -W error`, hypothesis, pytest-memray, TSan). Below are
 Python-specific additions and deltas.
 
+Read on demand, in this directory — ALWAYS before the first edit its row names:
+- `async.md` — any `async def`: asyncio, asyncpg, aiohttp, file I/O in async
+  code, threads and `to_thread`, retry helpers, subprocesses.
+- `testing.md` — writing or changing a test: the pytest command, the `tests/`
+  directory, fixtures, doubles, patching, typing in tests.
+- `refactor.md` — rename a symbol, move a module or an object, a ruff
+  autofix across sites, a LibCST codemod.
+
 ## Verify before claiming
 - ANY syntax or type question: run `python3 -c "import ast; ast.parse(...)"`, `uv run pyright`, or `ruff check` — NEVER speculate or hedge.
 
@@ -62,21 +70,6 @@ Python-specific additions and deltas.
 - Slop: `setattr(obj, 'literal_field', value)` when the field is declared — write `obj.literal_field = value`
 - Test: if you can swap the call for `.attr` syntax and pyright stays quiet, it's slop
 
-## Async
-- NEVER manually close async context managers (corrupts asyncpg) — ALWAYS `async with`
-- ALWAYS return batches from data-fetch functions; use iterators when the caller controls scheduling or consumption.
-- NEVER send short local file I/O (`open`, `stat`, `exists`, a small read, a chunk
-  write) to a thread or `aiofiles`, which is the same thread pool — the handoff costs
-  more than the I/O. ALWAYS run it inline and silence ruff with `# noqa: ASYNC230` /
-  `ASYNC240` plus a one-clause reason.
-- ALWAYS run long blocking work (unpacking a large archive) through the project's one
-  shared `to_thread` helper — NEVER a per-module wrapper.
-- ALWAYS write a thread's output through `.part` + `os.replace`, so a cancel leaves
-  only a file the next run replaces; work that must stop on cancel ALWAYS runs as a
-  subprocess — a thread cannot be cancelled.
-- ALWAYS have a retry helper take a plain backoff sequence and `iter()` it on each
-  call (`@retry(BACKOFF, …)`) — NEVER make call sites pass `lambda: iter(...)`.
-
 ## Stack
 - With no repo choice (`software/code.md` § System changes), ALWAYS use aiohttp clients (HTTP + WS) and FastAPI servers.
 - ALWAYS asyncpg direct, NEVER SQLAlchemy. A database module — one call per operation, lists in and out, a batch as one `jsonb` or array parameter — is the `sql` skill § Database Modules.
@@ -123,7 +116,6 @@ Python-specific additions and deltas.
   public-API exception is the whole allowance. A module docstring only where
   the module is an imported public surface
 - ALWAYS pass `py-except-var-e`.
-- Use `async with asynccontextmanager` for resource cleanup, never bare `try/finally` for pools/connections
 - Python-specific short vars: `ts`, `ms` for time
 - NEVER `sys.path` modification — ALWAYS set PYTHONPATH or install the package
 - NEVER `global` keyword except trivial scripts or signal handlers — ALWAYS pass state explicitly
@@ -141,23 +133,6 @@ Python-specific additions and deltas.
 
 ## Package Structure
 - NEVER create `__init__.py` unless it contains actual code
-
-## Refactor tools
-- ALWAYS rename with the `serena` skill — NEVER grep-and-edit.
-- ALWAYS take a rewrite ruff has a rule for through ruff: `ruff check
-  --select <rule> --fix --diff`, then without `--diff` — NEVER hand-edit
-  each site (`UP006` turns `List[int]` into `list[int]`).
-- ALWAYS update every import and use after moving an object with LibCST —
-  NEVER by hand. `--no-format` skips its default formatter, black; `-u3`
-  prints a diff instead of writing:
-  `uv run --with libcst python -m libcst.tool codemod --no-format -u3
-  rename.RenameCommand --old_name pkg.old.f --new_name pkg.new.f .` — it
-  rewrites the users, not the definition you moved.
-- ALWAYS a LibCST codemod for a structural change no rule covers (add an
-  argument at every call, change a signature): a `VisitorBasedCodemodCommand`
-  in a module outside the repo, run as `PYTHONPATH=<dir> uv run --with libcst
-  python -m libcst.tool codemod -x --no-format <module>.<Class> <paths>`. It
-  keeps comments and whitespace; `ruff format` after.
 
 ## Lints
 - `lints/rules.yml` also enforces `py-bool-fn-prefix` (`software/code.md` § Naming) and
@@ -180,27 +155,3 @@ Python-specific additions and deltas.
 - `make check`: ruff lint + format check (canonical CQ target)
 - `make right`: pyright only (not in pre-commit)
 - `except T, V:` (no parens) is VALID on Python 3.14 (PEP 758), a SyntaxError only on <3.14. ruff 0.15.17 `ruff-format` strips the parens from `except (T, V):` — fine on 3.14; if the code must also run on <3.14, guard with `except (T, V):  # fmt: skip`
-
-## Testing
-- ALWAYS `python -m pytest` not `pytest` directly (package discovery)
-- Set PYTHONPATH once at Makefile top, not per target
-- ALWAYS name the test directory `tests/` — NEVER `test/`: Debian's stdlib ships a regular `test` package that wins over an `__init__`-less `test/` wherever it sits on `sys.path` (`No module named 'test.<x>'`)
-- Testcontainers and the fixture directory centralize in `conftest.py`: one fixture returning `pytestconfig.rootpath / '<tree>/tests/assets'` — NEVER `Path(__file__)` (`code.md` § Layout and formatting)
-- ALWAYS build properly shaped doubles of a third party from `Mock` / `MagicMock` with explicit
-  attrs (`create_autospec` when the signature must be enforced) and read `call_args`; a fake class
-  ONLY when it carries real behaviour, state that changes across calls — NEVER one that only
-  records a call or returns a canned value. NEVER make production code tolerate incomplete fakes
-- NEVER add production parameters solely to replace functions in tests — ALWAYS patch the third-party symbol at its use site; what is faked: `../software/testing.md` § Kinds.
-- Tests stay loose: `# pyright: basic`, and annotate a test only where it documents a contract — NEVER type-fit fixtures, fakes or test functions to strict; NEVER weaken production annotations for fake convenience
-
-## Subprocesses
-- ALWAYS start one with `asyncio.create_subprocess_exec(..., start_new_session=True)`
-  — NEVER the stdlib `subprocess` from async code, it blocks the loop. The new
-  session keeps Ctrl-C off the child and gives it a process group to signal.
-- ALWAYS run it inside the project's one async context manager that yields the
-  process: a normal block exit waits for it and reaps it; an exception or a cancel
-  sends SIGTERM to the group, waits a grace period, sends SIGKILL, and reaps. NEVER
-  a hand-rolled `os.killpg` at a call site.
-- ALWAYS implement artifact capture and compression in the top-level Python
-  runner when the whole orchestration stack is Python — NEVER require shell
-  redirection for it

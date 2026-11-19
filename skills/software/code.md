@@ -294,8 +294,8 @@ your diff against every `##` heading here before calling an edit done.
   paths, and ALWAYS take application input, output and state paths from configuration — a
   flag, an env var, the config file. NEVER `basename $0`, `__dirname`,
   `Path(__file__)` or any path derived from where the binary or module sits;
-  a test reads its fixtures through the runner's configured root (`py`
-  § Testing). Lint `py-no-module-path`.
+  a test reads its fixtures through the runner's configured root (`py` →
+  `testing.md`). Lint `py-no-module-path`.
 - Package data is read with `importlib.resources.files('<package>')`; anything else comes from
   configuration or the working directory. There is no exception: `py-no-module-path` also
   flags `__spec__.origin`, `inspect.getfile`, `inspect.getsourcefile`, `getattr(x, '__file__')`

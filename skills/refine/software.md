@@ -225,8 +225,8 @@ reads to pick the agent type.
   weakened the test it replaced.
 - ALWAYS list every production parameter, kwarg or `None` default the range
   adds that only tests pass (`rg -n '<param>=' -g '!**/test*'` returns no
-  production caller): a finding, patched at the use site instead (`py`
-  § Testing).
+  production caller): a finding, patched at the use site instead (`py` →
+  `testing.md`).
 
 ## Swallowed, softened and retried errors `correctness`
 
