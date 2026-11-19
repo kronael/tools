@@ -93,8 +93,6 @@ It carries the goroutine-sizing rule and the single-sink I/O pattern.
   states "this is the set" and forbids the meaningless zero-arg call that
   variadic silently allows (`Middleware()` compiling to "no known paths" is a
   footgun).
-- Smell: `New(paths ...string)` where the paths are config/data — use
-  `[]string`.
 
 ## Wrapper types vs functions
 
@@ -109,15 +107,13 @@ It carries the goroutine-sizing rule and the single-sink I/O pattern.
 ## Naming
 `software/code.md` § Naming owns names. Go additions:
 - Go's habit of abbreviating does not override it: `rateLimiter` not `rl`, `upstream` not `up`; `buf`, `err`, `ctx` are fine.
-- **Package names**: single word, lowercase, no underscores — Go convention
-  (`httputil`, `strutil`, `filepath`, NOT `http_utils`, `string_utils`). Linters
-  flag underscored package names. The `*_utils.*` project rule applies to FILES
-  inside a package (e.g., `string_utils.go`), not to package names themselves.
+- **Package names**: single word, lowercase, no underscores (`httputil`, NOT
+  `http_utils`). The `*_utils.*` project rule names FILES inside a package
+  (`string_utils.go`), not packages.
 
 ## Error Suppression
 
 Intentionally dropped errors must be explicit in code, not hidden in linter config.
-Config exclusions are for structural cases only (generated files, test path patterns).
 
 **Non-defer**: use `_ =` with a short reason on the line above.
 ```go
@@ -150,7 +146,6 @@ has to look up the config. Config exclusions are for structural cases only:
 generated files, test path patterns, project-wide style choices (no-comment policy).
 
 ## Testing
-- Test files: `*_test.go` next to code
 - Skip slow tests: `if testing.Short() { t.Skip() }`
 - ALWAYS `-race` on every test run.
 - ALWAYS `testing/synctest` (GA in Go 1.25) for concurrency, timeout, and
