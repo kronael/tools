@@ -37,8 +37,6 @@ design and the boring-code rules live there. Below are shell-specific additions.
 - `wait` after backgrounding
 
 ## Anti-patterns
-- NEVER inline `; then` or `; do`
-- NEVER unquoted variables
 - NEVER invoke `sudo` in committed scripts; ALWAYS parameterize privilege.
   `sh-no-sudo` checks direct command names in `.sh`/`.bash`; ALWAYS review wrappers and other script paths.
   Ad-hoc commands follow WISDOM § Environment.
