@@ -29,7 +29,6 @@ Read on demand, in this directory — ALWAYS before the first edit its row names
 - `type Point[T] = tuple[T, T]` for generic type aliases
 
 ## Type Annotations
-- Builtin generics: `dict[str, float]`, `list[str]`, `Type | None`
 - NEVER `Any` in an annotation — bare or inside a generic (`dict[str, Any]`, `list[Any]`): a value whose shape has no name is a dataclass not yet written (§ Named Data Structures). `../software/strict-typing.md` holds the config and the narrow suppression for pass-through `**kwargs` below.
 - NEVER move imports into type-only branches; ALWAYS keep them available at runtime,
   including compound or negated `TYPE_CHECKING` guards.
