@@ -144,7 +144,7 @@
   decided:** (b). No test — docs.
 
 - **TS-BANS-MJS-BROWSE-WRITES-MJS** (LOW, duplication) — CONFIRMED at HEAD
-  2026-10-10. `skills/ts/SKILL.md:21-22` bans plain JavaScript tooling
+  2026-10-10. `skills/ts/SKILL.md:23-24` bans plain JavaScript tooling
   (`.mjs`); `skills/browse/debug.md:19` has the agent write `tmp/debug.mjs`
   and run it with `node`. **Fix:** a `tmp/debug.ts` run by `bun`, or scope the
   ts rule to committed tooling. No test — duplication.
@@ -224,9 +224,9 @@
   decision, no test — docs. Four canonical Make target sets:
   `skills/software/ci.md:47-48` (prepare, build, test, right, image, clean),
   `skills/mk/SKILL.md:71-78` (prepare, check, right, test, integration,
-  clean), `skills/ts/SKILL.md:156-157` (prepare, check, right, test), WISDOM
+  clean), `skills/ts/SKILL.md:126-127` (prepare, check, right, test), WISDOM
   § House conventions (test, test-all, smoke); `ci.md:44` "NEVER add a
-  `lint` target" vs `ops:47`, `mk:76,86`, `py:142`, `ts:156`; `ci.md:50`
+  `lint` target" vs `ops:47`, `mk:76,86`, `py:142`, `ts:126`; `ci.md:50`
   sets `PYTHONPATH` per target, `py:148` once. Log line:
   `software/observe.md:5` (`[LEVEL] key=value`) vs `software/code.md:186`
   (`INFO subsystem: message`); health: `service:12` (`/health`, `/ready`)
