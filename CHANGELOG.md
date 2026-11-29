@@ -1,5 +1,33 @@
 # Changelog
 
+## [v0.5.14] — 20261129
+
+> kronael v0.5.14 — caveman names its own faults
+>
+> The caveman hook tells the model how its last reply broke the budget, and rejects tables too wide for the terminal.
+>
+> • Caveman — the next prompt names each fault of the previous reply with its fix.
+> • Tables — a chat table drawn wider than 80 columns is denied; rows become term-explanation bullets.
+> • Skills — show-me and distill are retired.
+> • Dispatch — Fable refusals count per launch and reset on an answer.
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Added
+
+- caveman: the prompt hook reports the last reply's faults (words, characters, wide table) in the next reminder.
+- caveman: the hook denies a table drawn wider than 80 columns; the skill asks for bullets (`- **term** — explanation`).
+
+### Changed
+
+- dispatch: three Fable refusals in a row stop a launch; an answered launch resets the count.
+- hooks: the `oracle` prompt alias is gone; second opinions route to `dispatch`.
+- caveman: `check.py` skips harness error messages.
+
+### Removed
+
+- skills: `show-me` and `distill`; `show-me` leaves `NOTICE` with it, and both names join the sync retired list.
+
 ## [v0.5.13] — 20261129
 
 > kronael v0.5.13 — squash owns history rework
