@@ -1,0 +1,25 @@
+[project]
+name = "ship"
+version = "0.7.1"
+requires-python = ">=3.14"
+dependencies = ["python-dotenv>=1.0.0", "click>=8.1.0"]
+
+[project.scripts]
+ship = "ship.__main__:run"
+
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build]
+# The modules sit at the component root. The parent directory makes them `ship.*` for the tests.
+dev-mode-dirs = [".."]
+
+[tool.hatch.build.targets.wheel]
+include = ["/*.py"]
+
+[tool.hatch.build.targets.wheel.sources]
+"" = "ship"  # the wheel holds each root module as ship/<module>.py
+
+[dependency-groups]
+dev = ["pytest>=8.0.0", "pytest-asyncio>=0.23.0"]

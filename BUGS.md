@@ -1190,10 +1190,8 @@
 
 ## ship
 
-- **SHIP-INTO-TOOLS-AS-STEP-RUNNER** (MED, design, proposed) — keep the ship
-  program, move it into this repo as `ship/` (`git subtree add --prefix=ship
-  https://github.com/kronael/ship e417572`, keeping its 114 commits) and make
-  it a runner of steps: each step has a role, a shell gate and a review mode
+- **SHIP-INTO-TOOLS-AS-STEP-RUNNER** (MED, design, proposed) — make `ship/`
+  a runner of steps: each step has a role, a shell gate and a review mode
   (pause or auto), and the spec planner becomes one producer of steps beside
   the ship skill's plan file. Ship's pipeline (validate, plan, run, judge,
   replan, verify) is the owner's workflow model; Claude Code's Workflow tool
@@ -1201,33 +1199,65 @@
   outside a session, with state on disk across usage-limit outages. Order: (1) a usage
   limit or a lost login exits with state kept (today 3 verifier failures
   reach `mark_complete`, `ship/judge.py:381-389`); (2) a per-step shell gate
-  decides COMPLETED (the judge's verdict is discarded, `judge.py:98`); (3) a
-  `--step` pause so a sonnet run is read step by step (WORKER-NO-STEP-PAUSE
-  in kronael/ship); (4) a plan-file producer; (5) `-n 1` by default and
-  `depends_on` enforced, since workers share one cwd; then cost in the trace
-  and the move hygiene (ruff, CI template for Python 3.14, stale `--help`).
-  `skills/ship/cli.md` has the owner read the whole diff after a run until (2) and (3) land. Waits for
-  the owner's sign-off. Recorded 2026-10-06.
+  decides COMPLETED (the judge's verdict is discarded, `ship/judge.py:98`); (3) a
+  `--step` pause so a sonnet run is read step by step (`ship/worker.py:46-56`
+  takes the next task when one finishes, even with `-n 1`); (4) a plan-file
+  producer; (5) `-n 1` by default and `depends_on` enforced, since workers
+  share one cwd; then cost in the trace and the `--help` text, which promises
+  a `SPEC.md` discovery that `ship/__main__.py:459` refuses.
+  `skills/ship/cli.md` has the owner read the whole diff after a run until (2) and (3) land.
+  Three unpublished commits past the source of `ship/` implement (1), (3)
+  and a model per role: `git format-patch
+  e4175725b20411e52963488a64baacd01e493365..f6b4859614e8cc33af347ec687994f17e28a96d7
+  -- ship/` in a clone of the ship repository that holds them, then `git am`
+  here. Waits for the owner's sign-off. Recorded 2026-10-06.
 
 - **SHIP-CLI-ONE-MODEL-FOR-ALL-ROLES** (LOW, ship) — RECORDED 2026-10-13.
-  `skills/ship/cli.md` states that the external `ship` CLI runs validation,
+  `skills/ship/cli.md` states that the `ship` CLI (`ship/`) runs validation,
   planning, coding and judgment on one `--model` (env `MODEL`, default
   `sonnet`). It cannot express the separate tasks in `dispatch`'s matrix or
-  preserve a parent review boundary between code steps. **Fix:** the external
-  executor needs explicit model/effort per role and a step-review boundary.
+  preserve a parent review boundary between code steps. **Fix:** the CLI
+  needs explicit model/effort per role and a step-review boundary.
   Until then, the skill reports the capability limit and requires an explicit
-  owner exception for a bounded run. No test — external executor behavior.
+  owner exception for a bounded run. No test — design.
 
 - **SHIP-CLI-TRACE-LOG-IN-TREE** (LOW, ship) — RECORDED 2026-10-10. The
-  `ship` CLI (kronael/ship) writes its trace log under the working
-  directory's `.ship/`: `ship/claude_code.py:333` hard-codes
+  `ship` CLI writes its trace log under the working
+  directory's `.ship/`: `ship/claude_code.py:252` hard-codes
   `.ship/log/trace.jl` apart from `DATA_DIR` and `LOG_DIR`
-  (f6b4859614e8cc33af347ec687994f17e28a96d7; `ship.log` and the lock follow
-  `DATA_DIR`, `config.py:165-166`). With
+  (`ship.log` and the lock follow `DATA_DIR`, `ship/config.py:75-76`). With
   `DATA_DIR` moved out of the tree (`skills/ship/cli.md`), that log is the
-  one `.ship/` a repository still acquires. **Fix:** in kronael/ship, write
-  the trace log under `DATA_DIR`; then drop `/.ship/` from this repository's
-  `.gitignore`. Waits for the owner.
+  one `.ship/` a repository still acquires, and `make -C ship test` writes
+  one into `ship/`. **Fix:** write the trace log under `DATA_DIR`; then drop
+  `.ship/` from this repository's `.gitignore`. Waits for the owner.
+
+- **SHIP-CODE-OUTSIDE-RUFF** (LOW, design) — owner decision. `ruff.toml`
+  excludes `ship/*.py`: the modules are byte-identical to the ship repository
+  at e4175725b20411e52963488a64baacd01e493365, and the pinned ruff 0.12.1
+  reports 187 findings on them, 167 after `--fix` (SLF001 62, LOG015 40,
+  T201 33, DTZ005 7, 13 other rules). No type check runs on them either.
+  **Options:** (a) keep the exclude until `ship/*.py` next changes; (b)
+  remove it, run `ruff format` and `ruff check --fix`, then fix or ignore
+  each remaining rule by name. **Default if nothing is decided:** (a). No
+  test — design.
+
+- **SHIP-TESTS-OUTSIDE-DEV-MODE** (LOW, hardening) — CONFIRMED 2026-11-29.
+  `ship/Makefile` runs the tests without the `-X dev -W error` that
+  `skills/software/dynamic-analysis.md` sets for a `test` target. With the
+  flags, pytest-asyncio 1.5.0 stops on its warning that
+  `asyncio_default_fixture_loop_scope` is unset. With that option set,
+  `ship/test_planner.py::test_resume_requeues_failed_tasks_and_keeps_completed`
+  fails on a ResourceWarning: `ship/__main__.py:390` opens `ship.lock` and
+  never closes it. **Fix:** close the lock in a `finally`, set the option in
+  `ship/pyproject.toml`, then add the flags to the target.
+
+- **SHIP-TESTS-NOT-IN-CI** (LOW, ops) — owner decision. `ship/` has no
+  `.github/workflows/test-ship.yml`: `.github/templates/test-uv.yml.tmpl`
+  runs speclint's targets (`prepare check right test integration build`),
+  and `ship/Makefile` has `test` alone. `make test` runs the ship tests on
+  the developer's machine. **Options:** (a) give the template a placeholder
+  for the target list and generate `test-ship.yml`; (b) keep. **Default if
+  nothing is decided:** (b). No test — ops.
 
 ## Ruled not a defect
 
