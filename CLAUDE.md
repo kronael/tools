@@ -1,12 +1,9 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
 > Skill routing, the map of where things live, and the safety NEVER list live
 > in the global wisdom file installed at `~/.claude/CLAUDE.md` (sourced from
 > `skills/global/SKILL.md`); each rule lives in the skill that owns it
 > (`commit`, `software`, `ops`, …). This file is **repo-specific only**.
-> Keep it under 200 lines.
 
 ## What this repo is
 
@@ -23,9 +20,8 @@ The **kronael toolkit** — three things in one repo:
    `.agents/plugins/`) exposing one Codex skill that runs the same sync
    procedure without duplicating bundle assets.
 
-The bundle is Claude Code *configuration*. It does not run here — it runs in
-the user's Claude Code sessions after a sync. When editing the bundle you are
-authoring config, not application code.
+The bundle is Claude Code *configuration*: it runs in the user's sessions
+after a sync, not here.
 
 ## Commands
 
@@ -175,6 +171,10 @@ the wiring being right and the tool running are different claims.
 
 ## Release
 
+- Finished work lands on `master` straight after `refine` and the release
+  below: ALWAYS push the verified fast-forward with `rip -g
+  <sha>:refs/heads/master` and name the refspec. NEVER a dated head, a branch
+  or a PR here — this repo overrides WISDOM § Git's dated-head default.
 - Canonical version = git tag + `CHANGELOG.md`, cut by the `release` skill.
   Its whole-release audit explicitly selects Codex/Astra through `dispatch`;
   `codex` owns the launch mechanics.
