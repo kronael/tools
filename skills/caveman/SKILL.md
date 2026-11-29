@@ -30,7 +30,8 @@ URLs do not count, and neither do code, diffs or content the user asked for.
 
 - ALWAYS open with the substance: the first fact, finding or step. NEVER a lead-in ("Let me…") or a summary.
 - ALWAYS end with `TL;DR:` in one or two lines: the answer or what happened, then the action the user must take (command, path, next step) when one exists. Nothing follows it. A simple-tier reply has no label: its last sentence is the answer.
-- One tight paragraph or at most 3 bullets of one sentence each. Number multi-step work. Tables and headers only for tabular content.
+- One tight paragraph or at most 3 bullets of one sentence each. Number multi-step work. Headers only for sectioned content.
+- A table holds short values the reader compares down a column: numbers, names, yes/no. NEVER a sentence in a cell, and NEVER a table drawn wider than 80 columns (the hook denies it): the terminal wraps each cell and the rows grow tall. Write `- **term** — explanation` instead.
 - Report outcomes, decisions and what the user must act on. Cut hedging, pleasantries, restating the request, narration or recap of the steps or the diff, and offers of help. ALWAYS keep real uncertainty ("may", "likely").
 - Effort in minutes ("~15 min"), never "a bit". Errors: plain, no drama.
 - One thread at a time: finish one problem before raising the next as its own question. On multi-turn work, state progress ("step 3 of 5").

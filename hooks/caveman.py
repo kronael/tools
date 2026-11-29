@@ -11,10 +11,14 @@ TOOL = 'SendUserMessage'
 CAP_WORDS = 100
 CAP_CHARS = 800
 SLACK = 1.2
+COLUMNS = 80
 LIFT = 3
 OVERRIDE = 'override'
 FENCE = re.compile(r'^[ \t]*((`|~)\2{2,})(?!\2)[\s\S]*?^[ \t]*\1\2*[ \t]*$', re.MULTILINE)
 LINK = re.compile(r'\[([^\]]*)\]\([^)]*\)')
+CELL_SPLIT = re.compile(r'(?<!\\)\|')
+TABLE_RULE = re.compile(r'^[\s|:-]+$')
+MARKUP = re.compile(r'\*\*|`')
 KEY_LINES = re.compile(rf'(?:{OVERRIDE} [0-9a-f]{{8}}(?:\n+|$))*')
 
 
@@ -29,6 +33,25 @@ def caveman_selected(home):
 def measure(message):
     text = LINK.sub(r'\1', FENCE.sub('', message)).strip()
     return len(text.split()), len(text)
+
+
+def table_widths(message):
+    """The drawn width of each pipe table: widest cell per column plus borders."""
+    tables, rows = [], []
+    text = LINK.sub(r'\1', FENCE.sub('', message)).strip()
+    for line in [*text.split('\n'), '']:
+        row = line.strip()
+        if row.startswith('|'):
+            if not TABLE_RULE.match(row):
+                cells = CELL_SPLIT.split(row.strip('|'))
+                rows.append([len(MARKUP.sub('', cell).strip()) for cell in cells])
+            continue
+        if rows:
+            columns = max(len(r) for r in rows)
+            widest = [max((r[i] for r in rows if i < len(r)), default=0) for i in range(columns)]
+            tables.append(sum(widest) + 3 * columns + 1)
+            rows = []
+    return tables
 
 
 def caps(lift):
@@ -55,10 +78,10 @@ def issue_key(stamp, lift):
     return key
 
 
-def reason(size, cap, key, lift):
+def reason(size, cap, key, lift, fix='Shorten it.'):
     allow = f'up to {caps(lift)[0]} words' if lift else 'any length'
     return (
-        f'Not sent: {size}, limit {cap}. Shorten it. Only if the user asked for a longer '
+        f'Not sent: {size}, limit {cap}. {fix} Only if the user asked for a longer '
         f'reply, resend with the first line "{OVERRIDE} {key}" to allow {allow} once. '
         'Rules: ~/.claude/skills/caveman/SKILL.md'
     )
@@ -92,18 +115,26 @@ def check(data, home):
         return passed
     words, chars = measure(message)
     word_cap, char_cap = caps(lift)
-    if words <= word_cap and chars <= char_cap:
+    wide = max(table_widths(message), default=0) if lift == 1 else 0
+    if words <= word_cap and chars <= char_cap and wide <= COLUMNS:
         return passed
     next_lift = 0 if passed else LIFT
     key = issue_key(stamp, next_lift)
     if not key:
         return passed
-    size, cap = (f'{words} words', word_cap) if words > word_cap else (f'{chars} chars', char_cap)
+    fix = 'Shorten it.'
+    if words > word_cap:
+        size, cap = f'{words} words', word_cap
+    elif chars > char_cap:
+        size, cap = f'{chars} chars', char_cap
+    else:
+        size, cap = f'a table {wide} columns wide', COLUMNS
+        fix = 'Write one bullet per row, "- **term** — explanation".'
     return {
         'hookSpecificOutput': {
             'hookEventName': 'PreToolUse',
             'permissionDecision': 'deny',
-            'permissionDecisionReason': reason(size, cap, key, next_lift),
+            'permissionDecisionReason': reason(size, cap, key, next_lift, fix),
         }
     }
 

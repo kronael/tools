@@ -8,6 +8,7 @@ from caveman import CAP_WORDS
 from caveman import LIFT
 from caveman import check
 from caveman import measure
+from caveman import table_widths
 
 
 def words(count):
@@ -111,6 +112,29 @@ def test_the_character_ceiling_holds_for_long_words(home) -> None:
     out = check(payload('x' * 961), home)
 
     assert reason_text(out).startswith('Not sent: 961 chars, limit 960.')
+
+
+def test_a_table_is_measured_by_its_widest_cells_not_its_source_lines() -> None:
+    narrow = '| Name | Value |\n|---|---|\n| **retries** | 3 |'
+    assert table_widths(narrow) == [19]
+    wide = f'| a | b |\n|---|---|\n| {"x" * 40} | y |\n| z | {"w" * 34} |'
+    assert max(len(line) for line in wide.split('\n')) < 80
+    assert table_widths(wide) == [81]
+    assert table_widths(f'```\n{wide}\n```') == []
+
+
+def test_a_table_wider_than_the_terminal_is_denied_with_its_fix(home) -> None:
+    narrow = '| Name | Value |\n|---|---|\n| **retries** | 3 |'
+    wide = f'| a | b |\n|---|---|\n| {"x" * 40} | y |\n| z | {"w" * 34} |'
+    assert check(payload(narrow), home) is None
+
+    out = check(payload(wide), home)
+
+    assert decision(out) == 'deny'
+    assert reason_text(out).startswith(
+        'Not sent: a table 81 columns wide, limit 80. Write one bullet per row, '
+        '"- **term** — explanation". Only if'
+    )
 
 
 def test_the_denial_names_a_key_that_passes_the_next_message_once(home) -> None:

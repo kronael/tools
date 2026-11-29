@@ -247,12 +247,15 @@ caveman output style, lives here too; `prompt_nudge.py` imports it.
    input with that line, any key line of an earlier denial under it and the
    blank lines after them removed from `message`, and the key's lift
    multiplies the caps.
-3. Drop fenced code and link targets, then count words and characters. At or
-   under both caps, or under a key with no ceiling: pass.
-4. Over a cap: write a new key (`secrets.token_hex(4)`) and its lift to the
+3. Drop fenced code and link targets, then count words and characters and
+   measure each pipe table by its drawn width, the widest cell of each column
+   plus borders. At or under both caps and `COLUMNS` (80), or under a key with
+   no ceiling: pass. A key lifts the caps and also the table width.
+4. Over a cap or `COLUMNS`: write a new key (`secrets.token_hex(4)`) and its lift to the
    stamp and deny. The first key lifts both caps `LIFT` times; a message over
    that under the first key gets a second key with no ceiling. The reason is
-   one line: the measured size, the cap, and the `override <key>` line the
+   one line: the measured size, the cap, the fix (cut it; or, for a wide
+   table, one bullet per row), and the `override <key>` line the
    caveman Override rule allows. A key that cannot be stored means no denial.
 
 The hook cannot tell the fact, action and explanation tiers apart, so it holds
