@@ -117,7 +117,8 @@ RUN bun install -g \
   pyright \
   typescript typescript-language-server
 
-RUN uv tool install git+https://github.com/kronael/ship
+COPY ship/ /tmp/ship/
+RUN uv tool install /tmp/ship && rm -rf /tmp/ship
 
 ARG GITLEAKS_VERSION=8.30.1
 RUN ARCH=$(dpkg --print-architecture) && \
