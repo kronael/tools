@@ -116,8 +116,8 @@ git diff "$OLD" HEAD    # MUST print nothing
 ```
 
 - Empty → the rewrite is content-preserving. Proceed.
-- NON-EMPTY → the squash is WRONG. Recover and retry: `git reset --hard "$OLD"`, then redo from step 4.
-- Recovery any time: `git reset --hard "$OLD"` (or `git reset --hard <SHA from git reflog>`).
+- NON-EMPTY → the squash is WRONG. Recover and retry: `git reset "$OLD"`, then redo from step 4.
+- Recovery any time: `git reset "$OLD"` (or `git reset <SHA from git reflog>`). The rebuild changes no file, so a plain reset restores the line; `pretool_nudge.py` blocks `--hard`.
 
 Then the build/test gate — run this repo's `cargo build` + `cargo test` (or project equivalent) on the
 new tip; it must still pass. Ideally each new commit builds: spot-check with
@@ -126,6 +126,6 @@ new tip; it must still pass. Ideally each new commit builds: spot-check with
 ## Rules
 
 - ALWAYS record `OLD` and print the mapping BEFORE the first reset — NEVER wait for approval; the invocation already gave it.
-- ALWAYS treat `git diff "$OLD" HEAD` being empty as the correctness gate; on any diff, `reset --hard "$OLD"` and retry.
+- ALWAYS treat `git diff "$OLD" HEAD` being empty as the correctness gate; on any diff, `git reset "$OLD"` and retry.
 - NEVER rewrite a commit that any `origin/*` head holds — fetch first; the `BASE` floor and its STOP checks enforce this.
 - NEVER squash to hit a commit count; group by WHY. A three-commit stack that is already logical is left alone.
