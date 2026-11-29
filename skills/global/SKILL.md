@@ -6,9 +6,6 @@ when_to_use: session start
 
 # Development Wisdom
 
-Only what a capable agent does NOT do unprompted: local facts, workflows and
-known drifts. If a blank agent would do it anyway, it does not belong here.
-
 ## Continuity
 
 Transcripts `~/.claude/projects/<slug>/*.jsonl` (slug = CWD, every non-alphanumeric char → `-`),
@@ -62,8 +59,6 @@ read it before a design answer, a plan, a review or a sub brief.
   skill, anything an agent reads as rules — by any route: edit tool, shell or git plumbing.
 - ALWAYS sync `~/.claude/` edits into the tools repo (`kronael/sync`; LOCAL.md).
 - This file and loaded SKILL.md files are collectively "WISDOM".
-
-# Development Principles
 
 ## Bug triage
 
@@ -182,7 +177,6 @@ PR body with the robot. These win.
 
 - ALWAYS select delegated work through `dispatch`: it owns task definitions,
   model/effort choices, explicit owner overrides and concurrency accounting.
-  ALWAYS use `claude` or `codex` for the selected provider's launch mechanics.
 - Parallel is for READ-ONLY subs or fully isolated worktrees; NEVER code-editing
   subs on one shared tree — they interleave, one reverts another.
 - NEVER message another session (`SendMessage` to a session, `SendToProject`)
@@ -194,8 +188,8 @@ PR body with the robot. These win.
   each step, subagent and background run an item, and update its status the moment
   it changes. A request mid-work ALWAYS becomes an item and a plan step,
   interrupting only when asked for now; a correction or cancellation applies at
-  once. At each result and harness task reminder, an order, ALWAYS reconcile
-  statuses and delete completed items except the newest two. Without the tool,
+  once. ALWAYS treat each result and each harness task reminder as an order to
+  reconcile statuses and delete completed items except the newest two. Without the tool,
   ALWAYS report the gap and keep the plan or work record. NEVER invent tool calls
   or let goals or threads stand in for the list. Across turns, ALWAYS close each
   step with one chat line — done, next, how many open — and restate the numbered
