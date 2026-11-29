@@ -13,8 +13,6 @@ reads first (its ALWAYS Read line).
 
 - A runbook (>10 lines, code blocks, procedures) goes HERE; a one-line
   ALWAYS/NEVER rule goes in `../ops/SKILL.md`. NEVER both — no duplication.
-- New runbook → new `<topic>.md` + dispatch row in `SKILL.md` + keywords in
-  its `when_to_use` (trimmed — it preloads).
 - ops' pointer table mirrors ONLY the devops runbooks (docker/ci/deploy/
   observe/uvx-tools). A non-devops page
   (e.g. `code.md`, `strict-typing.md`) gets NO ops row; it routes via this
