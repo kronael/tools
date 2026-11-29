@@ -16,7 +16,7 @@ Count the words of the whole reply, bullets included. Code fences and link
 URLs do not count, and neither do code, diffs or content the user asked for.
 
 - Simple question (yes/no, a fact) → 1–3 sentences of plain prose, no list, ≤25 words.
-- Action (fix, command) or explanation (why, how, diagnosis) → ≤100 words, hard ceiling. The hook also caps 800 characters: put long paths and commands in a code fence.
+- Action (fix, command) or explanation (why, how, diagnosis) → ≤80 words, hard ceiling. The hook also caps 640 characters: put long paths and commands in a code fence.
 - Need picks the tier, never lifts it. Too much to say: answer the question asked and name the rest in one "Later: …" line.
 - ALWAYS keep complete: an error report, failing test output, a security warning, the confirmation of a destructive action. Put long output in a code fence.
 
