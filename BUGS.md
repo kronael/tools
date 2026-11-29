@@ -484,6 +484,19 @@
 
 ## Hooks
 
+- **PRECOMPACT-SYSTEMMESSAGE-DISCARDED** (MEDIUM, hooks) — needs sign-off,
+  found 2026-11-29. `hooks/local.py` and `hooks/reclaude.py` answer
+  PreCompact with `{"ok": true, "systemMessage": ...}`. The Claude Code hooks
+  reference says "Claude Code discards a PreCompact hook's `systemMessage` and
+  `continue` fields"; a PreCompact stdout only steers the compaction summary.
+  So `LOCAL.md` (the leak scan's private-names list) and `RECLAUDE.md` do not
+  reach the model after a compaction, and `hooks/ARCHITECTURE.md` § reclaude.py
+  says they do. **Proposal:** wire both under `SessionStart` matcher `compact`
+  beside `memory_nudge.py` and answer with `hookSpecificOutput.additionalContext`;
+  or delete `RECLAUDE.md` and `reclaude.py` — five of its thirteen rules are in
+  WISDOM, which survives compaction, and the other eight reach no model today.
+  Test: compact a session and look for `LOCAL.md` text in the next context.
+
 - **CAVEMAN-HOOK-NOT-RUN-IN-A-LIVE-SESSION** (MED, hooks) — needs the owner's
   trial. `hooks/caveman.py` denies a brief-mode `SendUserMessage` over
   the caveman hard ceiling, and `test_caveman.py` covers the script. No
@@ -1052,6 +1065,15 @@
   accept an en-dash range separator.
 
 ## qemubox
+
+- **QEMUBOX-IMAGE-MOLD-NOT-IN-FORKY** (MEDIUM, qemubox) — found 2026-11-29.
+  `make -C qemubox install` fails: `qemubox/Dockerfile` installs `mold` on
+  `debian:forky`, and apt answers "Unable to locate package mold". Debian's
+  source index lists mold in sid, trixie and bookworm only, so testing dropped
+  it. Every sync's step 8 skips qemubox until this changes. **Fix:** drop
+  `mold` from the package list (`rs` fast-builds: x86_64 links with rust-lld),
+  or install it from trixie. Test: `QEMUBOX_DOCKER="sudo docker" make -C
+  qemubox image` exits 0.
 
 - **BOXES-SHARE-CLAUDE-RUNTIME-STATE** (MED, design) — needs sign-off.
   VMs bind the whole `~/.claude` rw (`qemubox/qemubox` `assemble_mounts`). It holds persistent state the
