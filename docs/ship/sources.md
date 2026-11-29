@@ -45,7 +45,7 @@ uses small tasks, fresh contexts, retained progress and a maximum iteration
 count. Ship carries repair counters across resumes and requires evidence
 before completion.
 
-[kronael/ship](https://github.com/kronael/ship)
+[ship](../../ship/README.md)
 provides a planner-worker-judge CLI, task limits and final verification.
 When the owner selects it, it executes Stage 4 under the same owner brief,
 as `skills/ship/cli.md` describes.

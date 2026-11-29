@@ -224,7 +224,7 @@ count.
 A `git status` that fails inside a repo blocks with its stderr — the tree is
 reported as unreadable rather than assumed clean.
 
-Under the `ship` CLI ([kronael/ship](https://github.com/kronael/ship)), each
+Under the [`ship` CLI](../ship/), each
 `claude` process it starts carries its role in `SHIP_ROLE`. A worker
 (`worker-<id>`) gets both nudges — the commit nudge is what makes it commit.
 Any other non-empty role (planner, judge, verifier, validator, replanner)

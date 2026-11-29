@@ -4,13 +4,13 @@ Read only when the owner explicitly chooses the `ship` command-line tool.
 It executes Stage 4 of the same owner brief and plan. The main agent still
 owns refinement, final acceptance, delivery approvals and close-out.
 
-Upstream reference: [kronael/ship](https://github.com/kronael/ship).
+Source: [ship](https://github.com/kronael/tools/tree/master/ship) in the tools repository.
 
 ## Check the available executor
 
 ALWAYS inspect the installed `ship -h` and relevant source before choosing
 flags. Match its worker, timeout, turn and override controls to the accepted
-brief. The upstream CLI documents `-n` for worker count, `-t` for task
+brief. The CLI documents `-n` for worker count, `-t` for task
 timeout, `-m` for turns and `-p` for instructions passed to its agents.
 Installed help is the authority for the invocation.
 
@@ -47,8 +47,7 @@ log, which the CLI hard-codes under the working directory's `.ship/`
 (`BUGS.md` SHIP-CLI-TRACE-LOG-IN-TREE).
 
 If the CLI is absent, report the requirement. Installation is a separate
-owner choice. NEVER install its bundled skill over the toolkit's `ship`.
-ALWAYS keep this skill as the owner-facing controller.
+owner choice. ALWAYS keep this skill as the owner-facing controller.
 
 ## Supply the accepted work
 
