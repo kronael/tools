@@ -155,8 +155,9 @@ version, CHANGELOG and tag.
    - Pick a version NOT already tagged. If `git rev-parse -q --verify vX.Y.Z`
      succeeds, that version is taken — bump to the next free patch (prevents a
      duplicate when a rebase or a parallel release already minted it).
-   - If the tag name exists but points at a DIFFERENT / orphaned commit (e.g.
-     rebased away), recreate it the same way:
+   - A tag already on origin (`git ls-remote --tags origin`) is reported,
+     NEVER re-pointed. If an unpushed tag name points at a DIFFERENT / orphaned
+     commit (e.g. rebased away), recreate it the same way:
      `git tag -d vX.Y.Z && git tag -a vX.Y.Z -F <message file>`. NEVER
      leave a version tag on an orphaned commit.
    - After a rebase renumbers releases, re-point EVERY affected tag (delete the

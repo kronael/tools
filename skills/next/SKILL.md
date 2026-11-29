@@ -21,11 +21,11 @@ working in the same turn.
 If it looks like a bug: append an entry to the owning project's `BUGS.md`
 (`bugs` § Where it lives), in its § Entry format (create the file if missing).
 
-If it looks like a feature or general TODO for this session: add it via the
-`TodoWrite` tool as a new pending task. NEVER write a session TODO to
+If it looks like a feature or general TODO for this session: add it to the
+native checklist (WISDOM § Agents) as a new pending task. NEVER write a session TODO to
 `TODO.md` or any file — § Later is the one write.
 
-When in doubt: use `TodoWrite`. When `TodoWrite` is unavailable the item lives
+When in doubt: use the checklist. Without it, the item lives
 in this conversation only — ALWAYS state it verbatim in the report line so it
 survives in context, and still NEVER write it to a file.
 
@@ -45,12 +45,12 @@ A decision the owner owes is not a deferral: record it in `BUGS.md` with status
 
 ## After recording
 
-Say one line: what was logged and where (`BUGS.md`, `TODO.md`, the tasks list
-via `TodoWrite`, or this conversation). Then continue immediately — no summary, no
+Say one line: what was logged and where (`BUGS.md`, `TODO.md`, the checklist,
+or this conversation). Then continue immediately — no summary, no
 context switch, no explanation of what was parked.
 
 NEVER end the turn on that line. ALWAYS resume the work that was in flight.
 When nothing is in flight, the parked item IS the work — ALWAYS start it in the
 same turn, oldest parked item first when several are waiting, marking it
-`in_progress` if it is in `TodoWrite`. A § Later item is exempt: NEVER start
+`in_progress` if it is in the checklist. A § Later item is exempt: NEVER start
 it — the owner deferred it past this session.

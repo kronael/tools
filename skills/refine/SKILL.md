@@ -21,10 +21,10 @@ code, deployment, specs or data; documents also carry claims to verify.
    each gets a verdict by step 11.
    → every noun resolves to a path, ref or record; every instruction is listed.
 
-2. **Checkpoint and validate** — uncommitted changes → `Skill(commit, "chore:
-   Checkpoint before refine")`. Then build and test through the project's own
-   target; fix failures before reviewing anything.
-   → `git status --porcelain` is empty and the test target exits 0 in this turn.
+2. **Checkpoint and validate** — uncommitted changes of this work → `commit`
+   under its splitting rules; another agent's dirt stays out. Then build and
+   test through the project's own target; fix failures before reviewing anything.
+   → this work is committed and the test target exits 0 in this turn.
 
 3. **Range and claims** — with a PR: `gh pr view --json
    baseRefName,headRefName,headRefOid`, `git rev-parse --verify` both ends,
@@ -127,7 +127,7 @@ code, deployment, specs or data; documents also carry claims to verify.
 
 8. **Triage and apply** — DROP a finding that targets unused code (grep first),
    conflicts with the ask, or survived step 7 only as
-   an assertion. A survivor needing a redesign goes to `BUGS.md` as `proposed`
+   an assertion. A survivor needing a redesign goes to `BUGS.md` as `needs sign-off`
    (WISDOM § Bug triage); NEVER build one without sign-off. A lint, type or
    formatter failure is fixed here, NEVER recorded.
    ALWAYS apply code findings under `software/code.md` § Boring code. Apply
@@ -162,7 +162,7 @@ code, deployment, specs or data; documents also carry claims to verify.
     commit range, the PR body, the threads, the worktrees, the verdict. ALWAYS
     check the commit range before any push — a pushed violation is permanent.
     NEVER push by any command (`git push`, `rip -g`) outside the confirmed set
-    (WISDOM § Git), and NEVER `gh pr merge` or `gh pr review`, unless the
+    (WISDOM § Git), and NEVER merge a PR or submit a review, unless the
     user's own instruction names it: that is the sign-off. Report: `report.md`.
     → the verdict carries all four, every unfixed triaged thread is replied to
     and every fixed one listed, and every worktree left is named with its
