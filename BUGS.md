@@ -448,6 +448,22 @@
   creator as the one who deletes it once the PR merges; (b) keep. The owner
   decides the wording. **Default if nothing is decided:** (b). No test — docs.
 
+- **SHIP-SKILL-HIDDEN-BY-BUNDLED-SHIP** (MED-HIGH, config) — owner decision.
+  Claude Code 2.1.330 and later bundles a `/ship` command, the skill
+  `ship-local`: commit, push, open a pull request, review it and watch it.
+  Its documentation says of a skill named `ship`: "Where `/ship` is
+  available, the bundled `/ship` or `/steward`. Claude Code doesn't load
+  yours" (code.claude.com/docs/en/skills, "Resolve skills that share a
+  name"). In a terminal session `/ship` therefore starts the pull request
+  command and `skills/ship/` is not loaded, while `hooks/prompt_nudge.py:68`
+  still sends the word "ship" to `/ship`. A `claude -p` run has no bundled
+  `/ship` and loads the skill. Read from the documentation and the 2.1.332
+  binary; not run in a terminal session. **Options:** (a) set
+  `CLAUDE_CODE_DISABLE_SHIP` to `1` under `env` in
+  `settings-recommended.json`, the documented way to keep a custom `/ship`
+  (Claude Code 2.1.331 and later); (b) rename the skill; (c) keep.
+  **Default if nothing is decided:** (c). No test — config.
+
 ## Codex bridge
 
 - **CODEX-STATUSLINE-PARITY-LIMITS** (LOW, config) — deliberate limit,
@@ -1012,6 +1028,15 @@
   **Fix:** restrict extensionless tokens to existing directory prefixes and
   accept an en-dash range separator.
 
+- **SPECLINT-INSTALL-REUSES-CACHED-BUILD** (MED, ops) — CONFIRMED 2026-11-29
+  with uv 0.10.9. `speclint/Makefile:23` runs `uv tool install --force .`,
+  and uv reuses its cached build of the directory when only `speclint.py`
+  changed: after an edit to the argparse description the installed module
+  kept the old text, and `uv tool install --reinstall .` installed the new
+  text. A sync can therefore leave a stale `speclint`, the failure that
+  `kronael/sync/reference.md` § CLI tools names. **Fix:** `--reinstall` in
+  place of `--force`, as in `ship/Makefile`. No test — ops.
+
 ## qemubox
 
 - **QEMUBOX-IMAGE-MOLD-NOT-IN-FORKY** (MEDIUM, qemubox) — found 2026-11-29.
@@ -1165,6 +1190,12 @@
   the build. `AGENTS.md` § Commands and the READMEs do not say so. **Fix:**
   say it in `AGENTS.md` § Commands.
 
+- **ROOT-MAKE-PROJECTS-OMITS-SOCKSIUM** (LOW, config) — CONFIRMED 2026-11-29.
+  `socksium/Makefile` has `test` and `clean`, and the `PROJECTS` line of the
+  root `Makefile` does not list `socksium`, so `make test` skips it and
+  `make workflows` rewrites the line. **Fix:** run `make workflows`. No
+  test — config.
+
 ## Fetchers (dc-fetch, tg-fetch, tw-fetch)
 
 - **DC-FETCH-LIMIT-WRITES-WHOLE-BATCH** (LOW, correctness) — CONFIRMED
@@ -1258,6 +1289,39 @@
   the developer's machine. **Options:** (a) give the template a placeholder
   for the target list and generate `test-ship.yml`; (b) keep. **Default if
   nothing is decided:** (b). No test — ops.
+
+- **SHIP-SPEC-CHANGE-KEEP-PLANS-NOTHING** (MED, design) — CONFIRMED
+  2026-11-29 by reading. On a changed spec the "keep" answer only resumes
+  the old tasks (`ship/__main__.py:401-403`): nothing plans the new spec, and
+  `work.json` keeps the old `spec_hash` and goal text. Each later run asks
+  again, and the replanner compares against the old goal
+  (`ship/replanner.py:68`). **Fix:** on keep, plan the new spec with the
+  completed tasks as context, then store the new hash and goal. No test —
+  design.
+
+- **SHIP-SPEC-CHECK-ERROR-WIPES-STATE** (MED, design) — needs sign-off.
+  `ship/__main__.py:268-270` answers "replan" when the spec-change check
+  times out or fails, and `ship/__main__.py:406` then deletes the data dir
+  with every completed task. **Options:** (a) an inconclusive check exits
+  non-zero with state kept; (b) keep. **Default if nothing is decided:** (b).
+  No test — design.
+
+- **SHIP-FAILED-CHALLENGE-RESTARTS-VERIFICATION** (MED, ops) — CONFIRMED
+  2026-11-29 by reading, not by a run. A failed verifier challenge clears
+  its batch and every round counter (`ship/judge.py:294-301`). The judge
+  then retries the failed task up to 10 times with no backoff
+  (`ship/judge.py:264-287`), and verification starts again from round 0.
+  **Fix:** cap the retries of a challenge task, or report the task and exit.
+  No test — ops.
+
+- **SHIP-RUN-NEEDS-CODEX-WITHOUT-X** (LOW, correctness) — CONFIRMED
+  2026-11-29. `Judge.__init__` builds the refiner for every run
+  (`ship/judge.py:59`), and the refiner's `CodexClient` raises "codex CLI not
+  found" when no `codex` binary is on `PATH` or in `~/.bun/bin`
+  (`ship/codex_cli.py:24-36`). A run without `-x` therefore stops after
+  planning on a host without `codex`. Reproduce: build a `Judge` with
+  `use_codex=False` under a `PATH` and a `HOME` that hold no `codex`.
+  **Fix:** build the refiner only when `use_codex` is set.
 
 ## Ruled not a defect
 
