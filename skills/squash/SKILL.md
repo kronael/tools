@@ -7,16 +7,16 @@ user-invocable: true
 
 # Squash
 
-Reorganizes a **local, UNPUSHED** tip for PR review, on explicit user invocation —
-the one path WISDOM § Git allows a squash through. Nothing already on `origin/*`
-is ever rewritten. Method is a NON-INTERACTIVE rewrite via `reset --soft` — simpler
+Reworks the history of a tip — squash, reorder, rebase — on invocation; the one
+path WISDOM § Git allows history rework through. By default only UNPUSHED commits
+change; a pushed head changes only on the user's ask (§ Force push). Method is a NON-INTERACTIVE rewrite via `reset --soft` — simpler
 and safer than `git rebase -i` (which needs a scripted `GIT_SEQUENCE_EDITOR`, per-commit
 message editors, and mid-rebase conflict handling): one reset, then re-commit in groups.
 
 Goal: a reviewer-friendly stack — related changes grouped one-commit-each, churn
 gone, each commit conventional-committed. NOT fewer commits for their own sake.
 
-## 1. Bind the range — unpushed only
+## 1. Bind the range — unpushed by default
 
 ```bash
 git fetch origin                          # refresh every origin/* head first
@@ -34,6 +34,8 @@ git log --oneline "$BASE"..HEAD --not --remotes=origin    # the rewrite set
   head alike, raised to the newest tag on HEAD: an unpushed release tag
   is published history too. ONLY commits in `BASE..HEAD` may be rewritten; NEVER touch anything
   at or below `BASE` — it is published.
+- A head the user asked to rework (§ Force push) sets `BASE` to the commit the
+  user names, or to `origin/<default head>`; the rest of this section holds.
 - STOP — nothing safe to squash — when `BASE` is empty (no pushed commit anchors
   the floor: ask), when `BASE..HEAD` is empty, or when
   `git rev-list --count "$BASE"..HEAD` differs from the same count with

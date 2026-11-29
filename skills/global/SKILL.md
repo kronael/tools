@@ -106,7 +106,8 @@ PR body with the robot. These win.
   a one-off HTTPS push through the `gh` token, the SSH remote left to the human
   — NEVER rewrite `remote.origin.url`, write an HTTPS URL into any remote
   (`set-url`, `remote add`) or store the token, and NEVER `--force` unless the
-  user asks for it; an ask to squash a pushed head is that ask (`squash`). A token without the `workflow` scope cannot push a change under
+  user asks for it; an ask to squash a pushed head is that ask (`squash`).
+  A token without the `workflow` scope cannot push a change under
   `.github/workflows`: report GitHub's refusal, NEVER work around it. Where
   the SSH origin refuses a fetch, `rif -g <refspec>` reads it the same way.
 - NEVER push to `<default head>` on a general request — ALWAYS default to a dated
