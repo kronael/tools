@@ -125,7 +125,7 @@ step merges.
 |---|---|
 | `skills/`, `agents/`, `hooks/`, `output-styles/`, `commands/` | Live edits merge three-way into source first; then rebuilt from source plus the installed-only paths that `kronael/sync/reference.md` § Keep-list keeps; the old copy moves to `/tmp` |
 | `~/.claude/CLAUDE.md` | Same, against the `skills/global/SKILL.md` body |
-| `~/.codex/AGENTS.md` | Merge the `codex/AGENTS.md` block (markers only) |
+| `~/.codex/AGENTS.md` | Rebuild the Kronael block from `codex/AGENTS.md` and `~/.claude/CLAUDE.md` (markers only) |
 | `~/.claude/settings.json` | Merge from `settings-recommended.json` (diff, ask; the always-apply keys of `kronael/sync/reference.md` § Settings skip the ask) |
 | `~/.claude/settings.local.json`, `CLAUDE.local.md` | NEVER touch |
 | `~/.claude/LOCAL.md` | Receives only the private hunks a merge keeps out of source |

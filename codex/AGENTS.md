@@ -1,7 +1,8 @@
 <!-- kronael:start -->
 # Kronael
 
-- ALWAYS read `~/.claude/CLAUDE.md` when it exists.
+- ALWAYS read `~/.claude/CLAUDE.md` when it exists, unless
+  `# Development Wisdom` follows in this block: a sync puts the file's text there.
 - Before reading or editing a file, ALWAYS check from the project root through
   its directory for a closer `AGENTS.md` and read it first: Codex loads only
   the ones from the project root to the start directory.

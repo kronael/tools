@@ -154,9 +154,12 @@ set. Other settings still confirm before applying.
 6. **Codex bridge** — when running from Codex or asked: follow
    `reference.md` § Codex bridge, after copying
    `~/.codex/{AGENTS.md,AGENTS.override.md,config.toml,hooks.json}` into `RUN`.
+   On any other sync, when `~/.codex/AGENTS.md` holds the Kronael block,
+   ALWAYS run that section's Global guidance script alone, after the same copy.
    NEVER write the Kronael block into `~/.claude/CLAUDE.md`.
-   Completion criterion: `~/.codex/AGENTS.md` holds the block, the symlinks
-   resolve, and `~/.codex/hooks.json` equals `codex-hooks.json`.
+   Completion criterion: the script printed `wisdom in block`; for the whole
+   bridge also the symlinks resolve and `~/.codex/hooks.json` equals
+   `codex-hooks.json`.
    Parse `~/.codex/config.toml` as TOML and verify `tools.update_plan.enabled`
    is true, `project_doc_max_bytes` is at least 65536 and `tui.status_line` equals the ordered array in `reference.md`
    § Codex bridge. Configuration alone does not prove tool exposure.
