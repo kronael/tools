@@ -16,7 +16,7 @@ the ansible flavour — print the path you resolved it to, and carry on.
 - ALWAYS settle a contested name from the artifact that defines it, not from
   the conversation; the conversation is where the two meanings drift apart.
 - ALWAYS write a settled name where the next session reads it — the project
-  `CLAUDE.md`, a spec's vocabulary section, `MEMORY.md`. A name settled in a
+  `AGENTS.md`, a spec's vocabulary section, `MEMORY.md`. A name settled in a
   reply is unsettled by the next `/clear`, and the same correction arrives
   again days later.
 - NEVER answer a naming correction by explaining that both names denote the

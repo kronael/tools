@@ -266,7 +266,7 @@
   WISDOM § Environment); `:66,79,178` put research and critiques under
   `<cwd>/docs/<topic>/` (`skills/readme/shape.md:161-162` bans work records
   in `docs/`); `skills/wisdom/scavenge/shapes.md` is a content-bearing agent
-  skeleton (`skills/CLAUDE.md:119` forbids one). **Default if nothing is
+  skeleton (`skills/AGENTS.md` § Agent definitions forbids one). **Default if nothing is
   decided:** as written.
 
 - **EVAL-DOGFOOD-REPORTS-ARE-WORK-RECORDS** (LOW, docs) — owner decision, no
@@ -396,7 +396,7 @@
   tracking refs after `git fetch origin`). A release cut on a line that has not
   fetched mints a version another host already published: a session tagged
   `v0.4.42` locally while `origin` carried `v0.4.42` through `v0.4.48` on 56
-  commits past the shared `v0.4.41`. The CLAUDE.md § Release leak scan runs
+  commits past the shared `v0.4.41`. The AGENTS.md § Release leak scan runs
   over `git diff <last tag>..HEAD`, which the same stale view misreads.
   **Fix:** step 1 fetches `origin` (SSH, else `rif -g
   '+refs/heads/*:refs/remotes/origin/*'`, whose default tag auto-follow also
@@ -1162,8 +1162,8 @@
   test — docs. Root `make clean` runs each project's `clean`; `bhctl`,
   `qemubox` and `rig` delete their installed binaries (and rig's symlinks),
   `udfix` and `gloww` only clean
-  the build. `CLAUDE.md` § Commands and the READMEs do not say so. **Fix:**
-  say it in `CLAUDE.md` § Commands.
+  the build. `AGENTS.md` § Commands and the READMEs do not say so. **Fix:**
+  say it in `AGENTS.md` § Commands.
 
 ## Fetchers (dc-fetch, tg-fetch, tw-fetch)
 
@@ -1256,7 +1256,7 @@
   ro or redacted token breaks auth inside the box. The README already says
   qemubox is not a boundary for hostile code with shared credentials.
 
-- **SKILL-LINT-NO-ORG-REF-CHECK** (LOW, coverage) — not a defect. `CLAUDE.md`
+- **SKILL-LINT-NO-ORG-REF-CHECK** (LOW, coverage) — not a defect. `AGENTS.md`
   bans local paths, org-specific refs and secrets in source;
   `hooks/skill_frontmatter_lint.py` checks the first and the last, and nothing
   checks the second: a pattern for an org ref would have to name the org,

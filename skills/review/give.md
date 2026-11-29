@@ -30,7 +30,7 @@ property silently disappears. ALWAYS check for this shape.
 ALWAYS select one fresh read-only review worker per bucket through `dispatch`.
 Queue under its capacity limits; provider runbooks own model and effort controls.
 Give each its lens, files, the language skills for those
-extensions, and the house rules from project CLAUDE.md — without them agents
+extensions, and the house rules from project AGENTS.md — without them agents
 propose fixes the project forbids. Findings only, no edits, each as
 `file:line — [lens] what / why it matters / fix if non-obvious`.
 

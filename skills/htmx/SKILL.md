@@ -51,6 +51,6 @@ State lives on the server; DOM is a projection. For React, use `tsx`.
 - Lazy-load: `hx-trigger="revealed"`; polling: `hx-trigger="every 10s"` (prefer SSE/WebSocket for real-time)
 
 ## Styling
-- Read project `CLAUDE.md` for token system
+- Read project `AGENTS.md` for token system
 - Tailwind: semantic classes (`bg-card`, `text-foreground`); scoped CSS: same rule
 - NEVER raw hex literals in templates

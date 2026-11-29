@@ -24,7 +24,7 @@ did.
 ## Where it lives
 
 - ALWAYS record an entry in the `BUGS.md` of the component that owns the
-  code — beside that directory's `CLAUDE.md` and `README.md`, the hierarchy
+  code — beside that directory's `AGENTS.md` and `README.md`, the hierarchy
   `readme` → `topology.md` § Instruction files sets. NEVER a component's entry
   in the repository root.
 - ALWAYS keep cross-cutting entries in the root `BUGS.md`, and ALWAYS name

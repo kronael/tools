@@ -12,7 +12,7 @@ Each skill in this directory addresses one of five problems:
 
 - **Style alignment** — language conventions the model wouldn't guess
 - **Session continuity** — facts and history across conversations
-- **Multi-pass refinement** — first-pass code drifts from CLAUDE.md
+- **Multi-pass refinement** — first-pass code drifts from AGENTS.md
 - **Frequent shortcuts** — common instructions named once
 - **Discovery nudging** — handled by hooks, not skills (see below)
 
@@ -35,7 +35,7 @@ LLMs have no memory between conversations. Three pieces cover this:
 
 ## Multi-pass refinement (refine, improve, readme)
 
-LLMs drift from CLAUDE.md and codestyle on a single pass. Even when
+LLMs drift from AGENTS.md and codestyle on a single pass. Even when
 the rules are loaded, a long generation introduces noise: extra
 comments, inconsistent naming, broken imports, stale doc counts.
 Refinement is a deliberate second pass that re-reads the rules with
@@ -96,7 +96,7 @@ the authoritative entry. The categories:
 - **Delegation** (`dispatch`, `claude`, `codex`, `pi`) — `dispatch` owns task
   definitions, model/effort choices and capacity. Provider skills own native
   and CLI launches. See [dispatch](dispatch/SKILL.md) for the single routing
-  matrix and [`CLAUDE.md` § Agent definitions](CLAUDE.md#agent-definitions)
+  matrix and [`AGENTS.md` § Agent definitions](AGENTS.md#agent-definitions)
   for native bindings. `fin` owns persistence within the task's scope.
 - **Evaluation lenses** (`eval/` — CEO, CTO, red team, design craft, novice
   UX, hiring, or every lens at once) — judge a product, codebase, UI or
@@ -116,7 +116,7 @@ the authoritative entry. The categories:
   pages (onepager, doc page); `review/` gives or takes a code review;
   `research/` holds the quantitative-research runbooks: method (evidence),
   layout (organisation), traps (silent wrong numbers). Structure rules:
-  [`CLAUDE.md`](CLAUDE.md) in this directory.
+  [`AGENTS.md`](AGENTS.md) in this directory.
 - **Shared references** (`writing`, `humanize`, `owner`) —
   `owner` is the person behind WISDOM: how they decide, what they check first,
   what draws a correction and how they want to be told things; the wisdom file

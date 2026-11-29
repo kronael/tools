@@ -150,6 +150,9 @@ RETIRED = {  # names the bundle shipped and dropped
     'hooks/style_lint.py', 'hooks/test_style_lint.py',
     'hooks/lib/caveman.py', 'hooks/reply_gate.py', 'hooks/test_reply_gate.py',
     'output-styles/80-caveman.md',
+    'skills/CLAUDE.md',
+    'skills/create/CLAUDE.md',
+    'skills/software/CLAUDE.md',
 }
 
 def read(p):
@@ -529,14 +532,46 @@ else `~/.codex/AGENTS.md`, never `~/.claude/CLAUDE.md`; skills from
 project `.codex/` config and enabled plugins — Kronael writes
 `~/.codex/hooks.json`. Bridge skills with symlinks, NEVER copies.
 
-- Global guidance: `~/.codex/AGENTS.md` is a REAL file holding the marked
-  block from `codex/AGENTS.md`, which tells Codex to read
-  `~/.claude/CLAUDE.md`. Absent → copy `codex/AGENTS.md` there. A symlink
-  resolving to `~/.claude/CLAUDE.md` → replace it with that copy; any other
-  symlink → conflict, show and ask. Existing real file → replace only the
-  Kronael block, else append it; NEVER overwrite content outside the markers.
-  An existing `~/.codex/AGENTS.override.md` shadows `AGENTS.md` — conflict,
-  show and ask. NEVER rely on project fallback names for global guidance.
+- Global guidance: `~/.codex/AGENTS.md` is a REAL file holding the Kronael
+  block: `codex/AGENTS.md` with the text of `~/.claude/CLAUDE.md` before its
+  end marker, so Codex loads the wisdom at every start. Run the script after
+  step 4, and on every later sync that finds the block: an old copy is stale
+  wisdom. It replaces a symlink to `~/.claude/CLAUDE.md`, writes a missing
+  file, replaces the block in a real file or appends it, and prints `wisdom
+  in block` when the block ends with the wisdom. Any other symlink and broken
+  markers are conflicts: show and ask. NEVER overwrite content outside the
+  markers. An existing `~/.codex/AGENTS.override.md` shadows `AGENTS.md` —
+  conflict, show and ask. NEVER rely on project fallback names for global
+  guidance.
+
+  ```sh
+  A="$HOME/.codex/AGENTS.md" B="$RUN/codex-block.md"
+  { grep -vx '<!-- kronael:end -->' "$SRC/codex/AGENTS.md"; echo
+    cat "$HOME/.claude/CLAUDE.md"; echo '<!-- kronael:end -->'; } > "$B"
+  mkdir -p "$HOME/.codex"
+  if [ -L "$A" ]; then
+    if [ "$(readlink -m "$A")" = "$(readlink -m "$HOME/.claude/CLAUDE.md")" ]; then
+      rm "$A"
+    else
+      echo "conflict: $A -> $(readlink "$A"); ask: replace, leave or skip"; exit 1
+    fi
+  fi
+  if [ ! -e "$A" ]; then
+    cp "$B" "$A"
+  elif [ "$(grep -cx '<!-- kronael:start -->' "$A")$(grep -cx '<!-- kronael:end -->' "$A")" = 11 ]; then
+    awk -v block="$B" '
+      $0 == "<!-- kronael:start -->" { while ((getline line < block) > 0) print line; skip = 1; next }
+      $0 == "<!-- kronael:end -->" { skip = 0; next }
+      !skip' "$A" > "$RUN/codex-agents.md" && cat "$RUN/codex-agents.md" > "$A"
+  elif grep -q 'kronael:\(start\|end\)' "$A"; then
+    echo "conflict: $A holds broken Kronael markers; show and ask"; exit 1
+  else
+    { echo; cat "$B"; } >> "$A"
+  fi
+  awk '$0 == "<!-- kronael:end -->" { b = 0 } b; $0 == "<!-- kronael:start -->" { b = 1 }' "$A" |
+    tail -n "$(wc -l < "$HOME/.claude/CLAUDE.md")" | cmp -s - "$HOME/.claude/CLAUDE.md" &&
+    echo "wisdom in block"
+  ```
 - `~/.codex/config.toml`: ensure the top-level key
   `project_doc_fallback_filenames = ["CLAUDE.md"]`, so Claude-only projects
   load in Codex. Insert it before the first `[table]` header, or append
@@ -544,6 +579,10 @@ project `.codex/` config and enabled plugins — Kronael writes
   header — TOML then makes it part of that table — and move a `CLAUDE.md`
   entry found under `[tui]` or `[tui.model_availability_nux]` to the
   top-level key.
+- `~/.codex/config.toml`: ensure the top-level key
+  `project_doc_max_bytes = 65536` the same way, and NEVER lower a higher
+  value. Codex cuts the instruction files on one root-to-directory path at
+  32 KiB together by default, the deepest file first.
 - Native checklist in `~/.codex/config.toml`: ALWAYS set the sync-owned
   `tools.update_plan.enabled` to `true` from `$SRC/codex/config.toml`.
   ALWAYS merge only this key, preserving other tool settings and tables.

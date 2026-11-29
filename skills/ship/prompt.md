@@ -29,7 +29,7 @@ Deliver Step [N] of [absolute work-record path] in [assigned worktree] from
 [fork SHA]. The owner's intent is [verbatim words]. The accepted boundaries
 are [scope, exclusions, hammer cases, limits and destination].
 
-Read the plan for context, applicable CLAUDE.md and the matched domain
+Read the plan for context, applicable AGENTS.md and the matched domain
 skills. Own [paths]. [Other paths] are read-only context. Build this step's
 modules from their entries in the spec's module map; a mapped name that must
 change stops the step with a report. Deliver this step's behavior and

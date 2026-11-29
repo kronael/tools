@@ -1,7 +1,7 @@
 # Layout — how research is organised
 
 The shape shared by every research tree, whatever the domain. A project
-`CLAUDE.md` names its own directories and commands and points here.
+`AGENTS.md` names its own directories and commands and points here.
 
 ## Names
 

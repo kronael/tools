@@ -1,6 +1,6 @@
 # Syncing docs to the code
 
-Bring README, ARCHITECTURE and CLAUDE.md back in line with what the code does.
+Bring README, ARCHITECTURE and AGENTS.md back in line with what the code does.
 Doc prose follows the `writing` skill. Which file owns a fact is `topology.md`
 in this directory — ALWAYS check it before editing; a fact edited into the
 wrong file is doc rot even when the fact is right.
@@ -20,11 +20,11 @@ one-fact fix runs inline.
 
 ## Protocol
 
-1. **Read the current state** — README.md, ARCHITECTURE.md, CLAUDE.md,
+1. **Read the current state** — README.md, ARCHITECTURE.md, AGENTS.md,
    CHANGELOG.md where kept, and the tree (`ls`/`tree`).
 2. **Content placement** — installation, usage, examples and
    getting started belong in README; system design, component relationships,
-   data flows and state machines in ARCHITECTURE. CLAUDE.md keeps only the
+   data flows and state machines in ARCHITECTURE. AGENTS.md keeps only the
    shocking, counter-intuitive patterns and production gotchas unique to the
    project; NEVER remove those.
 3. **README** — ALWAYS open in this order, before anything else appears on
@@ -69,7 +69,7 @@ one-fact fix runs inline.
 
 ## Rules
 
-- ALWAYS hold the line caps `topology.md` sets for README, ARCHITECTURE and CLAUDE.md.
+- ALWAYS hold the line caps `topology.md` sets for README, ARCHITECTURE and AGENTS.md.
 - NEVER duplicate content across files — ALWAYS reference the owning file.
 - ALWAYS state what adopting costs in fees, storage, compute and overhead
   per run, as a formula in the project's units that names every term, fixed

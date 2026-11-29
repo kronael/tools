@@ -61,7 +61,7 @@ tree, saved review plans or a workflow-specific backlog.
 
 ### 1. Recover scope and inspect the starting state
 
-ALWAYS reconcile the owner's messages, applicable CLAUDE.md, recent diary,
+ALWAYS reconcile the owner's messages, applicable AGENTS.md, recent diary,
 existing spec/plan, git history and active workers before dispatching work.
 Use `recall-memories` for referenced decisions. An owner asking to resume
 uses `continue`. Execution here stays within this change's accepted scope.

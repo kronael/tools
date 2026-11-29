@@ -26,16 +26,23 @@ BASE=$(for c in $(git rev-list --first-parent HEAD); do   # newest pushed first-
 TAG=$(git describe --tags --abbrev=0 HEAD 2>/dev/null)     # newest local tag on HEAD
 [ -n "$TAG" ] && git merge-base --is-ancestor "$BASE" "$TAG^{commit}" \
   && BASE=$(git rev-parse "$TAG^{commit}")                  # a tag raises the floor
+MERGE=$(git rev-list --first-parent --merges -n1 "$BASE"..HEAD)  # newest unpushed merge
+[ -n "$MERGE" ] && BASE=$MERGE                                   # a merge raises the floor
 git log --oneline "$BASE"..HEAD --not --remotes=origin    # the rewrite set
 ```
 
 - `BASE` is the floor: the newest first-parent commit that ANY `origin/*` head
   holds — `origin/<default head>` (WISDOM § Git) and every pushed `YYYYMMDD_<tag>`
   head alike, raised to the newest tag on HEAD: an unpushed release tag
-  is published history too. ONLY commits in `BASE..HEAD` may be rewritten; NEVER touch anything
-  at or below `BASE` — it is published.
-- A head the user asked to rework (§ Force push) sets `BASE` to the commit the
-  user names, or to `origin/<default head>`; the rest of this section holds.
+  is published history too, and to the newest merge commit on the line: a merge
+  cannot be replayed, so the commits below it stay as they are. ONLY commits in
+  `BASE..HEAD` may be rewritten; NEVER touch anything at or below `BASE`.
+- ALWAYS bind the range right after a fetch that succeeded: a `rip -g` push
+  writes no `origin/*` ref, and a stale one sinks the floor below pushed
+  commits. Where `git fetch origin` fails, fetch per WISDOM § Git.
+- A pushed head the user asked to rework (§ Force push) sets `BASE` to the
+  commit the user names, or to `origin/<default head>`, in place of the pushed
+  floor; the merge floor and the STOP checks hold, except the remote-head count.
 - STOP — nothing safe to squash — when `BASE` is empty (no pushed commit anchors
   the floor: ask), when `BASE..HEAD` is empty, or when
   `git rev-list --count "$BASE"..HEAD` differs from the same count with
@@ -118,8 +125,8 @@ git diff "$OLD" HEAD    # MUST print nothing
 ```
 
 - Empty → the rewrite is content-preserving. Proceed.
-- NON-EMPTY → the squash is WRONG. Recover and retry: `git reset --hard "$OLD"`, then redo from step 4.
-- Recovery any time: `git reset --hard "$OLD"` (or `git reset --hard <SHA from git reflog>`).
+- NON-EMPTY → the squash is WRONG. Recover and retry: `git reset "$OLD"`, then redo from step 4.
+- Recovery any time: `git reset "$OLD"` (or `git reset <SHA from git reflog>`). The rebuild changes no file, so a plain reset restores the line; `pretool_nudge.py` blocks `--hard`.
 
 Then the build/test gate — run this repo's `cargo build` + `cargo test` (or project equivalent) on the
 new tip; it must still pass. Ideally each new commit builds: spot-check with
@@ -128,7 +135,7 @@ new tip; it must still pass. Ideally each new commit builds: spot-check with
 ## Rules
 
 - ALWAYS record `OLD` and print the mapping BEFORE the first reset — NEVER wait for approval; the invocation already gave it.
-- ALWAYS treat `git diff "$OLD" HEAD` being empty as the correctness gate; on any diff, `reset --hard "$OLD"` and retry.
+- ALWAYS treat `git diff "$OLD" HEAD` being empty as the correctness gate; on any diff, `git reset "$OLD"` and retry.
 - NEVER rewrite a commit that any `origin/*` head holds unless the user explicitly asks — fetch first; the `BASE` floor and its STOP checks enforce this by default.
 - ALWAYS rebase a local line onto its base with a plain `git rebase origin/<head>`; conflicts follow `merge` § 0b.
 - NEVER squash to hit a commit count; group by WHY. A three-commit stack that is already logical is left alone.

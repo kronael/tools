@@ -7,14 +7,19 @@
 > Squash, reorder and rebase go through one skill, and a force push happens only when you ask for one.
 >
 > • Squash — rebases and reorders run through `/squash`; asking to squash a pushed head allows its force push, with a lease.
+> • Instructions — rules live in `AGENTS.md`, `CLAUDE.md` links to it, and Codex gets the wisdom in its block.
 >
 > Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
 
 ### Changed
 
-- squash: owns squash, reorder and rebase; rewrites a pushed head only on the user's ask, then pushes by SHA with `--force-with-lease`, never to the default head.
+- squash: owns squash, reorder and rebase; rewrites a pushed head only on the user's ask, then pushes by SHA with `--force-with-lease`, never to the default head. No rule requires a squash before a push.
+- squash: the floor stops at the newest unpushed merge and binds after a fetch; recovery is a plain `git reset "$OLD"`, which the hook allows.
 - CLAUDE.md: `--force` only on the user's ask; history rework goes through `/squash`.
 - merge: a rebased pushed branch is not pushed unless the user asks.
+- instructions: repo rules live in `AGENTS.md`; `CLAUDE.md` is a link to it.
+- sync: writes the wisdom into the Codex block and raises the Codex project instruction budget to 64 KiB.
+- hooks: pre-commit scans every commit for secrets with gitleaks.
 
 ## [v0.5.12] — 20261129
 

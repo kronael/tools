@@ -45,7 +45,7 @@ code, deployment, specs or data; documents also carry claims to verify.
    — and repeat them after fixes at step 10.
    → every gate hit is fixed, or kept under the exception or reason `diff.md` names.
 
-3.2. **Governing rules** — ALWAYS read the root `CLAUDE.md` and each one on the
+3.2. **Governing rules** — ALWAYS read the root `AGENTS.md` and each one on the
    path to a changed file for the gates, acceptance and closing steps they give
    refine. Map each file to them and the skills governing what it is, NEVER its
    extension alone (a migration: `sql` § Migrations and § Functions;
@@ -93,7 +93,7 @@ code, deployment, specs or data; documents also carry claims to verify.
    ancestor of HEAD (`gh-comment` § Setup, which also covers `GH_TOKEN` when
    `gh auth status` fails). None → skip silently. Fetch UNRESOLVED threads
    via `gh-comment` § Fetch threads. Triage each FIX or WON'T-FIX against the
-   live WISDOM, the project `CLAUDE.md` invariants and `BUGS.md`. A documented
+   live WISDOM, the project `AGENTS.md` invariants and `BUGS.md`. A documented
    invariant or a `BUGS.md` by-design entry is WON'T-FIX. Automated reviewers
    skew false-positive: ALWAYS verify the premise against the code. An
    out-of-scope core-logic change is flagged, never applied. FIX items fold
@@ -150,7 +150,7 @@ code, deployment, specs or data; documents also carry claims to verify.
 
 10. **Document and commit** — ALWAYS dispatch the docs round through `readme`
     → `sync.md` § Where it runs, with what changed, one line per file. The worker
-    reconciles `README.md`, and `ARCHITECTURE.md`/`CLAUDE.md` where the project
+    reconciles `README.md`, and `ARCHITECTURE.md`/`AGENTS.md` where the project
     keeps them, against what the code now does. ALWAYS push every
     measurement corrected in step 7 into every document that repeats it — a
     number left standing in a second file is the next pass's false premise.

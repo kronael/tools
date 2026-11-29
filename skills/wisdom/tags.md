@@ -1,6 +1,6 @@
-# Tags and conditional loading in a CLAUDE.md
+# Tags and conditional loading in an AGENTS.md
 
-Read from `SKILL.md` § CLAUDE.md (project) when a file uses XML wrappers
+Read from `SKILL.md` § AGENTS.md (project) when a file uses XML wrappers
 or a conditional-loading mechanism.
 
 ## Tags describe content; the harness controls loading

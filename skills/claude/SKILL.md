@@ -14,7 +14,7 @@ effort or treat a provider name as a model choice.
 ## 1. Select the launch method
 
 In Claude Code, ALWAYS prefer a native Agent launch with an available matching
-agent definition. `skills/CLAUDE.md` § Agent definitions owns those bindings.
+agent definition. `skills/AGENTS.md` § Agent definitions owns those bindings.
 ALWAYS inspect the definition's actual model and effort before using it;
 `model:` alone on a launch does not load an agent's effort pin.
 When the selected effort differs from the binding's pin, ALWAYS pass the
