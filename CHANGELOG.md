@@ -1,5 +1,19 @@
 # Changelog
 
+## [v0.5.15] — 20261129
+
+> kronael v0.5.15 — an 80-word reply ceiling
+>
+> Chat replies now stop at 80 words instead of 100.
+>
+> • Caveman — the word budget is 80 and the hook's character cap is 640.
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Changed
+
+- caveman: the reply ceiling is 80 words and 640 characters; the hook denies above 96 words or 768 characters, and `check.py` counts against 80.
+
 ## [v0.5.14] — 20261129
 
 > kronael v0.5.14 — caveman names its own faults
