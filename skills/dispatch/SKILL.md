@@ -42,7 +42,9 @@ artifacts.
   each step to a Sonnet Coding worker; NEVER let Fable make the edits. Every
   Fable launch goes through an Opus lead (`claude` § 1).
 - On a Fable safety refusal, the Opus lead ALWAYS relaunches Fable with a
-  task-only brief; after the third, it ALWAYS stops and reports the request ids.
+  task-only brief; after three refusals in a row of the same launch, it ALWAYS
+  stops that launch and reports the request ids. A launch Fable answers resets
+  the count: NEVER sum refusals across review rounds or tasks.
 - ONLY a Sonnet sweep runs at low, because its list is input that the next
   agent checks; a sweep errs toward including more.
 
