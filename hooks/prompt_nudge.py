@@ -11,7 +11,7 @@ from lib.state import session_state
 
 SOLVE_NUDGE = (
     'New task (first prompt this session): run /solve before acting — it '
-    'loads diary + memory context and routes to the right skill. Skip only '
+    'reads the diary and routes to the right skill. Skip only '
     'if this prompt is a direct continuation of work already in context.'
 )
 
