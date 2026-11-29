@@ -56,7 +56,7 @@ and the suppression kill-switch on top:
 
 ```toml
 [tool.basedpyright]
-pythonVersion = "3.12"
+pythonVersion = "3.13"
 # the Any-bans — set explicitly, they are the point of this file:
 reportAny = "error"                       # using an Any value
 reportExplicitAny = "error"               # writing `Any` in an annotation

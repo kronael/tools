@@ -70,7 +70,6 @@ cargo-fuzz, cargo-mutants, nextest). Below are Rust-specific additions.
   file must be wired this way and not declared from the parent.
 - Integration tests (cross-crate, external API surface) go in `tests/`
 - Inside `src/<module>_test.rs` use `crate::` paths, not `super::*`
-- `--test-threads=1` if global state via DashMap/RwLock
 - ALWAYS follow `../software/testing.md` § Testcontainers for shared container setup.
 - Testcontainers: dynamic port via `.get_host_port_ipv4()`
 
@@ -81,7 +80,6 @@ cargo-fuzz, cargo-mutants, nextest). Below are Rust-specific additions.
 
 ## CLI with Clap
 - ALWAYS derive API, never builder
-- ALWAYS short flags for common options
 - Subcommands as enum variants with `#[command]`
 
 ## Error Handling

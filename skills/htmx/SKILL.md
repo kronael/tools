@@ -23,7 +23,7 @@ State lives on the server; DOM is a projection. For React, use `tsx`.
 - ALWAYS detect `HX-Request: true` header — fragment if present, full page otherwise (every endpoint works as nav fallback)
 - `HX-Trigger: eventName` (or JSON map) response header fires client events post-swap (close modal, refresh sibling list)
 - `HX-Redirect: /url` for full redirects, `HX-Refresh: true` to reload, `HX-Location` for client-side nav
-- 4xx/5xx are NOT swapped by default — use `hx-target-4xx="..."` or global `htmx:responseError` listener
+- 4xx/5xx are NOT swapped by default — use `hx-target-4xx` (response-targets extension) or global `htmx:responseError` listener
 
 ## DOM & swapping
 - Swapped fragments are auto-processed for `hx-*`; no rebinding needed

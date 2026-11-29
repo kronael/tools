@@ -65,7 +65,7 @@ your diff against every `##` heading here before calling an edit done.
   keeps the concept's name: `u` → `url`, `s` → `slot`, `e` → `epoch`.
 - NEVER `o`, `O`, `l`, `I` — they read as `0` and `1`.
 - ALWAYS `main` for the entrypoint.
-- ALWAYS short file extensions and short CLI flags: `.yaml` → `.yml`, `.jsonl` → `.jl`.
+- ALWAYS short file extensions: `.yaml` → `.yml`, `.jsonl` → `.jl`.
 
 ## Comments
 
@@ -224,8 +224,6 @@ your diff against every `##` heading here before calling an edit done.
   reported.
 - ALWAYS prefer the cause fix to the loud log — make the bad state impossible
   by construction.
-- A redesign (new contract, changed control flow, cross-cutting) ships only
-  after sign-off on its `BUGS.md` proposal (WISDOM § Bug triage).
 - NEVER improve beyond what the task asks — no drive-by cleanup, rename or
   feature in the same change; park it (`next`, `bugs`).
 - ALWAYS retry inside a job or request only a failure that returns fast —

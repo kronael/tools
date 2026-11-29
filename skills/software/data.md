@@ -34,8 +34,7 @@ design and the boring-code rules.
 
 ## Error Handling
 
-- restart_on_failure decorator for crash recovery
-- Retry with exponential backoff, NEVER trust external APIs
+- Retries: `code.md` § System changes; NEVER trust external APIs
 - Cache-first: local cache before RPC fallback (WISDOM § Shell)
 - LeakyBucket for expensive APIs (ChatGPT, etc.)
 
@@ -72,7 +71,7 @@ design and the boring-code rules.
 
 ## Pipeline (file-based stages)
 
-- Data is numpy/pandas/dataclasses. ALWAYS pure functions in modules. NEVER inheritance for behavior or testability — a test patches the symbol at its use site (see the `py` skill → `testing.md`); a dependency param is for a real production dependency, NEVER a test seam.
+- Data is numpy/pandas/dataclasses. NEVER inheritance for behavior or testability — a test patches the symbol at its use site (see the `py` skill → `testing.md`); a dependency param is for a real production dependency, NEVER a test seam.
 - Pipeline = stages of typed files. Each stage owns a directory. Stage N+1 reads stage N. Path = `{batch}/{key_path}/{date}.{pqt|jl}`. Day file = unit of work.
 - ALWAYS tidy at ingestion: one row/observation, one col/variable, one table/entity. NEVER re-clean downstream.
 - Raw is append-only. ALWAYS rebuild downstream from raw. NEVER UPDATE/DELETE raw.

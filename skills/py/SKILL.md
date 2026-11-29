@@ -153,4 +153,4 @@ Read on demand, in this directory — ALWAYS before the first edit its row names
 - pre-commit: ruff format + lint, end-of-file-fixer, trailing-whitespace
 - `make check`: ruff lint + format check (canonical CQ target)
 - `make right`: pyright only (not in pre-commit)
-- `except T, V:` (no parens) is VALID on Python 3.14 (PEP 758), a SyntaxError only on <3.14. ruff 0.15.17 `ruff-format` strips the parens from `except (T, V):` — fine on 3.14; if the code must also run on <3.14, guard with `except (T, V):  # fmt: skip`
+- `except T, V:` (no parens) is valid only on Python 3.14+ (PEP 758). `ruff format` strips the parens only when its target version is 3.14 or newer, so code that must run on <3.14 keeps `requires-python` below 3.14.

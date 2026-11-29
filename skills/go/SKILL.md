@@ -46,17 +46,15 @@ sanitizers). Below are Go-specific additions.
   NEVER hand-rewrite loops into `range n`, `slices.Contains` or `wg.Go`. It
   also applies `//go:fix inline` directives.
 - ALWAYS `go_diagnostics` after every edit; fix to zero BEFORE running tests.
-- NEVER `go test ./...` unless asked — test only the packages you changed.
+- Per edit, test only the packages you changed; the full tier runs once before
+  the commit (`../software/testing.md` § Which tests to run).
 
 ## Static analysis
 
-- ALWAYS `go vet ./...` and `staticcheck ./...` before calling work done.
-- ALWAYS `govulncheck ./...` after touching `go.mod` — it reports only
-  vulnerabilities in symbols actually reachable, so a hit is real work.
+- ALWAYS `golangci-lint run ./...` (the `../software/strict-typing.md` set — it
+  runs vet and staticcheck) before calling work done.
+- ALWAYS `govulncheck ./...` after touching `go.mod`.
 - ALWAYS `deadcode ./...` after a refactor that removed call sites.
-- ALWAYS the `exhaustive` linter for switches on a named string/int type — the
-  compiler NEVER checks switch completeness, so a new enum value fails silently
-  at runtime.
 
 ## Build output
 
@@ -126,13 +124,11 @@ _ = resp.Body.Close()
 ```
 
 **Defer**: `defer func() { _ = x.Close() }()` is uglier than the problem.
-Use `//nolint:errcheck` with the reason on the line above — no inline text:
+Use `//nolint:errcheck // <reason>` — `nolintlint` `require-explanation`
+(`../software/strict-typing.md`) rejects any other form:
 ```go
-// body drained; close error unactionable
-defer resp.Body.Close() //nolint:errcheck
-
-// commit already succeeded; rollback is best-effort
-defer tx.Rollback(ctx) //nolint:errcheck
+defer resp.Body.Close() //nolint:errcheck // body drained; close error unactionable
+defer tx.Rollback(ctx) //nolint:errcheck // commit already succeeded
 ```
 
 **`_ =` in HTTP handlers** — `w.Write` failure means client disconnected;

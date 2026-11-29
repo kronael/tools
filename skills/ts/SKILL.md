@@ -50,7 +50,6 @@ Read on demand, in this directory:
 ## Code Style
 - ALWAYS use the `function` keyword for top-level functions where possible; arrow functions only for callbacks and inline lambdas
 - ALWAYS follow the project's lint config (`biome.json` in a new project); match existing style when changing code
-- Single-letter vars only in trivial one-line callbacks (`arr.find(v => v.id === x)`)
 - ALWAYS name reusable or domain-significant object types; NEVER name a one-use alias that only hides `Pick` or `Omit` — ALWAYS inline that utility projection
 - Minimize type proliferation: reuse existing types, consolidate similar shapes
 - NEVER repeat a module or domain name in a type when import context makes it unambiguous — ALWAYS use the shortest precise name
@@ -80,7 +79,6 @@ Read on demand, in this directory:
 - NEVER `any` — use `unknown` and narrow. ALWAYS `import type { T }` for type-only imports.
 
 ## Design
-- NEVER methods just for grouping — use modules
 - ALWAYS inline single-use one-liners; NEVER wrap trivial expressions
 - Library barrel files: `export * from './module'`
 
