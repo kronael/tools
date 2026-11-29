@@ -19,7 +19,7 @@
 - merge: a rebased pushed branch is not pushed unless the user asks.
 - instructions: repo rules live in `AGENTS.md`; `CLAUDE.md` is a link to it.
 - sync: writes the wisdom into the Codex block and raises the Codex project instruction budget to 64 KiB.
-- hooks: pre-commit scans every commit for secrets with gitleaks.
+- hooks: pre-commit scans every commit for secrets with gitleaks, and CI scans the whole tree.
 
 ## [v0.5.12] — 20261129
 
