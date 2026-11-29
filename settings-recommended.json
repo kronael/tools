@@ -170,7 +170,7 @@
   "bashEditDiffEnabled": false,
   "idleCompaction": true,
   "autoCompactEnabled": true,
-  "crossSessionInbound": "refuse",
+  "crossSessionInbound": "accept",
   "isolatePeerMachines": true,
   "attribution": {
     "commit": "",

@@ -185,6 +185,8 @@ PR body with the robot. These win.
   ALWAYS use `claude` or `codex` for the selected provider's launch mechanics.
 - Parallel is for READ-ONLY subs or fully isolated worktrees; NEVER code-editing
   subs on one shared tree — they interleave, one reverts another.
+- NEVER message another session (`SendMessage` to a session, `SendToProject`)
+  unless the owner asked for that message; ALWAYS one request per message.
 - Brief a subagent by GOAL — the goal, its context, what is out of bounds, what
   "done" looks like — NEVER numbered steps: models degrade on over-prescription.
 - ALWAYS track multi-step work with the exposed native checklist tool:

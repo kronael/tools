@@ -474,7 +474,7 @@ loosen-only rule and the diff-and-ask of `SKILL.md` step 5.
 | `idleCompaction` | `true` | compacts an idle session before its prompt cache expires, so the next turn reads a short summary instead of the full uncached context |
 | `autoCompactEnabled` | `true` | compacts when the context fills; a `false` here wins over `~/.claude.json` |
 | `bashEditDiffEnabled` | `false` | unset, `auto` and `bypassPermissions` modes diff the tree around every Bash command; `CLAUDE_CODE_BASH_EDIT_DIFF` overrides it |
-| `crossSessionInbound`, `isolatePeerMachines` | `"refuse"`, `true` | v2.1.224+; unset, delivery between sessions follows their permission class — `SendMessage` stays allowed, it is also the subagent channel |
+| `crossSessionInbound`, `isolatePeerMachines` | `"accept"`, `true` | v2.1.224+; `accept` delivers each message from another session without a review stop, and `isolatePeerMachines` asks before a message leaves the machine; unset, delivery follows the sessions' permission class |
 | `permissions.deny` | `Bash(rm -r*)`, `Bash(rm -R*)`, `Bash(rm -fr*)`, `Bash(rm --recursive*)` added | the recursive-removal guard; NEVER put the glob outside the parens — `Bash(rm -rf /)*` matches nothing |
 
 Apply the set (an absent `settings.json` starts as `{}`):
