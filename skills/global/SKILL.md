@@ -88,7 +88,8 @@ PR body with the robot. These win.
   claude.ai link, or a session URL — in commits, PR bodies, comments, releases.
 - Conventional commits `type(scope): Message`, subject ≤72 — types in `commit`.
 - NEVER `git add -A`, NEVER `--amend`. NEVER squash a pushed commit; unpushed
-  local commits are squashed only through `/squash`.
+  local commits are squashed only through `/squash`. ALWAYS run it before a
+  push publishes them: NEVER push work commits as they stand.
 - ALWAYS detached HEAD, in the main tree and in every worktree (`git branch
   --show-current` prints nothing). NEVER create a local branch: no `switch -c`,
   `checkout -b`, `git branch <name>`. The one exception is the `worktree-<name>`
