@@ -133,7 +133,8 @@ new tip; it must still pass. Ideally each new commit builds: spot-check with
 
 ## Force push
 
-Only on the user's explicit ask, naming the head. `rip -g` refuses force, so:
+A user's ask to squash or rebase a head that is already pushed IS the ask to
+force-push it. `rip -g` refuses force, so:
 
 - ALWAYS rewrite with the steps above, then push by SHA with a lease on the
   head's old SHA: `git push --force-with-lease=refs/heads/<h>:<old-sha>
