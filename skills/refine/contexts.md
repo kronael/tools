@@ -19,12 +19,12 @@ file type — those are how a bucket is *named*, not why it exists.
 Beyond `brief.md`'s four blocks, a context's brief names:
 
 - **its paths** — what changed, and the read-only neighbours carrying the idiom
-- **its documents** — every spec, `README`, `ARCHITECTURE.md`, `CLAUDE.md`
+- **its documents** — every spec, `README`, `ARCHITECTURE.md`, `AGENTS.md`
   section and prior subagent report that asserts something about this context.
   These are upstream and they are wrong more often than the code: ALWAYS have
   the sub re-measure what they state rather than build on it.
-- **its instruction files** — the repo root `CLAUDE.md` and every directory
-  `CLAUDE.md` on the path to each changed file. These are rules, not claims:
+- **its instruction files** — the repo root `AGENTS.md` and every directory
+  `AGENTS.md` on the path to each changed file. These are rules, not claims:
   ALWAYS have the sub read every changed path against every rule in them and
   report each broken rule quoted (`software.md` § Rules the instruction files
   state); NEVER a paraphrase, which cannot be checked against the file.
@@ -46,7 +46,7 @@ grepping the playbook that looks canonical. This is where a hand-written
 artifact beside the shared role hides, and where an acceptance grep misses the
 one reference that matters.
 
-**The document set.** Specs, `README.md`, `ARCHITECTURE.md`, `CLAUDE.md`,
+**The document set.** Specs, `README.md`, `ARCHITECTURE.md`, `AGENTS.md`,
 indices. Settled by measuring the tree now. Every number in it has an owner and
 the rest cite it; a spec's own acceptance command is itself a claim to check for
 coverage. A document's opening sentence is its least-checked claim — a

@@ -149,6 +149,9 @@ RETIRED = {  # names the bundle shipped and dropped
     'hooks/style_lint.py', 'hooks/test_style_lint.py',
     'hooks/lib/caveman.py', 'hooks/reply_gate.py', 'hooks/test_reply_gate.py',
     'output-styles/80-caveman.md',
+    'skills/CLAUDE.md',
+    'skills/create/CLAUDE.md',
+    'skills/software/CLAUDE.md',
 }
 
 def read(p):

@@ -50,7 +50,7 @@ Full rationale: [ARCHITECTURE.md](ARCHITECTURE.md#why-hybrid-plugin--sync-step).
   only ones that run locally are bundled. Index and rationale:
   [skills/README.md](skills/README.md).
 - **Agents** (`agents/`) — task workers that skills launch;
-  [skills/CLAUDE.md § Agent definitions](skills/CLAUDE.md#agent-definitions)
+  [skills/AGENTS.md § Agent definitions](skills/AGENTS.md#agent-definitions)
   owns that rule.
 - **Hooks** (`hooks/`) — lifecycle scripts: keyword nudging, `LOCAL.md`
   injection, rule re-injection across compaction, stop-time checks. Claude
@@ -82,7 +82,7 @@ repair only the Codex side,
 The plugin holds one skill, `kronael-sync`. It runs the same sync from a
 clone in the current directory's ancestors, else from the GitHub
 marketplace snapshot, then exposes the installed bundle to Codex, where
-skills are invoked as `@skill-name`. Details: [AGENTS.md](AGENTS.md),
+skills are invoked as `@skill-name`. Details:
 [`kronael/sync/reference.md` § Codex bridge](kronael/sync/reference.md#codex-bridge-step-6).
 
 Troubleshooting:
@@ -104,8 +104,7 @@ Troubleshooting:
 
 | Doc | Purpose |
 |-----|---------|
-| [CLAUDE.md](CLAUDE.md) | Repo conventions for Claude Code (auto-loaded each session) |
-| [AGENTS.md](AGENTS.md) | Codex / non-Claude agent notes + pointer to the canonical sync |
+| [AGENTS.md](AGENTS.md) | Repo conventions for Codex and Claude Code; `CLAUDE.md` is a symlink to it |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Repo shape, sync paths, sync strategies, org overlays |
 | [COOKBOOK.md](COOKBOOK.md) | Daily git recipes — detached-HEAD with `rig`, `qemubox`, and the toolkit |
 | [skills/README.md](skills/README.md) | Skill rationale, index, and workflow diagram |

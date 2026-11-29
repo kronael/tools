@@ -1,7 +1,7 @@
 # skills/ — structure rules
 
 How skills in this directory are organized. Router convention owned here;
-repo CLAUDE.md links to this file.
+repo AGENTS.md links to this file.
 
 ## Flat skills vs router skills
 
@@ -59,7 +59,7 @@ skills it replaces.
   relative to the router directory. NEVER point a row outside that directory —
   name the owning skill in prose instead.
 - ALWAYS leave every `.md` under the router reachable: named by a row, or
-  indexed by a file a row names. `CLAUDE.md` is the sole exemption — it is
+  indexed by a file a row names. `AGENTS.md` is the sole exemption — it is
   edit notes, not content.
 - ALWAYS write the left cell so a reader picks the file WITHOUT opening any:
   name the concrete decisions, artifacts and file names inside it. NEVER a
@@ -145,4 +145,4 @@ skills it replaces.
 4. If a dir is removed or renamed, add its old name to `RETIRED` in
    `../kronael/sync/reference.md` § Classify, so a sync moves the installed
    copy aside without asking the owner about it.
-5. Per-router edit notes: `create/CLAUDE.md`, `software/CLAUDE.md`.
+5. Per-router edit notes: `create/AGENTS.md`, `software/AGENTS.md`.

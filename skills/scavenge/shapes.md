@@ -54,7 +54,7 @@ model: <opus/sonnet/haiku>     # optional
 ## Rules (ALWAYS/NEVER)
 ```
 
-## GUIDELINE — `<cwd>/docs/guidelines/<name>.md` or section in `CLAUDE.md`
+## GUIDELINE — `<cwd>/docs/guidelines/<name>.md` or section in `AGENTS.md`
 
 No frontmatter. Plain prose. Sections:
 
@@ -64,9 +64,9 @@ No frontmatter. Plain prose. Sections:
 - **Examples** — short, real
 - **Reference** — citations + cross-links
 
-For `CLAUDE.md` sections: just the four sections inline under a clear
+For `AGENTS.md` sections: just the four sections inline under a clear
 `## <name>` header. Put critical rules at the top or bottom of
-CLAUDE.md — the middle is least reliably attended to.
+AGENTS.md — the middle is least reliably attended to.
 
 ## RUNBOOK — `<cwd>/docs/runbooks/<name>.md`
 

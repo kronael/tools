@@ -24,7 +24,7 @@ accumulates step by step — one late critique can't undo a bias planted at step
 |-------|------|------|
 | **skill** | `~/.claude/skills/<name>/SKILL.md` | reusable instruction set invoked by name |
 | **agent** | `~/.claude/agents/<name>.md` | autonomous worker (tools, isolation) |
-| **guideline** | `<cwd>/docs/guidelines/<name>.md` or section in `CLAUDE.md` | team-wide rules + rationale |
+| **guideline** | `<cwd>/docs/guidelines/<name>.md` or section in `AGENTS.md` | team-wide rules + rationale |
 | **runbook** | `<cwd>/docs/runbooks/<name>.md` | preconditions + ops + rollback |
 | **checklist** | `<cwd>/docs/checklists/<name>.md` | terse `[ ]` items in a workflow |
 | **review template** | `<cwd>/docs/templates/review-<name>.md` | recurring critique with fixed criteria |

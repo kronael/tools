@@ -150,7 +150,7 @@ reads to pick the agent type.
 - ALWAYS name, for each thing the range fetches, parses, stores or serves — a
   source, a feed, a parser, a client of a provider, a store — the component of
   the same repo that owns it: grep the other components' `README.md`,
-  `ARCHITECTURE.md` and `CLAUDE.md` for the noun, and read what each
+  `ARCHITECTURE.md` and `AGENTS.md` for the noun, and read what each
   instruction file says its component owns or must not grow. A second
   implementation in another component, or a wrapper around the owner's output
   that reshapes what the owner already serves, is a finding whatever the
@@ -170,10 +170,10 @@ reads to pick the agent type.
 ## Rules the instruction files state `correctness`
 
 - ALWAYS list the instruction files that govern each changed path — the repo
-  root `CLAUDE.md` and every `CLAUDE.md` in a directory on the path to the
+  root `AGENTS.md` and every `AGENTS.md` in a directory on the path to the
   file: `git diff --name-only <range> | while read -r f; do d=$f; while d=$(dirname
-  "$d") && [ "$d" != . ]; do [ -f "$d/CLAUDE.md" ] && echo "$d/CLAUDE.md"; done;
-  done | sort -u`, plus `CLAUDE.md` at the root — and read every rule in each,
+  "$d") && [ "$d" != . ]; do [ -f "$d/AGENTS.md" ] && echo "$d/AGENTS.md"; done;
+  done | sort -u`, plus `AGENTS.md` at the root — and read every rule in each,
   including the documents a rule says to read first, against the changed
   paths under it. A sweep over the root file alone, or over the component's
   file alone, is itself a finding: rerun it over the whole set.

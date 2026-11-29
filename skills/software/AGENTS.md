@@ -1,7 +1,7 @@
 # software/ — edit reference
 
 Router for deep engineering runbooks; `../ops/SKILL.md` keeps only terse hot
-rules + a pointer table. Convention: `../CLAUDE.md`.
+rules + a pointer table. Convention: `../AGENTS.md`.
 
 ## What lives where
 

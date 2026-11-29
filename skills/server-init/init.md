@@ -46,7 +46,7 @@ NEVER with sudo. Everything else about the host goes in `/etc/server/CLAUDE.md`.
    - **deployments**: for each service, `systemctl cat <unit>` (compose dir,
      `ExecStartPre`, restart policy), the image tags (`sudo docker images`),
      the repo or provisioning role that owns it (the motd, ansible
-     `host_vars`, the project's own `CLAUDE.md` § Deploying) and the deploy
+     `host_vars`, the project's own `AGENTS.md` § Deploying) and the deploy
      command
    - **features and web**: local `/etc/nginx/sites-enabled/*` or
      `/etc/caddy/Caddyfile` (server names, roots, proxied ports); each public

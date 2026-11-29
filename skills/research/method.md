@@ -1,7 +1,7 @@
 # Method — what a number must carry to be believed
 
 The evidence discipline every backtest, forecast score and signal study is
-held to, whatever the repo. A project `CLAUDE.md` carries that repo's own
+held to, whatever the repo. A project `AGENTS.md` carries that repo's own
 traps, seams and commands and points here; nothing here names a repo.
 
 ## Baselines

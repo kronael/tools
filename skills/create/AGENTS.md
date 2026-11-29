@@ -1,6 +1,6 @@
 # create/ — edit reference
 
-Router for creative artifact generation. Convention: `../CLAUDE.md`.
+Router for creative artifact generation. Convention: `../AGENTS.md`.
 
 ## What lives where
 
