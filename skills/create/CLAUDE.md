@@ -1,7 +1,6 @@
 # create/ — edit reference
 
-Router for creative artifact generation. `SKILL.md` is the only preloaded
-file; everything else is cold data. Convention: `../CLAUDE.md`.
+Router for creative artifact generation. Convention: `../CLAUDE.md`.
 
 ## What lives where
 
@@ -30,18 +29,12 @@ file; everything else is cold data. Convention: `../CLAUDE.md`.
 
 ## Editing rules
 
-- New light mode → flat `<mode>.md`; heavy ported tree → `<mode>/<slug>.md`
-  + `<mode>/<slug>/` moved intact. Then: dispatch row in `SKILL.md` +
-  keywords in its `when_to_use` (trimmed — it preloads).
 - Paths inside `<mode>/<slug>.md` are prefixed with `<slug>/`
   (e.g. `p5js/references/core-api.md`); paths inside the subtree stay
   subtree-relative. Keep that invariant when editing.
 - A ported tree's own `README.md` stays at `<mode>/<slug>/README.md` and is
   named from `<mode>/<slug>.md` by a `<slug>/README.md` row, like its
   `references/`; the orphan lint reports it otherwise.
-- Ported files keep their frontmatter (author/license) — attribution;
-  `../../NOTICE` points at it. Update NOTICE when adding/removing a port;
-  its format and the header-retention rules are `../software/credits.md`.
-- Only port generators that run locally — no paid APIs, no cloud accounts;
-  local CLI/lib deps (ffmpeg, manim, pyfiglet) are fine.
+- Update NOTICE when adding/removing a port; its format and the
+  header-retention rules are `../software/credits.md`.
 - `humanize` is NOT in this router — leave it flat.
