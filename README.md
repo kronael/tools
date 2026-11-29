@@ -49,9 +49,9 @@ Full rationale: [ARCHITECTURE.md](ARCHITECTURE.md#why-hybrid-plugin--sync-step).
   [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent/tree/main/skills/creative);
   only ones that run locally are bundled. Index and rationale:
   [skills/README.md](skills/README.md).
-- **Agents** (`agents/`) — task workers that skills launch;
+- **Agents** (`agents/`) — native model/effort bindings;
   [skills/CLAUDE.md § Agent definitions](skills/CLAUDE.md#agent-definitions)
-  owns that rule.
+  owns them.
 - **Hooks** (`hooks/`) — lifecycle scripts: keyword nudging, `LOCAL.md`
   injection, rule re-injection across compaction, stop-time checks. Claude
   wiring lives in `settings-recommended.json`; Codex wiring lives in
@@ -95,7 +95,8 @@ Troubleshooting:
   `AGENTS.override.md` takes precedence when present.
 - Hooks missing in Codex: run the bridge prompt, then in a fresh Codex TUI
   session open `/hooks` and trust the changed command hooks.
-- Claude hooks missing after a sync: rerun `@kronael-sync`; it merges hook
+- Claude hooks missing after a sync: rerun the sync (`/kronael:sync`, or
+  `@kronael-sync` from Codex); it merges hook
   wiring from `settings-recommended.json`.
 - Codex says `Skipped loading ... invalid SKILL.md`: run
   `make skills-frontmatter-fix`, re-sync with `@kronael-sync`, start a new thread.

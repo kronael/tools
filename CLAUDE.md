@@ -26,7 +26,7 @@ after a sync, not here.
 ## Commands
 
 ```sh
-make test          # PROJECTS, recall, astgrep runner and refine gate tests
+make test          # PROJECTS plus the skill script tests in Makefile's test target
 make test-<dir>    # one project, e.g. make test-udfix
 make workflows     # regenerate PROJECTS from */Makefile (test+clean targets)
 make gen-ci        # regenerate .github/workflows/ from .github/templates/
@@ -38,12 +38,13 @@ make skills-frontmatter-fix  # auto-fix loose SKILL.md YAML
 - **Hooks** (`hooks/`): `make -C hooks test` runs pytest over the explicit
   `TEST_FILES` list in `hooks/Makefile`, never the directory. A new
   `test_*.py` does not run until it is added to that list — the suite passes
-  while silently skipping it. `local.py` and `reclaude.py` carry no tests.
+  while silently skipping it. `reclaude.py` carries no tests.
 - **CLI tools**: each has its own Makefile — `cd <tool> && make install`
   (installs to `~/.local/bin`). `qemubox` also has `make image`.
 - **Python scripts** (`tw-fetch`, `tg-fetch`, `dc-fetch`): `uv run main.py`
   (PEP 723 inline deps, no separate install).
-- **Lint**: pre-commit runs ruff + ruff-format + json/yaml/toml checks.
+- **Lint**: pre-commit runs the skill lint, ast-grep `py-no-module-path`,
+  ruff + ruff-format and json/yaml/toml checks.
   `ruff.toml` is the config. Pre-commit reformats on first run — retry the
   commit if it does.
 
@@ -81,12 +82,11 @@ Critical sync rules (full table: `ARCHITECTURE.md#sync-strategies`):
 
 ## The bundle
 
-- **Skills** (`skills/<name>/SKILL.md`) auto-activate by file context
-  (`.rs`→`rs`, `Dockerfile`→`ops`) and provide workflow commands (`/commit`,
-  `/ship`, `/refine`, `/diary`). Skills are NOT reliably auto-triggered —
-  explicit dispatch (`/solve`) is the intended path. Index: `skills/README.md`.
-- **Agents** (`agents/*.md`) — task workers that skills launch;
-  `skills/CLAUDE.md` § Agent definitions owns that rule.
+- **Skills** (`skills/<name>/SKILL.md`) are reached by explicit dispatch
+  (`/solve`); the `pretool_nudge` hook names one by file extension. Index:
+  `skills/README.md`.
+- **Agents** (`agents/*.md`) — native model/effort bindings;
+  `skills/CLAUDE.md` § Agent definitions owns them.
 - **Hooks** (`hooks/*.py`, `hooks/*.sh`) wire lifecycle events. Wiring is
   defined in `settings-recommended.json`; per-hook data flow in
   `hooks/ARCHITECTURE.md`.
@@ -117,7 +117,6 @@ Critical sync rules (full table: `ARCHITECTURE.md#sync-strategies`):
   `todos/`, `.ship/`, `.diary/`): they live under `~/.claude/projects/<slug>/`.
 - **Testing bundle changes**: re-run `/kronael:sync` (or say "sync") and
   use the result in a real project. There's no unit test for skill behavior.
-- **Master**: the owner's standing order — ALWAYS push finished work to `master`, NEVER a PR.
 
 ## Conformance — mandatory, and checked
 

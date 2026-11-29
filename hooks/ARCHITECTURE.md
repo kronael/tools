@@ -434,5 +434,5 @@ note rather than an exit code.
 checks cheap (no network, no LLM) and guard with a path/directory probe
 so the hook stays silent in projects that don't use the feature.
 
-**Add a new injected file** — model it on `local.py` (first prompt +
-`PreCompact`, negation-aware) or `reclaude.py` (`PreCompact` only).
+**Add a new injected file** — model it on `local.py`'s first-prompt branch
+and `memory_nudge.py`'s `SessionStart compact` branch.

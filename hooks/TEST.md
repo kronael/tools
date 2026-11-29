@@ -4,8 +4,8 @@ Manual smoke tests. Pipe a JSON payload into each hook and verify the
 output / exit code.
 
 Run the automated suite first — it covers routing, the unsafe-command
-blocks, the nudge stamps and the stop checks. Malformed JSON, `local.py` and
-`reclaude.py` are reached only by the smoke tests below:
+blocks, the nudge stamps and the stop checks. Malformed JSON and `reclaude.py`
+are reached only by the smoke tests below:
 
 ```bash
 make -C hooks test

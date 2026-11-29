@@ -15,7 +15,7 @@ settings-recommended.json   user-side settings to merge into ~/.claude/settings.
 codex-hooks.json            Codex hook wiring, copied to ~/.codex/hooks.json
 arizuko.yml                 arizuko package manifest (kronael-tools)
 codex/AGENTS.md             Kronael block merged into ~/.codex/AGENTS.md
-RECLAUDE.md                 bundle file installed as ~/.claude/RECLAUDE.md; no hook reads it (BUGS.md RECLAUDE-MD-UNREAD)
+RECLAUDE.md                 installed as ~/.claude/RECLAUDE.md; reclaude.py reads it at PreCompact, whose output Claude discards (BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL)
 AGENTS.md                   notes for non-Claude agents (Codex)
 COOKBOOK.md                 daily git recipes (detached HEAD with rig)
 BUGS.md                     open issues
@@ -78,7 +78,7 @@ agent's guest:
   (`~/diary`, `~/episodes`, `~/facts`), and `global`, `owner`, `emacs` and
   `server-init`, which serve host sessions.
 - Hooks: `prompt_nudge.py` and `pretool_nudge.py` with `gh_text_lint.py`,
-  `codex_hook.py` and `lib/`. The step writes their entries from
+  `caveman.py` (imported, unwired), `codex_hook.py` and `lib/`. The step writes their entries from
   `settings-recommended.json` to `.claude/settings.json` and from
   `codex-hooks.json` to `.codex/hooks.json`, with `~/` expanded to the guest
   user's home directory: a guest hook command gets no shell. `stop.py` blocks
@@ -141,7 +141,7 @@ which the OS clears on reboot.
 1. Claude Code starts in a project
 2. Loads ~/.claude/CLAUDE.md (global wisdom)
 3. Loads ./CLAUDE.md (project conventions)
-4. Hooks fire on SessionStart / UserPromptSubmit / PreToolUse / PostToolUse / Stop / PreCompact
+4. Hooks fire on SessionStart / UserPromptSubmit / SubagentStart / PreToolUse / PostToolUse / Stop / PreCompact
 5. Skills load on dispatch (`/solve`, `/<name>`) or on a description match
 6. `dispatch` selects a task route; `claude` or `codex` launches the selected worker
 ```
@@ -152,9 +152,9 @@ which the OS clears on reboot.
 match, and provide workflow slash commands. The `global` skill becomes `~/.claude/CLAUDE.md`. Index,
 rationale, and workflow diagram: [`skills/README.md`](skills/README.md).
 
-**Agents** are task workers that skills launch;
+**Agents** are native model/effort bindings;
 [`skills/CLAUDE.md` § Agent definitions](skills/CLAUDE.md#agent-definitions)
-owns that rule.
+owns them.
 
 **Hooks** wire the lifecycle events above; the wiring is defined in
 `settings-recommended.json`. Per-hook rationale and data flow:

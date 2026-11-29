@@ -1,6 +1,6 @@
 ---
 name: kronael-sync
-description: Sync Kronael into ~/.claude from Codex (bundle + CLI tools rig/udfix/speclint/qemubox), first setup included; bridge global/project CLAUDE.md, skills, and hooks into Codex. NOT for a sync inside Claude Code (use /kronael:sync) or bringing the git line up to date with origin (use merge).
+description: Sync Kronael into ~/.claude from Codex (bundle + the repo CLI tools), first setup included; bridge global/project CLAUDE.md, skills, and hooks into Codex. NOT for a sync inside Claude Code (use /kronael:sync) or bringing the git line up to date with origin (use merge).
 when_to_use: "@kronael-sync, sync kronael from codex, set up kronael in codex, bridge claude skills into codex, bridge hooks into codex, kronael skills missing in codex, kronael hooks missing in codex"
 ---
 
@@ -49,8 +49,7 @@ all of them; normal plugin installs cache only this bridge skill.
 
 If no source root is found, ask the user to run
 `codex plugin marketplace add kronael/tools` or
-`codex plugin marketplace upgrade kronael` (`kronael-local` for older
-installs), then start a fresh Codex thread. NEVER invent paths. The Codex
+`codex plugin marketplace upgrade kronael`, then start a fresh Codex thread. NEVER invent paths. The Codex
 plugin is only a sync bridge; the GitHub marketplace snapshot owns the
 bundle.
 

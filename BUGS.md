@@ -475,19 +475,6 @@
 
 ## Hooks
 
-- **PRECOMPACT-SYSTEMMESSAGE-DISCARDED** (MEDIUM, hooks) — needs sign-off,
-  found 2026-11-29. `hooks/local.py` and `hooks/reclaude.py` answer
-  PreCompact with `{"ok": true, "systemMessage": ...}`. The Claude Code hooks
-  reference says "Claude Code discards a PreCompact hook's `systemMessage` and
-  `continue` fields"; a PreCompact stdout only steers the compaction summary.
-  So `LOCAL.md` (the leak scan's private-names list) and `RECLAUDE.md` do not
-  reach the model after a compaction, and `hooks/ARCHITECTURE.md` § reclaude.py
-  says they do. **Proposal:** wire both under `SessionStart` matcher `compact`
-  beside `memory_nudge.py` and answer with `hookSpecificOutput.additionalContext`;
-  or delete `RECLAUDE.md` and `reclaude.py` — five of its thirteen rules are in
-  WISDOM, which survives compaction, and the other eight reach no model today.
-  Test: compact a session and look for `LOCAL.md` text in the next context.
-
 - **CAVEMAN-HOOK-NOT-RUN-IN-A-LIVE-SESSION** (MED, hooks) — needs the owner's
   trial. `hooks/caveman.py` denies a brief-mode `SendUserMessage` over
   the caveman hard ceiling, and `test_caveman.py` covers the script. No
@@ -814,15 +801,6 @@
   by no hook; `KRONAEL_CODEX_HOOK_DEBUG` (`codex_hook.py`) appears in no doc.
   **Fix:** drop the first; name the second in `hooks/ARCHITECTURE.md`.
 
-- **RECLAUDE-MD-UNREAD** (LOW, dead file) — proposal, needs sign-off. No hook
-  reads `RECLAUDE.md`: Claude Code discards a PreCompact hook's
-  `systemMessage` (hooks reference, PreCompact) and the hook that injected it
-  is gone, yet the file stays in the bundle because `kronael/sync/SKILL.md`
-  § Steps 0 and `reference.md` § Classify and § Swap name it as a bundle path.
-  **Proposal:** drop `RECLAUDE.md` from the repo, the sync's bundle list, the
-  classify loop and the swap tar in one commit; the sync then moves the live
-  copy to `RUN/old`.
-
 - **KVS-SESSIONS-NEVER-PRUNED** (LOW, design) — needs sign-off. Every hook
   session leaves its keys (`prompted`, `caveman`, `memory:*`, `pointed:*`)
   in `kvs` for good; only TTL keys expire. `kvs sessions` lists them, nothing
@@ -905,25 +883,17 @@
   list it. No test — dead code.
 
 - **HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL** (HIGH, correctness) — needs
-  sign-off. `local.py` (compaction branch), `reclaude.py:177` and
-  `memory_nudge.py:227` answer PreCompact with `{"ok": true, "systemMessage":
-  ...}`. The hooks reference gives PreCompact only `decision: "block"` and
-  `reason`, lists `hookSpecificOutput.additionalContext` for SessionStart,
-  UserPromptSubmit, the tool events, Stop and PostModelSwitch but not
-  PreCompact, and sends every other event's stdout to the debug log; so the
-  re-injection of LOCAL.md and RECLAUDE.md at compaction and the compaction
-  memory nudge reach neither the model nor the user. Worse, `memory_nudge.py:105`
-  then writes the `memory-nudge-done` marker, so the Stop fallback (`:128`)
-  stays silent for the rest of any session that compacted. `codex_hook.py
-  PreCompact local|reclaude` prints nothing either, so the two Codex PreCompact
-  entries are no-ops. `hooks/test_local.py` and `hooks/test_memory_nudge.py:35`
-  pin the discarded shape. **Options:** (a) move the three to a SessionStart
-  hook with matcher `compact`, which the reference says reads
-  `additionalContext` and plain stdout; (b) drop the PreCompact entries and the
-  claims in `hooks/README.md` and `hooks/ARCHITECTURE.md`. Either way the
-  PreCompact branch stops writing the `done` marker. **Default if nothing is
-  decided:** as written, with this entry as the warning. Measured by hand with
-  the PreCompact payload; no test asserts delivery.
+  sign-off. `local.py` and `reclaude.py` answer PreCompact with `{"ok": true,
+  "systemMessage": ...}`; the hooks reference says "Claude Code discards a
+  PreCompact hook's `systemMessage` and `continue` fields", so `LOCAL.md` (the
+  leak scan's private-name source) and `RECLAUDE.md` never reach the model
+  after a compaction. `codex_hook.py` suppresses both Codex PreCompact entries
+  (`codex-hooks.json`). Five of the thirteen RECLAUDE rules are in WISDOM,
+  which survives compaction; the other eight reach no model today.
+  **Options:** (a) rewire both under `SessionStart` matcher `compact` with
+  `additionalContext`, as `memory_nudge.py` does; (b) delete `RECLAUDE.md`,
+  `reclaude.py` and their sync bundle entries. Test: compact a session and look
+  for `LOCAL.md` text in the next context.
 
 - **HOOKS-PRETOOL-BLOCK-USES-TOP-LEVEL-DECISION** (MED, correctness) — open
   (record only). `pretool_nudge.py:152,157,277` block an unsafe command or a
