@@ -13,7 +13,7 @@ repo CLAUDE.md links to this file.
   workflow), `readme/` (documentation: sync, file topology, page shape),
   `review/` (give/take a code review — see `review/SKILL.md`), `eval/`
   (one evaluation lens per file, `all.md` runs every lens), `research/`
-  (research baseline), `writing/` (prose rules hot, `page.md` for how a
+  (quantitative-research discipline), `writing/` (prose rules hot, `page.md` for how a
   document or page is laid out).
 - Preload model (verified): Claude Code injects `name` + `description` +
   `when_to_use` per skill into the always-on listing; `when_to_use` is

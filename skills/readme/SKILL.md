@@ -13,7 +13,7 @@ ALWAYS load the `writing` skill before drafting or editing prose in any mode.
 In every mode, ALWAYS draw each flow a page describes — events, data, a run,
 the roles — as one figure with the `diagrams` skill beside its prose; a flow
 in prose alone is undocumented (`topology.md` § Files). ALWAYS end with the
-`writing/page.md` § Density prune and the `humanize` pass: the shortest page
+`writing/page.md` § Density and the `humanize` pass: the shortest page
 that stays complete and true, no limit, alternative or why cut
 (`topology.md` § Keeping it).
 
