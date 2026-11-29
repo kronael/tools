@@ -422,9 +422,10 @@
 
 - **WRITING-STE-RULES-DUPLICATE-CAVEMAN** (LOW, docs) — owner decision.
   `skills/writing/SKILL.md` § Language (upstream) and
-  `skills/caveman/SKILL.md` § Language both carry the ASD-STE100 rule list;
-  v0.4.41's `writing` pointed at caveman instead. Two copies drift. The owner
-  keeps the rules in the `caveman` skill. **Options:** (a) `writing` points at
+  `skills/caveman/SKILL.md` § Language both carry ASD-STE100 rules: writing
+  the full set, caveman a six-line chat form that points at writing for
+  documents. Two copies drift. The owner keeps the rules in the `caveman`
+  skill. **Options:** (a) `writing` points at
   caveman again; (b) caveman points at `writing`. **Default if nothing is
   decided:** both stand. No test — docs.
 
@@ -527,6 +528,15 @@
   brief-mode session and not what the user read. **Fix:** count each
   delivered `SendUserMessage` message as a reply when a turn holds one. No
   test yet.
+
+- **CAVEMAN-CHECK-COUNTS-MID-TURN-HOOK-LINES** (LOW, skills) — found
+  2026-11-29. `check.py` counts every UserPromptSubmit hook attachment but
+  counts a prompt only for a user record that is not a tool result. A message
+  sent mid-turn arrives after a tool result or a queue operation, so the
+  report reads "hook line on 20 of 4 prompts" on a recent transcript (14 of
+  the 21 attachments followed a `tool_result`). **Fix:** count a prompt for
+  each queued message too, or count hook lines only beside counted prompts.
+  Test: a transcript with one queued message reports 1 of 1.
 
 - **CAVEMAN-KEY-SPENT-TWICE-BY-PARALLEL-CALLS** (LOW, hooks) — CONFIRMED
   2026-11-23. `hooks/caveman.py` reads and removes the key stamp without a
