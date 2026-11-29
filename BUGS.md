@@ -801,13 +801,6 @@
   by no hook; `KRONAEL_CODEX_HOOK_DEBUG` (`codex_hook.py`) appears in no doc.
   **Fix:** drop the first; name the second in `hooks/ARCHITECTURE.md`.
 
-- **KVS-SESSIONS-NEVER-PRUNED** (LOW, design) — needs sign-off. Every hook
-  session leaves its keys (`prompted`, `caveman`, `memory:*`, `pointed:*`)
-  in `kvs` for good; only TTL keys expire. `kvs sessions` lists them, nothing
-  removes a session whose Claude Code transcript is gone. **Options:** (a) a
-  `kvs` sweep of sessions older than N days; (b) leave; the rows are small.
-  **Default if nothing is decided:** (b).
-
 - **CI-SKIPS-RECALL-AND-SKILL-DRIVEN-HOOK-TESTS** (LOW, config) —
   CONFIRMED 2026-10-12, no test — config. Root `make test` runs
   `skills/recall-memories/test_recall.py` (`Makefile:66`), but no workflow
@@ -853,13 +846,6 @@
   *refs/tags/*`, and the default-head rule per repo in project settings;
   (b) leave the rules and let the WISDOM text say the settings default
   prompts. **Default if nothing is decided:** as written.
-
-- **PROMPT-NUDGE-UNNUMBERED-SPEC-EXAMPLE** (LOW, docs) — open (record only),
-  no test — docs. `hooks/prompt_nudge.py:18` gives `specs/multi-tenancy.md`
-  as the example of a lowercase doc name, which teaches an unnumbered spec
-  file against the `NN-topic.md` numbering in `skills/specs/format.md`.
-  **Fix:** a numbered example, or a non-spec path such as `docs/setup.md`
-  alone.
 
 - **GH-GATE-SUBMIT-REVIEW-READS-CLAUDE-TRANSCRIPTS-ONLY** (LOW, correctness) —
   open (record only). `prompt_text` in `hooks/gh_text_lint.py` accepts only a
@@ -935,15 +921,6 @@
   `make -C rig demo` needs `asciinema` and `agg`, which this host lacks.
   **Fix:** fix the line, then re-record with `make -C rig demo` on a host
   that has both.
-
-- **RIG-PUSH-BYPASSES-ASK-RULE** (MED, config) — open (record only). The
-  `Bash(git push*)` ask rule (`settings-recommended.json:18`) matches the
-  command string, so it never matches `rig push`, `rig p` or the `rip`
-  symlink, though each runs `git push origin …` (`rig/rig:179`, dispatch at
-  `rig/rig:328`). An unlisted command still gets the default prompt, but an
-  allow rule that admits them pushes with no ask gate left. **Fix:** an ask
-  rule for the rig push forms; which forms, and whether to gate them at all,
-  is the maintainer's call.
 
 - **RIG-HELP-EXITS-1** (LOW, ux) — CONFIRMED 2026-10-10. `rig/rig:353`
   routes `-h|--help|help` to `usage()`, which ends in `exit 1` (`:321`), so
@@ -1149,34 +1126,7 @@
   them and `~/.codex/memories` is empty. **Fix:** turn memories off for the
   guest Codex, or keep its memory files on the guest disk too.
 
-- **QEMUBOX-IMPORT-REMOTE-DOCKER-BIND-MOUNT** (MED, config) — open (record
-  only); inferred from Docker's bind-mount contract, not reproduced.
-  `qemubox/qemubox:997` mounts the caller's temp dir (`-v "$tmp:/qemubox"`)
-  into the import container, and `rootfs.tar` is written there locally
-  (`:988`). Against a remote daemon (`DOCKER_HOST` or a remote context) the
-  source path resolves on the daemon host, so the importer finds no archive
-  and the base build fails. **Fix:** stream the tar through the container's
-  stdin and the raw image out through stdout, or document local Docker as a
-  requirement; no test — config, needs a remote daemon.
-
-- **QEMUBOX-IMPORT-USERNS-REMAP-TMP-PERMS** (MED, config) — open (record
-  only); inferred from Docker's userns-remap contract, not reproduced.
-  `qemubox/qemubox:996` runs the importer as `--user 0:0`. With
-  `userns-remap` that is an unprivileged host UID, which cannot traverse the
-  caller-owned mode-`0700` temp dir, so the import fails with permission
-  denied. **Fix:** pass `--userns host` for the import container, or make the
-  temp dir reachable to the remapped UID; no test — config, needs a daemon
-  with `userns-remap`.
-
 ## diskclean
-
-- **DISKCLEAN-LINKED-TOOLCHAIN** (HIGH, data loss) — level 2 uninstalls a
-  linked rustup toolchain whose name starts with a version. The filter
-  `^[0-9.]+-[^ ]+$` in `level2` (`diskclean/diskclean`) matches a toolchain
-  such as `1.89.0-sbpf-<vendor>-v1.54`, which is a symlink into another
-  tool's install; `rustup toolchain uninstall` then breaks that tool.
-  **Fix:** skip every toolchain whose dir under `$(rustup show home)/toolchains`
-  is a symlink (`-L`), and cover it in `test.sh` with a symlinked fixture.
 
 ## bhctl
 
