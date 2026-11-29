@@ -1,5 +1,21 @@
 # Changelog
 
+## [v0.5.13] — 20261129
+
+> kronael v0.5.13 — squash owns history rework
+>
+> Squash, reorder and rebase go through one skill, and a force push happens only when you ask for one.
+>
+> • Squash — rebases and reorders run through `/squash`; asking to squash a pushed head allows its force push, with a lease.
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Changed
+
+- squash: owns squash, reorder and rebase; rewrites a pushed head only on the user's ask, then pushes by SHA with `--force-with-lease`, never to the default head.
+- CLAUDE.md: `--force` only on the user's ask; history rework goes through `/squash`.
+- merge: a rebased pushed branch is not pushed unless the user asks.
+
 ## [v0.5.12] — 20261129
 
 > kronael v0.5.12 — longer replies, fewer skills

@@ -1,6 +1,6 @@
 {
   "name": "kronael",
-  "version": "0.5.12",
+  "version": "0.5.13",
   "description": "Sync bridge for the Kronael Claude Code toolkit.",
   "author": {
     "name": "Ondrej Vostal"
