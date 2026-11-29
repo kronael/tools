@@ -58,8 +58,9 @@ def issue_key(stamp, lift):
 def reason(size, cap, key, lift):
     allow = f'up to {caps(lift)[0]} words' if lift else 'any length'
     return (
-        f'Not sent: {size}, limit {cap}. Shorten it, or resend with the first line '
-        f'"{OVERRIDE} {key}" to allow {allow} once. Rules: ~/.claude/skills/caveman/SKILL.md'
+        f'Not sent: {size}, limit {cap}. Shorten it. Only if the user asked for a longer '
+        f'reply, resend with the first line "{OVERRIDE} {key}" to allow {allow} once. '
+        'Rules: ~/.claude/skills/caveman/SKILL.md'
     )
 
 

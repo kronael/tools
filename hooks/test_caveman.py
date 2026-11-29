@@ -100,7 +100,8 @@ def test_a_message_over_the_word_ceiling_is_denied_with_the_count(home) -> None:
     assert decision(out) == 'deny'
     assert out['hookSpecificOutput']['hookEventName'] == 'PreToolUse'
     assert reason_text(out).startswith(
-        'Not sent: 121 words, limit 120. Shorten it, or resend with the first line "override '
+        'Not sent: 121 words, limit 120. Shorten it. Only if the user asked for a longer '
+        'reply, resend with the first line "override '
     )
 
 

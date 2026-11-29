@@ -147,9 +147,9 @@ that has Claude Code's `tengu_kairos_brief` gate. The hook counts the words and 
 `message` outside code fences, a link by its text. The ceiling is the hard
 ceiling of `../skills/caveman/SKILL.md` § Budget, 100 words, and the hook's
 own 800 characters, plus 20% slack for the agent's own miscount. A longer
-message is denied with one line, `Not sent: 121 words, limit 120. Shorten it,
-or resend with the first line "override <key>" to allow up to 360 words once.
-Rules: ~/.claude/skills/caveman/SKILL.md`, and Claude Code does not deliver a
+message is denied with one line, `Not sent: 121 words, limit 120. Shorten it. Only if
+the user asked for a longer reply, resend with the first line "override <key>"
+to allow up to 360 words once. Rules: ~/.claude/skills/caveman/SKILL.md`, and Claude Code does not deliver a
 denied message, so the user reads one copy.
 
 Each denial names a random one-time key. A resend whose first line is
