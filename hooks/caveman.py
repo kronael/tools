@@ -55,8 +55,12 @@ def issue_key(stamp, lift):
     return key
 
 
-def reason(size, cap, key):
-    return f'Unsent: {size} > {cap}. Cut, or prepend per caveman Override: {OVERRIDE} {key}'
+def reason(size, cap, key, lift):
+    allow = f'up to {caps(lift)[0]} words' if lift else 'any length'
+    return (
+        f'Not sent: {size}, limit {cap}. Shorten it, or resend with the first line '
+        f'"{OVERRIDE} {key}" to allow {allow} once. Rules: ~/.claude/skills/caveman/SKILL.md'
+    )
 
 
 def check(data, home):
@@ -89,7 +93,8 @@ def check(data, home):
     word_cap, char_cap = caps(lift)
     if words <= word_cap and chars <= char_cap:
         return passed
-    key = issue_key(stamp, 0 if passed else LIFT)
+    next_lift = 0 if passed else LIFT
+    key = issue_key(stamp, next_lift)
     if not key:
         return passed
     size, cap = (f'{words} words', word_cap) if words > word_cap else (f'{chars} chars', char_cap)
@@ -97,7 +102,7 @@ def check(data, home):
         'hookSpecificOutput': {
             'hookEventName': 'PreToolUse',
             'permissionDecision': 'deny',
-            'permissionDecisionReason': reason(size, cap, key),
+            'permissionDecisionReason': reason(size, cap, key, next_lift),
         }
     }
 

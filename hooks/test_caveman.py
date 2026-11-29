@@ -17,7 +17,7 @@ def words(count):
 OVER = words(121)
 AT_CAP = words(120)
 SHORT = 'Done. Run `make test`.'
-KEY = re.compile(r': override ([0-9a-f]{8})$')
+KEY = re.compile(r'override ([0-9a-f]{8})"')
 
 
 @pytest.fixture
@@ -99,7 +99,9 @@ def test_a_message_over_the_word_ceiling_is_denied_with_the_count(home) -> None:
 
     assert decision(out) == 'deny'
     assert out['hookSpecificOutput']['hookEventName'] == 'PreToolUse'
-    assert reason_text(out).startswith('Unsent: 121 words > 120. Cut, or prepend per caveman Override: ')
+    assert reason_text(out).startswith(
+        'Not sent: 121 words, limit 120. Shorten it, or resend with the first line "override '
+    )
 
 
 def test_the_character_ceiling_holds_for_long_words(home) -> None:
@@ -107,7 +109,7 @@ def test_the_character_ceiling_holds_for_long_words(home) -> None:
 
     out = check(payload('x' * 961), home)
 
-    assert reason_text(out).startswith('Unsent: 961 chars > 960.')
+    assert reason_text(out).startswith('Not sent: 961 chars, limit 960.')
 
 
 def test_the_denial_names_a_key_that_passes_the_next_message_once(home) -> None:
@@ -131,7 +133,7 @@ def test_the_first_key_lifts_the_ceiling_to_three_times_and_no_further(home) -> 
     key = denied_key(check(payload(OVER), home))
     out = check(payload(f'override {key}\n{words(361)}'), home)
     assert decision(out) == 'deny'
-    assert reason_text(out).startswith('Unsent: 361 words > 360.')
+    assert reason_text(out).startswith('Not sent: 361 words, limit 360.')
 
 
 def test_the_second_key_passes_any_length_once(home) -> None:
@@ -173,7 +175,7 @@ def test_a_denial_after_the_second_key_starts_from_the_first_ceiling(home) -> No
 
     denied = check(payload(long), home)
 
-    assert reason_text(denied).startswith('Unsent: 1000 words > 120.')
+    assert reason_text(denied).startswith('Not sent: 1000 words, limit 120.')
 
 
 def test_a_stamp_that_holds_no_ceiling_is_no_key(home) -> None:

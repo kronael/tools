@@ -145,17 +145,18 @@ stays in the detail view. `"CLAUDE_CODE_BRIEF": "1"` in the `env` of
 sets it. `claude --brief` and `"defaultView": "chat"` work only on an account
 that has Claude Code's `tengu_kairos_brief` gate. The hook counts the words and characters of the call's
 `message` outside code fences, a link by its text. The ceiling is the hard
-ceiling of `../skills/caveman/SKILL.md` § Budget, 100 words and 800
-characters, plus 20% slack for the agent's own miscount. A longer message is
-denied with one line, `Unsent: 121 words > 120. Cut, or prepend per caveman
-Override: override <key>`, and Claude Code does not deliver a denied message,
-so the user reads one copy.
+ceiling of `../skills/caveman/SKILL.md` § Budget, 100 words, and the hook's
+own 800 characters, plus 20% slack for the agent's own miscount. A longer
+message is denied with one line, `Not sent: 121 words, limit 120. Shorten it,
+or resend with the first line "override <key>" to allow up to 360 words once.
+Rules: ~/.claude/skills/caveman/SKILL.md`, and Claude Code does not deliver a
+denied message, so the user reads one copy.
 
 Each denial names a random one-time key. A resend whose first line is
 `override <key>` passes up to three times the ceiling, and the hook removes
 that line from the delivered message. A resend over that is denied with a
 second key, which passes at any length: the two steps of
-`../skills/caveman/SKILL.md` § Budget, Override. A key covers the next
+`../skills/caveman/SKILL.md` § Override. A key covers the next
 `SendUserMessage` call only: that call spends it, whatever it carries. An `override` line with any other key is
 plain text, measured with the rest of the message.
 
