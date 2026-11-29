@@ -171,7 +171,7 @@ set. Other settings still confirm before applying.
    Completion criterion: each tool runs or has a reported installation blocker.
 
 8. **CLI tools.** (Re)install per `reference.md` § CLI tools — rig, udfix, kvs,
-   speclint, diskclean and qemubox always, from their dirs at `SRC` (else point to
+   speclint, ship, diskclean and qemubox always, from their dirs at `SRC` (else point to
    `cd <tool> && make install` from a clone) — and write its CDPATH block into
    `~/.bashrc`. One missing toolchain skips that tool, never the sync.
    Completion criterion: each tool installed or skipped with the reason.

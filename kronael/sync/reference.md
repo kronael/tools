@@ -700,7 +700,6 @@ ALWAYS skip a working, recent external tool; the CLI tools below refresh every s
 
 | Tool | Command | Skills |
 |------|---------|--------|
-| `ship` | `uv tool install git+https://github.com/kronael/ship` | /ship |
 | `agent-browser` | `bun install -g agent-browser` | /browse |
 | `codex` | `bun install -g @openai/codex` | /codex /dispatch |
 | `pi` | `bun install -g @mariozechner/pi-coding-agent` — then verify `pi --version` runs; see the note below | /pi |
@@ -804,6 +803,7 @@ one toolchain is missing — report that tool skipped and continue.
 | `udfix` | `cd udfix && make install` | needs a Go toolchain |
 | `kvs` | `cd kvs && make install` | key-value store on one SQLite file for scripts (`kvs/README.md`); needs a Go toolchain |
 | `speclint` | `cd speclint && make install` | the `specs` skill's linter; uv manages Python 3.13+ |
+| `ship` | `cd ship && make install` | the `ship` skill's CLI executor; uv manages Python 3.14+ |
 | `diskclean` | `cd diskclean && make install` | frees disk space in two levels (`-1`, `-2`), each asks y/N; `-l` lists only; bash only |
 | CDPATH | the block below, in `~/.bashrc` | `cd <project>` from `~/app`, `~/wk`, `~/sandbox`; always |
 | `qemubox` | `cd qemubox && make install` | builds and exports a VM image — needs Docker and the host dependencies in `qemubox/README.md`; refresh every sync |
