@@ -20,6 +20,7 @@
 - instructions: repo rules live in `AGENTS.md`; `CLAUDE.md` is a link to it.
 - sync: writes the wisdom into the Codex block and raises the Codex project instruction budget to 64 KiB.
 - hooks: pre-commit scans every commit for secrets with gitleaks, and CI scans the whole tree.
+- research: one `summary.yml` per study opens with its plan; a report moves to the report root once a pull request carries its result.
 
 ## [v0.5.12] — 20261129
 
