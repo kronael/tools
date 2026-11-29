@@ -6,7 +6,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > in the global wisdom file installed at `~/.claude/CLAUDE.md` (sourced from
 > `skills/global/SKILL.md`); each rule lives in the skill that owns it
 > (`commit`, `software`, `ops`, …). This file is **repo-specific only**.
-> Keep it under 200 lines.
 
 ## What this repo is
 
