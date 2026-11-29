@@ -15,6 +15,9 @@ This section is "merge origin", a git operation. "Sync" in this bundle means
 only `kronael/sync`: files between `~/.claude/` and the bundle repo, no git
 history.
 
+On a line with unpushed commits, ALWAYS run `/squash` first (`squash` § 1):
+commits below the merge can never be regrouped.
+
 1. `git fetch origin`, then size it against `origin/<default head>` (WISDOM
    § Git names the head):
    `git rev-list --left-right --count HEAD...origin/<default head>` and

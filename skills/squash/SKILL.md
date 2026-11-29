@@ -1,14 +1,15 @@
 ---
 name: squash
 description: Reorganize the UNPUSHED commits on a detached tip into a reviewable history. NOT for resolving conflicts (use merge), a single commit (use commit), or rewriting anything already pushed to origin.
-when_to_use: "squash commits, clean up commit history, tidy the stack before a PR, collapse churn, rebase -i alternative"
+when_to_use: "before a push, regroup commits, squash commits, clean up commit history, tidy the stack before a PR, collapse churn, rebase -i alternative"
 user-invocable: true
 ---
 
 # Squash
 
-Reorganizes a **local, UNPUSHED** tip for PR review, on explicit user invocation —
-the one path WISDOM § Git allows a squash through. Nothing already on `origin/*`
+Reorganizes a **local, UNPUSHED** tip for review, before every push that
+publishes commits and on the user's invocation — the one path WISDOM § Git
+allows a squash through. Nothing already on `origin/*`
 is ever rewritten. Method is a NON-INTERACTIVE rewrite via `reset --soft` — simpler
 and safer than `git rebase -i` (which needs a scripted `GIT_SEQUENCE_EDITOR`, per-commit
 message editors, and mid-rebase conflict handling): one reset, then re-commit in groups.
@@ -26,14 +27,20 @@ BASE=$(for c in $(git rev-list --first-parent HEAD); do   # newest pushed first-
 TAG=$(git describe --tags --abbrev=0 HEAD 2>/dev/null)     # newest local tag on HEAD
 [ -n "$TAG" ] && git merge-base --is-ancestor "$BASE" "$TAG^{commit}" \
   && BASE=$(git rev-parse "$TAG^{commit}")                  # a tag raises the floor
+MERGE=$(git rev-list --first-parent --merges -n1 "$BASE"..HEAD)  # newest unpushed merge
+[ -n "$MERGE" ] && BASE=$MERGE                                   # a merge raises the floor
 git log --oneline "$BASE"..HEAD --not --remotes=origin    # the rewrite set
 ```
 
 - `BASE` is the floor: the newest first-parent commit that ANY `origin/*` head
   holds — `origin/<default head>` (WISDOM § Git) and every pushed `YYYYMMDD_<tag>`
   head alike, raised to the newest tag on HEAD: an unpushed release tag
-  is published history too. ONLY commits in `BASE..HEAD` may be rewritten; NEVER touch anything
-  at or below `BASE` — it is published.
+  is published history too, and to the newest merge commit on the line: a merge
+  cannot be replayed, so the commits below it stay as they are. ONLY commits in
+  `BASE..HEAD` may be rewritten; NEVER touch anything at or below `BASE`.
+- ALWAYS bind the range right after a fetch that succeeded: a `rip -g` push
+  writes no `origin/*` ref, and a stale one sinks the floor below pushed
+  commits. Where `git fetch origin` fails, fetch per WISDOM § Git.
 - STOP — nothing safe to squash — when `BASE` is empty (no pushed commit anchors
   the floor: ask), when `BASE..HEAD` is empty, or when
   `git rev-list --count "$BASE"..HEAD` differs from the same count with
@@ -129,3 +136,4 @@ new tip; it must still pass. Ideally each new commit builds: spot-check with
 - ALWAYS treat `git diff "$OLD" HEAD` being empty as the correctness gate; on any diff, `git reset "$OLD"` and retry.
 - NEVER rewrite a commit that any `origin/*` head holds — fetch first; the `BASE` floor and its STOP checks enforce this.
 - NEVER squash to hit a commit count; group by WHY. A three-commit stack that is already logical is left alone.
+- ALWAYS run it before `merge origin` on a line with unpushed commits, and at a STOP before a push say which condition held and push the commits as they stand.
