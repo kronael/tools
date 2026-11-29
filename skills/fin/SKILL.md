@@ -93,10 +93,10 @@ passes before declaring done and list what each removed and kept:
 - **Old plans** — ALWAYS delete each file in the record dir (`ship` § Work
   record) whose work the default head or a release tag carries. NEVER delete a
   record with open steps or an open owner decision — ALWAYS keep and name it.
-- **Old worktrees** — ALWAYS remove each worktree of the repo whose HEAD the
-  default head or a release tag contains and whose status is clean, through
-  `worktree` § Removing a worktree. NEVER remove one with uncommitted changes
-  or unreached commits — ALWAYS list it with its reason instead.
+- **Old worktrees** — ALWAYS remove each worktree this goal created, once
+  reconciled, through `worktree` § Removing a worktree. ALWAYS list every other
+  worktree by path, HEAD and status and leave it: a clean one at the default
+  head can be another session's fresh checkout.
 
 ### Cascade guard
 

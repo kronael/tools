@@ -29,13 +29,9 @@ addressed this pass.
 ## Worktrees
 
 ALWAYS take one this run created through `worktree` (reconciled, then removed).
-For the rest, ALWAYS `git fetch --all` first; an entry of `git worktree list`
-after the first (the main tree) is integrated only when `git branch -r
---contains <its HEAD>` prints a ref AND `git -C <path> status --porcelain`
-prints nothing — `git worktree remove <path>` those, then `git worktree prune`.
-Every other one is unfinished work, this session's or another's: it stays,
-listed by path and reason. NEVER `--force` past a refusal, and NEVER read age
-or a dead lock as abandonment — integration is the only proof.
+ALWAYS list every other entry of `git worktree list` after the first by path
+and reason, and leave it: a clean, integrated one can be another session's
+fresh checkout. NEVER read age or a dead lock as abandonment.
 
 ## Verdict
 
