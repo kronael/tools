@@ -1,7 +1,7 @@
 ---
 name: dispatch
 description: Delegate work by task, with an explicit model and effort, and take a second opinion. NOT for end-to-end delivery (use ship).
-when_to_use: "dispatch, do this in a sub, background agent, delegate a task, pick a model, model override, coding worker, planning worker, review worker, audit worker, spec worker, documentation worker, docs worker, algorithm worker, sweep, find every call site, effort, second opinion, oracle, sanity check, plan critique, code critique, red team critique"
+when_to_use: "dispatch, do this in a sub, background agent, delegate a task, pick a model, model override, coding worker, planning worker, review worker, audit worker, spec worker, documentation worker, docs worker, algorithm worker, sweep, find every call site, effort, second opinion, sanity check, plan critique, code critique, red team critique"
 user-invocable: true
 ---
 

@@ -2,7 +2,7 @@
 
 Distilled from the rsx-cast / rsx-dxs open-source finalization sprint
 (Feb–May 2026): systematic competitor survey (70+ projects, 9 categories),
-oracle critique, benchmark harness, rtrb-style README.
+second-opinion critique, benchmark harness, rtrb-style README.
 
 The steps are language-agnostic. Where a command appears, read it through
 this table.

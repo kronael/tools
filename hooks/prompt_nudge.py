@@ -56,7 +56,6 @@ SKILL_KEYWORDS = {
     'merge': '/merge',
     'microcopy': '/writing',
     'novice': '/eval',
-    'oracle': '/dispatch',
     'pentest': '/eval',
     'readme': '/readme',
     'recall': '/recall-memories',
@@ -122,7 +121,7 @@ def route_with_trigger(prompt):
             return None, None
     for pattern, route in [
         (r'\bdispatch\b', '/dispatch'),
-        (r'\boracle\b|\bsecond\s+opinion\b', '/dispatch'),
+        (r'\bsecond\s+opinion\b', '/dispatch'),
         *MODEL_PATTERNS,
     ]:
         found = re.search(pattern, lower)
