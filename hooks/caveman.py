@@ -58,6 +58,59 @@ def caps(lift):
     return round(CAP_WORDS * SLACK * lift), round(CAP_CHARS * SLACK * lift)
 
 
+def faults(message):
+    """Each broken limit of a message with the cut that fixes it."""
+    words, chars = measure(message)
+    word_cap, char_cap = caps(1)
+    wide = max(table_widths(message), default=0)
+    found = []
+    if words > word_cap or chars > char_cap:
+        found.append(
+            f'{words} words and {chars} chars, over {word_cap} words and {char_cap} chars: '
+            'answer only the question asked, and name what you cut in one "Later:" line'
+        )
+    if wide > COLUMNS:
+        found.append(
+            f'a table {wide} columns wide, over {COLUMNS}: '
+            'write one bullet per row, "- **term** — explanation"'
+        )
+    return found
+
+
+def last_reply(transcript_path):
+    reply = None
+    try:
+        with open(transcript_path, errors='replace') as f:
+            for line in f:
+                if '"assistant"' not in line:
+                    continue
+                try:
+                    record = json.loads(line)
+                except ValueError:
+                    continue
+                is_model_reply = record.get('type') == 'assistant' and not (
+                    record.get('isSidechain') or record.get('isApiErrorMessage')
+                )
+                if not is_model_reply:
+                    continue
+                for block in record.get('message', {}).get('content') or []:
+                    if block.get('type') == 'text' and block.get('text', '').strip():
+                        reply = block['text']
+    except (OSError, TypeError):
+        return None
+    return reply
+
+
+def feedback(transcript_path):
+    reply = last_reply(transcript_path)
+    found = faults(reply) if reply else []
+    if not found:
+        return None
+    return (
+        'caveman: your last reply broke the budget. In this reply, fix: ' + '; '.join(found) + '.'
+    )
+
+
 def take_key(stamp):
     try:
         with open(stamp) as f:

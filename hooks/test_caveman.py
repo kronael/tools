@@ -7,6 +7,7 @@ import pytest
 from caveman import CAP_WORDS
 from caveman import LIFT
 from caveman import check
+from caveman import feedback
 from caveman import measure
 from caveman import table_widths
 
@@ -135,6 +136,50 @@ def test_a_table_wider_than_the_terminal_is_denied_with_its_fix(home) -> None:
         'Not sent: a table 81 columns wide, limit 80. Write one bullet per row, '
         '"- **term** — explanation". Only if'
     )
+
+
+def write_transcript(path, *records):
+    path.write_text(''.join(json.dumps(r) + '\n' for r in records))
+    return str(path)
+
+
+def said(text, **extra):
+    return {'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': text}]}, **extra}
+
+
+def test_feedback_measures_the_last_main_thread_reply(tmp_path) -> None:
+    tool = {'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'name': 'Bash'}]}}
+    prompt = {'type': 'user', 'message': {'content': 'next'}}
+    transcript = write_transcript(
+        tmp_path / 't.jl',
+        said(SHORT),
+        said(OVER),
+        tool,
+        said(SHORT, isSidechain=True),
+        said(SHORT, isApiErrorMessage=True),
+        prompt,
+    )
+
+    text = feedback(transcript)
+
+    assert text.startswith('caveman: your last reply broke the budget. In this reply, fix: ')
+    assert '121 words' in text
+    assert '\n' not in text
+
+
+def test_feedback_is_silent_after_a_reply_within_budget(tmp_path) -> None:
+    assert feedback(write_transcript(tmp_path / 't.jl', said(OVER), said(SHORT))) is None
+    assert feedback(write_transcript(tmp_path / 'e.jl')) is None
+    assert feedback(str(tmp_path / 'missing.jl')) is None
+    assert feedback(None) is None
+
+
+def test_feedback_names_a_wide_table_with_its_fix(tmp_path) -> None:
+    wide = f'| a | b |\n|---|---|\n| {"x" * 40} | y |\n| z | {"w" * 34} |'
+
+    text = feedback(write_transcript(tmp_path / 't.jl', said(wide)))
+
+    assert 'a table 81 columns wide, over 80: write one bullet per row' in text
 
 
 def test_the_denial_names_a_key_that_passes_the_next_message_once(home) -> None:

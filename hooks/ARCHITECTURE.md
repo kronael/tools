@@ -97,8 +97,10 @@ model; `systemMessage` reaches only the user.
 7. Append `CAVEMAN_NUDGE` to every prompt while `~/.claude/settings.json`
    selects the caveman style, or under Codex while the bridged style exists.
    It names the `caveman` skill and tells the model to load it when its rules
-   are not in context; the rules stay in the skill. A prompt with no nudge, no
-   route and another style gets no output.
+   are not in context; the rules stay in the skill. Under Claude Code, when
+   `caveman.feedback` finds faults in the previous reply in `transcript_path`,
+   a second line follows it and names each fault with its fix. A prompt with no
+   nudge, no route and another style gets no output.
 
 **State:** the session-keyed stamp `solve-nudge-{session_id}` in
 `~/.claude/state` (`lib/state.py`): its presence marks that a session's first
@@ -230,6 +232,9 @@ PreToolUse denial stops the call before delivery, and the model writes the
 shorter message itself. A Stop hook sees a reply after the terminal shows it,
 so a block there adds a second copy. A `MessageDisplay` hook can replace the
 lines on screen, but the model does not learn which lines the user read.
+`faults(message)` and `feedback(transcript_path)`, the faults of the last
+main-thread model reply in a transcript, live in `caveman.py` too;
+`prompt_nudge.py` imports `feedback`.
 
 `CAP_WORDS` is the hard ceiling of `../skills/caveman/SKILL.md` § Budget and
 `LIFT` the factor of its Override rule; `test_caveman.py` asserts the skill
@@ -261,8 +266,8 @@ caveman output style, lives here too; `prompt_nudge.py` imports it.
 The hook cannot tell the fact, action and explanation tiers apart, so it holds
 only the ceiling; the other tiers stay with the skill. It measures one call:
 it cannot see that several calls belong to one reply. Outside brief mode no
-hook measures a reply: the output style and `CAVEMAN_NUDGE` point at the
-skill, and that is the whole mechanism. Codex does not wire it:
+hook stops a reply: `prompt_nudge.py` measures it after the user saw it and
+puts its faults in the next prompt's caveman line. Codex does not wire it:
 `SendUserMessage` and `outputStyle` belong to Claude Code. Codex's
 [hook events](https://learn.chatgpt.com/docs/hooks) offer no hook that runs
 before a reply is shown; `Stop` requests continuation after a reply. The

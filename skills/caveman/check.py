@@ -91,7 +91,7 @@ def read_windows(lines):
             record = json.loads(line)
         except ValueError:
             continue
-        if record.get('isSidechain'):
+        if record.get('isSidechain') or record.get('isApiErrorMessage'):
             continue
         kind = record.get('type')
         if kind == 'system' and record.get('subtype') == 'compact_boundary':

@@ -132,6 +132,13 @@ def test_a_subagent_and_a_tool_result_are_not_the_owner(check):
     assert 'hook line on 0 of 1 prompts; over 100 words 0 of 1' in result.stdout
 
 
+def test_a_harness_error_before_the_load_is_not_a_reply(check):
+    limit = {**reply("You've hit your limit"), 'isApiErrorMessage': True}
+    result = check(prompt('one'), limit, prompt('one'), assistant(LOAD), reply('Done.'))
+    assert result.returncode == 0, result.stdout
+    assert 'replies before the load 0 of 1' in result.stdout
+
+
 def test_the_check_counts_in_the_unit_and_ceiling_the_skill_states(pytestconfig):
     skill = (pytestconfig.rootpath / 'skills' / 'caveman' / 'SKILL.md').read_text()
     assert f'→ ≤{CEILING} words, hard ceiling' in skill

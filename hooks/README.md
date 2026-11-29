@@ -46,7 +46,9 @@ must invoke the skill.
 While `~/.claude/settings.json` selects the caveman style, every prompt also
 gets one line, `CAVEMAN_NUDGE`: reply by the `caveman` skill, and load the
 skill when its rules are not in context. The line holds no rule; the skill
-does. It runs before the reply, so nothing is sent twice. Codex gets the same
+does. Under Claude Code, a second line names the faults of the previous reply
+(over the word or character cap, a table wider than 80 columns) with their
+fixes. It runs before the reply, so nothing is sent twice. Codex gets the same
 line while the bridged style file exists, independent of Claude's selected
 style. A project's own `outputStyle` setting is not read.
 
