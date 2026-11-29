@@ -82,8 +82,8 @@ PR body with the robot. These win.
   NEVER Co-Authored-By, a "Generated with Claude Code" footer, a Claude or
   claude.ai link, or a session URL — in commits, PR bodies, comments, releases.
 - Conventional commits `type(scope): Message`, subject ≤72 — types in `commit`.
-- NEVER `git add -A`, NEVER `--amend`. NEVER squash a pushed commit; unpushed
-  local commits are squashed only through `/squash`.
+- NEVER `git add -A`, NEVER `--amend`. ALWAYS rework history — squash,
+  reorder, rebase — through `/squash`.
 - ALWAYS detached HEAD, in the main tree and in every worktree (`git branch
   --show-current` prints nothing). NEVER create a local branch: no `switch -c`,
   `checkout -b`, `git branch <name>`. The one exception is the `worktree-<name>`
@@ -105,8 +105,8 @@ PR body with the robot. These win.
   by SHA, with `rip -g <sha>:refs/heads/YYYYMMDD_<tag>` (rig):
   a one-off HTTPS push through the `gh` token, the SSH remote left to the human
   — NEVER rewrite `remote.origin.url`, write an HTTPS URL into any remote
-  (`set-url`, `remote add`) or store the token, and NEVER `--force` in any
-  form. A token without the `workflow` scope cannot push a change under
+  (`set-url`, `remote add`) or store the token, and NEVER `--force` unless the
+  user explicitly asks for it (`squash` § Force push). A token without the `workflow` scope cannot push a change under
   `.github/workflows`: report GitHub's refusal, NEVER work around it. Where
   the SSH origin refuses a fetch, `rif -g <refspec>` reads it the same way.
 - NEVER push to `<default head>` on a general request — ALWAYS default to a dated

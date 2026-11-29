@@ -87,8 +87,8 @@ the head already holds.
 ## 0c. Updating a pushed branch — merge, never rebase
 
 A line on the remote — an open PR, a layer of a stack — comes up to its base
-by merging the base in. Force-push is banned (WISDOM § Git), so a rebase of
-it can never be pushed, while a merge commit fast-forwards its head. § 0b is
+by merging the base in. A force push needs the user's explicit ask (`squash`), so
+a rebase of it is not pushed by default, while a merge commit fast-forwards its head. § 0b is
 for a line that exists only locally.
 
 1. `git fetch origin`, then `git switch --detach origin/<b>` — the remote tip

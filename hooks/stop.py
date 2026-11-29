@@ -165,7 +165,7 @@ def nudges(cwd, now):
             'Rules: "type(scope): Message" (scope optional), subject <= 72 chars '
             '(overflow -> second '
             '-m body); NEVER add -A, -a, --amend, Co-Authored-By, '
-            '--no-verify; squash unpushed commits only, via /squash.'
+            '--no-verify; rework history (squash, rebase) only via /squash.'
         )
         parts.append(msg)
         if stamp is not None:

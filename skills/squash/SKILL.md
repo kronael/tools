@@ -1,7 +1,7 @@
 ---
 name: squash
-description: Reorganize the UNPUSHED commits on a detached tip into a reviewable history. NOT for resolving conflicts (use merge), a single commit (use commit), or rewriting anything already pushed to origin.
-when_to_use: "squash commits, clean up commit history, tidy the stack before a PR, collapse churn, rebase -i alternative"
+description: Rework history on a detached tip — squash, reorder, rebase — and force-push a rewritten head when the user explicitly asks. NOT for resolving conflicts (use merge) or a single commit (use commit).
+when_to_use: "squash commits, rebase, reorder commits, rework history, clean up commit history, tidy the stack before a PR, collapse churn, force push, rewrite a pushed branch, rebase -i alternative"
 user-invocable: true
 ---
 
@@ -127,5 +127,16 @@ new tip; it must still pass. Ideally each new commit builds: spot-check with
 
 - ALWAYS record `OLD` and print the mapping BEFORE the first reset — NEVER wait for approval; the invocation already gave it.
 - ALWAYS treat `git diff "$OLD" HEAD` being empty as the correctness gate; on any diff, `reset --hard "$OLD"` and retry.
-- NEVER rewrite a commit that any `origin/*` head holds — fetch first; the `BASE` floor and its STOP checks enforce this.
+- NEVER rewrite a commit that any `origin/*` head holds unless the user explicitly asks — fetch first; the `BASE` floor and its STOP checks enforce this by default.
+- ALWAYS rebase a local line onto its base with a plain `git rebase origin/<head>`; conflicts follow `merge` § 0b.
 - NEVER squash to hit a commit count; group by WHY. A three-commit stack that is already logical is left alone.
+
+## Force push
+
+Only on the user's explicit ask, naming the head. `rip -g` refuses force, so:
+
+- ALWAYS rewrite with the steps above, then push by SHA with a lease on the
+  head's old SHA: `git push --force-with-lease=refs/heads/<h>:<old-sha>
+  "$(rip -g -u)" <new-sha>:refs/heads/<h>`. NEVER a bare `--force`.
+- NEVER force-push the default head. ALWAYS name the refspec and both SHAs in
+  the reply.
