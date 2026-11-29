@@ -47,7 +47,7 @@ first) — NEVER a tracked path.
 
 | Picture | Command |
 |---|---|
-| Module (directory) flowchart, any language | `ripwire <dir> --mermaid > tmp/modules.mmd` — Mermaid text; an edge is 3 or more inter-module calls, not imports (file imports: `--deps`); show it inline, or hand it to `show-me` |
+| Module (directory) flowchart, any language | `ripwire <dir> --mermaid > tmp/modules.mmd` — Mermaid text; an edge is 3 or more inter-module calls, not imports (file imports: `--deps`); show it inline |
 | Interactive call graph the owner opens in a browser | `ripwire <dir> --html=tmp/callgraph.html`, colour with `--color-by=lang`, `community`, `cx` (complexity), `churn` or `tested` |
 | Go package graph | `go run github.com/loov/goda@v0.10.1 graph -short ./... \| dot -Tsvg -o tmp/packages.svg` |
 | Python import graph | `uvx pydeps <pkg> --noshow --show-dot --no-output > tmp/imports.dot`, then `dot -Tsvg` |

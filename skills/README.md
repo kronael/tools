@@ -80,16 +80,13 @@ the authoritative entry. The categories:
 
 - **Languages** (`go`, `py`, `rs`, `sh`, `sql`, `ts`, `tsx`) —
   codestyle only: naming, idioms, test layout, build flags.
-- **Domain** (e.g. `ops`, `solana`, `htmx`, `browse`, `diagrams`, `show-me`,
+- **Domain** (e.g. `ops`, `solana`, `htmx`, `browse`, `diagrams`,
   `astgrep`, `demo`, `ingest`, `emacs`) —
   patterns for a kind of program or tool. They compose with language skills: a
   structural codemod loads `astgrep` + the target language. The CLI, service,
   collector, codemap and Serena runbooks are cold files of `software`. `ingest` (any file → Markdown via `uvx markitdown`; URL →
   transcript/audio/video via `yt-dlp`) is adapted from
-  [steipete/agent-scripts](https://github.com/steipete/agent-scripts). `show-me`
-  (opt-in `/show-me` — pseudocode/call-tree/mermaid/diff/local-HTML for the
-  current conversation topic, distinct from `diagrams`' permanent ASCII docs)
-  is ported from [humanlayer/skills](https://github.com/humanlayer/skills).
+  [steipete/agent-scripts](https://github.com/steipete/agent-scripts).
 - **Workflow** (e.g. `solve`, `commit`, `diary`, `refine`, `review`, `ship`,
   `release`, `specs`, `merge`, `squash`, `bugs`, `recall-memories`, `wisdom`) — triage, multi-pass refinement, git flow,
   memory, scaffolding, codifying public best practice.

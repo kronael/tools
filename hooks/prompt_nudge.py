@@ -46,7 +46,6 @@ SKILL_KEYWORDS = {
     'diagram': '/diagrams',
     'diary': '/diary',
     'dispatch': '/dispatch',
-    'distill': '/distill',
     'eval': '/eval',
     'fin': '/fin',
     'flowchart': '/diagrams',

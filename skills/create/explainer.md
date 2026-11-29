@@ -16,7 +16,7 @@ needs to understand, not by which renderer is most impressive.
 
 | Understanding need | Medium / next reference |
 |---|---|
-| One fact, decision, or short causal chain | Plain text; inline visuals belong to `show-me` |
+| One fact, decision, or short causal chain | Plain text in the chat reply |
 | Relationships, boundaries, or a flow | Static diagram; use the matching diagram row in `SKILL.md` |
 | Change an input, compare states, or inspect a process step | Local interactive HTML; `web.md` for page craft |
 | Motion, timing, or a derivation across time | Narrated video; `video/render.md`, or `video/manim.md` for Manim / 3b1b |

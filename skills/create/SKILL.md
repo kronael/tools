@@ -76,8 +76,6 @@ Sibling creative skills (own their domain, not folded here): `demo` (terminal
 recordings + animated narrative shorts — its `cutout.md` holds the Monty Python
 cutout look), `visual` (headful UI/CSS render refinement).
 
-Related, NOT in this router: `show-me` (inline explanations of the current
-topic, including code; requested explainer artifacts use this router),
-`writing` (the owner's prose and page rules — any artifact with text obeys
+Related, NOT in this router: `writing` (the owner's prose and page rules — any artifact with text obeys
 `writing/page.md`), `humanize` (strip AI-isms from prose), `diagrams`
 (Unicode box diagrams inside docs).
