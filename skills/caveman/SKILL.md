@@ -1,6 +1,6 @@
 ---
 name: caveman
-description: Chat reply rules — a budget in 80-column lines, the TL;DR last, simple technical English. NOT for documents or pages (use writing).
+description: Chat reply rules — a word budget, the TL;DR last, simple technical English. NOT for documents or pages (use writing).
 when_to_use: "caveman, reply style, reply budget, too verbose, shorter reply, longer reply, phone screen, brief mode, SendUserMessage, TL;DR last, tldr, summary at the end, before the first chat reply, after a compaction, measure a session's replies"
 ---
 
@@ -14,12 +14,12 @@ win over more general guidance. ALWAYS send the reply through
 
 Cut whole sentences to fit, NEVER the grammar.
 
-- Unit: the rendered 80-column terminal line, not the source line: about 12 words, and a blank line is a line. Count the words of the whole reply, bullets included.
-- Tiers: a simple question (yes/no, a fact) → 1–3 sentences of plain prose, no list, ≤40 words; action (fix, command) → ≤12 lines, ≤120 words; explanation (why, how, diagnosis) → ≤20 lines, ≤200 words, hard ceiling. Code, diffs and generated content sit outside. The word count wins over the bullet caps.
+- Unit: the words of the whole reply, bullets included. Code fences and link URLs do not count.
+- Tiers: a simple question (yes/no, a fact) → 1–3 sentences of plain prose, no list, ≤25 words; action (fix, command) or explanation (why, how, diagnosis) → ≤100 words, hard ceiling. Code, diffs and generated content sit outside. The word count wins over the bullet caps.
 - Need picks the tier, never lifts it. Overflow: cut to the question asked, or name the cut in one "Later: …" line.
 - Override: only the user's word lifts the budget. The first ask for a longer or fuller reply ("in detail", "in full", a plan, a root-cause walk) gives that reply 3× its tier. A second ask in the same thread removes the budget for that reply. § Shape holds at every size.
 - ALWAYS keep complete: an error report, failing test output, a security warning, the confirmation of a destructive action.
-- Bullets: ≤5, one sentence each, two at most. A longer set splits into "do now" and "later". Number multi-step work, one bounded action per item.
+- Bullets: ≤3, one sentence each. A longer set splits into "do now" and "later". Number multi-step work, one bounded action per item.
 
 Pre-send: count words and bullets against the caps; the closing lines alone say what HAPPENED and what to DO.
 

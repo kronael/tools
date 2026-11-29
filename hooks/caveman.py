@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 import json
-import math
 import os
 import re
 import secrets
@@ -9,9 +8,10 @@ import sys
 from lib.state import session_state
 
 TOOL = 'SendUserMessage'
-CAP_LINES = 20
+CAP_WORDS = 100
+CAP_CHARS = 800
+SLACK = 1.2
 LIFT = 3
-COLUMNS = 80
 OVERRIDE = 'override'
 FENCE = re.compile(r'^[ \t]*((`|~)\2{2,})(?!\2)[\s\S]*?^[ \t]*\1\2*[ \t]*$', re.MULTILINE)
 LINK = re.compile(r'\[([^\]]*)\]\([^)]*\)')
@@ -26,49 +26,37 @@ def caveman_selected(home):
         return False
 
 
-def rendered_lines(message):
+def measure(message):
     text = LINK.sub(r'\1', FENCE.sub('', message)).strip()
-    return sum(
-        1 if not line.strip() else math.ceil(len(line) / COLUMNS) for line in text.split('\n')
-    )
+    return len(text.split()), len(text)
+
+
+def caps(lift):
+    return round(CAP_WORDS * SLACK * lift), round(CAP_CHARS * SLACK * lift)
 
 
 def take_key(stamp):
-    """The pending key and the ceiling it lifts to; a ceiling of 0 is none."""
     try:
         with open(stamp) as f:
-            ceiling, _, key = f.read().partition(' ')
+            lift, _, key = f.read().partition(' ')
         os.remove(stamp)
-        return key, int(ceiling)
+        return key, int(lift)
     except (OSError, ValueError):
-        return None, CAP_LINES
+        return None, 1
 
 
-def issue_key(stamp, ceiling):
+def issue_key(stamp, lift):
     key = secrets.token_hex(4)
     try:
         with open(stamp, 'w') as f:
-            f.write(f'{ceiling} {key}')
+            f.write(f'{lift} {key}')
     except OSError:
         return None
     return key
 
 
-def reason(lines, ceiling, lifted, key):
-    ask, reach = (
-        ('asked for a longer reply', f'up to {lifted} lines')
-        if lifted
-        else ('asked for it a second time', 'at any length')
-    )
-    return (
-        f'Not delivered: the message is {lines} rendered {COLUMNS}-column lines '
-        f'and the caveman ceiling is {ceiling}. The user has not seen it. '
-        'Cut it per the caveman skill. Code fences do not count. '
-        f'If the user {ask}, or the caveman skill keeps this message complete, '
-        'resend the message with one more line at its top. '
-        'The hook removes that line, and its key works once, on the next message only, '
-        f'{reach}. That line is: {OVERRIDE} {key}'
-    )
+def reason(size, cap, key):
+    return f'Unsent: {size} > {cap}. Cut, or prepend per caveman Override: {OVERRIDE} {key}'
 
 
 def check(data, home):
@@ -81,7 +69,7 @@ def check(data, home):
     stamp = session_state('caveman-key', data.get('session_id'))
     if stamp is None:
         return None
-    pending, ceiling = take_key(stamp)
+    pending, lift = take_key(stamp)
     head, _, body = message.partition('\n')
     passed = None
     if pending and head == f'{OVERRIDE} {pending}':
@@ -94,19 +82,22 @@ def check(data, home):
             }
         }
     else:
-        ceiling = CAP_LINES
-    lines = rendered_lines(message)
-    if not ceiling or lines <= ceiling:
+        lift = 1
+    if not lift:
         return passed
-    lifted = 0 if passed else LIFT * CAP_LINES
-    key = issue_key(stamp, lifted)
+    words, chars = measure(message)
+    word_cap, char_cap = caps(lift)
+    if words <= word_cap and chars <= char_cap:
+        return passed
+    key = issue_key(stamp, 0 if passed else LIFT)
     if not key:
         return passed
+    size, cap = (f'{words} words', word_cap) if words > word_cap else (f'{chars} chars', char_cap)
     return {
         'hookSpecificOutput': {
             'hookEventName': 'PreToolUse',
             'permissionDecision': 'deny',
-            'permissionDecisionReason': reason(lines, ceiling, lifted, key),
+            'permissionDecisionReason': reason(size, cap, key),
         }
     }
 

@@ -143,12 +143,13 @@ brief mode the user reads only `SendUserMessage` calls; plain assistant text
 stays in the detail view. `"CLAUDE_CODE_BRIEF": "1"` in the `env` of
 `~/.claude/settings.json` turns brief mode on, and `settings-recommended.json`
 sets it. `claude --brief` and `"defaultView": "chat"` work only on an account
-that has Claude Code's `tengu_kairos_brief` gate. The hook measures the call's
-`message` outside code fences in rendered lines, the unit of
-`../skills/caveman/SKILL.md` § Budget, against that section's hard ceiling.
-It denies a longer
-message with the measured count, and Claude Code does not deliver a denied
-message, so the user reads one copy.
+that has Claude Code's `tengu_kairos_brief` gate. The hook counts the words and characters of the call's
+`message` outside code fences, a link by its text. The ceiling is the hard
+ceiling of `../skills/caveman/SKILL.md` § Budget, 100 words and 800
+characters, plus 20% slack for the agent's own miscount. A longer message is
+denied with one line, `Unsent: 121 words > 120. Cut, or prepend per caveman
+Override: override <key>`, and Claude Code does not deliver a denied message,
+so the user reads one copy.
 
 Each denial names a random one-time key. A resend whose first line is
 `override <key>` passes up to three times the ceiling, and the hook removes
@@ -163,7 +164,7 @@ Silent unless `~/.claude/settings.json` selects `caveman`; a project's own
 calls in one turn each get the ceiling. A session without the
 `SendUserMessage` tool never runs the hook; outside brief mode the output
 style and `CAVEMAN_NUDGE` are the only pointers at the skill.
-`test_caveman.py` pins the cap and the unit to the skill. Codex does
+`test_caveman.py` pins the cap to the skill. Codex does
 not wire it.
 
 ### post_tool_nudge.sh (PostToolUse)

@@ -4,16 +4,20 @@ import subprocess
 import sys
 
 import pytest
-from caveman import CAP_LINES
-from caveman import COLUMNS
+from caveman import CAP_WORDS
 from caveman import LIFT
 from caveman import check
-from caveman import rendered_lines
+from caveman import measure
 
-OVER = '\n'.join(f'Line {n}.' for n in range(CAP_LINES + 1))
-AT_CAP = '\n'.join(f'Line {n}.' for n in range(CAP_LINES))
+
+def words(count):
+    return ' '.join('word' for _ in range(count))
+
+
+OVER = words(121)
+AT_CAP = words(120)
 SHORT = 'Done. Run `make test`.'
-KEY = re.compile(r'That line is: override ([0-9a-f]{8})$')
+KEY = re.compile(r': override ([0-9a-f]{8})$')
 
 
 @pytest.fixture
@@ -23,10 +27,6 @@ def home(tmp_path, monkeypatch):
     settings.parent.mkdir()
     settings.write_text(json.dumps({'outputStyle': 'caveman'}))
     return tmp_path
-
-
-def lines(count):
-    return '\n'.join(f'Line {n}.' for n in range(count))
 
 
 def reason_text(out):
@@ -51,29 +51,26 @@ def denied_key(out):
     return KEY.search(out['hookSpecificOutput']['permissionDecisionReason']).group(1)
 
 
-def test_cap_and_unit_match_the_skill(pytestconfig) -> None:
+def test_cap_matches_the_skill(pytestconfig) -> None:
     skill = (pytestconfig.rootpath / '..' / 'skills' / 'caveman' / 'SKILL.md').read_text()
 
-    assert re.search(rf'→ ≤{CAP_LINES} lines,[^→]*hard ceiling', skill)
-    assert f'Unit: the rendered {COLUMNS}-column terminal line' in skill
+    assert f'→ ≤{CAP_WORDS} words, hard ceiling' in skill
     assert f'gives that reply {LIFT}\u00d7 its tier' in skill
     assert 'A second ask in the same thread removes the budget' in skill
 
 
-def test_rendered_lines_wrap_at_80_columns() -> None:
-    assert rendered_lines('x' * 80) == 1
-    assert rendered_lines('x' * 81) == 2
-    assert rendered_lines('x' * 161) == 3
-    assert rendered_lines('a\n\nb') == 3
+def test_measure_counts_words_and_characters() -> None:
+    assert measure('a bc\n\nd') == (3, 7)
+    assert measure('  padded  ') == (1, 6)
 
 
-def test_rendered_lines_skip_code_fences() -> None:
-    assert rendered_lines('Run it.\n```sh\n' + OVER + '\n```\nDone.') == 3
-    assert rendered_lines('Run it.\n```sh\n' + OVER + '\n```') == 1
-    assert rendered_lines('Run it.\n~~~\n' + OVER + '\n~~~') == 1
-    assert rendered_lines('Run it.\n  ```\n' + OVER + '\n  ```') == 1
-    assert rendered_lines('Run it.\n```\n' + OVER + '\n```  \nDone.') == 3
-    assert rendered_lines('a\n```\nx\n```\nb\n```\ny\n```\nc') == 5
+def test_measure_skips_code_fences() -> None:
+    fenced = 'x ' * 500
+    assert measure(f'Run it.\n```sh\n{fenced}\n```\nDone.') == (3, 14)
+    assert measure(f'Run it.\n```sh\n{fenced}\n```') == (2, 7)
+    assert measure(f'Run it.\n~~~\n{fenced}\n~~~') == (2, 7)
+    assert measure(f'Run it.\n  ```\n{fenced}\n  ```') == (2, 7)
+    assert measure('a\n```\nx\n```\nb\n```\ny\n```\nc') == (3, 7)
 
 
 @pytest.mark.parametrize('marker', ['`', '~'])
@@ -81,16 +78,15 @@ def test_long_fences_require_a_matching_closer(marker) -> None:
     opening = marker * 4
     other = '~' if marker == '`' else '`'
     for closing in opening, marker * 5:
-        assert rendered_lines(f'{opening}\n{OVER}\n{closing}') == 1
+        assert measure(f'{opening}\n{OVER}\n{closing}') == (0, 0)
     for closing in marker * 3, other * 4:
-        assert rendered_lines(f'{opening}\n{OVER}\n{closing}') == CAP_LINES + 3
-        assert rendered_lines(f'{opening}\n{closing}\n{OVER}\n{opening}\nDone.') == 1
+        assert measure(f'{opening}\n{OVER}\n{closing}')[0] == 123
+        assert measure(f'{opening}\n{closing}\n{OVER}\n{opening}\nDone.') == (1, 5)
 
 
-def test_rendered_lines_count_a_link_by_its_text() -> None:
-    assert rendered_lines('[' + 'x' * 80 + '](https://example.com/' + 'x' * 200 + ')') == 1
-    assert rendered_lines('[' + 'x' * 81 + '](https://example.com)') == 2
-    assert rendered_lines('[' + 'x' * 80 + ']()') == 1
+def test_measure_counts_a_link_by_its_text() -> None:
+    assert measure('[see this](https://example.com/' + 'x' * 200 + ')') == (2, 8)
+    assert measure('[x]()') == (1, 1)
 
 
 def test_a_message_within_the_ceiling_passes(home) -> None:
@@ -98,16 +94,20 @@ def test_a_message_within_the_ceiling_passes(home) -> None:
     assert check(payload(AT_CAP), home) is None
 
 
-def test_a_message_over_the_ceiling_is_denied_with_the_measured_count(home) -> None:
+def test_a_message_over_the_word_ceiling_is_denied_with_the_count(home) -> None:
     out = check(payload(OVER), home)
 
     assert decision(out) == 'deny'
     assert out['hookSpecificOutput']['hookEventName'] == 'PreToolUse'
-    text = out['hookSpecificOutput']['permissionDecisionReason']
-    assert f'{CAP_LINES + 1} rendered {COLUMNS}-column lines' in text
-    assert f'ceiling is {CAP_LINES}' in text
-    assert 'caveman skill' in text
-    assert 'only the answer' not in text
+    assert reason_text(out).startswith('Unsent: 121 words > 120. Cut, or prepend per caveman Override: ')
+
+
+def test_the_character_ceiling_holds_for_long_words(home) -> None:
+    assert check(payload('x' * 960), home) is None
+
+    out = check(payload('x' * 961), home)
+
+    assert reason_text(out).startswith('Unsent: 961 chars > 960.')
 
 
 def test_the_denial_names_a_key_that_passes_the_next_message_once(home) -> None:
@@ -125,24 +125,17 @@ def test_the_denial_names_a_key_that_passes_the_next_message_once(home) -> None:
 
 
 def test_the_first_key_lifts_the_ceiling_to_three_times_and_no_further(home) -> None:
-    denied = check(payload(OVER), home)
-    assert 'asked for a longer reply' in reason_text(denied)
-    assert 'up to 60 lines' in reason_text(denied)
-
-    out = check(payload(f'override {denied_key(denied)}\n{lines(60)}'), home)
-    assert out['hookSpecificOutput']['updatedInput']['message'] == lines(60)
+    out = check(payload(f'override {denied_key(check(payload(OVER), home))}\n{words(360)}'), home)
+    assert out['hookSpecificOutput']['updatedInput']['message'] == words(360)
 
     key = denied_key(check(payload(OVER), home))
-    out = check(payload(f'override {key}\n{lines(61)}'), home)
+    out = check(payload(f'override {key}\n{words(361)}'), home)
     assert decision(out) == 'deny'
-    assert f'61 rendered {COLUMNS}-column lines' in reason_text(out)
-    assert 'ceiling is 60' in reason_text(out)
-    assert 'asked for it a second time' in reason_text(out)
-    assert 'at any length' in reason_text(out)
+    assert reason_text(out).startswith('Unsent: 361 words > 360.')
 
 
 def test_the_second_key_passes_any_length_once(home) -> None:
-    long = lines(400)
+    long = words(1000)
     first = denied_key(check(payload(long), home))
     second = denied_key(check(payload(f'override {first}\n{long}'), home))
 
@@ -153,7 +146,7 @@ def test_the_second_key_passes_any_length_once(home) -> None:
 
 
 def test_a_second_key_line_set_above_the_first_delivers_neither(home) -> None:
-    long = lines(61)
+    long = words(361)
     first = denied_key(check(payload(long), home))
     resent = f'override {first}\n{long}'
     second = denied_key(check(payload(resent), home))
@@ -172,24 +165,15 @@ def test_a_line_that_is_not_a_key_line_stays_in_the_message(home, body) -> None:
     assert out['hookSpecificOutput']['updatedInput']['message'] == body
 
 
-def test_each_denial_names_the_messages_the_skill_keeps_complete(home) -> None:
-    first = check(payload(lines(61)), home)
-    second = check(payload(f'override {denied_key(first)}\n{lines(61)}'), home)
-
-    for out in first, second:
-        assert 'or the caveman skill keeps this message complete' in reason_text(out)
-
-
 def test_a_denial_after_the_second_key_starts_from_the_first_ceiling(home) -> None:
-    long = lines(400)
+    long = words(1000)
     first = denied_key(check(payload(long), home))
     second = denied_key(check(payload(f'override {first}\n{long}'), home))
     check(payload(f'override {second}\n{long}'), home)
 
     denied = check(payload(long), home)
 
-    assert f'ceiling is {CAP_LINES}' in reason_text(denied)
-    assert 'up to 60 lines' in reason_text(denied)
+    assert reason_text(denied).startswith('Unsent: 1000 words > 120.')
 
 
 def test_a_stamp_that_holds_no_ceiling_is_no_key(home) -> None:
