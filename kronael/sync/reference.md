@@ -546,6 +546,10 @@ project `.codex/` config and enabled plugins — Kronael writes
   header — TOML then makes it part of that table — and move a `CLAUDE.md`
   entry found under `[tui]` or `[tui.model_availability_nux]` to the
   top-level key.
+- `~/.codex/config.toml`: ensure the top-level key
+  `project_doc_max_bytes = 65536` the same way, and NEVER lower a higher
+  value. Codex cuts the instruction files on one root-to-directory path at
+  32 KiB together by default, the deepest file first.
 - Native checklist in `~/.codex/config.toml`: ALWAYS set the sync-owned
   `tools.update_plan.enabled` to `true` from `$SRC/codex/config.toml`.
   ALWAYS merge only this key, preserving other tool settings and tables.

@@ -158,7 +158,7 @@ set. Other settings still confirm before applying.
    Completion criterion: `~/.codex/AGENTS.md` holds the block, the symlinks
    resolve, and `~/.codex/hooks.json` equals `codex-hooks.json`.
    Parse `~/.codex/config.toml` as TOML and verify `tools.update_plan.enabled`
-   is true and `tui.status_line` equals the ordered array in `reference.md`
+   is true, `project_doc_max_bytes` is at least 65536 and `tui.status_line` equals the ordered array in `reference.md`
    § Codex bridge. Configuration alone does not prove tool exposure.
 
 7. **External tools.** ALWAYS check and install missing **Core**,
