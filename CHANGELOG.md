@@ -1,5 +1,32 @@
 # Changelog
 
+## [v0.5.12] — 20261129
+
+> kronael v0.5.12 — longer replies, fewer skills
+>
+> Chat replies get a 100-word ceiling, eight rarely used skills fold into their routers, and contradictions between skills and WISDOM are gone.
+>
+> • Caveman — replies cap at 100 words; the hook denies past 120 words with a one-time key.
+> • Sessions — messages from other sessions arrive at once; sending one still needs your ask.
+> • Skills — eight rarely used skills move under software, go, bugs and wisdom.
+> • Workflows — fin and refine remove only their own worktrees and commit only their work.
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Changed
+
+- caveman: 100-word ceiling (simple tier 25); the hook counts words and characters with 20% slack.
+- caveman: the skill reads as budget, override, shape and language.
+- settings: `crossSessionInbound` is `accept`; WISDOM bans an unasked message to another session.
+- skills: cli, service, data, serena, codemap, port-to-go, sweep and scavenge fold into routers.
+- py and ts: async, testing and refactor rules move to topic files; rs gains fast dev builds.
+- CLAUDE.md: finished work lands on master right after refine and release.
+
+### Fixed
+
+- fin and refine remove only their own worktrees; continue leaves a survivor's stop to the owner.
+- go, observe, ci, cli and data agree with golangci-lint, mk and code.md; Python floors read 3.13.
+
 ## [v0.5.11] — 20261126
 
 > kronael v0.5.11 — research findings carry their proof
