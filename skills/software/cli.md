@@ -1,13 +1,7 @@
----
-name: cli
-description: CLI tools. NOT for one-off scripts (use sh).
-when_to_use: "writing a CLI tool, argparse/click/clap, adding --help or subcommands, service instance defaults, --instance"
----
-
 # CLI Style
 
-ALWAYS Read `../software/code.md` before the first edit — it owns naming,
-comments, design and the boring-code rules.
+ALWAYS read `code.md` before the first edit — it owns naming, comments,
+design and the boring-code rules.
 
 ## Arguments
 

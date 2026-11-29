@@ -1,10 +1,3 @@
----
-name: codemap
-description: Map a codebase and drill into it — ranked overview, callers, blast radius, module, import and call graphs. NOT for hand-drawn diagrams (use diagrams), a quick sketch (use show-me) or structural rewrite (use astgrep).
-when_to_use: "map the codebase, orient in a new repo, codebase overview, where is X implemented, who calls this, blast radius, what breaks if I change X, god files, import cycles, call graph, import graph, ripwire, goda, pydeps"
-user-invocable: true
----
-
 # Codemap
 
 Views of a codebase generated from its source, run on demand: one `ripwire`
@@ -45,8 +38,7 @@ tour and call it a map.
 - `--json` mirrors the XML keys for the map, `--for`, `--callers`,
   `--callees` and `--impact`; `--tree` has no JSON form.
 - NEVER treat a map as the reference set for a rename or signature change —
-  the language skill's rename tool and the LSP tool own that (`software` →
-  `lsp.md`).
+  the language skill's rename tool and the LSP tool own that (`lsp.md`).
 
 ## Diagrams from the code
 

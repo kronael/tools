@@ -57,7 +57,7 @@ Macros for instructions you'd otherwise type out every time:
 - **next**: "park a discovered bug/TODO for later without stopping current work"
 - **ans**: "answer-only read-only mode — explain, never edit files or run shell"
 - **continue**: "resume every interrupted/paused task; if none, confirm the session is clean, suggest /recall-memories, and present where to go next"
-- **sweep**: "dispatch a background audit for one bug category across the whole repo, filing each hit in BUGS.md"
+- **bugs sweep**: "dispatch a background audit for one bug category across the whole repo, filing each hit in BUGS.md"
 
 Most add no behavior — they're aliases. The win is muscle
 memory: `/fin` is faster than retyping the rule.
@@ -80,20 +80,18 @@ the authoritative entry. The categories:
 
 - **Languages** (`go`, `py`, `rs`, `sh`, `sql`, `ts`, `tsx`) —
   codestyle only: naming, idioms, test layout, build flags.
-- **Domain** (e.g. `cli`, `service`, `data`, `ops`, `solana`,
-  `browse`, `diagrams`, `show-me`, `astgrep`, `codemap`, `serena`, `demo`,
-  `ingest`, `emacs`) —
+- **Domain** (e.g. `ops`, `solana`, `htmx`, `browse`, `diagrams`, `show-me`,
+  `astgrep`, `demo`, `ingest`, `emacs`) —
   patterns for a kind of program or tool. They compose with language skills: a
-  Rust CLI loads `rs` + `cli`; a structural codemod loads `astgrep` + the target
-  language. `ingest` (any file → Markdown via `uvx markitdown`; URL →
+  structural codemod loads `astgrep` + the target language. The CLI, service,
+  collector, codemap and Serena runbooks are cold files of `software`. `ingest` (any file → Markdown via `uvx markitdown`; URL →
   transcript/audio/video via `yt-dlp`) is adapted from
   [steipete/agent-scripts](https://github.com/steipete/agent-scripts). `show-me`
   (opt-in `/show-me` — pseudocode/call-tree/mermaid/diff/local-HTML for the
   current conversation topic, distinct from `diagrams`' permanent ASCII docs)
   is ported from [humanlayer/skills](https://github.com/humanlayer/skills).
 - **Workflow** (e.g. `solve`, `commit`, `diary`, `refine`, `review`, `ship`,
-  `release`, `specs`, `merge`, `squash`, `bugs`, `recall-memories`, `wisdom`,
-  `scavenge`) — triage, multi-pass refinement, git flow,
+  `release`, `specs`, `merge`, `squash`, `bugs`, `recall-memories`, `wisdom`) — triage, multi-pass refinement, git flow,
   memory, scaffolding, codifying public best practice.
 - **Delegation** (`dispatch`, `claude`, `codex`, `pi`) — `dispatch` owns task
   definitions, model/effort choices and capacity. Provider skills own native
@@ -168,8 +166,8 @@ Side-channels (escalation, communication) fire at any stage.
 Skip for one-off tasks.
 
 **coding** — language skills (go, rs, py, ts, tsx, sh, sql) carry per-language rules;
-shape skills (cli, service, data) carry patterns for what you're building.
-They compose: a Rust CLI loads `rs` + `cli`.
+`software` routes the shape runbooks (CLI, service, collector) for what you're building.
+They compose: a Rust CLI loads `rs` + `software` → `cli.md`.
 
 **quality** — `review` covers the whole loop: `review give` produces findings
 (local diff, or a GitHub PR with `gh`), `review take` applies them (a local list

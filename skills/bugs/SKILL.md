@@ -1,7 +1,7 @@
 ---
 name: bugs
 description: The `BUGS.md` open-issues queue — record-don't-fix policy, entry format, pruning. NOT for resolved-bug history (git and /diary) or a feature backlog (use TODO.md/specs).
-when_to_use: "log this bug, open issues, what's broken, prune BUGS.md, audit-record-only, debugging but not fixing now, deliberate limit, decision the owner owes, ruled not a defect, long-term technical debt"
+when_to_use: "log this bug, open issues, what's broken, prune BUGS.md, audit-record-only, debugging but not fixing now, deliberate limit, decision the owner owes, ruled not a defect, long-term technical debt, find more like this across the codebase, other instances of this bug class, audit the repo for a pattern"
 ---
 
 # Bugs
@@ -162,6 +162,9 @@ claims. Deferred entries stay as-is. Not-a-defect lines stay forever.
 Invoke with `prune` to sweep entries whose defect no longer holds. ALWAYS
 re-verify against the current code before deleting — an entry's own status
 line is a claim, not evidence.
+
+Invoke with `sweep [<class>]` to hunt one bug class across the repo and
+record every instance (no class: the class of the latest fix): read `sweep.md`.
 
 ## Aggregation (optional)
 

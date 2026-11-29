@@ -1,10 +1,3 @@
----
-name: scavenge
-description: Codify public best practice into a durable, audited artifact — skill, agent, guideline, runbook, checklist or spec. NOT for session-history patterns (use learn) or editing an existing artifact (use wisdom).
-when_to_use: "codify a best practice into a skill, write up our guideline, draft a runbook, make a checklist, produce a review template, make an agent for Z, new methodology"
-user-invocable: true
----
-
 # Scavenge — research, critique, assemble
 
 You're not inventing. Someone (NN/g, Nielsen, Norman, Krug, GOV.UK,
@@ -43,7 +36,7 @@ shapes; only step 5's skeleton differs.
 
 - One-off — just do it
 - Tacit-knowledge domain (no public best practice) → use `learn`
-- Existing artifact covers it → use `wisdom` to refine
+- Existing artifact covers it → refine it under `SKILL.md`
 - Zero repetition — diary entry suffices
 
 ## The pipeline (with critique checkpoints)
@@ -122,8 +115,7 @@ are the easy half.
 
 ## Shape skeletons (step 5)
 
-Skeletons for all seven shapes live in the sibling file `shapes.md`
-next to this SKILL.md. Read it before writing the artifact and pick
+Skeletons for all seven shapes live in `scavenge/shapes.md`. Read it before writing the artifact and pick
 one. SKILL.md keeps workflow only; the skeletons are reference
 material.
 
@@ -168,7 +160,7 @@ material.
 - **Two activities, one artifact.** Different triggers — separate
   artifacts.
 - **Artifact written from intuition.** No research, no citations —
-  that's `wisdom`, not `scavenge`.
+  that's `SKILL.md`, not this file.
 - **Dogfood as smoke test.** "Subagents ran successfully" ≠
   "artifacts landed." Verify the writes.
 

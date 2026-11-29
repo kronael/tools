@@ -3,7 +3,7 @@
 Read with `SKILL.md` before a rename, a move or a repo-wide rewrite.
 
 ## Refactor tools
-- ALWAYS rename with the `serena` skill — NEVER grep-and-edit.
+- ALWAYS rename with Serena (`software` → `serena.md`) — NEVER grep-and-edit.
 - ALWAYS take a rewrite ruff has a rule for through ruff: `ruff check
   --select <rule> --fix --diff`, then without `--diff` — NEVER hand-edit
   each site (`UP006` turns `List[int]` into `list[int]`).

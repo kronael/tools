@@ -177,7 +177,7 @@ fn main() -> eyre::Result<()> {
   § Unwrap Safety owns its configuration and the binary's judgment calls.
 
 ## Refactor tools
-- ALWAYS rename with the `serena` skill, then its check for code behind a
+- ALWAYS rename with Serena (`software` → `serena.md`), then its check for code behind a
   disabled cargo feature — NEVER grep-and-edit.
 - NEVER `rust-analyzer ssr` — it rewrites files in place with no preview.
   ALWAYS a scoped `ast-grep scan` rule instead (`astgrep` skill).

@@ -1,9 +1,3 @@
----
-name: port-to-go
-description: "Faithful into-Go transcode: port any source language to Go preserving behavior exactly, proven by differential traces. NOT for idiomatic Go rewrites (use go)."
-when_to_use: "port to Go, transcode to Go, faithful port, byte-for-byte parity, differential testing, golden trace, Python to Go, TypeScript to Go, RNG desync, map iteration nondeterminism, 1-ULP divergence, N-way component parity"
----
-
 # Faithful Into-Go Transcode
 
 Use this when a Go target must match a source program's behavior EXACTLY. Speed
@@ -17,12 +11,12 @@ The method below is generic. The seams where a source language behaves unlike
 Go's naive equivalent (RNG, rounding, iteration order, serialization, strings)
 are language-specific and live in cold-loaded companion files:
 
-- **`py.md`** — Python → Go seams (bool-is-int, `enum.value`, PCG64/MT19937,
+- **`port/py.md`** — Python → Go seams (bool-is-int, `enum.value`, PCG64/MT19937,
   ties-to-even `round()`, compensated `sum()`, dict insertion order, cgo-libm).
-- **`ts.md`** — TypeScript/JavaScript → Go seams (all-`number`-is-float64,
+- **`port/ts.md`** — TypeScript/JavaScript → Go seams (all-`number`-is-float64,
   int32 bitwise coercion, `Math.round` half-up, unseedable `Math.random`,
   object integer-key ordering, string-sort default, UTF-16 strings).
-- **`java.md`** — Java → Go seams (silent fixed-width `int` wrap, UTF-16
+- **`port/java.md`** — Java → Go seams (silent fixed-width `int` wrap, UTF-16
   strings, boxed-vs-primitive equality, spec'd library algorithms to clone
   bit-for-bit — `java.util.Random`'s LCG, TimSort, `String.hashCode`,
   `Double.toString` — and the unspecified corners `HashMap` order, identity
@@ -155,7 +149,7 @@ RULES:
 
 ## Steering patterns and seams
 
-ALWAYS read `steering.md` in this directory before the first module: the
+ALWAYS read `port/steering.md` before the first module: the
 corrections that carry a port — the oracle is untouchable, the first
 divergence first and in chain order, count-vs-value deltas, config-driven
 components, subprocess proof, hollow parity tests, symmetric traces — and
@@ -192,7 +186,7 @@ must run under the SOURCE component's toolchain/venv, not the Go module's.
 
 ## Checks per phase
 
-ALWAYS read `checks.md` in this directory at phase 2 and keep it open
+ALWAYS read `port/checks.md` at phase 2 and keep it open
 through phase 6: the refactor mirror, source-tree, numeric and
 crash-vs-guard, order, runtime-config, missing-logic, timing and
 what-stays-in-the-source checks, and the divergence root-cause catalogue.

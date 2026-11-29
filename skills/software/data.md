@@ -1,16 +1,10 @@
----
-name: data
-description: Data collectors, ETL and trading bots. NOT for one-shot fetches (use sh or py).
-when_to_use: "building a scraper, ETL pipeline, real-time feed, WebSocket data source, trading bot, exchange API, paper trading"
----
-
 # Collector/Data Collection
 
 A trading bot — exchange API, paper trading, order sizing, the bot state
-machine: read `trader.md` on top of this file.
+machine: read `data/trader.md` on top of this file.
 
-ALWAYS Read `../software/code.md` before the first edit — it owns naming,
-comments, design and the boring-code rules.
+ALWAYS read `code.md` before the first edit — it owns naming, comments,
+design and the boring-code rules.
 
 ## Testing
 

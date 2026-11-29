@@ -24,7 +24,7 @@
 - **CODE-DATA-CHECK-RULE-READS-AS-A-STREAM-BAN** (LOW, docs) — owner decision.
   `skills/software/code.md` § Design bans a completeness or correctness check
   "inside the running loop" and wants it once, "where the data is loaded". A
-  collector receives its data inside the loop, and `skills/data/SKILL.md`
+  collector receives its data inside the loop, and `skills/software/data.md`
   requires a field and type check before every insert. The rule's reason
   ("re-tests what loading already knew") holds for input loaded before the
   run; the rule does not state that scope. **Options:** (a) scope the rule to
@@ -240,8 +240,8 @@
 
 - **SKILLS-RETRY-LOOPS-VS-FAIL-LOUD** (LOW, design) — owner decision, no
   test — design. `skills/rs/SKILL.md:101-122` prescribes a `main()` loop
-  that sleeps and restarts on any `Err`; `skills/service/SKILL.md:14` says
-  "use last available data when current unavailable"; `skills/data/SKILL.md:44`
+  that sleeps and restarts on any `Err`; `skills/software/service.md` says
+  "use last available data when current unavailable"; `skills/software/data.md`
   "Retry with exponential backoff" — `software/code.md` § System changes
   retries ONLY the transient. **Options:** (a) scope each to transient
   errors; (b) state the supervised-binary exception in `rs`. **Default if
@@ -270,11 +270,11 @@
   re-pointing a pushed tag is the failure.
 
 - **SCAVENGE-OUTPUTS-CONTRADICT-BUNDLE-RULES** (LOW, design) — owner
-  decision, no test — design. `skills/scavenge/SKILL.md:25-26,136-138`
+  decision, no test — design. `skills/wisdom/scavenge.md`
   writes new skills and agents into `~/.claude/` (an install of this repo,
   WISDOM § Environment); `:66,79,178` put research and critiques under
   `<cwd>/docs/<topic>/` (`skills/readme/shape.md:161-162` bans work records
-  in `docs/`); `skills/scavenge/shapes.md:38-55` is a content-bearing agent
+  in `docs/`); `skills/wisdom/scavenge/shapes.md` is a content-bearing agent
   skeleton (`skills/CLAUDE.md:119` forbids one). **Default if nothing is
   decided:** as written.
 
@@ -282,8 +282,8 @@
   test — docs. `skills/eval/design/dogfood-glass.md:16,110-114` and
   `dogfood-term.md:113-116` carry dated outcomes and shortened hashes
   (`cfecd8c`, `0c16126`; WISDOM § Documentation wants them full);
-  `skills/eval/novice.md:6-7,184-186` names its scavenge provenance and
-  `oracle-critique.md` files that `scavenge:79` writes as
+  `skills/eval/novice.md` names `oracle-critique.md` files that
+  `wisdom/scavenge.md` writes as
   `audit-critique.md`. **Options:** (a) move the reports to the diary; (b)
   genericise; (c) keep. **Default if nothing is decided:** (c).
 

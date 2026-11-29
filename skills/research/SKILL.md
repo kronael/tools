@@ -1,6 +1,6 @@
 ---
 name: research
-description: Router for quantitative-research discipline — experiment layout and records, believable backtest and forecast scores, the silent wrong-number traps. NOT for engineering (use software) or bot code (use data).
+description: Router for quantitative-research discipline — experiment layout and records, believable backtest and forecast scores, the silent wrong-number traps. NOT for engineering or bot code (use software).
 when_to_use: "backtest, walk-forward, holdout, out-of-sample, overfitting, t-stat, Sharpe, proper scoring rule, Brier, QLIKE, baseline, benchmark, HODL, ex-market, round-trip cost, slippage, edge in bp, null result, ablation, results log, run tag, experiment directory, report verdict, HTML report, report page, report project, report online, design system for reports, binned mean plot, quantile bins, bars in a table column, lookahead, unit bug, mark-to-market PnL, tune a parameter, parameter search, grid search, optimize a cutoff, Brent's method, coordinate descent"
 ---
 

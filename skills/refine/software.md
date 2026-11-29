@@ -252,7 +252,7 @@ reads to pick the agent type.
 - ALWAYS compare each record type the range adds or narrows for an external
   source against a real row or sample of it: positions skipped (`Post(row[0],
   row[1], row[3], row[4])` of eight) or columns dropped because nothing reads
-  them yet are findings (`data` § State Management).
+  them yet are findings (`software` → `data.md` § State Management).
 
 ## Layout drift `simplify`
 

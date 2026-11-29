@@ -1,6 +1,6 @@
 # Checks per phase
 
-Read from `SKILL.md` at phase 2 and keep it open through phase 6.
+Read from `../port.md` at phase 2 and keep it open through phase 6.
 
 ## Behavior-Preserving Refactor Mirror
 
@@ -32,7 +32,7 @@ actually behavior-preserving — on EITHER side.
 ## Source-Tree Checks
 
 - ALWAYS state the pinned source path in task prompts and project docs so subagents
-  cannot drift. (Tree-selection rules live in `SKILL.md` § Parity Source Of Truth.)
+  cannot drift. (Tree-selection rules live in `../port.md` § Parity Source Of Truth.)
 - ALWAYS maintain a source-to-Go file map for sync work. When the source changes,
   inspect `git log --oneline <file>`, sync only the changed behavior, and recapture
   any broken golden by running the source.

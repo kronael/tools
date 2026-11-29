@@ -1,21 +1,14 @@
----
-name: serena
-description: Rename a Python or Rust symbol across a project in one call through Serena's language-server rename. NOT for Go (use go), TypeScript (use ts) or a text change (use astgrep).
-when_to_use: "rename a symbol, rename a function, rename a class, rename across files, rename_symbol, Serena, grep-and-edit rename broke something"
-user-invocable: true
----
-
 # Serena
 
 Serena wraps the installed language servers and adds the one thing the
 read-only `LSP` tool lacks: an edit that follows the server's references.
-`call.py` in this directory starts it for one tool call over stdio and stops
+`serena/call.py` in this directory starts it for one tool call over stdio and stops
 it. NEVER register Serena as an MCP server — `kronael/sync/reference.md`
 § External tool commands in the bundle source repo owns the install and the
 config, and says why.
 
 ```sh
-python3 ~/.claude/skills/serena/call.py rename_symbol \
+python3 ~/.claude/skills/software/serena/call.py rename_symbol \
   '{"name_path": "hook_event", "relative_path": "hooks/lib/state.py", "new_name": "read_hook_event"}'
 ```
 

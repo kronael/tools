@@ -1,4 +1,4 @@
-# Shape skeletons — step 5 of `scavenge`
+# Shape skeletons — step 5 of `scavenge.md`
 
 Pick one. Keep the produced artifact < 200 lines. House style: terse,
 opinionated, ALWAYS/NEVER, no marketing prose, no emoji.

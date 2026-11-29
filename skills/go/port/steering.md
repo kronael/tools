@@ -1,6 +1,6 @@
 # Steering patterns and seams
 
-Read from `SKILL.md` before the first module is ported.
+Read from `../port.md` before the first module is ported.
 
 ## Steering patterns (hard-won)
 
@@ -39,7 +39,7 @@ The corrections that actually carry a port. Bake them in from day one.
   NEVER "fix" it idiomatic or import Go's cleaner behavior — that breaks parity.
   See the companion file's seams.
 - **Compare against the RIGHT tree.** The port lives in a worktree at a different
-  commit than main; see `SKILL.md` § Parity Source Of Truth. A wrong-tree diff invents
+  commit than main; see `../port.md` § Parity Source Of Truth. A wrong-tree diff invents
   phantom divergences (the classic one is a false RNG-mismatch finding).
 - **A shorter Go file is a red flag, not clean code.** Treat every "much shorter
   than source" file as missing logic until a structural pass proves otherwise. A
@@ -113,7 +113,7 @@ The corrections that actually carry a port. Bake them in from day one.
 When the source relies on a dynamic-language accident, ALWAYS option A: model and
 embed the source's observable behavior in Go — do NOT "fix" it idiomatic. The
 concrete, language-specific seams (numeric model, RNG, rounding, iteration order,
-serialization, strings) live in the companion file — **load `py.md` / `ts.md`
+serialization, strings) live in the companion file — **load `port/py.md` / `port/ts.md`
 before porting.** The generic rule: any place the source's runtime does something
 Go's naive equivalent does not is a seam; enumerate them up front from the
 companion, don't discover them one divergence at a time.

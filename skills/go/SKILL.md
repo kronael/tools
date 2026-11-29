@@ -1,7 +1,7 @@
 ---
 name: go
 description: Go development. NOT for non-Go code (use rs, py, ts, tsx, or sh).
-when_to_use: "editing .go files or writing Go code; gopls, gopls mcp, go fix, modernize, go_diagnostics, go_symbol_references, staticcheck, go vet, govulncheck, deadcode, testing/synctest, goleak, race detector, anthropic-sdk-go; goroutine, worker pool, channel, sync.WaitGroup, unbounded goroutines, errgroup; go-gl, glfw"
+when_to_use: "editing .go files or writing Go code; gopls, gopls mcp, go fix, modernize, go_diagnostics, go_symbol_references, staticcheck, go vet, govulncheck, deadcode, testing/synctest, goleak, race detector, anthropic-sdk-go; port to Go, faithful transcode, differential trace parity, golden trace; goroutine, worker pool, channel, sync.WaitGroup, unbounded goroutines, errgroup; go-gl, glfw"
 ---
 
 # Go
@@ -9,6 +9,10 @@ when_to_use: "editing .go files or writing Go code; gopls, gopls mcp, go fix, mo
 A desktop OpenGL app (go-gl/gl + go-gl/glfw — window and render loop,
 HiDPI/resize, alloc-free present, a movable GPU seam, data-dense screen
 design): read `gl.md` on top of this file.
+
+A faithful port of another language's program into Go — exact behavior,
+differential and golden traces: read `port.md` on top of this file; where they
+disagree, `port.md` wins (parity over idiom).
 
 ALWAYS Read `../software/code.md` before the first edit — it owns naming,
 comments, design and the boring-code rules. Also requires

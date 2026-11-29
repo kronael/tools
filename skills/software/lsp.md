@@ -7,14 +7,14 @@ the first two; Serena never runs as a server.
 |---|---|---|
 | LSP plugin | `LSP` tool (hover, goToDefinition, findReferences, goToImplementation, callHierarchy) — read-only, no rename | go, rust, python, typescript |
 | gopls MCP | `go_*` tools (diagnostics, package API, symbol refs, rename diff, vulncheck) | Go only |
-| Serena, one call at a time | the `serena` skill's `call.py rename_symbol` — a rename that follows the language server's references | the languages its table names |
+| Serena, one call at a time | `serena.md`'s `serena/call.py rename_symbol` — a rename that follows the language server's references | the languages its table names |
 
 ## Which tool changes code
 
 The language tools (gopls, ts-morph, LibCST, `go fix`) live in each language
 skill; listings and comment edits in `astgrep`.
 
-- ALWAYS rename a symbol with the tool the `serena` skill's language table
+- ALWAYS rename a symbol with the tool `serena.md` § Which language
   names — NEVER grep-and-edit. It follows the language server, so
   `module.name` access from other files renames too.
 - ALWAYS find a symbol's callers (`LSP` findReferences) and an interface's

@@ -138,7 +138,8 @@ RETIRED = {  # names the bundle shipped and dropped
         'media-ingest', 'merge-trivial', 'onepager', 'oracle', 'red-eval',
         'python', 'research-analysis', 'resolve', 'rust', 'settle', 'sol',
         'software-engineering', 'speed-demo', 'sub', 'sync-tools-skills', 'testing',
-        'trader', 'typescript', 'useless',
+        'trader', 'typescript', 'useless', 'cli', 'data', 'service', 'serena',
+        'codemap', 'port-to-go', 'sweep', 'scavenge',
     )),
     'agents/distill.md', 'agents/improve.md', 'agents/learn.md', 'agents/readme.md',
     'agents/refine.md', 'agents/visual.md',
@@ -669,7 +670,7 @@ ALWAYS skip a working, recent external tool; the CLI tools below refresh every s
 | `pre-commit` | `uv tool install pre-commit` | all (hooks) |
 | `ast-grep` | `uv tool install --upgrade ast-grep-cli && rm -f ~/.local/bin/sg` — `--upgrade` because `ast-grep outline` needs a recent release (0.50 has it) | /astgrep |
 | `ruff` | `uv tool install ruff` | /py |
-| `serena` | `uv tool install -p 3.13 serena-agent && serena init`, then the config below | /serena |
+| `serena` | `uv tool install -p 3.13 serena-agent && serena init`, then the config below | /software |
 
 `pi` ships a `#!/usr/bin/env node` shebang but its TUI uses the `v` regex flag,
 which needs Node 20+. On an older system node every invocation dies with
@@ -687,7 +688,7 @@ chmod +x ~/.local/bin/pi
 ```
 
 **Serena** — an MCP server over the installed language servers that also
-edits. The `serena` skill runs it one-shot over stdio for a rename; NEVER
+edits. `software` → `serena.md` runs it one-shot over stdio for a rename; NEVER
 register it with `claude mcp add` or in `~/.codex/config.toml` — a
 registered server loads its tool list and manual into every session that
 touches it. After `serena init`, set three keys in
@@ -726,9 +727,9 @@ touches it. After `serena init`, set three keys in
 ALWAYS install ripwire when missing. `ripwire` (redhat-et, Apache-2.0) hands a coding
 agent a ranked, deterministic call-graph map of a repo — relevant symbols,
 callers, change-risk, tests to run — instead of blind grepping. Offline C++
-binary: no API key, no embeddings, no daemon, no network calls. The `codemap`
-skill is its entry point. Install the prebuilt binary only, at the version
-`codemap` was verified on (the installer verifies a mandatory sha256; its
+binary: no API key, no embeddings, no daemon, no network calls. `software` →
+`codemap.md` is its entry point. Install the prebuilt binary only, at the version
+`codemap.md` was verified on (the installer verifies a mandatory sha256; its
 `y/N` prompt reads nothing under Claude Code's `!`, so `RIPWIRE_INSTALL_YES=1`
 stands in for it — running the command is the consent):
 
@@ -740,12 +741,12 @@ RIPWIRE_NO_ACTIVATE=1 RIPWIRE_INSTALL_YES=1 RIPWIRE_VERSION=v0.6.5 RIPWIRE_REPO=
 - Without `RIPWIRE_NO_ACTIVATE=1` it also symlinks 16 of its 17 `ripwire-*`
   skills into `~/.claude/skills` (`ripwire-opt-remarks` stays staged unless
   `--contributor`) and activates for Codex when it finds `~/.codex` or
-  `~/.agents`. Each adds an always-on listing entry that `codemap` already
+  `~/.agents`. Each adds an always-on listing entry that `codemap.md` already
   covers. As symlinks they survive a sync without a keep-list line.
 - Its data-logging hooks stay OFF (gated behind an explicit `--hook`; even
   armed they log only a local hashed routing meter, never prompt/command/path
   text, `RIPWIRE_ROUTE_METER=0` to disable). Leave hooks off to keep it silent.
-- NEVER register ripwire as an MCP server — ALWAYS let `codemap` run the
+- NEVER register ripwire as an MCP server — ALWAYS let `codemap.md` run the
   CLI on demand.
 
 ## CLI tools (step 8)

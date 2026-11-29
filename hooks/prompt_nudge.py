@@ -64,7 +64,7 @@ SKILL_KEYWORDS = {
     'release': '/release',
     'review': '/review',
     'roi': '/eval',
-    'scavenge': '/scavenge',
+    'scavenge': '/wisdom',
     'ship': '/ship',
     'spec': '/specs',
     'specs': '/specs',

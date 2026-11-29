@@ -1,10 +1,3 @@
----
-name: sweep
-description: Find a class of problem across a codebase and file each instance in BUGS.md; fix only when the owner asks. NOT for a single known bug (use /bugs) or a one-file change (use /improve).
-when_to_use: "sweep for similar problems, find more like this across the codebase, other instances of this bug class, audit the whole repo for X pattern, fix all bugs, parity sweep"
-user-invocable: true
----
-
 # Sweep → (Fix) → Verify
 
 One workflow, three phases, hard sequencing. **Phase 1 always runs. Phases 2
@@ -25,14 +18,14 @@ sweep — you will miss scope and interleave reads with writes.
 
 ALWAYS use `dispatch` for a background review or audit of the **entire**
 codebase for one problem CATEGORY and files each real instance as its own
-`BUGS.md` entry, per `/bugs`'s format/ID rules (read that skill first — sweep
+`BUGS.md` entry, per `SKILL.md`'s format/ID rules (read it first — the sweep
 is the search, not the file mechanics). Record only — never fix what it finds
 (WISDOM § Bug triage).
 
 #### Category
 
-- `/sweep <description>` — audit for exactly that pattern, repo-wide.
-- `/sweep` with no argument — read the latest fix commit (`git log`) and the
+- `/bugs sweep <description>` — audit for exactly that pattern, repo-wide.
+- `/bugs sweep` with no argument — read the latest fix commit (`git log`) and the
   newest diary entry to find the pattern class
   of what was just fixed, then sweep for other instances of that same class
   that the original fix didn't touch.
