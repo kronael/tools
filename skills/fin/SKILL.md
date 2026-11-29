@@ -90,9 +90,10 @@ pass is in Deferred or Blocked, none in Active.
 /fin is the user's call to clean the repo's leftovers, so ALWAYS run both
 passes before declaring done and list what each removed and kept:
 
-- **Old plans** — ALWAYS delete each file in the record dir (`ship` § Work
-  record) whose work the default head or a release tag carries. NEVER delete a
-  record with open steps or an open owner decision — ALWAYS keep and name it.
+- **Old plans** — ALWAYS delete each plan file this goal wrote (`ship` § Work
+  record, `~/.claude/plans/`) whose work the default head or a release tag
+  carries. NEVER delete a critique, a decision record or a plan with open steps
+  or an open owner decision — ALWAYS keep and name it.
 - **Old worktrees** — ALWAYS remove each worktree this goal created, once
   reconciled, through `worktree` § Removing a worktree. ALWAYS list every other
   worktree by path, HEAD and status and leave it: a clean one at the default

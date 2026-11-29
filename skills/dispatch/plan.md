@@ -15,8 +15,8 @@ the current source and names real paths and symbols. In a large or unfamiliar
 tree, a bounded fact-gathering worker can first answer neutral source questions;
 its output is facts with `file:line`, not a proposed design.
 
-ALWAYS write the plan in the record dir (`ship` § Work record), or update the
-active work record when one exists. NEVER create a second progress tree. ALWAYS apply WISDOM's
+ALWAYS write the plan in `~/.claude/plans/`, or update the active work record
+when one exists. NEVER create a second progress tree. ALWAYS apply WISDOM's
 native checklist or work-record rule before the first step and at every status
 change. Keep a status and snapshot SHA per step.
 
