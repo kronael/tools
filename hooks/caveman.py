@@ -8,8 +8,8 @@ import sys
 from lib.state import session_state
 
 TOOL = 'SendUserMessage'
-CAP_WORDS = 80
-CAP_CHARS = 640
+CAP_WORDS = 50
+CAP_CHARS = 400
 SLACK = 1.2
 COLUMNS = 80
 LIFT = 3
@@ -66,13 +66,13 @@ def faults(message):
     found = []
     if words > word_cap or chars > char_cap:
         found.append(
-            f'{words} words and {chars} chars, over {word_cap} words and {char_cap} chars: '
-            'answer only the question asked, and name what you cut in one "Later:" line'
+            f'{words} words, {chars} chars, limit {word_cap} words, {char_cap} chars: '
+            'answer only the question asked, the rest in one "Later:" line'
         )
     if wide > COLUMNS:
         found.append(
-            f'a table {wide} columns wide, over {COLUMNS}: '
-            'write one bullet per row, "- **term** — explanation"'
+            f'a table {wide} columns wide, limit {COLUMNS}: '
+            'one bullet per row, "- **term** — explanation"'
         )
     return found
 
@@ -106,9 +106,7 @@ def feedback(transcript_path):
     found = faults(reply) if reply else []
     if not found:
         return None
-    return (
-        'caveman: your last reply broke the budget. In this reply, fix: ' + '; '.join(found) + '.'
-    )
+    return 'caveman: last reply over budget. Fix now: ' + '; '.join(found) + '.'
 
 
 def take_key(stamp):
@@ -134,9 +132,8 @@ def issue_key(stamp, lift):
 def reason(size, cap, key, lift, fix='Shorten it.'):
     allow = f'up to {caps(lift)[0]} words' if lift else 'any length'
     return (
-        f'Not sent: {size}, limit {cap}. {fix} Only if the user asked for a longer '
-        f'reply, resend with the first line "{OVERRIDE} {key}" to allow {allow} once. '
-        'Rules: ~/.claude/skills/caveman/SKILL.md'
+        f"caveman: {size}, limit {cap}. {fix} Override only on the user's ask: "
+        f'first line "{OVERRIDE} {key}" allows {allow} once.'
     )
 
 
@@ -182,7 +179,7 @@ def check(data, home):
         size, cap = f'{chars} chars', char_cap
     else:
         size, cap = f'a table {wide} columns wide', COLUMNS
-        fix = 'Write one bullet per row, "- **term** — explanation".'
+        fix = 'One bullet per row, "- **term** — explanation".'
     return {
         'hookSpecificOutput': {
             'hookEventName': 'PreToolUse',

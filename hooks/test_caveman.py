@@ -16,8 +16,8 @@ def words(count):
     return ' '.join('word' for _ in range(count))
 
 
-OVER = words(97)
-AT_CAP = words(96)
+OVER = words(61)
+AT_CAP = words(60)
 SHORT = 'Done. Run `make test`.'
 KEY = re.compile(r'override ([0-9a-f]{8})"')
 
@@ -82,7 +82,7 @@ def test_long_fences_require_a_matching_closer(marker) -> None:
     for closing in opening, marker * 5:
         assert measure(f'{opening}\n{OVER}\n{closing}') == (0, 0)
     for closing in marker * 3, other * 4:
-        assert measure(f'{opening}\n{OVER}\n{closing}')[0] == 99
+        assert measure(f'{opening}\n{OVER}\n{closing}')[0] == 63
         assert measure(f'{opening}\n{closing}\n{OVER}\n{opening}\nDone.') == (1, 5)
 
 
@@ -102,17 +102,17 @@ def test_a_message_over_the_word_ceiling_is_denied_with_the_count(home) -> None:
     assert decision(out) == 'deny'
     assert out['hookSpecificOutput']['hookEventName'] == 'PreToolUse'
     assert reason_text(out).startswith(
-        'Not sent: 97 words, limit 96. Shorten it. Only if the user asked for a longer '
-        'reply, resend with the first line "override '
+        "caveman: 61 words, limit 60. Shorten it. Override only on the user's ask: "
+        'first line "override '
     )
 
 
 def test_the_character_ceiling_holds_for_long_words(home) -> None:
-    assert check(payload('x' * 768), home) is None
+    assert check(payload('x' * 480), home) is None
 
-    out = check(payload('x' * 769), home)
+    out = check(payload('x' * 481), home)
 
-    assert reason_text(out).startswith('Not sent: 769 chars, limit 768.')
+    assert reason_text(out).startswith('caveman: 481 chars, limit 480.')
 
 
 def test_a_table_is_measured_by_its_widest_cells_not_its_source_lines() -> None:
@@ -133,8 +133,8 @@ def test_a_table_wider_than_the_terminal_is_denied_with_its_fix(home) -> None:
 
     assert decision(out) == 'deny'
     assert reason_text(out).startswith(
-        'Not sent: a table 81 columns wide, limit 80. Write one bullet per row, '
-        '"- **term** — explanation". Only if'
+        'caveman: a table 81 columns wide, limit 80. One bullet per row, '
+        '"- **term** — explanation". Override only'
     )
 
 
@@ -162,8 +162,8 @@ def test_feedback_measures_the_last_main_thread_reply(tmp_path) -> None:
 
     text = feedback(transcript)
 
-    assert text.startswith('caveman: your last reply broke the budget. In this reply, fix: ')
-    assert '97 words' in text
+    assert text.startswith('caveman: last reply over budget. Fix now: ')
+    assert '61 words' in text
     assert '\n' not in text
 
 
@@ -179,7 +179,7 @@ def test_feedback_names_a_wide_table_with_its_fix(tmp_path) -> None:
 
     text = feedback(write_transcript(tmp_path / 't.jl', said(wide)))
 
-    assert 'a table 81 columns wide, over 80: write one bullet per row' in text
+    assert 'a table 81 columns wide, limit 80: one bullet per row' in text
 
 
 def test_the_denial_names_a_key_that_passes_the_next_message_once(home) -> None:
@@ -197,13 +197,13 @@ def test_the_denial_names_a_key_that_passes_the_next_message_once(home) -> None:
 
 
 def test_the_first_key_lifts_the_ceiling_to_three_times_and_no_further(home) -> None:
-    out = check(payload(f'override {denied_key(check(payload(OVER), home))}\n{words(288)}'), home)
-    assert out['hookSpecificOutput']['updatedInput']['message'] == words(288)
+    out = check(payload(f'override {denied_key(check(payload(OVER), home))}\n{words(180)}'), home)
+    assert out['hookSpecificOutput']['updatedInput']['message'] == words(180)
 
     key = denied_key(check(payload(OVER), home))
-    out = check(payload(f'override {key}\n{words(289)}'), home)
+    out = check(payload(f'override {key}\n{words(181)}'), home)
     assert decision(out) == 'deny'
-    assert reason_text(out).startswith('Not sent: 289 words, limit 288.')
+    assert reason_text(out).startswith('caveman: 181 words, limit 180.')
 
 
 def test_the_second_key_passes_any_length_once(home) -> None:
@@ -218,7 +218,7 @@ def test_the_second_key_passes_any_length_once(home) -> None:
 
 
 def test_a_second_key_line_set_above_the_first_delivers_neither(home) -> None:
-    long = words(289)
+    long = words(181)
     first = denied_key(check(payload(long), home))
     resent = f'override {first}\n{long}'
     second = denied_key(check(payload(resent), home))
@@ -245,7 +245,7 @@ def test_a_denial_after_the_second_key_starts_from_the_first_ceiling(home) -> No
 
     denied = check(payload(long), home)
 
-    assert reason_text(denied).startswith('Not sent: 1000 words, limit 96.')
+    assert reason_text(denied).startswith('caveman: 1000 words, limit 60.')
 
 
 def test_a_stamp_that_holds_no_ceiling_is_no_key(home) -> None:

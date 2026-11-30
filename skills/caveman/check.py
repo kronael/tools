@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from dataclasses import field
 
 SKILL = 'caveman'
-CEILING = 80
+CEILING = 50
 FENCE = re.compile(r'^[ \t]*((`|~)\2{2,})(?!\2)[\s\S]*?^[ \t]*\1\2*[ \t]*$', re.MULTILINE)
 LINK = re.compile(r'\[([^\]]*)\]\([^)]*\)')
 

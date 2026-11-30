@@ -472,7 +472,7 @@ def test_an_overlong_last_reply_adds_its_fixes_after_the_caveman_line(
 
     lines = text.split('\n')
     assert lines[-2] == prompt_nudge.CAVEMAN_NUDGE
-    assert lines[-1].startswith('caveman: your last reply broke the budget. In this reply, fix: ')
+    assert lines[-1].startswith('caveman: last reply over budget. Fix now: ')
     assert '201 words' in lines[-1]
 
 
