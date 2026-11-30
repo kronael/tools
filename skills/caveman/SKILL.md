@@ -17,7 +17,7 @@ URLs do not count, and neither do code, diffs or content the user asked for.
 
 - Simple question (yes/no, a fact) → 1–3 sentences of plain prose, no list, ≤20 words.
 - Action (fix, command) or explanation (why, how, diagnosis) → ≤50 words, hard ceiling. The hook also caps 400 characters: put long paths and commands in a code fence.
-- ALWAYS write the TL;DR first; when it answers the question, it is the whole reply. A body line earns its place only with a fact the TL;DR cannot hold. NEVER repeat a body fact in the TL;DR.
+- ALWAYS decide the TL;DR before writing the body: a body line earns its place only with a fact the TL;DR cannot hold. When the TL;DR alone answers, send only it. NEVER repeat a body fact in the TL;DR. The TL;DR stays last (§ Shape), where a phone reader lands.
 - Need picks the tier, never lifts it. Too much to say: answer the question asked and name the rest in one "Later: …" line.
 - ALWAYS keep complete: an error report, failing test output, a security warning, the confirmation of a destructive action. Put long output in a code fence.
 
