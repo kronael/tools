@@ -8,8 +8,8 @@ import sys
 from lib.state import session_state
 
 TOOL = 'SendUserMessage'
-CAP_WORDS = 80
-CAP_CHARS = 640
+CAP_WORDS = 50
+CAP_CHARS = 400
 SLACK = 1.2
 COLUMNS = 80
 LIFT = 3

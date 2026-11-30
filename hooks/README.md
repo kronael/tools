@@ -147,11 +147,11 @@ stays in the detail view. `"CLAUDE_CODE_BRIEF": "1"` in the `env` of
 sets it. `claude --brief` and `"defaultView": "chat"` work only on an account
 that has Claude Code's `tengu_kairos_brief` gate. The hook counts the words and characters of the call's
 `message` outside code fences, a link by its text. The ceiling is the hard
-ceiling of `../skills/caveman/SKILL.md` § Budget, 80 words, and the hook's
-own 640 characters, plus 20% slack for the agent's own miscount. A longer
-message is denied with one line, `Not sent: 97 words, limit 96. Shorten it. Only if
+ceiling of `../skills/caveman/SKILL.md` § Budget, 50 words, and the hook's
+own 400 characters, plus 20% slack for the agent's own miscount. A longer
+message is denied with one line, `Not sent: 61 words, limit 60. Shorten it. Only if
 the user asked for a longer reply, resend with the first line "override <key>"
-to allow up to 288 words once. Rules: ~/.claude/skills/caveman/SKILL.md`, and Claude Code does not deliver a
+to allow up to 180 words once. Rules: ~/.claude/skills/caveman/SKILL.md`, and Claude Code does not deliver a
 denied message, so the user reads one copy.
 
 Each denial names a random one-time key. A resend whose first line is

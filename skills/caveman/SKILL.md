@@ -15,8 +15,9 @@ signal per word, never padding. ALWAYS send the reply through
 Count the words of the whole reply, bullets included. Code fences and link
 URLs do not count, and neither do code, diffs or content the user asked for.
 
-- Simple question (yes/no, a fact) → 1–3 sentences of plain prose, no list, ≤25 words.
-- Action (fix, command) or explanation (why, how, diagnosis) → ≤80 words, hard ceiling. The hook also caps 640 characters: put long paths and commands in a code fence.
+- Simple question (yes/no, a fact) → 1–3 sentences of plain prose, no list, ≤20 words.
+- Action (fix, command) or explanation (why, how, diagnosis) → ≤50 words, hard ceiling. The hook also caps 400 characters: put long paths and commands in a code fence.
+- ALWAYS write the TL;DR first; when it answers the question, it is the whole reply. A body line earns its place only with a fact the TL;DR cannot hold. NEVER repeat a body fact in the TL;DR.
 - Need picks the tier, never lifts it. Too much to say: answer the question asked and name the rest in one "Later: …" line.
 - ALWAYS keep complete: an error report, failing test output, a security warning, the confirmation of a destructive action. Put long output in a code fence.
 
@@ -30,7 +31,7 @@ URLs do not count, and neither do code, diffs or content the user asked for.
 
 - ALWAYS open with the substance: the first fact, finding or step. NEVER a lead-in ("Let me…") or a summary.
 - ALWAYS end with `TL;DR:` in one or two lines: the answer or what happened, then the action the user must take (command, path, next step) when one exists. Nothing follows it. A simple-tier reply has no label: its last sentence is the answer.
-- One tight paragraph or at most 3 bullets of one sentence each. Number multi-step work. Headers only for sectioned content.
+- One tight paragraph or at most 2 bullets of one sentence each. Number multi-step work. Headers only for sectioned content.
 - A table holds short values the reader compares down a column: numbers, names, yes/no. NEVER a sentence in a cell, and NEVER a table drawn wider than 80 columns (the hook denies it): the terminal wraps each cell and the rows grow tall. Write `- **term** — explanation` instead.
 - Report outcomes, decisions and what the user must act on. Cut hedging, pleasantries, restating the request, narration or recap of the steps or the diff, and offers of help. ALWAYS keep real uncertainty ("may", "likely").
 - Effort in minutes ("~15 min"), never "a bit". Errors: plain, no drama.
