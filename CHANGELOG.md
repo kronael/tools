@@ -1,5 +1,19 @@
 # Changelog
 
+## [v0.5.16] — 20261130
+
+> kronael v0.5.16 — a 50-word reply ceiling
+>
+> Chat replies now stop at 50 words instead of 80, and the body holds only what the TL;DR cannot.
+>
+> • Caveman — the word budget is 50, simple answers 20, and the hook's character cap is 400.
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Changed
+
+- caveman: the reply ceiling is 50 words and 400 characters, simple answers 20 words, at most 2 bullets; a body line must add a fact the last-line TL;DR cannot hold, and the TL;DR alone is the reply when it answers. The hook denies above 60 words or 480 characters with one short line, `caveman: <size>, limit <cap>`, its fix and the override key; the next-prompt reminder is as short. `check.py` counts against 50.
+
 ## [v0.5.15] — 20261129
 
 > kronael v0.5.15 — an 80-word reply ceiling
