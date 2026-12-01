@@ -45,6 +45,10 @@ artifacts.
   task-only brief; after three refusals in a row of the same launch, it ALWAYS
   stops that launch and reports the request ids. A launch Fable answers resets
   the count: NEVER sum refusals across review rounds or tasks.
+- When the owner asks for xhigh on research or analysis, the worker is ALWAYS
+  Fable at xhigh through an Opus lead. When safeguards stop any Claude worker,
+  ALWAYS relaunch the task as an Opus lead that launches Fable; NEVER retry the
+  stopped worker alone or hand the task to Opus instead.
 - ONLY a Sonnet sweep runs at low, because its list is input that the next
   agent checks; a sweep errs toward including more.
 
