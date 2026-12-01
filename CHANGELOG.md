@@ -1,8 +1,18 @@
 # Changelog
 
-## [Unreleased]
+## [v0.5.18] — 20261201
 
-- `pretool_nudge.py`: a tool call that works in a repository the session has not loaded (a `cd` or `git -C` target, a file path) injects that repository's `AGENTS.md`, else `CLAUDE.md`, once per session.
+> kronael v0.5.18 — repo rules follow you
+>
+> When a session starts working in another repository, its AGENTS.md now reaches the agent, Bash work included.
+>
+> • Repo rules — the first tool call in a new repository injects its AGENTS.md once per session
+> • AGENTS.md — skills name it as the rules file; CLAUDE.md is only its symlink
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- `pretool_nudge.py`: a tool call that works in a repository the session has not loaded (a `cd` or `git -C` target, a file path, a Codex workdir) injects that repository's `AGENTS.md`, else `CLAUDE.md`, once per session.
+- `wisdom`: a repo's rules live in `AGENTS.md`; `CLAUDE.md` is a symlink to it.
 
 ## [v0.5.17] — 20261201
 
