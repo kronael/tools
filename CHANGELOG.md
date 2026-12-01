@@ -1,8 +1,18 @@
 # Changelog
 
-## [Unreleased]
+## [v0.5.17] — 20261201
 
-- `settings-recommended.json`: `CLAUDE_CODE_DISABLE_SHIP` is `1`, so `/ship` loads the `ship` skill, not the bundled pull request command.
+> kronael v0.5.17 — /ship is ours again
+>
+> The recommended settings turn off Claude Code's built-in /ship, so /ship runs the kronael delivery skill.
+>
+> • /ship — loads the ship skill instead of the built-in pull request command
+> • /steward — the built-in command is off too; the same setting covers both
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- `settings-recommended.json`: `CLAUDE_CODE_DISABLE_SHIP` is `1`; it turns off the built-in `/ship` and `/steward`.
+- Restart Claude Code after the sync merges the setting.
 
 ## [v0.5.16] — 20261130
 
