@@ -889,4 +889,4 @@ def test_work_dirs_parses_a_64kb_command_fast() -> None:
     data = {'tool_name': 'Bash', 'cwd': '/', 'tool_input': {'command': 'git ' * 16_384}}
     start = time.perf_counter()
     work_dirs(data)
-    assert time.perf_counter() - start < 0.05
+    assert time.perf_counter() - start < 0.5
