@@ -116,9 +116,10 @@ PR body with the robot. These win.
   in a branch head and a run's report directory alike: `20261017_db1_disk`, not
   `20261017_db1-disk`. `<default head>` needs explicit
   authorization naming it; "push it" and "ship it" alone are NEVER that authorization.
-- The permission prompt is the approval gate for a push, an approving review,
-  a PR merge and `gh release create`: settings `ask` rules and the
-  `pretool_nudge.py` hook raise it in every mode. ALWAYS run an authorized
+- The permission prompt is the approval gate for a push to `master` or
+  `main`, an approving review, a PR merge and `gh release create`: settings
+  `ask` rules and the `pretool_nudge.py` hook raise it in every mode. A push to
+  a dated head or another branch runs without a prompt. ALWAYS run an authorized
   one through the native tool and report its actual decision. NEVER add a chat
   gate, bypass a refusal or change permission settings to proceed. NEVER claim
   an agent-written review is human-authored. Hook limits:

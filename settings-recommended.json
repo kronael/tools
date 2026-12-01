@@ -15,10 +15,12 @@
       "Bash(gh api repos/*/pulls/*/comments*)"
     ],
     "ask": [
-      "Bash(git push *)",
-      "Bash(rip *)",
-      "Bash(rig push *)",
-      "Bash(rig p *)",
+      "Bash(git push *master*)",
+      "Bash(git push *main*)",
+      "Bash(rip *master*)",
+      "Bash(rip *main*)",
+      "Bash(rig *master*)",
+      "Bash(rig *main*)",
       "Bash(gh pr merge *)",
       "Bash(gh pr review *--approve*)",
       "Bash(gh release create *)",

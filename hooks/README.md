@@ -87,7 +87,7 @@ unsafe shell commands `UNSAFE_COMMAND_PATTERNS` in `pretool_nudge.py` names,
 and Codex `resume` commands inside Codex. Independent workers, auth checks and
 help commands are permitted. A push, PR merge, approving review or `gh release
 create` is NEVER blocked here: the permission prompt is its gate. The settings
-`ask` rules prompt for every push (`git push`, `rip`, `rig push`, `rig p`) and
+`ask` rules prompt for a push that names `master` or `main` (`git push`, `rip`, `rig`) and
 the CLI merge, approval and release, and this hook asks for an approving review
 or merge in any other `gh` form (REST, GraphQL).
 
