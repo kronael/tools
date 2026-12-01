@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- `settings-recommended.json`: `CLAUDE_CODE_DISABLE_SHIP` is `1`, so `/ship` loads the `ship` skill, not the bundled pull request command.
+
 ## [v0.5.16] — 20261130
 
 > kronael v0.5.16 — a 50-word reply ceiling

@@ -448,22 +448,6 @@
   creator as the one who deletes it once the PR merges; (b) keep. The owner
   decides the wording. **Default if nothing is decided:** (b). No test — docs.
 
-- **SHIP-SKILL-HIDDEN-BY-BUNDLED-SHIP** (MED-HIGH, config) — owner decision.
-  Claude Code 2.1.330 and later bundles a `/ship` command, the skill
-  `ship-local`: commit, push, open a pull request, review it and watch it.
-  Its documentation says of a skill named `ship`: "Where `/ship` is
-  available, the bundled `/ship` or `/steward`. Claude Code doesn't load
-  yours" (code.claude.com/docs/en/skills, "Resolve skills that share a
-  name"). In a terminal session `/ship` therefore starts the pull request
-  command and `skills/ship/` is not loaded, while `hooks/prompt_nudge.py:67`
-  still sends the word "ship" to `/ship`. A `claude -p` run has no bundled
-  `/ship` and loads the skill. Read from the documentation and the 2.1.332
-  binary; not run in a terminal session. **Options:** (a) set
-  `CLAUDE_CODE_DISABLE_SHIP` to `1` under `env` in
-  `settings-recommended.json`, the documented way to keep a custom `/ship`
-  (Claude Code 2.1.331 and later); (b) rename the skill; (c) keep.
-  **Default if nothing is decided:** (c). No test — config.
-
 ## Codex bridge
 
 - **CODEX-STATUSLINE-PARITY-LIMITS** (LOW, config) — deliberate limit,
