@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- `pretool_nudge.py`: a tool call that works in a repository the session has not loaded (a `cd` or `git -C` target, a file path) injects that repository's `AGENTS.md`, else `CLAUDE.md`, once per session.
+
 ## [v0.5.17] — 20261201
 
 > kronael v0.5.17 — /ship is ours again

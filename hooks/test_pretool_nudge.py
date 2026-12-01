@@ -16,7 +16,7 @@ from pretool_nudge import main
 from pretool_nudge import process
 from pretool_nudge import skill_for
 
-HOOKS_DIR = Path(__file__).resolve().parent
+HOOKS_DIR = Path.cwd()
 LONG_LINE = '# Title\n\n' + 'word ' * 40 + '\n'
 
 
@@ -694,3 +694,124 @@ def test_grouped_action_permission(command, mode, decision):
         {'tool_name': 'Bash', 'tool_input': {'command': command}, 'permission_mode': mode}
     )
     assert output['hookSpecificOutput']['permissionDecision'] == decision
+
+
+def make_repo(root: Path, rules: str = '# Rules\nNever push a branch.\n') -> Path:
+    root.mkdir(parents=True)
+    (root / '.git').mkdir()
+    (root / 'AGENTS.md').write_text(rules)
+    return root
+
+
+def run_main(monkeypatch, capsys, payload: dict) -> str:
+    monkeypatch.setattr('sys.stdin', io.StringIO(json.dumps({'session_id': 's1', **payload})))
+    main()
+    return capsys.readouterr().out
+
+
+def bash(command: str, cwd: Path) -> dict:
+    return {'tool_name': 'Bash', 'cwd': str(cwd), 'tool_input': {'command': command}}
+
+
+def test_rules_loader_injects_a_cd_target_repo_once(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    start = make_repo(tmp_path / 'start')
+    other = make_repo(tmp_path / 'other')
+    assert run_main(monkeypatch, capsys, bash('ls', start)) == ''
+    first = run_main(monkeypatch, capsys, bash(f'cd {other} && git status', start))
+    assert 'Never push a branch.' in json.loads(first)['hookSpecificOutput']['additionalContext']
+    assert run_main(monkeypatch, capsys, bash(f'git -C {other} log', start)) == ''
+
+
+def test_rules_loader_follows_git_c_and_relative_cd(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    (tmp_path / 'app').mkdir()
+    make_repo(tmp_path / 'app' / 'one', 'rules one\n')
+    make_repo(tmp_path / 'app' / 'two', 'rules two\n')
+    run_main(monkeypatch, capsys, bash('ls', tmp_path / 'app'))
+    out = run_main(monkeypatch, capsys, bash('cd one; git -C ../two status', tmp_path / 'app'))
+    text = json.loads(out)['hookSpecificOutput']['additionalContext']
+    assert 'rules one' in text
+    assert 'rules two' in text
+
+
+def test_rules_loader_injects_for_a_read_in_a_new_repo(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    start = make_repo(tmp_path / 'start')
+    other = make_repo(tmp_path / 'other')
+    (other / 'src').mkdir()
+    payload = {
+        'tool_name': 'Read',
+        'cwd': str(start),
+        'tool_input': {'file_path': str(other / 'src' / 'x.txt')},
+    }
+    out = run_main(monkeypatch, capsys, payload)
+    assert 'Never push a branch.' in json.loads(out)['hookSpecificOutput']['additionalContext']
+
+
+def test_rules_loader_skips_the_start_cwd_repo(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    start = make_repo(tmp_path / 'start')
+    (start / 'sub').mkdir()
+    assert run_main(monkeypatch, capsys, bash('cd sub', start)) == ''
+    assert run_main(monkeypatch, capsys, bash(f'cd {start}', start)) == ''
+
+
+def test_rules_loader_injects_a_symlinked_claude_md_once(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    start = make_repo(tmp_path / 'start')
+    other = make_repo(tmp_path / 'other')
+    (other / 'CLAUDE.md').symlink_to('AGENTS.md')
+    run_main(monkeypatch, capsys, bash('ls', start))
+    out = run_main(monkeypatch, capsys, bash(f'cd {other}', start))
+    assert (
+        json.loads(out)['hookSpecificOutput']['additionalContext'].count('Never push a branch.')
+        == 1
+    )
+
+
+def test_rules_loader_skips_a_worktree_with_identical_rules(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    start = make_repo(tmp_path / 'start')
+    main_tree = make_repo(tmp_path / 'main')
+    worktree = make_repo(tmp_path / 'wt')
+    (worktree / '.git').rmdir()
+    (worktree / '.git').write_text('gitdir: elsewhere\n')
+    run_main(monkeypatch, capsys, bash('ls', start))
+    assert run_main(monkeypatch, capsys, bash(f'cd {main_tree}', start))
+    assert run_main(monkeypatch, capsys, bash(f'cd {worktree}', start)) == ''
+
+
+def test_rules_loader_points_at_an_oversized_file(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    start = make_repo(tmp_path / 'start')
+    other = make_repo(tmp_path / 'other', 'x' * 50_000)
+    run_main(monkeypatch, capsys, bash('ls', start))
+    out = run_main(monkeypatch, capsys, bash(f'cd {other}', start))
+    text = json.loads(out)['hookSpecificOutput']['additionalContext']
+    assert len(text) < 500
+    assert 'AGENTS.md' in text
+
+
+def test_rules_loader_skips_the_global_claude_md(tmp_path, monkeypatch, capsys) -> None:
+    home = tmp_path / 'home'
+    monkeypatch.setenv('HOME', str(home))
+    start = make_repo(tmp_path / 'start')
+    (home / '.claude').mkdir(parents=True)
+    (home / '.claude' / '.git').mkdir()
+    (home / '.claude' / 'CLAUDE.md').write_text('global\n')
+    run_main(monkeypatch, capsys, bash('ls', start))
+    assert run_main(monkeypatch, capsys, bash(f'cd {home / ".claude"}', start)) == ''
+
+
+def test_rules_loader_prints_nothing_on_error(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    start = make_repo(tmp_path / 'start')
+    other = make_repo(tmp_path / 'other')
+    run_main(monkeypatch, capsys, bash('ls', start))
+
+    def fail(_root: str) -> str:
+        raise OSError('boom')
+
+    monkeypatch.setattr('pretool_nudge.repo_rules_file', fail)
+    assert run_main(monkeypatch, capsys, bash(f'cd {other}', start)) == ''

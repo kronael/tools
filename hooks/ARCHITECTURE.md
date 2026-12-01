@@ -135,6 +135,17 @@ Codex sees matched Kronael routes as `@skill` instead of `/skill`.
    bytes back.
 
 **PreToolUse flow:**
+0. `load_repo_rules` runs after the guards pass and adds to the output. The
+   directories a call works in are its `cwd`, each `cd` and `git -C` target of
+   a shell command (resolved in order; a `$VAR` or backtick argument is
+   skipped) and the directory of a file path. Each directory walks up to the
+   first `.git`; a root not yet in the session cache injects its `AGENTS.md`,
+   else `CLAUDE.md`, once as `additionalContext`. The session's first call
+   marks its own cwd's repository loaded (Claude Code read it at start). Skipped:
+   `~/.claude/CLAUDE.md`, and a file whose bytes were already injected (a
+   worktree of an injected repository). A file over `RULES_MAX_BYTES` becomes
+   a one-line pointer. Any error → no output. Codex passes the text through
+   `rewrite_nudge_output`, which turns `/skill` names into `@skill`.
 1. For shell tools (`Bash`, Codex `exec_command`), `unsafe_command_reason`
    applies the shell guards documented in `README.md` § pretool_nudge.py.
    Codex calls also reject recursive `codex resume` or `codex exec resume`.

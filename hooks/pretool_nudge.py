@@ -3,10 +3,13 @@
 # ask before an approving review or PR merge, and emit per-language file nudges.
 # PostToolUse, fed by post_tool_nudge.sh: reflow a written Markdown file when
 # its repository opted in with a root .rumdl.toml.
+# Also injects a repository's AGENTS.md or CLAUDE.md once per session when a tool call
+# works in a repository the session has not loaded (Claude Code loads nested files for Read only).
 # Production: silent-fail on any error, except an unsafe command is blocked and the GitHub text gate refuses on its own error.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -58,6 +61,11 @@ EXT_SKILLS = {
     '.j2': '/htmx',
     '.heex': '/htmx',
 }
+RULES_FILES = ('AGENTS.md', 'CLAUDE.md')
+RULES_MAX_BYTES = 40_000
+DIR_ARG = r"""("[^"]*"|'[^']*'|[^\s;&|()]+)"""
+CD_RE = re.compile(r'(?:^|[;&|(])\s*cd\s+' + DIR_ARG, re.MULTILINE)
+GIT_C_RE = re.compile(r'\bgit\s+(?:\S+\s+)*?-C\s+' + DIR_ARG)
 CODE_SKILLS = frozenset({*EXT_SKILLS.values(), '/mk'})
 
 
@@ -384,6 +392,103 @@ def remember(cache_file: str, key: str) -> None:
         fh.write(key + '\n')
 
 
+def resolve_dir(arg: str, base: str) -> str | None:
+    """Pure: an absolute real path for a `cd` or `git -C` argument, None when the
+    shell would expand it (`$VAR`, backticks, `-`) or it is empty."""
+    arg = arg.strip('\'"')
+    if not arg or arg == '-' or '$' in arg or '`' in arg:
+        return None
+    return os.path.realpath(os.path.join(base, os.path.expanduser(arg)))
+
+
+def work_dirs(data: dict) -> list[str]:
+    """Pure: the directories a tool call works in: its cwd, each `cd` and
+    `git -C` target of a shell command, the directory of a file path."""
+    cwd = data.get('cwd')
+    if not isinstance(cwd, str) or not cwd:
+        return []
+    dirs = [os.path.realpath(cwd)]
+    if data.get('tool_name') in COMMAND_TOOLS:
+        command = extract_command(data)
+        current = dirs[0]
+        matches = sorted(
+            [(m.start(), True, m.group(1)) for m in CD_RE.finditer(command)]
+            + [(m.start(), False, m.group(1)) for m in GIT_C_RE.finditer(command)]
+        )
+        for _, is_cd, arg in matches:
+            target = resolve_dir(arg, current)
+            if target:
+                dirs.append(target)
+                if is_cd:
+                    current = target
+    elif data.get('tool_name') in TOOLS_OF_INTEREST:
+        ti = data.get('tool_input')
+        paths = (
+            apply_patch_paths(ti)
+            if data.get('tool_name') == 'apply_patch'
+            else [extract_path(data)]
+        )
+        for path in paths:
+            target = resolve_dir(path, dirs[0]) if path else None
+            if target:
+                dirs.append(os.path.dirname(target))
+    return dirs
+
+
+def repo_rules_file(root: str) -> str | None:
+    for name in RULES_FILES:
+        path = os.path.join(root, name)
+        if os.path.isfile(path):
+            return path
+    return None
+
+
+def load_repo_rules(data: object, cache_file: str) -> str | None:
+    """Side-effecting: the text of the AGENTS.md (else CLAUDE.md) of each
+    repository this call works in that the session has not loaded, else None.
+    The first call of a session marks its own cwd's repository loaded: Claude
+    Code read that file at start. A worktree whose file is byte-identical to
+    one already injected adds nothing. Silent on any error."""
+    try:
+        if not isinstance(data, dict):
+            return None
+        dirs = work_dirs(data)
+        if not dirs:
+            return None
+        if not has_seen(cache_file, 'start'):
+            remember(cache_file, 'start')
+            start_root = find_repo_root(os.path.join(dirs[0], 'x'))
+            if start_root:
+                remember(cache_file, f'rules\t{start_root}')
+        global_file = os.path.realpath(os.path.expanduser('~/.claude/CLAUDE.md'))
+        texts = []
+        for directory in dirs:
+            root = find_repo_root(os.path.join(directory, 'x'))
+            if not root or has_seen(cache_file, f'rules\t{root}'):
+                continue
+            remember(cache_file, f'rules\t{root}')
+            path = repo_rules_file(root)
+            if not path or os.path.realpath(path) == global_file:
+                continue
+            with open(path, 'rb') as fh:
+                raw = fh.read()
+            digest = hashlib.sha256(raw).hexdigest()
+            if has_seen(cache_file, f'rules-hash\t{digest}'):
+                continue
+            remember(cache_file, f'rules-hash\t{digest}')
+            name = os.path.basename(path)
+            if len(raw) > RULES_MAX_BYTES:
+                texts.append(
+                    f'This session works in {root}; read its {name} ({len(raw)} bytes) before acting there.'
+                )
+                continue
+            body = raw.decode('utf-8', errors='replace')
+            texts.append(f'This session works in {root}; its {name} applies there:\n\n{body}')
+        return '\n\n'.join(texts) or None
+    except Exception:
+        return None
+
+
 def main() -> None:
     try:
         data = json.load(sys.stdin)
@@ -396,31 +501,44 @@ def main() -> None:
                 print(json.dumps(result))
         return
     result = process(data)
-    if not result:
+    if not isinstance(data, dict):
         return
 
     # A block is a ban and must fire on EVERY unsafe command. The dedup cache
     # below keys on (skill, path); a Bash call carries neither, so all of them
     # share one key and the second unsafe command in a session goes through.
-    hook_output = result.get('hookSpecificOutput', {})
-    if result.get('decision') == 'block' or 'permissionDecision' in hook_output:
+    hook_output = (result or {}).get('hookSpecificOutput', {})
+    if result and (result.get('decision') == 'block' or 'permissionDecision' in hook_output):
         with contextlib.suppress(OSError, ValueError):
             print(json.dumps(result))
         return
 
-    path = extract_path(data)
-    skill = skill_for(path) or ''
     session = str(data.get('session_id') or 'default').replace('/', '_').replace('\\', '_')
     cache_dir = os.path.expanduser('~/.claude/tmp/extnudge')
     cache_file = os.path.join(cache_dir, f'{session}.txt')
-    key = f'{skill}\t{path}'
     with contextlib.suppress(OSError):
         os.makedirs(cache_dir, exist_ok=True)
-    if has_seen(cache_file, key):
+    texts = []
+    if result:
+        path = extract_path(data)
+        key = f'{skill_for(path) or ""}\t{path}'
+        if not has_seen(cache_file, key):
+            remember(cache_file, key)
+            texts.append(hook_output.get('additionalContext') or '')
+    rules = load_repo_rules(data, cache_file)
+    if rules:
+        texts.append(rules)
+    texts = [text for text in texts if text]
+    if not texts:
         return
-    remember(cache_file, key)
+    out = {
+        'hookSpecificOutput': {
+            'hookEventName': 'PreToolUse',
+            'additionalContext': '\n\n'.join(texts),
+        }
+    }
     with contextlib.suppress(OSError, ValueError):
-        print(json.dumps(result))
+        print(json.dumps(out))
 
 
 if __name__ == '__main__':
