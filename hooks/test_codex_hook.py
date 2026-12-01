@@ -154,6 +154,25 @@ def test_translate_output_rewrites_pretool_refs_for_codex(
     assert context == 'follow @py conventions.'
 
 
+def test_translate_output_keeps_loaded_rules_unchanged_for_codex(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    install_skills(monkeypatch, tmp_path, 'go', 'py')
+    context = (
+        'follow /py.\n\nThis session works in /r; its AGENTS.md applies there:\n\ngo test ./go/...'
+    )
+    output = translate_output(
+        json.dumps(
+            {'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'additionalContext': context}}
+        ),
+        'PreToolUse',
+        'pretool_nudge',
+    )
+    assert json.loads(output)['hookSpecificOutput']['additionalContext'] == context.replace(
+        'follow /py', 'follow @py'
+    )
+
+
 def test_translate_output_leaves_stop_block_unchanged() -> None:
     original = json.dumps({'decision': 'block', 'reason': 'commit first'})
     assert translate_output(original, 'Stop') == original

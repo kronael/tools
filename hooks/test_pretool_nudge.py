@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import subprocess
+import time
 from fnmatch import fnmatchcase
 from pathlib import Path
 
@@ -14,7 +15,9 @@ from pretool_nudge import extract_path
 from pretool_nudge import format_markdown
 from pretool_nudge import main
 from pretool_nudge import process
+from pretool_nudge import read_rules
 from pretool_nudge import skill_for
+from pretool_nudge import work_dirs
 
 HOOKS_DIR = Path.cwd()
 LONG_LINE = '# Title\n\n' + 'word ' * 40 + '\n'
@@ -715,7 +718,7 @@ def bash(command: str, cwd: Path) -> dict:
 
 def test_rules_loader_injects_a_cd_target_repo_once(tmp_path, monkeypatch, capsys) -> None:
     monkeypatch.setenv('HOME', str(tmp_path / 'home'))
-    start = make_repo(tmp_path / 'start')
+    start = make_repo(tmp_path / 'start', 'start rules\n')
     other = make_repo(tmp_path / 'other')
     assert run_main(monkeypatch, capsys, bash('ls', start)) == ''
     first = run_main(monkeypatch, capsys, bash(f'cd {other} && git status', start))
@@ -737,7 +740,7 @@ def test_rules_loader_follows_git_c_and_relative_cd(tmp_path, monkeypatch, capsy
 
 def test_rules_loader_injects_for_a_read_in_a_new_repo(tmp_path, monkeypatch, capsys) -> None:
     monkeypatch.setenv('HOME', str(tmp_path / 'home'))
-    start = make_repo(tmp_path / 'start')
+    start = make_repo(tmp_path / 'start', 'start rules\n')
     other = make_repo(tmp_path / 'other')
     (other / 'src').mkdir()
     payload = {
@@ -751,7 +754,7 @@ def test_rules_loader_injects_for_a_read_in_a_new_repo(tmp_path, monkeypatch, ca
 
 def test_rules_loader_skips_the_start_cwd_repo(tmp_path, monkeypatch, capsys) -> None:
     monkeypatch.setenv('HOME', str(tmp_path / 'home'))
-    start = make_repo(tmp_path / 'start')
+    start = make_repo(tmp_path / 'start', 'start rules\n')
     (start / 'sub').mkdir()
     assert run_main(monkeypatch, capsys, bash('cd sub', start)) == ''
     assert run_main(monkeypatch, capsys, bash(f'cd {start}', start)) == ''
@@ -759,7 +762,7 @@ def test_rules_loader_skips_the_start_cwd_repo(tmp_path, monkeypatch, capsys) ->
 
 def test_rules_loader_injects_a_symlinked_claude_md_once(tmp_path, monkeypatch, capsys) -> None:
     monkeypatch.setenv('HOME', str(tmp_path / 'home'))
-    start = make_repo(tmp_path / 'start')
+    start = make_repo(tmp_path / 'start', 'start rules\n')
     other = make_repo(tmp_path / 'other')
     (other / 'CLAUDE.md').symlink_to('AGENTS.md')
     run_main(monkeypatch, capsys, bash('ls', start))
@@ -772,7 +775,7 @@ def test_rules_loader_injects_a_symlinked_claude_md_once(tmp_path, monkeypatch, 
 
 def test_rules_loader_skips_a_worktree_with_identical_rules(tmp_path, monkeypatch, capsys) -> None:
     monkeypatch.setenv('HOME', str(tmp_path / 'home'))
-    start = make_repo(tmp_path / 'start')
+    start = make_repo(tmp_path / 'start', 'start rules\n')
     main_tree = make_repo(tmp_path / 'main')
     worktree = make_repo(tmp_path / 'wt')
     (worktree / '.git').rmdir()
@@ -784,7 +787,7 @@ def test_rules_loader_skips_a_worktree_with_identical_rules(tmp_path, monkeypatc
 
 def test_rules_loader_points_at_an_oversized_file(tmp_path, monkeypatch, capsys) -> None:
     monkeypatch.setenv('HOME', str(tmp_path / 'home'))
-    start = make_repo(tmp_path / 'start')
+    start = make_repo(tmp_path / 'start', 'start rules\n')
     other = make_repo(tmp_path / 'other', 'x' * 50_000)
     run_main(monkeypatch, capsys, bash('ls', start))
     out = run_main(monkeypatch, capsys, bash(f'cd {other}', start))
@@ -796,7 +799,7 @@ def test_rules_loader_points_at_an_oversized_file(tmp_path, monkeypatch, capsys)
 def test_rules_loader_skips_the_global_claude_md(tmp_path, monkeypatch, capsys) -> None:
     home = tmp_path / 'home'
     monkeypatch.setenv('HOME', str(home))
-    start = make_repo(tmp_path / 'start')
+    start = make_repo(tmp_path / 'start', 'start rules\n')
     (home / '.claude').mkdir(parents=True)
     (home / '.claude' / '.git').mkdir()
     (home / '.claude' / 'CLAUDE.md').write_text('global\n')
@@ -806,7 +809,7 @@ def test_rules_loader_skips_the_global_claude_md(tmp_path, monkeypatch, capsys) 
 
 def test_rules_loader_prints_nothing_on_error(tmp_path, monkeypatch, capsys) -> None:
     monkeypatch.setenv('HOME', str(tmp_path / 'home'))
-    start = make_repo(tmp_path / 'start')
+    start = make_repo(tmp_path / 'start', 'start rules\n')
     other = make_repo(tmp_path / 'other')
     run_main(monkeypatch, capsys, bash('ls', start))
 
@@ -815,3 +818,75 @@ def test_rules_loader_prints_nothing_on_error(tmp_path, monkeypatch, capsys) -> 
 
     monkeypatch.setattr('pretool_nudge.repo_rules_file', fail)
     assert run_main(monkeypatch, capsys, bash(f'cd {other}', start)) == ''
+
+
+def test_rules_loader_follows_codex_workdir(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    start = make_repo(tmp_path / 'start', 'start rules\n')
+    other = make_repo(tmp_path / 'other')
+    run_main(monkeypatch, capsys, bash('ls', start))
+    payload = {
+        'tool_name': 'exec_command',
+        'cwd': str(start),
+        'tool_input': {'cmd': 'git status', 'workdir': str(other)},
+    }
+    assert 'Never push a branch.' in run_main(monkeypatch, capsys, payload)
+
+
+def test_rules_loader_retries_a_root_whose_read_failed(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    start = make_repo(tmp_path / 'start', 'start rules\n')
+    other = make_repo(tmp_path / 'other')
+    run_main(monkeypatch, capsys, bash('ls', start))
+    (other / 'AGENTS.md').chmod(0)
+    if os.access(other / 'AGENTS.md', os.R_OK):
+        pytest.skip('permissions not enforced')
+    assert run_main(monkeypatch, capsys, bash(f'cd {other}', start)) == ''
+    (other / 'AGENTS.md').chmod(0o644)
+    assert 'Never push a branch.' in run_main(monkeypatch, capsys, bash(f'cd {other}', start))
+
+
+def test_rules_loader_skips_a_worktree_matching_the_startup_rules(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    start = make_repo(tmp_path / 'start')
+    twin = make_repo(tmp_path / 'twin')
+    run_main(monkeypatch, capsys, bash('ls', start))
+    assert run_main(monkeypatch, capsys, bash(f'cd {twin}', start)) == ''
+
+
+def test_oversized_rules_are_not_read(tmp_path, monkeypatch) -> None:
+    other = make_repo(tmp_path / 'other', 'x' * 50_000)
+
+    def fail(*_args, **_kwargs) -> None:
+        raise AssertionError('read an oversized file')
+
+    monkeypatch.setattr('builtins.open', fail)
+    assert read_rules(str(other / 'AGENTS.md')) == (50_000, None)
+
+
+@pytest.mark.parametrize(
+    ('command', 'expected'),
+    [
+        ('cd -- /repo', ['/repo']),
+        ('git -C /parent -C child log', ['/parent/child']),
+        ('(cd /one); cd /two', ['/one', '/two']),
+        ('cd /repo\\ with\\ spaces', ['/repo with spaces']),
+        ('cat <<EOF\ncd /one\nEOF\ncd /two', ['/two']),
+        ('echo "git -C /repo status"', []),
+        ("echo 'cd /one'; cd /two", ['/two']),
+        ('cd /a && git -C b status', ['/a', '/a/b']),
+        ('git -c k=v -C /r status', ['/r']),
+    ],
+)
+def test_work_dirs_parses_shell_commands(command, expected) -> None:
+    data = {'tool_name': 'Bash', 'cwd': '/', 'tool_input': {'command': command}}
+    assert work_dirs(data) == ['/', *expected]
+
+
+def test_work_dirs_parses_a_64kb_command_fast() -> None:
+    data = {'tool_name': 'Bash', 'cwd': '/', 'tool_input': {'command': 'git ' * 16_384}}
+    start = time.perf_counter()
+    work_dirs(data)
+    assert time.perf_counter() - start < 0.05
