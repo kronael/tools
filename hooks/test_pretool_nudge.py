@@ -13,6 +13,7 @@ import pytest
 from codex_hook import normalize
 from pretool_nudge import extract_path
 from pretool_nudge import format_markdown
+from pretool_nudge import load_repo_rules
 from pretool_nudge import main
 from pretool_nudge import process
 from pretool_nudge import read_rules
@@ -890,3 +891,19 @@ def test_work_dirs_parses_a_64kb_command_fast() -> None:
     start = time.perf_counter()
     work_dirs(data)
     assert time.perf_counter() - start < 0.5
+
+
+def test_rules_loader_injects_codex_first_command_repo(tmp_path: Path) -> None:
+    repo = tmp_path / 'b'
+    (repo / '.git').mkdir(parents=True)
+    (repo / 'AGENTS.md').write_text('rules of b\n')
+    cache = str(tmp_path / 'cache.txt')
+    data = {
+        'harness': 'codex',
+        'tool_name': 'Bash',
+        'cwd': str(repo),
+        'tool_input': {'command': 'ls'},
+    }
+    text = load_repo_rules(data, cache)
+    assert text is not None
+    assert 'rules of b' in text

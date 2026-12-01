@@ -530,7 +530,8 @@ def load_repo_rules(data: object, cache_file: str) -> str | None:
         dirs = work_dirs(data)
         if not dirs:
             return None
-        if not has_seen(cache_file, 'start'):
+        # Codex sends each command's own directory as cwd, not the launch directory.
+        if data.get('harness') != 'codex' and not has_seen(cache_file, 'start'):
             remember(cache_file, 'start')
             start_root = find_repo_root(os.path.join(dirs[0], 'x'))
             if start_root:
