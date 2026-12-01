@@ -85,11 +85,13 @@ maps to `/wisdom`, and a shell command that names one gets that nudge once per
 session. It also blocks the
 unsafe shell commands `UNSAFE_COMMAND_PATTERNS` in `pretool_nudge.py` names,
 and Codex `resume` commands inside Codex. Independent workers, auth checks and
-help commands are permitted. A push, PR merge, approving review or `gh release
-create` is NEVER blocked here: the permission prompt is its gate. The settings
-`ask` rules prompt for a push that names `master` or `main` (`git push`, `rip`, `rig`) and
-the CLI merge, approval and release, and this hook asks for an approving review
-or merge in any other `gh` form (REST, GraphQL).
+help commands are permitted. A push to `master` or `main`, a PR merge, an
+approving review or `gh release create` is NEVER blocked here: the permission
+prompt is its gate. The settings `ask` rules prompt for a push whose command
+names `refs/heads/master`, `refs/heads/main` or the word ` master`/` main`
+(`git push`, `rip`, `rig`); other pushes are allowed. They also cover the CLI
+merge, approval and release, and this hook asks for an approving review or
+merge in any other `gh` form (REST, GraphQL).
 
 It also refuses a `gh` command that posts GitHub text whose body fails
 `gh_text_lint.py`: `gh pr create`/`edit`, `gh issue create`/`edit`, `gh pr
