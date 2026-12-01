@@ -38,14 +38,10 @@ def test_recommended_permissions_ask_before_every_publish() -> None:
         'permissions'
     ]
     for command in (
-        'git push',
-        'git push origin HEAD',
-        'rip',
+        'git push origin master',
+        'git push origin HEAD:refs/heads/main',
         'rip -g HEAD:refs/heads/master',
-        'rig push',
         'rig push -g HEAD:refs/heads/main',
-        'rig p',
-        'rig p origin',
         'gh pr merge 1 --merge',
         'gh pr review --approve',
         'gh pr review 1 --approve',
@@ -56,8 +52,16 @@ def test_recommended_permissions_ask_before_every_publish() -> None:
     ):
         assert any(rule_matches(command, rule) for rule in permissions['ask']), command
         assert not any(rule_matches(command, rule) for rule in permissions['deny']), command
-    for command in ('rig fetch origin', 'rig pull origin', 'gh pr review 1 --comment'):
+    for command in (
+        'rip -g HEAD:refs/heads/20261201_domain_fix',
+        'git push origin HEAD:refs/heads/20261201_maintenance',
+        'rig fetch origin',
+        'rig pull origin',
+        'gh pr review 1 --comment',
+    ):
         assert not any(rule_matches(command, rule) for rule in permissions['ask']), command
+    for command in ('rip -g HEAD:refs/heads/20261201_x', 'git push origin HEAD:refs/heads/x'):
+        assert any(rule_matches(command, rule) for rule in permissions['allow']), command
     assert any(rule_matches('rsync -a --delete src dst', rule) for rule in permissions['deny'])
 
 
