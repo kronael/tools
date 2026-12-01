@@ -58,7 +58,7 @@ base. Example — the rsx-cast "Cemani" palette from a black-rooster-in-spring
 photo: iridescent-teal sheen `#57b0a3`, warm olive-gold bokeh `#c9a24e`,
 earth-brown `#b0703f`, moss `#9aad4c`, warm off-white `#ece6d8`, dim
 `#8f8672`, on a warm-dark `monokai` base. Full hex + semantic mapping live in
-the project (`rsx-cast/demo/CLAUDE.md`), not here.
+the project (`rsx-cast/demo/AGENTS.md`), not here.
 
 ## Typewriter reveal: box height jitters unless you render the FULL structure
 Revealing text character-by-character against only the text typed so far
@@ -74,13 +74,13 @@ Don't treat `rsx-book/demo/bench-live.sh` as the only worked example — by
 `░▒▓█` ramp: naive `BTreeMap` → slab+compression → the depth-invariant match
 bench), `rsx-matching`, `rsx-risk`, `rsx-cast` (a `pitch.py`+`rich` narrative
 variant, not bash), `rsx-term`. Each lives at `rsx-<crate>/demo/` with a
-`bench-live.sh` or `pitch.py`, a `demo/CLAUDE.md` (the per-crate story +
+`bench-live.sh` or `pitch.py`, a `demo/AGENTS.md` (the per-crate story +
 honesty caveats + regeneration steps), and exactly one tracked artifact
 `<crate>-live-opt.gif` (raw `.gif`/`.cast` gitignored). All five share: the
-project's canonical palette (documented once, `rsx-cast/demo/CLAUDE.md`),
+project's canonical palette (documented once, `rsx-cast/demo/AGENTS.md`),
 warm-dark `agg --theme monokai` base, the neutrino mascot close
 (`····▸ rsx`), and a single closing CTA ("Read the code." + repo URL). When
-prompted for "the RSX demo," read the target crate's own `demo/CLAUDE.md` —
+prompted for "the RSX demo," read the target crate's own `demo/AGENTS.md` —
 each has crate-specific honesty caveats (e.g. rsx-book's single-core/shared-
 host variance note) that don't belong in this project-agnostic skill.
 

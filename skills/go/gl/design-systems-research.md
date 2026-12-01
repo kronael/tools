@@ -190,7 +190,7 @@ model (`Scene`), so it's a data-flow decision, not styling.
 10. **Freshness at the point of reading** — stale data ages in place; never a
     full-colour last-known frame with only a corner dot flipped.
 
-## Recommended token structure for `rsx-glass/CLAUDE.md` + a `tokens.go`
+## Recommended token structure for `rsx-glass/AGENTS.md` + a `tokens.go`
 
 A flat, testable table the Grid builder resolves and the shader reads dumb —
 formalising what `grid.go` already gestures at:

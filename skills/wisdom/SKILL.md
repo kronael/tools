@@ -148,9 +148,12 @@ What a router is, when to make one, its dispatch table, file layout and the `SKI
 
 ## AGENTS.md (project)
 
-- Project-specific only — skills carry general knowledge. Where each sits — one
-  `AGENTS.md` per directory with its `CLAUDE.md` symlink, subtree rules in the
-  subtree — is `readme` → `topology.md` § Instruction files.
+- ALWAYS write a repo's rules in its `AGENTS.md`. `CLAUDE.md` is only a
+  symlink to it, so Claude Code loads the same file. An ask to read, add or
+  change a rule in a repo's `CLAUDE.md` means its `AGENTS.md`. Placement — one
+  per directory, subtree rules in the subtree — is `readme` → `topology.md`
+  § Instruction files.
+- Project-specific only — skills carry general knowledge.
 - NEVER repeat what README/ARCHITECTURE/docs say — architecture, state machines
   and external systems are ARCHITECTURE.md's. ALWAYS cut re-explanation to a
   one-line pointer; keep only the invariants, gotchas and syntax an editor must

@@ -158,7 +158,7 @@ from re-exploring the codebase:
 
 - `{project_path}` (project summary)
 - `{plan_path}` (execution plan)
-- `CLAUDE.md` (project patterns)
+- `AGENTS.md` (project rules)
 
 ## How to Work
 
