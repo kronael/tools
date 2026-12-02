@@ -473,15 +473,15 @@
   `shell_dirs` reads `cd` and `git -C` targets with a small tokenizer, not a shell parser. It
   misses `if cd /repo; then`, `{ cd /repo; }`, `sudo -n git -C /repo`, keeps a `cd` inside a
   pipeline or background job for later relative targets, and can read a comment or a second
-  heredoc body as a command (Astra re-audit 2026-12-01). The worst outcome is a missed or an extra
-  rules injection; the call itself is never blocked. No test — deliberate limit.
+  heredoc body as a command. The worst outcome is a missed or an extra rules injection; the call
+  itself is never blocked. No test — deliberate limit.
 - **RULES-LOADER-CACHE-RACE** (LOW, deliberate limit) — `load_repo_rules` checks and appends the
-  session cache in two steps, so concurrent tool calls can inject the same rules twice (eight
-  parallel calls: 1-2 injections). Fix needs a lock on the cache file. No test — deliberate limit.
+  session cache in two steps, so concurrent tool calls can inject the same rules twice. No test —
+  deliberate limit.
 - **CODEX-APPLY-PATCH-PATH** (LOW, bug) — `extract_apply_patch_path` reads `tool_input.patch`,
   while Codex sends the patch in `tool_input.command`, so file nudges and the rules loader see no
-  path for a Codex `apply_patch`. Predates the loader. **Check:** replay a Codex apply_patch
-  payload through `codex_hook.py`; expect the patched file's directory in `work_dirs`.
+  path for a Codex `apply_patch`. **Check:** replay a Codex apply_patch payload through
+  `codex_hook.py`; expect the patched file's directory in `work_dirs`.
 
 - **CAVEMAN-HOOK-NOT-RUN-IN-A-LIVE-SESSION** (MED, hooks) — needs the owner's
   trial. `hooks/caveman.py` denies a brief-mode `SendUserMessage` over

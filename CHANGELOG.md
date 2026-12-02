@@ -12,9 +12,7 @@
 >
 > Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
 
-- `settings-recommended.json`: `ask` matches `refs/heads/master`, `refs/heads/main` or ` master`/` main` in `git push`, `rip` and `rig`; `allow` adds `git push` and `rip`.
-- Global rules: the permission prompt gates pushes to master or main only.
-- `dispatch`: Fable at xhigh through an Opus lead for research and after a safeguards stop.
+- `dispatch`: Requested xhigh research uses Fable; a stopped Claude worker relaunches on Fable.
 
 ### Operator note
 
@@ -32,7 +30,6 @@ A sync adds the new `ask` rules but does not remove old ones. Delete `Bash(git p
 > Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
 
 - `pretool_nudge.py`: a tool call that works in a repository the session has not loaded (a `cd` or `git -C` target, a file path, a Codex workdir) injects that repository's `AGENTS.md`, else `CLAUDE.md`, once per session.
-- `wisdom`: a repo's rules live in `AGENTS.md`; `CLAUDE.md` is a symlink to it.
 
 ## [v0.5.17] — 20261201
 

@@ -140,12 +140,12 @@ Codex sees matched Kronael routes as `@skill` instead of `/skill`.
    a shell command (resolved in order; a `$VAR` or backtick argument is
    skipped) and the directory of a file path. Each directory walks up to the
    first `.git`; a root not yet in the session cache injects its `AGENTS.md`,
-   else `CLAUDE.md`, once as `additionalContext`. The session's first call
-   marks its own cwd's repository loaded (Claude Code read it at start). Skipped:
+   else `CLAUDE.md`, once as `additionalContext`. Claude skips its startup
+   repository; Codex injects its first command's repository. Skipped:
    `~/.claude/CLAUDE.md`, and a file whose bytes were already injected (a
    worktree of an injected repository). A file over `RULES_MAX_BYTES` becomes
-   a one-line pointer. Any error → no output. Codex passes the text through
-   `rewrite_nudge_output`, which turns `/skill` names into `@skill`.
+   a one-line pointer. Any error → no output. Injected rules remain verbatim
+   (`codex_hook` skips the `/skill` rewrite for them).
 1. For shell tools (`Bash`, Codex `exec_command`), `unsafe_command_reason`
    applies the shell guards documented in `README.md` § pretool_nudge.py.
    Codex calls also reject recursive `codex resume` or `codex exec resume`.
