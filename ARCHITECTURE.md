@@ -72,10 +72,11 @@ files at the same native paths, `~/.claude/skills/<name>` and
 The `install` step runs on the arizuko host and keeps what works in a chat
 agent's guest:
 
-- Skills: all of `skills/` except `diary`, `solve`, `recall-memories` and
-  `compact-memories`, whose core versions read arizuko's memory layout
-  (`~/diary`, `~/episodes`, `~/facts`), and `global`, `owner`, `emacs` and
-  `server-init`, which serve host sessions.
+- Skills: all of `skills/` except each skill arizuko adapts itself, so core's
+  copy wins (the TUNED and UPSTREAM-AHEAD groups of arizuko's
+  `ant/sync-skills.sh`: core reads arizuko's memory layout, `~/diary`,
+  `~/episodes`, `~/facts`, and carries no host-only text), and `global`,
+  `owner`, `emacs` and `server-init`, which serve host sessions.
 - Hooks: `prompt_nudge.py` and `pretool_nudge.py` with `gh_text_lint.py`,
   `caveman.py` (imported, unwired), `codex_hook.py` and `lib/`. The step writes their entries from
   `settings-recommended.json` to `.claude/settings.json` and from
