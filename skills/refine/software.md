@@ -228,6 +228,13 @@ reads to pick the agent type.
   production caller): a finding, patched at the use site instead (`py` →
   `testing.md`).
 
+## Changed behaviour no test pins `correctness`
+
+- ALWAYS list each behaviour the range changes, read from the diff and never
+  from the description, and name the test that fails without it: revert that
+  hunk in a throwaway worktree and run the test. A behaviour no test turns red
+  is a finding.
+
 ## Swallowed, softened and retried errors `correctness`
 
 - ALWAYS grep the diff for the swallow shapes: `_ = err`, `if err == nil {`
