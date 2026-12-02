@@ -669,6 +669,15 @@ def test_action_permission_modes(mode, decision):
     assert output['permissionDecision'] == decision
 
 
+@pytest.mark.parametrize('command', ['gh pr merge 1', 'gh pr review 1 --approve'])
+def test_action_allowed_for_granted_arizuko_folder(command, monkeypatch):
+    monkeypatch.setenv('ARIZUKO_GH_WRITE', '1')
+    assert process({'tool_name': 'Bash', 'tool_input': {'command': command}}) is None
+    monkeypatch.setenv('ARIZUKO_GH_WRITE', '0')
+    output = process({'tool_name': 'Bash', 'tool_input': {'command': command}})
+    assert output['hookSpecificOutput']['permissionDecision'] == 'ask'
+
+
 def test_action_fires_each_time(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv('HOME', str(tmp_path))
     payload = json.dumps(

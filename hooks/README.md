@@ -88,7 +88,8 @@ and Codex `resume` commands inside Codex. Independent workers, auth checks and
 help commands are permitted. A push to `master` or `main`, a PR merge, an
 approving review or `gh release create` is NEVER blocked here. Approval
 policy: WISDOM § Git. Command patterns: `settings-recommended.json`. This hook
-asks for an approving review or merge in any other `gh` form (REST, GraphQL).
+asks for an approving review or merge in any other `gh` form (REST, GraphQL),
+except in an arizuko guest whose folder holds `gh:write` (`ARIZUKO_GH_WRITE=1`).
 
 It also refuses a `gh` command that posts GitHub text whose body fails
 `gh_text_lint.py`: `gh pr create`/`edit`, `gh issue create`/`edit`, `gh pr

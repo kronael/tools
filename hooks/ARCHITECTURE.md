@@ -155,7 +155,9 @@ Codex sees matched Kronael routes as `@skill` instead of `/skill`.
    the failing lines and the skill that owns the text. A segment that submits
    findings, where `github_action` returns `SUBMIT`, is blocked unless the
    latest human prompt contains `SUBMIT REVIEW`; no transcript blocks.
-   Then `command_action` checks for an approving review or PR merge.
+   Then `command_action` checks for an approving review or PR merge, unless
+   `ARIZUKO_GH_WRITE=1`: an arizuko guest has no human to answer, and that
+   variable carries the operator's `gh:write` grant on the folder.
    Claude receives a `PreToolUse` native `ask` in every permission mode; a
    mode that cannot show the prompt (`-p`, `dontAsk`) denies it there. This
    hook returns `deny` to Codex with the pending command, because a Codex

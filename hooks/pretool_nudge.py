@@ -266,7 +266,7 @@ def process(data: object) -> dict | None:
             action = command_action(command, data.get('cwd'))
         except Exception as err:
             return {'decision': 'block', 'reason': f'block: cannot inspect GitHub action ({err})'}
-        if action in {Action.APPROVE, Action.MERGE}:
+        if action in {Action.APPROVE, Action.MERGE} and os.environ.get('ARIZUKO_GH_WRITE') != '1':
             label = 'approving review' if action is Action.APPROVE else 'PR merge'
             if data.get('harness') == 'codex':
                 decision = 'deny'
