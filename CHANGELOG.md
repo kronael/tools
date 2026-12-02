@@ -1,5 +1,25 @@
 # Changelog
 
+## [v0.5.20] — 20261202
+
+> kronael v0.5.20 — prompts only for master and main
+>
+> Pushes to a branch no longer stop for approval; a push to master or main still asks.
+>
+> • Branch pushes — allowed without a prompt (`git push`, `rip`)
+> • master and main — a push naming refs/heads/master or main, or the plain branch word, asks
+> • dispatch — a stopped worker relaunches as an Opus lead running Fable
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- `settings-recommended.json`: `ask` matches `refs/heads/master`, `refs/heads/main` or ` master`/` main` in `git push`, `rip` and `rig`; `allow` adds `git push` and `rip`.
+- Global rules: the permission prompt gates pushes to master or main only.
+- `dispatch`: Fable at xhigh through an Opus lead for research and after a safeguards stop.
+
+### Operator note
+
+A sync adds the new `ask` rules but does not remove old ones. Delete `Bash(git push *)`, `Bash(rip *)`, `Bash(rig push *)` and `Bash(rig p *)` from `permissions.ask` in `~/.claude/settings.json` by hand.
+
 ## [v0.5.18] — 20261201
 
 > kronael v0.5.18 — repo rules follow you
