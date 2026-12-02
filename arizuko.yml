@@ -11,13 +11,9 @@ install: |
     prefix = Path(sys.argv[1])
     (prefix / 'AGENTS.md').unlink()  # this repo's conventions, not an agent manual
     (prefix / 'CLAUDE.md').unlink(missing_ok=True)
-    # Core keeps its own copy of each skill arizuko adapts (arizuko's
-    # ant/sync-skills.sh, TUNED and UPSTREAM-AHEAD): the arizuko memory layout,
-    # no host-only text. global, owner, emacs and server-init serve this host only.
-    skip = {'bugs', 'commit', 'compact-memories', 'create', 'diary', 'fin', 'go',
-            'improve', 'learn', 'merge', 'ops', 'py', 'readme', 'recall-memories',
-            'refine', 'release', 'rs', 'sh', 'ship', 'software', 'solve', 'specs',
-            'sql', 'ts', 'tweet', 'visual', 'wisdom', 'writing',
+    # diary, solve, recall-memories, compact-memories: core keeps the arizuko
+    # memory layout (~/diary, ~/episodes, ~/facts). The rest serve this host only.
+    skip = {'diary', 'solve', 'recall-memories', 'compact-memories',
             'global', 'owner', 'emacs', 'server-init'}
     for name in skip:
         shutil.rmtree(prefix / 'skills' / name)
