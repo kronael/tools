@@ -40,6 +40,8 @@ def test_recommended_permissions_ask_before_every_publish() -> None:
     for command in (
         'git push origin master',
         'git push origin HEAD:refs/heads/main',
+        'git push origin HEAD:main',
+        'git push origin HEAD:master',
         'rip -g HEAD:refs/heads/master',
         'rig push -g HEAD:refs/heads/main',
         'gh pr merge 1 --merge',

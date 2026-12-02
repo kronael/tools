@@ -21,6 +21,8 @@
       "Bash(git push *refs/heads/main*)",
       "Bash(git push * master*)",
       "Bash(git push * main*)",
+      "Bash(git push *:master*)",
+      "Bash(git push *:main*)",
       "Bash(rip *refs/heads/master*)",
       "Bash(rip *refs/heads/main*)",
       "Bash(rig *refs/heads/master*)",
