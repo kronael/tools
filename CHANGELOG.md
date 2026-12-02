@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.5.21] — 20261202
+
+> kronael v0.5.21 — newer models, shorter rules
+>
+> Workers move to the newest Codex and Claude models, caveman's TL;DR follows the DISTILL phase, and repeated rules are cut.
+>
+> • Models — Astra and Sol on gpt-6.2, Fable 5.2, Haiku 5.5
+> • TL;DR — written by the DISTILL phase in the global rules
+> • Push prompts — `git push origin HEAD:main` and `HEAD:master` now ask too
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.20] — 20261202
 
 > kronael v0.5.20 — prompts only for master and main
