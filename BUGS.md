@@ -159,13 +159,6 @@
   reach for it, in the same shape as the existing layout pattern. Reproduce:
   `grep -i 'sequence\|swimlane\|state' skills/diagrams/SKILL.md` → no hits.
 
-- **BOX-HAIKU-PIN-BEHIND-AGENT-PIN** (LOW, config) — CONFIRMED at HEAD
-  2026-10-16, no test — config. `agents/haiku.md` pins the `haiku` alias,
-  which Claude Code resolves to the latest Haiku (`claude-haiku-5-5` in
-  2.1.301), while `qemubox haiku` starts Claude Code on the dated previous model
-  `claude-haiku-4-5-20251001`; `qemubox/test-parity.sh` pins that string.
-  **Fix:** the box alias takes `claude-haiku-5-5` and the test follows.
-
 - **BUGS-SIGN-OFF-ENTRIES-PREDATE-OPTIONS** (LOW, docs) — owner decision, no
   test — docs. `skills/bugs/SKILL.md` § Entry format requires `**Options:**`
   and `**Default if nothing is decided:**` on every entry whose status is
@@ -1252,7 +1245,7 @@
   (`ship/__main__.py:152`, `ship/__main__.py:156`). The verifier builds its
   client from the `REVIEWER` row (`ship/judge.py:216`) and takes only the
   timeout of the `VERIFIER` row (`ship/judge.py:230`), whose codex backend,
-  `gpt-6-astra` model, `high` effort and `read-only` sandbox nothing reads
+  `gpt-6.2-astra` model, `high` effort and `read-only` sandbox nothing reads
   (`ship/config.py:66`). **Fix:** delete the two unused rows, and either run
   the verifier from its own row or cut that row to its timeout. No test —
   design.

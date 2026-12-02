@@ -24,13 +24,13 @@ artifacts.
 | Sweep | List every call site, reference or match, or collect text that only feeds another agent; no conclusion of its own | Haiku / medium, or Sonnet / low for a wide tree | `gpt-6-luna` / medium | Lightweight |
 | Mechanical | Named-file inventories, searches, one-file summaries, bounded exact edits outside docs, or merges and rebases with stated conflict rules; no unresolved judgment | Haiku / medium | `gpt-6-luna` / medium | Lightweight |
 | Coding | Implement settled code or test changes beyond Mechanical, resolve semantic conflicts, investigate a bug or gather nontrivial facts | Sonnet / medium | `gpt-6.1-terra` / medium | Implementation |
-| Algorithm | Find or solve an algorithm — a search, an optimization, a numeric or concurrency design — even when the output is code | Opus / high | `gpt-6.1-sol` / high | Judgment |
-| Documentation | Write, restructure or sync docs — README, ARCHITECTURE, CHANGELOG, AGENTS.md, skill text, docs pages, diagrams, a shipped spec folded into docs | Opus / high | `gpt-6.1-sol` / high | Judgment |
-| Planning | Inspect current code; name files, symbols, code excerpts, edits, dependencies and verification gates; write or complete the spec's module map (`plan.md` § Module map) | Opus / high | `gpt-6.1-sol` / high | Judgment |
-| Review | Judge code, specs or detailed plans for correctness and consistency; verify claims against the implementation; systemic risks use Audit | Opus / high | `gpt-6.1-sol` / high | Judgment |
+| Algorithm | Find or solve an algorithm — a search, an optimization, a numeric or concurrency design — even when the output is code | Opus / high | `gpt-6.2-sol` / high | Judgment |
+| Documentation | Write, restructure or sync docs — README, ARCHITECTURE, CHANGELOG, AGENTS.md, skill text, docs pages, diagrams, a shipped spec folded into docs | Opus / high | `gpt-6.2-sol` / high | Judgment |
+| Planning | Inspect current code; name files, symbols, code excerpts, edits, dependencies and verification gates; write or complete the spec's module map (`plan.md` § Module map) | Opus / high | `gpt-6.2-sol` / high | Judgment |
+| Review | Judge code, specs or detailed plans for correctness and consistency; verify claims against the implementation; systemic risks use Audit | Opus / high | `gpt-6.2-sol` / high | Judgment |
 | Rules review | Check changed paths against the instruction files that govern them (`AGENTS.md`, skills), quoting each broken rule; compliance only, no judgment of behavior | Sonnet / high | `gpt-6.1-terra` / high | Implementation |
-| Audit | Challenge a whole change, release or plan; assess systemic assumptions, CEO/CTO concerns, security or red-team risks | Fable / high | `gpt-6-astra` / high | Judgment |
-| Spec | Define high-level product purpose, users, behavior, contracts, scope and acceptance; leave code edits to planning | Opus / high | `gpt-6.1-sol` / high | Judgment |
+| Audit | Challenge a whole change, release or plan; assess systemic assumptions, CEO/CTO concerns, security or red-team risks | Fable / high | `gpt-6.2-astra` / high | Judgment |
+| Spec | Define high-level product purpose, users, behavior, contracts, scope and acceptance; leave code edits to planning | Opus / high | `gpt-6.2-sol` / high | Judgment |
 
 - A Judgment task ALWAYS runs one effort level above Coding: high while Coding
   is medium. ALWAYS move every Judgment row with a change to Coding's effort.
@@ -117,7 +117,7 @@ built, a change before it merges, a claim before it is reported, or an approach
 that stalls. NEVER use it for a lookup or a fact the parent can verify itself.
 
 - ALWAYS run it as an Audit on the other provider than the author's: from
-  Claude, `gpt-6-astra` / high through `codex`; from Codex, Fable / high. An
+  Claude, `gpt-6.2-astra` / high through `codex`; from Codex, Fable / high. An
   owner-named model or effort overrides this. NEVER use the author's own model:
   it is not independent.
 - ALWAYS ask what breaks or what is missing, NEVER "is this correct?". Give the

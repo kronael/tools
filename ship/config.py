@@ -63,7 +63,7 @@ ROLES: dict[Role, RoleSpec] = {
     Role.VALIDATOR: RoleSpec(Backend.CLAUDE, Tier.REVIEW, "xhigh", 600, "plan"),
     Role.SPEC_CHECK: RoleSpec(Backend.CLAUDE, Tier.REVIEW, "xhigh", 300, "plan"),
     Role.REVIEWER: RoleSpec(Backend.CLAUDE, Tier.REVIEW, "xhigh", 600, "plan"),
-    Role.VERIFIER: RoleSpec(Backend.CODEX, "gpt-6-astra", "high", 900, "read-only"),
+    Role.VERIFIER: RoleSpec(Backend.CODEX, "gpt-6.2-astra", "high", 900, "read-only"),
 }
 
 

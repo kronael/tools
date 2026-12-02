@@ -146,7 +146,7 @@ def test_role_table(config):
     assert [spec_check.model, spec_check.timeout] == ["opus", 300]
     assert verifier.backend is Backend.CODEX
     assert [verifier.model, verifier.effort, verifier.mode, verifier.timeout] == [
-        "gpt-6-astra",
+        "gpt-6.2-astra",
         "high",
         "read-only",
         900,
@@ -966,13 +966,13 @@ async def test_codex_argv_carries_model_effort_and_schema():
         patch("ship.codex_cli.shutil.which", return_value="/usr/bin/codex"),
         patch("asyncio.create_subprocess_exec", side_effect=spawn),
     ):
-        client = CodexClient(model="gpt-6-astra", effort="high", output_schema=schema)
+        client = CodexClient(model="gpt-6.2-astra", effort="high", output_schema=schema)
         output = await client.execute("find gaps")
 
     argv = seen["argv"]
     assert isinstance(argv, list)
     assert output == "ok"
-    assert argv[argv.index("--model") + 1] == "gpt-6-astra"
+    assert argv[argv.index("--model") + 1] == "gpt-6.2-astra"
     assert argv[argv.index("-c") + 1] == "model_reasoning_effort=high"
     assert argv[argv.index("--sandbox") + 1] == "read-only"
     assert seen["schema"] == schema
