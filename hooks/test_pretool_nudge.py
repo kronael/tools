@@ -767,17 +767,16 @@ def test_rules_loader_skips_the_start_cwd_repo(tmp_path, monkeypatch, capsys) ->
     assert run_main(monkeypatch, capsys, bash(f'cd {start}', start)) == ''
 
 
-def test_rules_loader_injects_a_symlinked_claude_md_once(tmp_path, monkeypatch, capsys) -> None:
+def test_rules_loader_injects_claude_md_without_agents_md(tmp_path, monkeypatch, capsys) -> None:
     monkeypatch.setenv('HOME', str(tmp_path / 'home'))
     start = make_repo(tmp_path / 'start', 'start rules\n')
     other = make_repo(tmp_path / 'other')
-    (other / 'CLAUDE.md').symlink_to('AGENTS.md')
+    (other / 'AGENTS.md').rename(other / 'CLAUDE.md')
     run_main(monkeypatch, capsys, bash('ls', start))
     out = run_main(monkeypatch, capsys, bash(f'cd {other}', start))
-    assert (
-        json.loads(out)['hookSpecificOutput']['additionalContext'].count('Never push a branch.')
-        == 1
-    )
+    text = json.loads(out)['hookSpecificOutput']['additionalContext']
+    assert 'its CLAUDE.md applies there' in text
+    assert 'Never push a branch.' in text
 
 
 def test_rules_loader_skips_a_worktree_with_identical_rules(tmp_path, monkeypatch, capsys) -> None:

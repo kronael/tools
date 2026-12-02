@@ -3,8 +3,6 @@
 # ask before an approving review or PR merge, and emit per-language file nudges.
 # PostToolUse, fed by post_tool_nudge.sh: reflow a written Markdown file when
 # its repository opted in with a root .rumdl.toml.
-# Also injects a repository's AGENTS.md or CLAUDE.md once per session when a tool call
-# works in a repository the session has not loaded (Claude Code loads nested files for Read only).
 # Production: silent-fail on any error, except an unsafe command is blocked and the GitHub text gate refuses on its own error.
 from __future__ import annotations
 
@@ -398,8 +396,6 @@ def remember(cache_file: str, key: str) -> None:
 
 
 def resolve_dir(arg: str, base: str) -> str | None:
-    """Pure: an absolute real path for a `cd` or `git -C` argument, None when the
-    shell would expand it (`$VAR`, backticks, `-`) or it is empty."""
     if not arg or arg == '-' or '$' in arg or '`' in arg:
         return None
     return os.path.realpath(os.path.join(base, os.path.expanduser(arg)))
@@ -417,8 +413,6 @@ def unquote_word(word: str) -> str:
 
 
 def segment_dirs(words: list[str], current: str, dirs: list[str]) -> str:
-    """Pure: add the directories one simple command works in to dirs and return
-    the directory the shell is in afterwards."""
     start = 0
     while start < len(words) and (words[start] in SHELL_WRAPPERS or '=' in words[start]):
         start += 1
@@ -447,9 +441,6 @@ def segment_dirs(words: list[str], current: str, dirs: list[str]) -> str:
 
 
 def shell_dirs(command: str, current: str) -> list[str]:
-    """Pure: the `cd` and `git -C` targets of a shell command, in one linear
-    pass. Quoted text and heredoc bodies are data; a `( … )` group restores
-    the directory it started in."""
     with contextlib.suppress(ValueError):
         command, _ = mark_heredocs(command)
     dirs: list[str] = []
@@ -471,9 +462,6 @@ def shell_dirs(command: str, current: str) -> list[str]:
 
 
 def work_dirs(data: dict) -> list[str]:
-    """Pure: the directories a tool call works in: its cwd, a command's
-    `workdir`, each `cd` and `git -C` target of a shell command, the directory
-    of a file path. The cwd is first."""
     cwd = data.get('cwd')
     if not isinstance(cwd, str) or not cwd:
         return []
@@ -509,8 +497,6 @@ def repo_rules_file(root: str) -> str | None:
 
 
 def read_rules(path: str) -> tuple[int, bytes | None]:
-    """Side-effecting: the file's size and its bytes, None when over the limit
-    (not read)."""
     size = os.stat(path).st_size
     if size > RULES_MAX_BYTES:
         return size, None
@@ -518,15 +504,8 @@ def read_rules(path: str) -> tuple[int, bytes | None]:
         return size, fh.read(RULES_MAX_BYTES)
 
 
-def load_repo_rules(data: object, cache_file: str) -> str | None:
-    """Side-effecting: the text of the AGENTS.md (else CLAUDE.md) of each
-    repository this call works in that the session has not loaded, else None.
-    The first call of a session marks its own cwd's repository loaded: Claude
-    Code read that file at start. A worktree whose file is byte-identical to
-    one already injected adds nothing. Silent on any error."""
+def load_repo_rules(data: dict, cache_file: str) -> str | None:
     try:
-        if not isinstance(data, dict):
-            return None
         dirs = work_dirs(data)
         if not dirs:
             return None
