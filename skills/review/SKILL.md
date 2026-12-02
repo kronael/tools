@@ -18,6 +18,7 @@ Two directions × an optional platform. Read the ONE matched file, then follow i
 | review a GitHub PR and post findings back to it | `give.md` § GitHub PR |
 | apply a PR's review comments | `take.md` § GitHub PR |
 | apply a local findings list / `BUGS.md` | `take.md` |
+| a PR assigned to you: review, fix and review again until it converges, then approve or request changes | the `refine` skill, `converge.md` |
 
 Bare `/review` = give, local. `give` produces findings (read-only); `take`
 applies them.

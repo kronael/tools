@@ -37,3 +37,15 @@ fresh checkout. NEVER read age or a dead lock as abandonment.
 
 ALWAYS state what was settled, what was corrected, what could not be settled
 from here and why, and each step-1 instruction's outcome.
+
+On a PR, ALWAYS also name the review the verdict makes, on the last audited
+SHA: converged (step 10.5) → `APPROVE`; not converged → `REQUEST_CHANGES`,
+its body each open finding with `file:line`, and the cap when the cap ended
+the run. NEVER approve while a finding is open, and NEVER submit while the
+PR's head differs from that SHA — push it first (§ Threads gives the
+refspec). The verdict is an outcome; the caller submits it through
+`gh-comment` § Submit when the user's instruction names it — on the owner's
+host behind the permission prompt (WISDOM § Git); for an autonomous agent its
+instruction file is that instruction. GitHub refuses both events from the
+account that opened the PR: then ALWAYS submit `COMMENT` with the verdict as
+the body's first line.

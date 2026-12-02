@@ -103,7 +103,8 @@ After the pending POST, ALWAYS report the review `html_url` and comment count.
 ALWAYS ask for `SUBMIT REVIEW` unless the user's latest message contains those words.
 NEVER treat other consent as that instruction; the hook refuses the call.
 ALWAYS submit findings with `POST /pulls/<PR>/reviews/<id>/events`, `--input -`,
-and heredoc `{"event":"COMMENT","body":""}` — NEVER `gh pr review`. Approving reviews follow WISDOM § Git.
+and heredoc `{"event":"COMMENT","body":""}` — NEVER `gh pr review`. A `refine`
+verdict names its own event (`refine/close.md` § Verdict). Approving reviews follow WISDOM § Git.
 
 ## Fallback: general comment
 
