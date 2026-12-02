@@ -469,6 +469,15 @@
 
 ## Hooks
 
+- **PRETOOL-GATE-BLOCKS-GRANTED-AGENT** (HIGH, hooks) — `pretool_nudge.py`
+  answers `ask` to `gh pr merge` and an approving review in every session. An
+  arizuko guest has no human to answer, so `ask` is a refusal there, even when
+  the folder holds arizuko's `gh:write` grant (`ARIZUKO_GH_WRITE=1`, which
+  arizuko's own gate in `ant/src/guards.ts` honors). **Measured:** sloth
+  `sloth/morha` transcripts, 2026-12-02: 10 refused `gh pr merge` and 8 refused
+  approvals on owner-ordered merges (vumilan/morha PRs 612, 613). **Fix:** skip
+  the approval ask when `ARIZUKO_GH_WRITE=1`.
+
 - **RULES-LOADER-SHELL-PARSE-LIMITS** (LOW, deliberate limit) — `hooks/pretool_nudge.py`
   `shell_dirs` reads `cd` and `git -C` targets with a small tokenizer, not a shell parser. It
   misses `if cd /repo; then`, `{ cd /repo; }`, `sudo -n git -C /repo`, keeps a `cd` inside a
