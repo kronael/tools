@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.5.23] — 20261202
+
+> kronael v0.5.23 — refine closes on any host
+>
+> The arizuko package ships the shared skills again, and refine's close steps now work inside an arizuko agent.
+>
+> • arizuko package — copies refine, fin and the other shared skills again
+> • Verdict — submitted with a plain gh api call outside the owner's host
+> • PR head push — plain git push outside the owner's host; an agent's instruction file signs off
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.22] — 20261202
 
 > kronael v0.5.22 — refine runs until converged
