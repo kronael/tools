@@ -1,5 +1,18 @@
 # Changelog
 
+## [v0.5.22] — 20261202
+
+> kronael v0.5.22 — refine runs until converged
+>
+> Refine now repeats audit, fix and a fresh audit until a round needs no fix, then ends in a review verdict.
+>
+> • Rounds — after a fix, a fresh worker audits again, blind to earlier rounds; three rounds at most
+> • Verdict — APPROVE when converged, else REQUEST_CHANGES with each open finding
+> • Tests — a new lens names, for each changed behaviour, the test that fails without it
+> • arizuko package — no longer replaces the skills arizuko adapts, such as refine and fin
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.21] — 20261202
 
 > kronael v0.5.21 — newer models, shorter rules
