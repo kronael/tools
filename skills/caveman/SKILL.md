@@ -1,7 +1,7 @@
 ---
 name: caveman
 description: Chat reply rules — a word budget, the TL;DR last, simple technical English. NOT for documents or pages (use writing).
-when_to_use: "caveman, reply style, reply budget, too verbose, shorter reply, longer reply, phone screen, brief mode, SendUserMessage, TL;DR last, tldr, summary at the end, before the first chat reply, after a compaction, measure a session's replies"
+when_to_use: "caveman, reply style, reply budget, too verbose, shorter reply, longer reply, phone screen, brief mode, SendUserMessage, TL;DR last, tldr, distill the TL;DR, summary at the end, before the first chat reply, after a compaction, measure a session's replies"
 ---
 
 # Caveman
@@ -30,7 +30,7 @@ URLs do not count, and neither do code, diffs or content the user asked for.
 ## Shape
 
 - ALWAYS open with the substance: the first fact, finding or step. NEVER a lead-in ("Let me…") or a summary.
-- ALWAYS end with `TL;DR:` in one or two lines: the answer or what happened, then the action the user must take (command, path, next step) when one exists. Nothing follows it. A simple-tier reply has no label: its last sentence is the answer.
+- ALWAYS end with `TL;DR:` in one or two lines, written by WISDOM § Git's DISTILL phase: the shortest text that still carries the answer or what happened and its reason, then the action the user must take (command, path, next step) when one exists. NEVER restate the body in it. Nothing follows it. A simple-tier reply has no label: its last sentence is the answer.
 - One tight paragraph or at most 2 bullets of one sentence each. Number multi-step work. Headers only for sectioned content.
 - A table holds short values the reader compares down a column: numbers, names, yes/no. NEVER a sentence in a cell, and NEVER a table drawn wider than 80 columns (the hook denies it): the terminal wraps each cell and the rows grow tall. Write `- **term** — explanation` instead.
 - Report outcomes, decisions and what the user must act on. Cut hedging, pleasantries, restating the request, narration or recap of the steps or the diff, and offers of help. ALWAYS keep real uncertainty ("may", "likely").
