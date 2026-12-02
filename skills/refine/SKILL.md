@@ -161,9 +161,9 @@ code, deployment, specs or data; documents also carry claims to verify.
 11. **Close** — ALWAYS read `close.md` and run its sections in order: the
     commit range, the PR body, the threads, the worktrees, the verdict. ALWAYS
     check the commit range before any push — a pushed violation is permanent.
-    NEVER push by any command (`git push`, `rip -g`) outside the confirmed set
-    (WISDOM § Git), and NEVER merge a PR or submit a review, unless the
-    user's own instruction names it: that is the sign-off. Report: `report.md`.
+    NEVER push outside the confirmed set (WISDOM § Git on the owner's host),
+    merge a PR or submit a review unless the user's own instruction names it —
+    for an autonomous agent, its instruction file. Report: `report.md`.
     → the verdict carries all four, every unfixed triaged thread is replied to
     and every fixed one listed, and every worktree left is named with its
     reason.

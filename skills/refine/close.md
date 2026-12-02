@@ -21,10 +21,11 @@ ALWAYS reply to each step-5 WON'T-FIX thread, and each FIX that step 8
 deferred, with the invariant or `BUGS.md` entry it matches, via `gh-comment` —
 its distill and review-on-wisdom phases and its sign-off gate. A FIX thread
 gets no reply here: ALWAYS list each with its thread id and fix SHA, and show
-the PR's own head refspec, `rip -g <fix-sha>:refs/heads/<headRefName>`; resolve
-and request re-review through `gh-comment` once that push lands. A bot-authored
-thread resolves once replied (`gh-comment` § Resolve a thread). ONLY threads
-addressed this pass.
+the PR's own head refspec, `<fix-sha>:refs/heads/<headRefName>` (`rip -g` on
+the owner's host, else `git push origin`); resolve and request re-review
+through `gh-comment` once that push lands. A bot-authored thread resolves
+once replied (`gh-comment` § Resolve a thread). ONLY threads addressed this
+pass.
 
 ## Worktrees
 
@@ -43,9 +44,10 @@ SHA: converged (step 10.5) → `APPROVE`; not converged → `REQUEST_CHANGES`,
 its body each open finding with `file:line`, and the cap when the cap ended
 the run. NEVER approve while a finding is open, and NEVER submit while the
 PR's head differs from that SHA — push it first (§ Threads gives the
-refspec). The verdict is an outcome; the caller submits it through
-`gh-comment` § Submit when the user's instruction names it — on the owner's
-host behind the permission prompt (WISDOM § Git); for an autonomous agent its
-instruction file is that instruction. GitHub refuses both events from the
-account that opened the PR: then ALWAYS submit `COMMENT` with the verdict as
-the body's first line.
+refspec). The verdict is an outcome; the caller submits it only when the
+user's instruction names it, or for an autonomous agent its instruction file:
+on the owner's host through `gh-comment` § Submit behind the permission
+prompt, elsewhere with `gh api repos/{owner}/{repo}/pulls/<n>/reviews -f
+commit_id=<sha> -f event=<EVENT> -f body=<body>`. GitHub refuses both events
+from the account that opened the PR: then ALWAYS submit `COMMENT` with the
+verdict as the body's first line.
