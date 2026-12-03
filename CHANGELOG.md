@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.5.25] — 20261203
+
+> kronael v0.5.25 — the arizuko package installs again
+>
+> The install step deleted `AGENTS.md`, which arizuko never copies into the package, so every install since 4151213b failed.
+>
+> • arizuko package — the install step removes only the copied `CLAUDE.md`
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.24] — 20261203
 
 > kronael v0.5.24 — a granted arizuko agent can merge
