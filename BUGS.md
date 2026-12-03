@@ -40,24 +40,6 @@
   the one-line descriptions, or exempt the toolkit in the skill; no test — the
   skill text and the Makefiles.
 
-- **REVIEW-SUBMIT-CHAT-GATE** (LOW, design) — needs sign-off. A push,
-  approval, merge and `gh release create` ask through the permission prompt,
-  but a findings-review submit still needs `SUBMIT REVIEW` in the user's newest
-  message (`hooks/gh_text_lint.py` `SUBMIT_REFUSED`), a second gate mechanism.
-  **Options:** (a) `Action.SUBMIT` returns `ask` like an approval and the
-  `SUBMIT REVIEW` rule leaves `gh-comment`, `review` and the hook docs;
-  (b) keep the chat word. **Default if nothing is decided:** (b). No test —
-  design.
-
-- **REVIEW-GIVE-PROMISES-A-SUBMIT-DIALOG** (LOW, docs) — CONFIRMED at HEAD
-  2026-11-12. `skills/review/give.md:115` says the hook "raises the permission
-  dialog on the exact submit command". `hooks/pretool_nudge.py:258` asks only
-  for an approving review and a PR merge; a findings submit after
-  `SUBMIT REVIEW` gets no prompt. An agent that leaves the payload to that
-  dialog shows it nowhere. **Fix:** state the gate as `gh-comment` § Submit
-  has it; goes away under REVIEW-SUBMIT-CHAT-GATE option (a). Measured:
-  `hooks/test_pretool_nudge.py::test_process_refuses_a_review_submit_the_user_did_not_ask_for`.
-
 - **CONFIRMED-SET-POINTERS-DANGLE** (LOW, docs) — CONFIRMED at HEAD
   2026-11-12. `skills/gh-comment/SKILL.md:173`, `skills/review/take.md:80`,
   `skills/refine/SKILL.md:176` and `skills/ship/SKILL.md:175` send a push to

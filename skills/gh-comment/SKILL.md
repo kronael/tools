@@ -100,8 +100,8 @@ ranges of a modified one (`gh pr diff <PR> | grep -A<N> "diff --git.*<filename>"
 ## Submit
 
 After the pending POST, ALWAYS report the review `html_url` and comment count.
-ALWAYS ask for `SUBMIT REVIEW` unless the user's latest message contains those words.
-NEVER treat other consent as that instruction; the hook refuses the call.
+ALWAYS run the submit only when the user asks to submit; the command raises the
+permission prompt, and the user's approval there is the gate.
 ALWAYS submit findings with `POST /pulls/<PR>/reviews/<id>/events`, `--input -`,
 and heredoc `{"event":"COMMENT","body":""}` — NEVER `gh pr review`. A `refine`
 verdict names its own event (`refine/close.md` § Verdict). Approving reviews follow WISDOM § Git.
@@ -197,7 +197,7 @@ gh pr comment <PR> --body "🤖 @<reviewer> <verb + object>. Please re-review."
   — a full-prose finding pasted into a PR comment is a defect
 - ALWAYS re-read a distilled body against the draft before posting: check that
   the cut did not take the re-raise clause, a file:line, or the failing input
-- ALWAYS leave a findings review PENDING — submitting is § Submit, on `SUBMIT REVIEW` only
+- ALWAYS leave a findings review PENDING — submitting is § Submit, when the user asks
 - ALWAYS batch inline comments into one POST — NEVER loop individual calls
 - ALWAYS fall back to a general PR comment with explicit `file:line` if a line is outside the diff
 - ALWAYS return the review `html_url` from the API response

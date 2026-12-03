@@ -152,10 +152,9 @@ Codex sees matched Kronael routes as `@skill` instead of `/skill`.
    Then `gh_text_lint.command_reason` checks each `gh` invocation that posts a
    PR body, an issue body or a comment is blocked when the body it carries
    fails the lint, cannot be read, or is required and absent. The reason names
-   the failing lines and the skill that owns the text. A segment that submits
-   findings, where `github_action` returns `SUBMIT`, is blocked unless the
-   latest human prompt contains `SUBMIT REVIEW`; no transcript blocks.
-   Then `command_action` checks for an approving review or PR merge, unless
+   the failing lines and the skill that owns the text.
+   Then `command_action` checks for an approving review, a PR merge or a
+   review submit (`SUBMIT`): each returns `ask`, or `deny` on Codex, unless
    `ARIZUKO_GH_WRITE=1`: an arizuko guest has no human to answer, and that
    variable carries the operator's `gh:write` grant on the folder.
    Claude receives a `PreToolUse` native `ask` in every permission mode; a
@@ -224,10 +223,7 @@ any other exception becomes the block reason. `github_action` recognises review
 submissions, approvals and merges in CLI, REST and GraphQL forms; ambiguous
 relevant input is refused. GraphQL inspection is bounded: block-string bodies
 and unresolved body values are refused. `command_action` checks each visible
-invocation, including command substitutions. `latest_prompt` walks the transcript
-backwards in 64 KiB chunks, skips tool-result lines before parsing, and
-returns the first `type: user` record that is not `isMeta`, not `isSidechain`
-and whose `origin.kind` is `human` or absent. Imported by `pretool_nudge.py`;
+invocation, including command substitutions. Imported by `pretool_nudge.py`;
 run by hand from `pr-draft` (with `--draft` and `--title`), `gh-issue` and
 `gh-comment`.
 

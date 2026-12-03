@@ -105,13 +105,10 @@ required body that is absent (`--fill`, `--web`) are refused too, and an
 exception inside the lint refuses rather than allows. A review submit — `gh pr
 review`, `gh api` on `/reviews/<id>/events`, a `/reviews` POST whose `--input`
 JSON or `-f`/`-F` field carries `event`, or the `submitPullRequestReview`
-mutation — is refused unless the newest message the user typed contains
-`SUBMIT REVIEW`; the hook reads it from the tail of the payload's
-`transcript_path`, skipping tool results, hook feedback (`isMeta`), task
-notifications (`origin.kind`) and a subagent's thread (`isSidechain`). No
-transcript — Codex, a payload without the field — refuses too: the user
-submits by hand. Posting the review without `event` stays PENDING and needs
-no ask. The lint is WISDOM § Git
+mutation — passes the body lint, then raises the permission prompt like an
+approving review or a PR merge; on Codex it is denied, so the user submits by
+hand. Posting the review without `event` stays PENDING and raises no prompt.
+The lint is WISDOM § Git
 made checkable: `🤖 ` before the first word and the robot nowhere else, none
 of the harness footer, the `**TL;DR:**` opening paragraph capped at 400 chars
 and the PR body at 1,000 in all. Supporting Markdown is allowed; `pr-draft`

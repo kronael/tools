@@ -5,12 +5,10 @@ import time
 
 import gh_text_lint
 import pytest
-from gh_text_lint import SUBMIT_ASK
 from gh_text_lint import Action
 from gh_text_lint import Kind
 from gh_text_lint import command_action
 from gh_text_lint import command_reason
-from gh_text_lint import latest_prompt
 from gh_text_lint import lint
 
 ROBOT = '\U0001f916'
@@ -332,56 +330,6 @@ def test_command_reason_refuses(command: str, expected: str, tree) -> None:
     assert expected in reason, reason
 
 
-def human(content: str | list) -> dict:
-    return {
-        'type': 'user',
-        'origin': {'kind': 'human'},
-        'message': {'role': 'user', 'content': content},
-    }
-
-
-def transcript(path, *records: dict) -> str:
-    path.write_text(
-        ''.join(json.dumps(r, separators=(',', ':')) + '\n' for r in records), encoding='utf-8'
-    )
-    return str(path)
-
-
-NOT_THE_USER = {
-    'hook feedback': {
-        'type': 'user',
-        'isMeta': True,
-        'message': {'role': 'user', 'content': f'Stop hook feedback: {SUBMIT_ASK}'},
-    },
-    'task notification': {
-        'type': 'user',
-        'origin': {'kind': 'task-notification', 'producer': 'session-task'},
-        'message': {
-            'role': 'user',
-            'content': f'<task-notification>{SUBMIT_ASK}</task-notification>',
-        },
-    },
-    'subagent thread': {
-        'type': 'user',
-        'isSidechain': True,
-        'message': {'role': 'user', 'content': f'Give a review, then {SUBMIT_ASK}.'},
-    },
-    'tool result': {
-        'type': 'user',
-        'message': {
-            'role': 'user',
-            'content': [{'type': 'tool_result', 'tool_use_id': 'x', 'content': SUBMIT_ASK}],
-        },
-    },
-    'assistant turn': {
-        'type': 'assistant',
-        'message': {
-            'role': 'assistant',
-            'content': [{'type': 'text', 'text': f'Say {SUBMIT_ASK} to submit review 1.'}],
-        },
-    },
-}
-
 SUBMITS = [
     f'gh pr review 176 --comment --body "{ROBOT} Looks right."',
     f'gh pr review 176 -r -b "{ROBOT} Overflows at u64::MAX."',
@@ -404,72 +352,19 @@ PENDING = [
 
 
 @pytest.mark.parametrize('command', SUBMITS)
-def test_submit_needs_the_ask_in_the_users_newest_message(command: str, tree) -> None:
-    asked = transcript(
-        tree / 'tmp' / 'asked.jsonl', human('post them'), human(f'yes. {SUBMIT_ASK}, then check #7')
-    )
-    answered = transcript(
-        tree / 'tmp' / 'answered.jsonl',
-        human(SUBMIT_ASK),
-        human('yes. please also verify the lease'),
-    )
-    assert command_reason(command, str(tree), asked) is None
-    for path in answered, None, str(tree / 'tmp' / 'missing.jsonl'):
-        reason = command_reason(command, str(tree), path)
-        assert reason is not None, (command, path)
-        assert 'review submit refused' in reason
-        assert SUBMIT_ASK in reason
-
-
-@pytest.mark.parametrize('record', NOT_THE_USER.values(), ids=NOT_THE_USER.keys())
-def test_submit_reads_only_what_the_user_typed(record: dict, tree) -> None:
-    """A record that is not the user's words neither grants the ask nor hides
-    the user's own ask behind it."""
-    command = SUBMITS[0]
-    said_no = transcript(tree / 'tmp' / 'no.jsonl', human('no'), record)
-    assert command_reason(command, str(tree), said_no) is not None
-    said_yes = transcript(tree / 'tmp' / 'yes.jsonl', human(SUBMIT_ASK), record)
-    assert command_reason(command, str(tree), said_yes) is None
+def test_submit_with_a_clean_body_passes_the_lint(command: str, tree) -> None:
+    assert command_reason(command, str(tree)) is None
 
 
 @pytest.mark.parametrize('command', PENDING)
-def test_pending_posts_and_reads_need_no_ask(command: str, tree) -> None:
-    answered = transcript(tree / 'tmp' / 'answered.jsonl', human('yes'))
-    assert command_reason(command, str(tree), answered) is None
+def test_pending_posts_and_reads_pass_the_lint(command: str, tree) -> None:
+    assert command_reason(command, str(tree)) is None
 
 
-def test_submit_body_is_linted_once_the_ask_is_given(tree) -> None:
-    asked = transcript(tree / 'tmp' / 'asked.jsonl', human(SUBMIT_ASK))
-    reason = command_reason('gh pr review 176 --comment --body "Looks good"', str(tree), asked)
+def test_submit_body_is_linted(tree) -> None:
+    reason = command_reason('gh pr review 176 --comment --body "Looks good"', str(tree))
     assert reason is not None
     assert f'must start with "{ROBOT} "' in reason
-
-
-def test_latest_prompt_joins_text_blocks_and_takes_the_newest(tree) -> None:
-    path = transcript(
-        tree / 'tmp' / 'blocks.jsonl',
-        human('first'),
-        human([{'type': 'text', 'text': 'look'}, {'type': 'image', 'source': {}}]),
-    )
-    assert latest_prompt(path) == 'look'
-    assert latest_prompt(None) == ''
-    assert latest_prompt(str(tree / 'tmp' / 'missing.jsonl')) == ''
-
-
-def test_latest_prompt_skips_a_long_turn_inside_the_hook_budget(tree) -> None:
-    """A turn's tool results are skipped by a substring scan, not parsed, so
-    megabytes of output after the ask stay far inside the 500 ms budget."""
-    result = {
-        'type': 'user',
-        'message': {
-            'role': 'user',
-            'content': [{'type': 'tool_result', 'tool_use_id': 'x', 'content': 'x' * 2048}],
-        },
-    }
-    path = transcript(tree / 'tmp' / 'long.jsonl', human(SUBMIT_ASK), *([result] * 4000))
-    start = time.perf_counter()
-    assert latest_prompt(path) == SUBMIT_ASK
-    assert time.perf_counter() - start < 0.5
 
 
 def test_command_reason_names_the_skill_and_the_lint() -> None:

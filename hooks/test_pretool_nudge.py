@@ -19,6 +19,8 @@ from pretool_nudge import process
 from pretool_nudge import read_rules
 from pretool_nudge import skill_for
 from pretool_nudge import work_dirs
+from test_gh_text_lint import GOOD_COMMENT
+from test_gh_text_lint import SUBMITS
 
 HOOKS_DIR = Path.cwd()
 LONG_LINE = '# Title\n\n' + 'word ' * 40 + '\n'
@@ -329,22 +331,58 @@ def test_process_allows_a_pr_body_that_passes_the_github_text_lint(tmp_path) -> 
     assert process(payload) is None
 
 
-def test_process_refuses_a_review_submit_the_user_did_not_ask_for(tmp_path) -> None:
-    transcript = tmp_path / 'transcript.jsonl'
-    payload = {
-        'tool_name': 'Bash',
-        'tool_input': {'command': 'gh api repos/o/r/pulls/1/reviews/2/events -f event=COMMENT'},
-        'cwd': str(tmp_path),
-        'transcript_path': str(transcript),
-    }
-    record = '{"type":"user","origin":{"kind":"human"},"message":{"role":"user","content":"%s"}}\n'
-    transcript.write_text(record % 'yes. please also verify the lease', encoding='utf-8')
-    result = process(payload)
+@pytest.fixture
+def review_tree(tmp_path):
+    (tmp_path / 'tmp').mkdir()
+    body = json.dumps(
+        {
+            'commit_id': 'abc',
+            'event': 'COMMENT',
+            'comments': [{'path': 'a.py', 'line': 1, 'body': GOOD_COMMENT}],
+        }
+    )
+    (tmp_path / 'tmp' / 'submit.json').write_text(body, encoding='utf-8')
+    return tmp_path
+
+
+@pytest.mark.parametrize('command', SUBMITS)
+def test_process_asks_before_a_review_submit(command: str, review_tree) -> None:
+    result = process(
+        {'tool_name': 'Bash', 'tool_input': {'command': command}, 'cwd': str(review_tree)}
+    )
+    assert result is not None
+    output = result['hookSpecificOutput']
+    assert output['permissionDecision'] == 'ask'
+    assert output['permissionDecisionReason'] == 'Approve this review submit command.'
+
+
+@pytest.mark.parametrize('command', SUBMITS)
+def test_process_denies_a_review_submit_on_codex(command: str, review_tree) -> None:
+    result = process(
+        {
+            'tool_name': 'Bash',
+            'tool_input': {'command': command},
+            'cwd': str(review_tree),
+            'harness': 'codex',
+        }
+    )
+    assert result is not None
+    output = result['hookSpecificOutput']
+    assert output['permissionDecision'] == 'deny'
+    assert 'this review submit is blocked' in output['permissionDecisionReason']
+    assert command in output['permissionDecisionReason']
+
+
+def test_process_lints_a_review_submit_body_before_asking(review_tree) -> None:
+    result = process(
+        {
+            'tool_name': 'Bash',
+            'tool_input': {'command': 'gh pr review 176 --comment --body "Looks good"'},
+            'cwd': str(review_tree),
+        }
+    )
     assert result is not None
     assert result['decision'] == 'block'
-    assert 'review submit refused' in result['reason']
-    transcript.write_text(record % 'SUBMIT REVIEW', encoding='utf-8')
-    assert process(payload) is None
 
 
 @pytest.mark.parametrize(

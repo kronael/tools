@@ -3,8 +3,7 @@
 
 WISDOM § Git and the posting skill's Format section are the rules; this is
 the part of them a program can check. pretool_nudge.py calls `command_reason`
-to refuse a `gh` command whose body fails, and a review submit the newest
-message the user typed did not ask for with the words SUBMIT REVIEW.
+to refuse a `gh` command whose body fails.
 
     python3 gh_text_lint.py pr tmp/pr-body.md --draft tmp/pr-draft.md --title '<title>'
     python3 gh_text_lint.py issue tmp/issue-body.md
@@ -96,17 +95,9 @@ POSTS = (
     (re.compile(API + r'\bpulls/\d+(?![\w/]))'), Kind.PR, False),
     (re.compile(API + r'\bissues/\d+(?![\w/]))'), Kind.ISSUE, False),
 )
-SUBMIT_ASK = 'SUBMIT REVIEW'
 CLI_REVIEW = re.compile(r'^gh' + GH_OPTIONS + r'pr' + REPO_OPTIONS + r'review\b')
 API_REVIEW = re.compile(r'/pulls/[^/\s]+/reviews(?:/[^/\s]+/events)?/?(?:\?\S*)?$')
 GRAPHQL_REVIEW = re.compile(r'\b(?:submit|add)PullRequestReview\s*\(')
-USER = b'"user"'
-TOOL_RESULT = b'"content":[{"type":"tool_result"'
-SUBMIT_REFUSED = (
-    f'review submit refused: the newest message the user typed does not say {SUBMIT_ASK}.'
-    ' A submitted review cannot be taken back: leave it PENDING, report its id and ask'
-    f' the user to say {SUBMIT_ASK} (gh-comment § Submit)'
-)
 HEREDOC = re.compile(r"""(?<!<)<<(?!<)-?[ \t]*((?:\w+|'[^']*'|"[^"]*"|\\.)+)[^\n]*\n""")
 CONTINUATION = re.compile(r'\\\n')
 MARK = '\x00'
@@ -555,65 +546,6 @@ def github_action(segment: str, docs: list[str], cwd: str) -> Action:
     return Action.MERGE if merge_mutation else result
 
 
-def iter_lines_reversed(path: str, chunk: int = 1 << 16):
-    with open(path, 'rb') as fh:
-        fh.seek(0, os.SEEK_END)
-        pos = fh.tell()
-        tail = b''
-        while pos > 0:
-            step = min(chunk, pos)
-            pos -= step
-            fh.seek(pos)
-            lines = (fh.read(step) + tail).split(b'\n')
-            tail = lines[0]
-            yield from reversed(lines[1:])
-        yield tail
-
-
-def prompt_text(line: bytes) -> str | None:
-    """The text of a transcript record the user typed, else None: a tool
-    result, hook feedback (isMeta), a subagent's thread (isSidechain) and a
-    task notification (origin.kind) are not the user's words."""
-    if USER not in line or TOOL_RESULT in line:
-        return None
-    try:
-        record = json.loads(line)
-    except ValueError:
-        return None
-    if not isinstance(record, dict) or record.get('type') != 'user':
-        return None
-    if record.get('isMeta') or record.get('isSidechain'):
-        return None
-    origin = record.get('origin')
-    if isinstance(origin, dict) and origin.get('kind') != 'human':
-        return None
-    message = record.get('message')
-    content = message.get('content') if isinstance(message, dict) else None
-    if isinstance(content, str):
-        return content
-    if not isinstance(content, list):
-        return None
-    blocks = [b for b in content if isinstance(b, dict)]
-    if any(b.get('type') == 'tool_result' for b in blocks):
-        return None
-    return '\n'.join(str(b.get('text', '')) for b in blocks if b.get('type') == 'text')
-
-
-def latest_prompt(transcript_path: str | None) -> str:
-    """The newest message the user typed, read from the end of the session
-    transcript; '' when there is none or the transcript cannot be read."""
-    if not transcript_path:
-        return ''
-    try:
-        for line in iter_lines_reversed(transcript_path):
-            text = prompt_text(line)
-            if text is not None:
-                return text
-    except OSError:
-        return ''
-    return ''
-
-
 def describe(problems: list[Problem]) -> str:
     shown = '; '.join(
         f'L{p.line} {p.text}' if p.line else p.text for p in problems[:SHOWN_PROBLEMS]
@@ -647,17 +579,14 @@ def segment_reason(
     cwd: str,
     kind: Kind,
     required: bool,
-    transcript_path: str | None = None,
 ) -> str | None:
     try:
-        action = github_action(segment, docs, cwd)
+        github_action(segment, docs, cwd)
         bodies = read_bodies(segment, docs, cwd)
     except OSError as err:
         return str(err)
     if not bodies:
         if not required:
-            if action is Action.SUBMIT and SUBMIT_ASK not in latest_prompt(transcript_path):
-                return SUBMIT_REFUSED
             return None
         return (
             f'{kind.value} body not found in the command: write it with the {SKILL[kind]} skill,'
@@ -671,8 +600,6 @@ def segment_reason(
                 f'GitHub {kind.value} text refused: {describe(problems)}. Fix it per the'
                 f' {SKILL[kind]} skill: python3 ~/.claude/hooks/gh_text_lint.py {kind.value} <file>'
             )
-    if action is Action.SUBMIT and SUBMIT_ASK not in latest_prompt(transcript_path):
-        return SUBMIT_REFUSED
     return None
 
 
@@ -754,21 +681,16 @@ def shell_substitutions(
     return ''.join(masked), substitutions
 
 
-def command_reason(
-    command: str, cwd: str | None = None, transcript_path: str | None = None
-) -> str | None:
+def command_reason(command: str, cwd: str | None = None) -> str | None:
     """Why a gh command that posts text must not run, or None when it may: a
-    body that fails the lint, or a review submit the newest message the user
-    typed (in the transcript at `transcript_path`) did not ask for."""
+    body that fails the lint."""
     try:
         code, docs = mark_heredocs(command)
         code = CONTINUATION.sub('', code)
         masked, substitutions = shell_substitutions(code, docs)
         for at, nested in substitutions:
             expanded = MARKED.sub(lambda m: docs[int(m.group(1))], nested)
-            reason = command_reason(
-                expanded, effective_cwd(code[:at], cwd or os.getcwd()), transcript_path
-            )
+            reason = command_reason(expanded, effective_cwd(code[:at], cwd or os.getcwd()))
             if reason:
                 return reason
         posts = find_posts(code)
@@ -783,7 +705,6 @@ def command_reason(
                 effective_cwd(code[:at], cwd or os.getcwd()),
                 kind,
                 required,
-                transcript_path,
             )
             if reason:
                 return reason
@@ -812,9 +733,7 @@ def command_reason(
                     and GRAPHQL_REVIEW.search(query)
                 )
             ):
-                reason = segment_reason(
-                    segment, docs, workdir, Kind.COMMENT, False, transcript_path
-                )
+                reason = segment_reason(segment, docs, workdir, Kind.COMMENT, False)
                 if reason:
                     return reason
     except Exception as err:

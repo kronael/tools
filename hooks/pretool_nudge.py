@@ -259,15 +259,22 @@ def process(data: object) -> dict | None:
                 'decision': 'block',
                 'reason': f'block: unsafe command blocked ({reason}).',
             }
-        refused = command_reason(command, data.get('cwd'), data.get('transcript_path'))
+        refused = command_reason(command, data.get('cwd'))
         if refused:
             return {'decision': 'block', 'reason': f'block: {refused}'}
         try:
             action = command_action(command, data.get('cwd'))
         except Exception as err:
             return {'decision': 'block', 'reason': f'block: cannot inspect GitHub action ({err})'}
-        if action in {Action.APPROVE, Action.MERGE} and os.environ.get('ARIZUKO_GH_WRITE') != '1':
-            label = 'approving review' if action is Action.APPROVE else 'PR merge'
+        if (
+            action in {Action.APPROVE, Action.MERGE, Action.SUBMIT}
+            and os.environ.get('ARIZUKO_GH_WRITE') != '1'
+        ):
+            label = {
+                Action.APPROVE: 'approving review',
+                Action.MERGE: 'PR merge',
+                Action.SUBMIT: 'review submit',
+            }[action]
             if data.get('harness') == 'codex':
                 decision = 'deny'
                 reason = (
