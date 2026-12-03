@@ -193,6 +193,34 @@ def test_a_changed_line_mutant_fails_the_gate_unless_its_status_clears_it(
     assert '3 survivors on unchanged lines not counted' in stdout
 
 
+OVERLOADED_FEES = """\
+from typing import overload
+
+
+@overload
+def fee(amount: int) -> int: ...
+@overload
+def fee(amount: float) -> float: ...
+def fee(amount):
+    if amount < 0:
+        return 0
+    return amount * 2
+"""
+
+
+@pytest.mark.parametrize('project', [''], indirect=True, ids=['no_section'])
+def test_an_overloaded_function_maps_its_mutants_to_the_implementation(pytestconfig, project):
+    # mutmut mutates only the undecorated implementation; its mutants map to
+    # the changed line 11 of that definition, never to an @overload stub.
+    (project / 'src' / 'fees.py').write_text(OVERLOADED_FEES)
+    subprocess.run(['git', 'commit', '-q', '-am', 'overloads'], cwd=project, check=True)
+    change_fee(project)
+    result = run_mut_changed(pytestconfig, project)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert '0 survivors on changed lines of 1 files: 2 of 5 mutants' in result.stdout
+    assert '3 survivors on unchanged lines not counted' in result.stdout
+
+
 def add_rates(project):
     (project / 'src' / 'rates.py').write_text('def rate(x):\n    return x + 1\n')
     (project / 'tests' / 'test_rates.py').write_text(

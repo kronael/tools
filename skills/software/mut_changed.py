@@ -194,11 +194,12 @@ def find_source_function(
     else:
         name = mangled.removeprefix('x_')
         scopes = [tree.body]
+    found = None
     for body in scopes:
         for node in body:
             if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) and node.name == name:
-                return node
-    return None
+                found = node
+    return found
 
 
 def span(lines: list[str], node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[str]:
