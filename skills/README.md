@@ -1,8 +1,9 @@
 # Skills
 
-Auto-activating context for Claude Code. Each `<name>/SKILL.md` loads
-on dispatch (`/solve`, `/<name>`) or on a description match. Some are user-invocable
-as slash commands (`/refine`, `/diary`, ...).
+Context for Claude Code, one `<name>/SKILL.md` each. How a skill loads:
+[`AGENTS.md` § Flat skills vs router skills](AGENTS.md#flat-skills-vs-router-skills),
+Preload model. Some are user-invocable as slash commands (`/refine`,
+`/diary`, ...).
 
 ## Why these exist
 
@@ -55,17 +56,14 @@ Macros for instructions you'd otherwise type out every time:
 - **fin**: "finish all pending tasks without stopping for confirmation"
 - **dispatch**: "select a worker by task, show its model and effort, then delegate"
 - **next**: "park a discovered bug/TODO for later without stopping current work"
-- **ans**: "answer-only read-only mode — explain, never edit files or run shell"
+- **ans**: "answer-only read-only mode — explain, never edit code or run shell"
 - **continue**: "resume every interrupted/paused task; if none, confirm the session is clean, suggest /recall-memories, and present where to go next"
 - **bugs sweep**: "dispatch a background audit for one bug category across the whole repo, filing each hit in BUGS.md"
 
-Most add no behavior — they're aliases. The win is muscle
-memory: `/fin` is faster than retyping the rule.
-
 ## Discovery nudging (hooks, not skills)
 
-Skills auto-activate by description match, but in practice the LLM
-often misses the right one. Hooks add explicit nudges: keyword →
+On its own the model often misses the right skill (Preload model, above).
+Hooks add explicit nudges: keyword →
 skill routing on prompt submit, file extension → language skill
 on file touch, commit/diary checks on stop. Without them the LLM picks
 the wrong skill or none. With them, common workflows surface
@@ -98,8 +96,7 @@ the authoritative entry. The categories:
 - **Evaluation lenses** (`eval/` — CEO, CTO, red team, design craft, novice
   UX, hiring, or every lens at once) — judge a product, codebase, UI or
   engineer from a fixed perspective.
-- **Routers** (`create/`, `software/`, `specs/`, `readme/`, `review/`,
-  `research/`, `writing/`, `eval/`) — one preloaded
+- **Routers** — one preloaded
   `SKILL.md` dispatching to cold data files read on demand. `create/` holds the
   creative artifact generators (HTML, SVG, ASCII, video), mostly ported
   from
@@ -120,9 +117,7 @@ the authoritative entry. The categories:
   points at it before a design answer, a plan, a review or a sub brief.
   `writing` owns the prose rules and, in its cold `page.md`, how a document or
   page is laid out; `humanize` is the AI-tells catalogue it finishes with.
-  `writing` is cited by `create`, `diary`, `gh-issue`, `pr-draft`, `readme`,
-  `tweet` and `visual`; `humanize` by `create`, `gh-comment`, `tweet` and
-  `writing`. `caveman` holds the chat reply rules; the selected output style
+  `caveman` holds the chat reply rules; the selected output style
   `../output-styles/caveman.md` and the prompt hook line only point at it.
 - **`global`** — special case, not installed as a skill: its body
   becomes the wisdom file `~/.claude/CLAUDE.md` at install.
@@ -132,6 +127,7 @@ the authoritative entry. The categories:
 Skills cluster into phases. Main spine: orientation → planning → coding → quality → output.
 Side-channels (escalation, communication) fire at any stage.
 
+```
 ┌─ orientation ───────────────┐
 │ solve recall-memories       │
 │ ans                         │
@@ -142,9 +138,9 @@ Side-channels (escalation, communication) fire at any stage.
 └──────────────┬──────────────┘
                │
 ┌─ coding ─────▼──────────────┐         ┌─ delegation ────────┐
-│ go rs py ts tsx sh sql cli  │         │ dispatch             │
-│ service data                ├────────►│ claude codex         │
-└──────────────┬──────────────┘         │ fin                  │
+│ go rs py ts tsx sh sql      ├────────►│ dispatch            │
+└──────────────┬──────────────┘         │ claude codex        │
+               │                        │ fin                 │
                │                        └─────────────────────┘
 ┌─ quality ────▼──────────────┐
 │ review improve              │
@@ -155,6 +151,7 @@ Side-channels (escalation, communication) fire at any stage.
 │ commit pr-draft release     │         │ diary readme wisdom │
 │ gh-comment                  ├────────►│ learn tweet         │
 └─────────────────────────────┘         └─────────────────────┘
+```
 
 **orientation** — load context before acting. `solve` is the universal entry point;
 `recall-memories` searches diary/memory/sessions; `ans` answers without modifying.

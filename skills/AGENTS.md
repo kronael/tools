@@ -8,18 +8,15 @@ repo AGENTS.md links to this file.
 - **Flat skill** = `skills/<name>/SKILL.md`. For frequently invoked verbs
   (`commit`, `refine`, `humanize`) and bare tech names (`rs`, `go`, `ops`).
 - **Router skill** = one `SKILL.md` (the ONLY preloaded file) + sibling cold
-  data `.md` files, read on demand. Current routers: `create/` (artifact
-  generators), `software/` (engineering baseline + runbooks), `specs/` (spec
-  workflow), `readme/` (documentation: sync, file topology, page shape),
-  `review/` (give/take a code review — see `review/SKILL.md`), `eval/`
-  (one evaluation lens per file, `all.md` runs every lens), `research/`
-  (quantitative-research discipline), `writing/` (prose rules hot, `page.md` for how a
-  document or page is laid out).
+  data `.md` files, read on demand.
 - Preload model (verified): Claude Code injects `name` + `description` +
   `when_to_use` per skill into the always-on listing; `when_to_use` is
   "appended to description" and the combined text is capped at 1,536 chars
   per entry (code.claude.com/docs/en/skills, frontmatter reference).
-  Bodies load only on invocation. `when_to_use` is NOT free — trim it too.
+  Bodies load only on invocation: `/<name>`, or the Skill tool, which the
+  model calls on `/solve`'s pick or on its own match against the listing —
+  a match it often misses, so `/solve` and the hook nudges carry the routing.
+  `when_to_use` is NOT free — trim it too.
   ALWAYS make a router when several rarely-invoked skills share an audience —
   N preloaded entries collapse to 1.
 - The listing has a SECOND cap the per-entry one hides: the whole listing gets
@@ -29,6 +26,14 @@ repo AGENTS.md links to this file.
   invoked loses its description first and its keywords stop routing. Deleting
   an entry frees its name AND its claim on that pool; trimming a `when_to_use`
   under the 1,536 cap only frees the pool.
+
+## Length cap
+
+- ALWAYS keep a `SKILL.md` body — the lines after the frontmatter — at most
+  200 lines; `ship` at most 500. `skill-length` in
+  `hooks/skill_frontmatter_lint.py` warns past it (`LONG_SKILLS` holds the
+  exception). Overflow goes to cold sibling files (§ Editing a router),
+  NEVER a longer `SKILL.md`.
 
 ## Router anatomy
 
@@ -79,9 +84,8 @@ skills it replaces.
 - A verb skill may route its own modes under its own name (`readme/`,
   `review/`).
 - `writing` = the one owner of the prose and page rules (router, `page.md`
-  cold); `humanize` = the AI-tells catalogue it finishes with. Cited by prose
-  skills (`tweet`, `pr-draft`, `readme`, `diary` → `writing` → `humanize`);
-  every other skill, agent or file points there in one line, NEVER restates.
+  cold); `humanize` = the AI-tells catalogue it finishes with. Every other
+  skill, agent or file points there in one line, NEVER restates.
 
 ## Subagent effort defaults
 
@@ -145,4 +149,4 @@ skills it replaces.
 4. If a dir is removed or renamed, add its old name to `RETIRED` in
    `../kronael/sync/reference.md` § Classify, so a sync moves the installed
    copy aside without asking the owner about it.
-5. Per-router edit notes: `create/AGENTS.md`, `software/AGENTS.md`.
+5. Per-skill edit notes live in that skill's own `AGENTS.md`.

@@ -59,23 +59,6 @@ in step. NEVER duplicate the bundle under Codex-specific directories.
 
 Critical sync rules (full table: `ARCHITECTURE.md#sync-strategies`):
 
-- **Sync is source ↔ live, nothing else**: **source** (this repo tree),
-  **live** (`~/.claude/` on a host — the running bundle). **Push** reaches
-  **upstream** (the `origin` remote); **merge origin** brings upstream into
-  the git line. NEVER conflate the three — live can be ahead of, behind, or
-  forked from upstream.
-- **Live edits merge into the repo first, then live is rebuilt** — a file
-  edited in `~/.claude/` since the last sync merges three-way into the repo
-  BEFORE the swap; the bundle is then rebuilt from source plus the
-  installed-only paths that `kronael/sync/reference.md` § Keep-list keeps,
-  and the old bundle moves to `/tmp`. Nothing the source dropped survives a
-  sync.
-- **NEVER `rm -rf`** into `~/.claude/` — sync moves the old bundle aside with
-  `mv`. Private skills come back only by that keep-list rule. Org overlays
-  install as plugins (`ARCHITECTURE.md#org-overlays`). NEVER let either
-  enter this repo without the owner's yes.
-- **NEVER touch** `settings.local.json` or `CLAUDE.local.md`; `LOCAL.md`
-  receives only the private hunks a merge keeps out of the repo.
 - **NEVER copy skills into `~/.claude/skills/` by hand**: a hand copy over
   the old bundle keeps every file the source dropped and loses live edits
   not yet merged into the repo. Run `kronael/sync/reference.md` § Swap.
@@ -103,10 +86,10 @@ Critical sync rules (full table: `ARCHITECTURE.md#sync-strategies`):
   `skills/AGENTS.md`. Only port skills that work **locally** — no paid APIs,
   no cloud accounts, no required external apps (local CLI/lib deps like
   ffmpeg, manim, pyfiglet are fine).
-- **Under 200 lines**: `SKILL.md` bodies (`make skills-frontmatter` warns
-  past it), `AGENTS.md` files and root docs. Overflow moves to linked sibling
-  files loaded on demand (router pattern), never a longer SKILL.md; a cold
-  sibling data file has no cap (`skills/AGENTS.md` § Editing a router). Skill and `AGENTS.md` content uses
+- **At most 200 lines**: `AGENTS.md` files, `README.md`, `ARCHITECTURE.md`
+  and `COOKBOOK.md`; `SKILL.md` bodies follow `skills/AGENTS.md` § Length
+  cap. Overflow moves to linked sibling files loaded on demand; a cold
+  sibling data file has no cap. Skill and `AGENTS.md` content uses
   **ALWAYS/NEVER** statements and targets non-obvious patterns LLMs miss — not
   generic advice.
 - **No `CLAUDE.md` link inside `skills/`**: a sync installs that tree and
@@ -146,7 +129,8 @@ All three are verifiable; ALWAYS verify rather than assume.
   from it — a dispatch row, or a reference in a file a dispatch row already
   named, as `create/` does. A file no such chain reaches is unreachable.
 
-`make skills-frontmatter` enforces all four and MUST pass before a commit
+`make skills-frontmatter` enforces the first, second and fourth, warns on
+the third, and MUST pass before a commit
 touching `skills/`; pre-commit runs the same lint on every `.md` in a commit,
 linting the skill that owns a sibling, and CI runs the tree-wide target on
 every push to master and every PR against it. The fourth is an error: the lint walks

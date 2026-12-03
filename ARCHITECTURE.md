@@ -8,7 +8,7 @@
 plugins/kronael/            thin Codex plugin with one sync skill
 kronael/sync/               the only plugin-exposed skill — sync procedure
 skills/                     bundle — skills (languages, workflow, domain)
-agents/                     bundle — specialized task agents
+agents/                     bundle — model/effort bindings
 hooks/                      bundle — lifecycle hook scripts
 output-styles/              bundle — response output style (caveman), a pointer at the caveman skill
 settings-recommended.json   user-side settings to merge into ~/.claude/settings.json
@@ -46,10 +46,10 @@ sync runs from; a plugin-cache or marketplace snapshot cannot take them.
 **Codex bridge path** — Codex installs the thin plugin from
 `plugins/kronael/.codex-plugin/plugin.json` via
 `.agents/plugins/marketplace.json`. The only Codex skill is
-`plugins/kronael/skills/kronael-sync/SKILL.md`; it reads
-`kronael/sync/SKILL.md` from a clone in the current directory's ancestors,
-else from the GitHub marketplace snapshot, and syncs the bundle into
-`~/.claude/`. It does not duplicate the bundle into the plugin cache.
+`plugins/kronael/skills/kronael-sync/SKILL.md`; it finds a source root
+(where: that skill's § Source Root), runs `kronael/sync/SKILL.md` from it
+and syncs the bundle into `~/.claude/`. It does not duplicate the bundle
+into the plugin cache.
 
 What the bridge writes for Codex — global guidance, config, skills, hooks —
 is [`kronael/sync/reference.md` § Codex bridge](kronael/sync/reference.md#codex-bridge-step-6).
@@ -141,14 +141,15 @@ which the OS clears on reboot.
 2. Loads ~/.claude/CLAUDE.md (global wisdom)
 3. Loads ./CLAUDE.md, a link to ./AGENTS.md (project conventions)
 4. Hooks fire on SessionStart / UserPromptSubmit / SubagentStart / PreToolUse / PostToolUse / Stop / PreCompact
-5. Skills load on dispatch (`/solve`, `/<name>`) or on a description match
+5. Skills load on invocation (skills/AGENTS.md § Flat skills vs router skills)
 6. `dispatch` selects a task route; `claude` or `codex` launches the selected worker
 ```
 
 ## Components
 
-**Skills** load on dispatch (`/solve`, `/<name>`) or on a description
-match, and provide workflow slash commands. The `global` skill becomes `~/.claude/CLAUDE.md`. Index,
+**Skills** load on invocation
+([`skills/AGENTS.md` § Flat skills vs router skills](skills/AGENTS.md#flat-skills-vs-router-skills))
+and provide workflow slash commands. The `global` skill becomes `~/.claude/CLAUDE.md`. Index,
 rationale, and workflow diagram: [`skills/README.md`](skills/README.md).
 
 **Agents** are native model/effort bindings;

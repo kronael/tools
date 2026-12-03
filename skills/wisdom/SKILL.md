@@ -8,8 +8,9 @@ when_to_use: "creating a new skill, adding a rule to AGENTS.md or CLAUDE.md, fix
 
 ## Treat skills as first-class
 
-Skills are durable, DRY knowledge, explicitly dispatched — NOT auto-triggered
-(see WISDOM), so `/solve` can only route what the frontmatter describes well.
+Skills are durable, DRY knowledge that loads only on invocation
+(`skills/AGENTS.md` § Flat skills vs router skills, Preload model), so
+`/solve` can only route what the frontmatter describes well.
 
 - ALWAYS hold a skill to ONE concern; a sprawling skill matches everything and routes nothing.
 - ALWAYS extend the right existing skill over spawning a near-duplicate — grep the skill list first; two skills on one concern race in `/solve` and drift out of sync.
@@ -52,7 +53,7 @@ argument-hint: "<question>"   # optional — shown after /name
 
 ## Body patterns
 
-- **Mode-toggle** (fin/ans style): concise `## Behavior` block, no other sections.
+- **Mode-toggle** (`ans` style): concise `## Behavior` block, no other sections.
 - **Self-contained** (visual/improve style): the body carries the full
   instructions; a `## Where it runs` block names the agent to launch — rules
   in `skills/AGENTS.md` § Agent definitions.
@@ -66,7 +67,7 @@ argument-hint: "<question>"   # optional — shown after /name
 
 - ALWAYS use ALWAYS/NEVER for every directive, never the soft 'should' form — lint: skill-should (hard fail).
 - ALWAYS pair NEVER with ALWAYS: "NEVER X — ALWAYS Y instead."
-- ALWAYS keep under 200 lines; a body loads in full on every invocation. No exceptions — overflow goes to sibling files, never a longer SKILL.md. Lint: skill-length (warn; workflow/runbook skills up to 500).
+- ALWAYS keep the body within `skills/AGENTS.md` § Length cap; a body loads in full on every invocation. Lint: skill-length (warn).
 - NEVER add obvious code examples LLMs already know.
 - NEVER duplicate content between skills or with the global wisdom file — one rule lives in the skill that owns it; the others point.
 - ALWAYS push overflow (anything >50 lines — API docs, tables, deep dives) into adjacent sibling files linked from the SKILL.md, loaded on demand; SKILL.md stays workflow-only. The SKILL.md MAY tell the LLM to force-read a sibling when it's mandatory, not optional.

@@ -43,8 +43,9 @@ Full rationale: [ARCHITECTURE.md](ARCHITECTURE.md#why-hybrid-plugin--sync-step).
 
 ### What's in the bundle
 
-- **Skills** (`skills/`) — load on dispatch (`/solve`, `/<name>`) or on a
-  description match, plus workflow commands (`/commit`, `/ship`, `/refine`,
+- **Skills** (`skills/`) — load on invocation
+  ([skills/AGENTS.md § Flat skills vs router skills](skills/AGENTS.md#flat-skills-vs-router-skills)),
+  plus workflow commands (`/commit`, `/ship`, `/refine`,
   `/diary`, ...). The `create` router skill bundles the creative-output
   generators ported from
   [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent/tree/main/skills/creative);
@@ -80,10 +81,10 @@ In a fresh Codex thread, ask `Use @kronael-sync to sync Kronael.` — or, to
 repair only the Codex side,
 `Use @kronael-sync to bridge CLAUDE.md, .claude/skills, and hooks into Codex.`
 
-The plugin holds one skill, `kronael-sync`. It runs the same sync from a
-clone in the current directory's ancestors, else from the GitHub
-marketplace snapshot, then exposes the installed bundle to Codex, where
-skills are invoked as `@skill-name`. Details:
+The plugin holds one skill,
+[`kronael-sync`](plugins/kronael/skills/kronael-sync/SKILL.md). It runs the
+same sync from the source root that skill finds, then exposes the installed
+bundle to Codex, where skills are invoked as `@skill-name`. Details:
 [`kronael/sync/reference.md` § Codex bridge](kronael/sync/reference.md#codex-bridge-step-6).
 
 Troubleshooting:
