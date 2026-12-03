@@ -1,11 +1,14 @@
 ---
 name: browse
-description: Browser automation via the agent-browser CLI, for login flows, screenshots, page interaction and DOM extraction. NOT for plain HTTP fetches. ALWAYS run it through Bash — NEVER as an Agent subagent type.
+description: Browser automation via the agent-browser CLI, for login flows, screenshots, page interaction and DOM extraction. NOT for plain HTTP fetches.
 when_to_use: "login flow, screenshot, fill form, click button, DOM extraction, scrape page, browser automation, headless browser, Playwright, console errors, network capture, UI freeze, heap growth"
 allowed-tools: Bash(agent-browser:*)
 ---
 
 # Browser Automation with agent-browser
+
+ALWAYS run `agent-browser` through Bash — NEVER launch `browse` as an Agent
+subagent type.
 
 ## Core workflow
 

@@ -19,13 +19,6 @@ NEVER treat finish mode as human sign-off; ALWAYS prepare the reviewable result 
 3. **Verify completion** — Check all tasks are done before finishing
 4. **Self-correct on blockers** — If something fails, find new ways. Grind harder before asking. Verification fails twice → try a third angle, not "should pass".
 
-## When invoked
-
-- Review current task list (if any)
-- Execute all pending work
-- Verify each task completed successfully
-- Only stop when nothing remains or blocked by true ambiguity
-
 ## What counts as "ambiguous/conflicting"
 
 - Two valid approaches with significant tradeoffs

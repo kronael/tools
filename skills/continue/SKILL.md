@@ -1,6 +1,6 @@
 ---
 name: continue
-description: /continue — goal mode. Recall every interrupted, paused or abandoned task from this session and resume each. NOT for pushing the single in-flight task without stopping (use fin).
+description: /continue — goal mode. Recall every interrupted, paused or abandoned task from this or the previous session and resume each. NOT for pushing the single in-flight task without stopping (use fin).
 when_to_use: "continue, resume, pick up where we left off, finish the unfinished, resume the agents, what was left"
 user-invocable: true
 ---

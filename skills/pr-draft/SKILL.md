@@ -49,8 +49,8 @@ TL;DR, then only the context a reviewer needs to assess the change.
    python3 ~/.claude/hooks/gh_text_lint.py pr tmp/pr-body.md --draft tmp/pr-draft.md --title '<title>'
    ```
    and fix every line it names until it prints `ok:`. It checks the part of
-   § Format a program can check: the `**TL;DR:**` opening paragraph capped at
-   400 chars and the body at 1,000 in all; no "This PR", marketing word or
+   § Format a program can check: the `**TL;DR:**` opening paragraph and the
+   body under their caps; no "This PR", marketing word or
    shortened hash; the title's length and a second "and"; `🤖 ` opening the
    body, the robot nowhere else, and none of the harness footer.
    Completion criterion: the `ok:` line, which carries the size and the cut

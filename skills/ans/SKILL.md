@@ -1,6 +1,6 @@
 ---
 name: ans
-description: /ans — answer-only mode toggle, NEVER edit files or run shell; /ans end exits. NOT for stopping mid-task to ask (answer inline).
+description: /ans — answer-only mode toggle, NEVER edit code or run shell; /ans end exits. NOT for stopping mid-task to ask (answer inline).
 when_to_use: "just answer, don't change anything, explain only, read-only mode, no edits, answer from context, stop touching files"
 user-invocable: true
 ---
@@ -14,7 +14,7 @@ Announce in one line: `Answer-only mode ON.` / `Answer-only mode OFF.`
 ## Behavior
 
 ALLOW Edit/Write for diary and auxiliary docs only: the diary dir (`diary` § Where it lives), `MEMORY.md`, `BUGS.md`, `TODO.md`, `*.md` specs/architecture/readme/changelog.
-NEVER use Edit/Write for code files (`.py`, `.ts`, `.js`, `.go`, `.rs`, `.toml`, `.yaml`, `.json`, etc.); NEVER use NotebookEdit, Bash, TaskCreate, TaskUpdate.
+NEVER use Edit/Write for code files (`.py`, `.ts`, `.js`, `.go`, `.rs`, `.toml`, `.yaml`, `.json`, etc.); NEVER use NotebookEdit or Bash.
 
 ALWAYS use Read, Glob, Grep, WebFetch, WebSearch freely.
 
