@@ -9,8 +9,7 @@ install: |
     from pathlib import Path
 
     prefix = Path(sys.argv[1])
-    (prefix / 'AGENTS.md').unlink()  # this repo's conventions, not an agent manual
-    (prefix / 'CLAUDE.md').unlink(missing_ok=True)
+    (prefix / 'CLAUDE.md').unlink()  # this repo's conventions, not an agent manual
     # diary, solve, recall-memories, compact-memories: core keeps the arizuko
     # memory layout (~/diary, ~/episodes, ~/facts). The rest serve this host only.
     skip = {'diary', 'solve', 'recall-memories', 'compact-memories',
