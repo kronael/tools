@@ -21,6 +21,8 @@ Claude stops ──> Stop ──> stop.py       (commit + diary block)
 
 Compaction ──> PreCompact ──> local.py        (LOCAL.md)
                           ──> reclaude.py     (RECLAUDE.md + preservation note)
+                              both print a systemMessage, which Claude discards
+                              (BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL)
 
 Compaction complete ──► SessionStart (compact) ──► memory_nudge.py (memory pass request)
 ```
@@ -205,7 +207,7 @@ command plus its `cwd`.
 returns the block reason for a posting command, or None; the CLI prints
 `<file>:<line>: <problem>` lines and exits 1, or `ok: <kind> <chars> chars`.
 
-The rules are WISDOM § Git and the Format section of the posting skill, kept
+The rules are WISDOM § Git and the posting skill's shape rules, kept
 to what a program can check. `mark_heredocs` replaces each heredoc's content
 with a marker. The shell scan inspects executable command substitutions in
 unquoted heredocs, including tab-stripping heredocs. Quoted or escaped
@@ -313,7 +315,9 @@ suppressed there to avoid invalid Codex hook JSON.
 **Flow:**
 1. First prompt per session (tracked via the `local-{sid}` stamp in `~/.claude/state`)
    or `PreCompact` event → inject `~/.claude/LOCAL.md` and `$cwd/LOCAL.md`
-   contents. Every later prompt is silent.
+   contents; on `PreCompact` the output is a `systemMessage`, which Claude
+   discards (BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL). Every later
+   prompt is silent.
 
 ### reclaude.py (PreCompact)
 
@@ -325,8 +329,9 @@ suppressed there to avoid invalid Codex hook JSON.
 
 **Flow:**
 1. Reads `~/.claude/RECLAUDE.md`; silent exit if missing.
-2. On `PreCompact`, injects the content with an appended preservation
-   note so the wisdom survives compaction.
+2. On `PreCompact`, prints the content with an appended preservation note
+   as a `systemMessage`, which Claude discards (BUGS.md
+   HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL).
 
 The script also has a continue/recap-keyword trigger path, but the
 recommended wiring runs it on `PreCompact` only — the keyword path is

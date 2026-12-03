@@ -142,7 +142,7 @@ PR body with the robot. These win.
   showing it for approval. DISTILL: the shortest text that still carries the
   claim and its reasoning, in the posting skill's shape and under its cap.
   REVIEW-ON-WISDOM: re-read it against this section, § Documentation and the
-  posting skill's Format section, every claim verified or marked as an
+  posting skill's shape rules, every claim verified or marked as an
   inference. Done = every check passes on the text shown; name what changed.
 
 ## Shell

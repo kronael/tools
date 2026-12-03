@@ -193,13 +193,16 @@ forwards explicit `decision: block` responses.
 ### local.py (UserPromptSubmit + PreCompact)
 
 Injects `~/.claude/LOCAL.md` (and `$cwd/LOCAL.md` if present) on the
-first prompt of a session and on pre-compaction; every later prompt is
-silent. State: the session-keyed stamp `local-{session_id}` in `~/.claude/state` (`lib/state.py`).
+first prompt of a session; every later prompt is silent. On PreCompact it
+prints the same content as a `systemMessage`, which Claude discards
+(BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL). State: the session-keyed
+stamp `local-{session_id}` in `~/.claude/state` (`lib/state.py`).
 
 ### reclaude.py (PreCompact)
 
-Injects `~/.claude/RECLAUDE.md` before compaction, with a note
-instructing the model to preserve the wisdom across the compact.
+Prints `~/.claude/RECLAUDE.md` before compaction, with a note instructing
+the model to preserve the wisdom, as a `systemMessage`, which Claude
+discards (BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL).
 
 ### stop.py (Stop)
 
