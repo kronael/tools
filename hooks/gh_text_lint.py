@@ -4,7 +4,7 @@
 WISDOM § Git and the posting skill's Format section are the rules; this is
 the part of them a program can check. pretool_nudge.py calls `command_reason`
 to refuse a `gh` command whose body fails, and a review submit the newest
-message the user typed did not ask for with the words SUBMIT REVIEW.
+message the user typed did not ask for with the words SUBMIT REVIEW, in any case.
 
     python3 gh_text_lint.py pr tmp/pr-body.md --draft tmp/pr-draft.md --title '<title>'
     python3 gh_text_lint.py issue tmp/issue-body.md
@@ -599,6 +599,10 @@ def prompt_text(line: bytes) -> str | None:
     return '\n'.join(str(b.get('text', '')) for b in blocks if b.get('type') == 'text')
 
 
+def has_submit_ask(prompt: str) -> bool:
+    return SUBMIT_ASK.casefold() in prompt.casefold()
+
+
 def latest_prompt(transcript_path: str | None) -> str:
     """The newest message the user typed, read from the end of the session
     transcript; '' when there is none or the transcript cannot be read."""
@@ -656,7 +660,7 @@ def segment_reason(
         return str(err)
     if not bodies:
         if not required:
-            if action is Action.SUBMIT and SUBMIT_ASK not in latest_prompt(transcript_path):
+            if action is Action.SUBMIT and not has_submit_ask(latest_prompt(transcript_path)):
                 return SUBMIT_REFUSED
             return None
         return (
@@ -671,7 +675,7 @@ def segment_reason(
                 f'GitHub {kind.value} text refused: {describe(problems)}. Fix it per the'
                 f' {SKILL[kind]} skill: python3 ~/.claude/hooks/gh_text_lint.py {kind.value} <file>'
             )
-    if action is Action.SUBMIT and SUBMIT_ASK not in latest_prompt(transcript_path):
+    if action is Action.SUBMIT and not has_submit_ask(latest_prompt(transcript_path)):
         return SUBMIT_REFUSED
     return None
 

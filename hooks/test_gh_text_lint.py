@@ -413,7 +413,9 @@ def test_submit_needs_the_ask_in_the_users_newest_message(command: str, tree) ->
         human(SUBMIT_ASK),
         human('yes. please also verify the lease'),
     )
+    lower = transcript(tree / 'tmp' / 'lower.jsonl', human(f'ok {SUBMIT_ASK.lower()}'))
     assert command_reason(command, str(tree), asked) is None
+    assert command_reason(command, str(tree), lower) is None
     for path in answered, None, str(tree / 'tmp' / 'missing.jsonl'):
         reason = command_reason(command, str(tree), path)
         assert reason is not None, (command, path)

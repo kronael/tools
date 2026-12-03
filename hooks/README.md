@@ -105,7 +105,7 @@ exception inside the lint refuses rather than allows. A review submit — `gh pr
 review`, `gh api` on `/reviews/<id>/events`, a `/reviews` POST whose `--input`
 JSON or `-f`/`-F` field carries `event`, or the `submitPullRequestReview`
 mutation — is refused unless the newest message the user typed contains
-`SUBMIT REVIEW`; the hook reads it from the tail of the payload's
+`SUBMIT REVIEW`, in any case; the hook reads it from the tail of the payload's
 `transcript_path`, skipping tool results, hook feedback (`isMeta`), task
 notifications (`origin.kind`) and a subagent's thread (`isSidechain`). No
 transcript — Codex, a payload without the field — refuses too: the user

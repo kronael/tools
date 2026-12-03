@@ -154,7 +154,7 @@ Codex sees matched Kronael routes as `@skill` instead of `/skill`.
    fails the lint, cannot be read, or is required and absent. The reason names
    the failing lines and the skill that owns the text. A segment that submits
    findings, where `github_action` returns `SUBMIT`, is blocked unless the
-   latest human prompt contains `SUBMIT REVIEW`; no transcript blocks.
+   latest human prompt contains `SUBMIT REVIEW` in any case; no transcript blocks.
    Then `command_action` checks for an approving review or PR merge.
    Claude receives a `PreToolUse` native `ask` in every permission mode; a
    mode that cannot show the prompt (`-p`, `dontAsk`) denies it there. This
