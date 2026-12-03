@@ -477,6 +477,7 @@ loosen-only rule and the diff-and-ask of `SKILL.md` step 5.
 | `effortLevel` | `"high"`, set only when unset | the effort a session starts with; a value already there stays |
 | `idleCompaction` | `true` | compacts an idle session before its prompt cache expires, so the next turn reads a short summary instead of the full uncached context |
 | `autoCompactEnabled` | `true` | compacts when the context fills; a `false` here wins over `~/.claude.json` |
+| `autoCompactWindow` | `1000000` | compacts at 1M tokens; unset, Claude Code compacts at the smaller window it tunes for the model |
 | `bashEditDiffEnabled` | `false` | unset, `auto` and `bypassPermissions` modes diff the tree around every Bash command; `CLAUDE_CODE_BASH_EDIT_DIFF` overrides it |
 | `crossSessionInbound`, `isolatePeerMachines` | `"accept"`, `true` | v2.1.224+; `accept` delivers each message from another session without a review stop, and `isolatePeerMachines` asks before a message leaves the machine; unset, delivery follows the sessions' permission class |
 | `permissions.deny` | `Bash(rm -r*)`, `Bash(rm -R*)`, `Bash(rm -fr*)`, `Bash(rm --recursive*)` added | the recursive-removal guard; NEVER put the glob outside the parens — `Bash(rm -rf /)*` matches nothing |
@@ -499,6 +500,7 @@ jq -s '(.[0].permissions.deny // []) as $d
   | .[0].effortLevel //= .[1].effortLevel
   | .[0].idleCompaction = .[1].idleCompaction
   | .[0].autoCompactEnabled = .[1].autoCompactEnabled
+  | .[0].autoCompactWindow = .[1].autoCompactWindow
   | .[0].crossSessionInbound = .[1].crossSessionInbound
   | .[0].isolatePeerMachines = .[1].isolatePeerMachines
   | .[0].permissions.deny = $d + ([.[1].permissions.deny[] | select(startswith("Bash(rm "))] - $d)

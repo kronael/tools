@@ -178,6 +178,7 @@
   "bashEditDiffEnabled": false,
   "idleCompaction": true,
   "autoCompactEnabled": true,
+  "autoCompactWindow": 1000000,
   "crossSessionInbound": "accept",
   "isolatePeerMachines": true,
   "attribution": {
