@@ -97,8 +97,10 @@ Targets: `miri`, `test-san`, `fuzz`, `mutants`.
   one report), then restores
   `pyproject.toml` byte for byte and moves `mutants/` to a temp directory it
   names. It lists the survivors on changed lines only — added lines and the
-  neighbours of a deletion — each with `mutmut show`. Exit 0: none; 1:
-  survivors listed; 2: failed check. `scope empty` exits 0 and mutated nothing.
+  neighbours of a deletion — each with `mutmut show`. A survivor is any status
+  but `killed`, `skipped` and `caught by type check`; `not checked` fails the
+  check. Exit 0: none; 1: survivors listed; 2: failed check. `scope empty`
+  exits 0 and mutated nothing.
   - NEVER run bare `mutmut run` on a package — ALWAYS the script: mutmut 3
     takes no scope on its command line, and generating every mutant of a large
     `source_paths` ran past a 6 GB cgroup.

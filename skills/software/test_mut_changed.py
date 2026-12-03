@@ -158,6 +158,41 @@ def test_an_unknown_base_fails_the_check(pytestconfig, project):
     assert result.stderr.startswith('Failed: CheckError: git rev-parse')
 
 
+@pytest.mark.parametrize(
+    ('status', 'failed'),
+    [
+        ('suspicious', True),
+        ('timeout', True),
+        ('segfault', True),
+        ('skipped', False),
+        ('caught by type check', False),
+    ],
+)
+@pytest.mark.parametrize('project', [''], indirect=True, ids=['no_section'])
+def test_a_changed_line_mutant_fails_the_gate_unless_its_status_clears_it(
+    project, status, failed, monkeypatch, capsys
+):
+    # Both tests kill the two mutants of the changed line 4; relabelled, every
+    # status but a kill, a skip or a type-check catch is listed and fails the run.
+    change_fee(project)
+    monkeypatch.chdir(project)
+    read_statuses = mut_changed.read_statuses
+
+    def relabel():
+        statuses = read_statuses()
+        return statuses | {n: status for n, s in statuses.items() if s == 'killed'}
+
+    monkeypatch.setattr(mut_changed, 'read_statuses', relabel)
+    assert mut_changed.check('HEAD', '4G', 2, 8) == int(failed)
+    stdout = capsys.readouterr().out
+    listed = [line for line in stdout.splitlines() if line.startswith('src/fees.py:')]
+    assert len(listed) == (2 if failed else 0), stdout
+    assert all(line.startswith('src/fees.py:4: fees.x_fee__mutmut_') for line in listed)
+    assert all(line.endswith(f' {status}') for line in listed)
+    assert f'{len(listed)} survivors on changed lines of 1 files' in stdout
+    assert '3 survivors on unchanged lines not counted' in stdout
+
+
 def add_rates(project):
     (project / 'src' / 'rates.py').write_text('def rate(x):\n    return x + 1\n')
     (project / 'tests' / 'test_rates.py').write_text(
