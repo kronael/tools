@@ -423,6 +423,111 @@
   creator as the one who deletes it once the PR merges; (b) keep. The owner
   decides the wording. **Default if nothing is decided:** (b). No test — docs.
 
+- **WORKTREE-CHERRY-PICK-BAN-VS-SQUASH-STEP-5** (HIGH, duplication) — needs
+  sign-off. `skills/worktree/SKILL.md:27` bans `git cherry-pick` of a worktree
+  sub's commits ("on linked worktrees it silently empties the commit and slips
+  HEAD"); `skills/squash/SKILL.md:107-116` § 5 prescribes cherry-picking onto
+  a fresh linked worktree, and `:117` runs `git worktree remove --force
+  .squash` without the checks `worktree` § Removing a worktree requires. The
+  git behaviour behind the ban is untested. **Options:** (a) the ban holds:
+  cut `squash` § 5; (b) it does not: cut `worktree:27-28`; either way
+  `squash:117` points at `worktree` § Removing a worktree. **Default if
+  nothing is decided:** both stand; `worktree` wins for a sub's commits. No
+  test — docs.
+
+- **WORKTREE-SKILL-VS-ENTERWORKTREE** (HIGH, duplication) — needs sign-off.
+  `skills/worktree/SKILL.md:13-14,51,54` says NEVER `isolation: "worktree"`
+  (it creates a local branch) and ALWAYS a hand-made detached
+  `<repo-root>/.<name>`; WISDOM (`skills/global/SKILL.md:89-92`) sanctions the
+  branch the harness's `EnterWorktree` attaches in `.claude/worktrees/<name>`.
+  The owning skill never names `EnterWorktree`. **Options:** (a) `worktree`
+  states the one accepted mechanism and location, `EnterWorktree` included,
+  and WISDOM keeps the detached-HEAD rule plus a pointer; (b) keep both.
+  **Default if nothing is decided:** (b). No test — docs.
+
+- **BUGS-COMPONENT-PLACEMENT-VS-ROOT-FILE** (HIGH, docs) — needs sign-off.
+  `skills/bugs/SKILL.md:26-29` and WISDOM (`skills/global/SKILL.md:65`) put an
+  entry in the owning component's `BUGS.md`, NEVER the root; this repo has one
+  (`git ls-files '*BUGS.md'` → `BUGS.md`) with component sections, and root
+  `AGENTS.md` states no override. **Options:** (a) split this file by
+  component; (b) one override line in root `AGENTS.md`. **Default if nothing
+  is decided:** this file keeps its sections. No test — docs.
+
+- **WISDOM-RECURSIVE-RM-BAN-VS-SH-TRAP** (MED, duplication) — needs sign-off.
+  WISDOM § Shell (`skills/global/SKILL.md:152-154`) bans recursive removal "or
+  a wrapper"; `skills/sh/SKILL.md:14` mandates `trap 'rm -rf -- "$tmp"' EXIT`,
+  and `skills/software/ci.md:27-29` and `skills/software/docker.md:20` teach
+  `rm -rf` in clean targets and image layers. **Options:** (a) WISDOM scopes
+  the ban to commands the agent runs, as the hook and the `deny` rules do;
+  (b) keep. **Default if nothing is decided:** (b). No test — docs.
+
+- **SKILL-LISTING-OVER-WHOLE-BUDGET** (MED, config) — needs sign-off.
+  `skills/AGENTS.md` § Flat skills vs router skills gives the whole listing 1%
+  of the window, 8,000 chars at 200k; `description` + `when_to_use` summed
+  over `skills/*/SKILL.md` is about 21,800 chars, and the lint checks only the
+  1,536 per entry. The 1% figure is the file's, not measured. **Options:**
+  (a) the lint reports the sum against a stated window; (b) the paragraph
+  names the window the bundle targets (40,000 at 1M). **Default if nothing is
+  decided:** neither. No test — config.
+
+- **SOLVE-SCAN-MISSES-PLUGIN-SKILLS** (MED, docs) — needs sign-off.
+  `skills/solve/SKILL.md:3` promises "every skill's frontmatter"; the loop at
+  `:42` reads `~/.claude/skills/*/` and `$PWD/.claude/skills/*/` only, while
+  org overlays and `kronael:sync` install as plugins under
+  `~/.claude/plugins/cache/` (`ARCHITECTURE.md` § Org overlays). **Options:**
+  (a) add the plugin cache glob to the loop; (b) the description says
+  "installed and project skills". **Default if nothing is decided:** as is.
+  No test — docs.
+
+- **RELEASE-GH-RELEASE-CREATE-ASK-VS-BAN** (LOW, config) — needs sign-off.
+  `skills/release/SKILL.md:130-131` bans a GitHub release object (`gh release
+  create`); WISDOM (`skills/global/SKILL.md:119-121`) lists `gh release
+  create` among the operations a permission prompt approves, and
+  `settings-recommended.json:32` keeps its `ask` rule. **Options:** (a) WISDOM
+  drops it from the list and the `ask` entry goes; (b) keep both. **Default
+  if nothing is decided:** (b). No test — config.
+
+- **AGENTS-SONNET-PINS-FULL-MODEL-ID** (LOW, config) — needs sign-off.
+  `agents/sonnet.md:3` has `model: claude-sonnet-5-5`; `fable.md`, `opus.md`,
+  `haiku.md` and `spec.md` use aliases, and no instruction file says why.
+  **Options:** (a) `model: sonnet`; (b) one line in `skills/AGENTS.md` §
+  Agent definitions saying why it is pinned. **Default if nothing is
+  decided:** as is. No test — config.
+
+- **TWEET-ROBOT-VS-WISDOM-NOWHERE-ELSE** (LOW, docs) — needs sign-off.
+  `skills/tweet/SKILL.md:88-89` opens the first tweet with `🤖 ` citing WISDOM
+  § Git; WISDOM (`skills/global/SKILL.md:80-81`) puts the robot on GitHub text
+  "and the robot nowhere else". **Options:** (a) WISDOM scopes "nowhere else"
+  to GitHub in its own sentence; (b) `tweet` drops the citation and owns the
+  rule. **Default if nothing is decided:** as is. No test — docs.
+
+- **COMPACT-MEMORIES-ONE-VALUE-ARGUMENT** (LOW, design) — proposed, needs
+  sign-off. `skills/compact-memories/SKILL.md:6` requires a first argument
+  whose only value here is `diary` (`:16-17`). Dropping it changes a
+  contract: the Stop hook emits `/compact-memories diary <level> <period>`
+  (`hooks/stop.py:192`, pinned by `hooks/test_stop.py:218,247`,
+  `hooks/ARCHITECTURE.md` § stop.py), and the arizuko build adds an
+  `episodes` lens. **Options:** (a) drop `diary` from the hint, the sentence,
+  the hook message, its tests and docs together; (b) keep. **Default if
+  nothing is decided:** (b). No test — design.
+
+- **SKILLS-CANDIDATE-CUTS-AWAIT-SUBTRACTION** (LOW, duplication) — needs
+  sign-off; each waits for `wisdom` § The subtraction test.
+  `skills/commit/SKILL.md:70-72`: "NEVER commit if unrelated dirty files
+  exist" guards nothing under `-- file1 file2` (`:68`) and meets "Ignore other
+  agents' uncommitted changes"; `:72` (worktree ownership) is not a commit
+  rule. `skills/ops/SKILL.md:37-39`: one EWMA rule about metric code under its
+  own `## Anti-Patterns` in the deploy skill (move to `software/observe.md`,
+  unread, or cut). `skills/recall-memories/SKILL.md:103,111` and `layout.md:20`
+  read `<repo root>/.diary/`, which `skills/diary/SKILL.md:31` and root
+  `AGENTS.md` ban; whether any repo still tracks one is not checkable here.
+  "Read the sub's diff, not its report" sits in WISDOM § Agents, `worktree`
+  § Trust the diff, not the report, `claude` § 4, `codex`, `dispatch` and
+  `refine`; candidates are the `worktree` section and refine's bullet.
+  `skills/improve/SKILL.md` § Minimality restates `software/code.md` and
+  harness defaults. **Options:** (a) measure and cut what the test clears;
+  (b) keep. **Default if nothing is decided:** (b). No test — duplication.
+
 ## Codex bridge
 
 - **CODEX-STATUSLINE-PARITY-LIMITS** (LOW, config) — deliberate limit,
@@ -759,19 +864,17 @@
   case per miss. **Default if nothing is decided:** (a). No test — design.
 
 - **PRETOOL-UNSAFE-SCAN-READS-QUOTED-TEXT** (LOW, design) — the maintainer's
-  call. `unsafe_command_reason` (`hooks/pretool_nudge.py:136-142`) runs
+  call. `unsafe_command_reason` (`hooks/pretool_nudge.py:155-157`) runs
   `UNSAFE_COMMAND_PATTERNS` over the whole command text, so a commit message
   that names a blocked command is blocked as that command: `git commit -m
-  "docs: record the gh release create ask entry"` → `gh release create`, and
-  `git commit -m "docs: never killall by name"` → `killall` (measured at
-  63ad23b). Masking heredocs before the scan would let `bash <<EOF` through,
-  and the `Co-Authored-By` pattern (`:28`) must keep reading the message, so
-  the scope is a judgment call. Also `settings-recommended.json:22` keeps a
-  `Bash(gh release create*)` `ask` entry for a command the hook denies first
-  (`:33`), so that ask never fires. **Options:** (a) skip quoted text for the
-  patterns that name a bare command, and drop the dead ask entry; (b) leave
-  both — phrase commit messages around the words. **Default if nothing is
-  decided:** (b). No test — design.
+  "docs: never killall by name"` → `killall` (measured at 63ad23b). Masking
+  heredocs before the scan would let `bash <<EOF` through, and the
+  `Co-Authored-By` pattern (`:34`) must keep reading the message, so the
+  scope is a judgment call. The hook carries no `gh release create` pattern;
+  that command's `ask` entry is RELEASE-GH-RELEASE-CREATE-ASK-VS-BAN.
+  **Options:** (a) skip quoted text for the patterns that name a bare
+  command; (b) leave it — phrase commit messages around the words.
+  **Default if nothing is decided:** (b). No test — design.
 
 - **PRETOOL-HTTPS-REMOTE-GUARD-READS-RAW-TEXT** (LOW, correctness) — CONFIRMED
   at 665f2f1. The two `HTTPS remote` patterns in `UNSAFE_COMMAND_PATTERNS`
