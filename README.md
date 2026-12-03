@@ -55,7 +55,8 @@ Full rationale: [ARCHITECTURE.md](ARCHITECTURE.md#why-hybrid-plugin--sync-step).
   [skills/AGENTS.md § Agent definitions](skills/AGENTS.md#agent-definitions)
   owns them.
 - **Hooks** (`hooks/`) — lifecycle scripts: keyword nudging, `LOCAL.md`
-  injection, rule re-injection across compaction, stop-time checks. Claude
+  injection, a PreCompact rule print (discarded: BUGS.md
+  HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL), stop-time checks. Claude
   wiring lives in `settings-recommended.json`; Codex wiring lives in
   `codex-hooks.json`; see [hooks/README.md](hooks/README.md).
 - **Settings** (`settings-recommended.json`) — hook wiring, permissions,

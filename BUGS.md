@@ -445,6 +445,13 @@
   and WISDOM keeps the detached-HEAD rule plus a pointer; (b) keep both.
   **Default if nothing is decided:** (b). No test — docs.
 
+- **FABLE-AUDIT-ONLY-VS-SAFEGUARD-RELAUNCH** (MEDIUM, drift) — needs sign-off.
+  `skills/dispatch/SKILL.md` § Task routing says Fable runs ONLY Audit on
+  Claude; `skills/claude/SKILL.md` § 4 says a worker stopped by safeguards
+  ALWAYS relaunches on Fable, whatever its task. **Options:** (a) dispatch
+  names the safeguard relaunch as the one exception; (b) the relaunch keeps
+  the task's model. **Default if nothing is decided:** (a). No test — docs.
+
 - **BUGS-COMPONENT-PLACEMENT-VS-ROOT-FILE** (HIGH, docs) — needs sign-off.
   `skills/bugs/SKILL.md:26-29` and WISDOM (`skills/global/SKILL.md:65`) put an
   entry in the owning component's `BUGS.md`, NEVER the root; this repo has one
