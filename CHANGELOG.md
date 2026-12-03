@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.5.24] — 20261203
+
+> kronael v0.5.24 — a granted arizuko agent can merge
+>
+> An arizuko agent whose folder holds `gh:write` merges and approves without a prompt it cannot answer.
+>
+> • Merge gate — `pretool_nudge.py` skips the approval ask when `ARIZUKO_GH_WRITE=1`
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.23] — 20261202
 
 > kronael v0.5.23 — refine closes on any host
