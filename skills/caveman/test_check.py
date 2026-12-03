@@ -10,7 +10,7 @@ HOOK_LINE = {
     'type': 'hook_additional_context',
     'hookEvent': 'UserPromptSubmit',
     'content': [
-        'caveman: reply by the caveman skill; load the skill when its rules are not in context.'
+        'caveman skill: follow it; load it if absent.'
     ],
 }
 COMPACTION = {'type': 'system', 'subtype': 'compact_boundary'}

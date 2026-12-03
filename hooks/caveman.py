@@ -64,16 +64,12 @@ def faults(message):
     word_cap, char_cap = caps(1)
     wide = max(table_widths(message), default=0)
     found = []
-    if words > word_cap or chars > char_cap:
-        found.append(
-            f'{words} words, {chars} chars, limit {word_cap} words, {char_cap} chars: '
-            'answer only the question asked, the rest in one "Later:" line'
-        )
+    if words > word_cap:
+        found.append(f'{words}/{word_cap}w: answer only the ask, rest in one "Later:" line')
+    elif chars > char_cap:
+        found.append(f'{chars}/{char_cap} chars: answer only the ask, rest in one "Later:" line')
     if wide > COLUMNS:
-        found.append(
-            f'a table {wide} columns wide, limit {COLUMNS}: '
-            'one bullet per row, "- **term** — explanation"'
-        )
+        found.append(f'table {wide}/{COLUMNS} cols: use "- **term** — text" bullets')
     return found
 
 
@@ -106,7 +102,7 @@ def feedback(transcript_path):
     found = faults(reply) if reply else []
     if not found:
         return None
-    return 'caveman: last reply over budget. Fix now: ' + '; '.join(found) + '.'
+    return 'caveman last reply ' + '; '.join(found)
 
 
 def take_key(stamp):
@@ -129,12 +125,9 @@ def issue_key(stamp, lift):
     return key
 
 
-def reason(size, cap, key, lift, fix='Shorten it.'):
-    allow = f'up to {caps(lift)[0]} words' if lift else 'any length'
-    return (
-        f"caveman: {size}, limit {cap}. {fix} Override only on the user's ask: "
-        f'first line "{OVERRIDE} {key}" allows {allow} once.'
-    )
+def reason(size, key, lift, fix='cut'):
+    allow = f'≤{caps(lift)[0]}w' if lift else 'any length'
+    return f'caveman {size}: {fix}; if the user asked, line 1 "{OVERRIDE} {key}" ({allow})'
 
 
 def check(data, home):
@@ -172,19 +165,19 @@ def check(data, home):
     key = issue_key(stamp, next_lift)
     if not key:
         return passed
-    fix = 'Shorten it.'
+    fix = 'cut'
     if words > word_cap:
-        size, cap = f'{words} words', word_cap
+        size = f'{words}/{word_cap}w'
     elif chars > char_cap:
-        size, cap = f'{chars} chars', char_cap
+        size = f'{chars}/{char_cap} chars'
     else:
-        size, cap = f'a table {wide} columns wide', COLUMNS
-        fix = 'One bullet per row, "- **term** — explanation".'
+        size = f'table {wide}/{COLUMNS} cols'
+        fix = 'use "- **term** — text" bullets'
     return {
         'hookSpecificOutput': {
             'hookEventName': 'PreToolUse',
             'permissionDecision': 'deny',
-            'permissionDecisionReason': reason(size, cap, key, next_lift, fix),
+            'permissionDecisionReason': reason(size, key, next_lift, fix),
         }
     }
 

@@ -29,7 +29,7 @@ SUBAGENT_NUDGE = (
 )
 
 CAVEMAN_NUDGE = (
-    'caveman: reply by the caveman skill; load the skill when its rules are not in context.'
+    'caveman skill: follow it; load it if absent.'
 )
 
 HARNESS_AGENTS = frozenset({'Explore', 'Plan', 'claude-code-guide', 'statusline-setup'})

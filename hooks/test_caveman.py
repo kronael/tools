@@ -101,10 +101,8 @@ def test_a_message_over_the_word_ceiling_is_denied_with_the_count(home) -> None:
 
     assert decision(out) == 'deny'
     assert out['hookSpecificOutput']['hookEventName'] == 'PreToolUse'
-    assert reason_text(out).startswith(
-        "caveman: 61 words, limit 60. Shorten it. Override only on the user's ask: "
-        'first line "override '
-    )
+    assert reason_text(out).startswith('caveman 61/60w: cut; if the user asked, line 1 "override ')
+    assert reason_text(out).endswith('" (≤180w)')
 
 
 def test_the_character_ceiling_holds_for_long_words(home) -> None:
@@ -112,7 +110,7 @@ def test_the_character_ceiling_holds_for_long_words(home) -> None:
 
     out = check(payload('x' * 481), home)
 
-    assert reason_text(out).startswith('caveman: 481 chars, limit 480.')
+    assert reason_text(out).startswith('caveman 481/480 chars: cut;')
 
 
 def test_a_table_is_measured_by_its_widest_cells_not_its_source_lines() -> None:
@@ -133,8 +131,7 @@ def test_a_table_wider_than_the_terminal_is_denied_with_its_fix(home) -> None:
 
     assert decision(out) == 'deny'
     assert reason_text(out).startswith(
-        'caveman: a table 81 columns wide, limit 80. One bullet per row, '
-        '"- **term** — explanation". Override only'
+        'caveman table 81/80 cols: use "- **term** — text" bullets; if the user asked'
     )
 
 
@@ -162,8 +159,7 @@ def test_feedback_measures_the_last_main_thread_reply(tmp_path) -> None:
 
     text = feedback(transcript)
 
-    assert text.startswith('caveman: last reply over budget. Fix now: ')
-    assert '61 words' in text
+    assert text.startswith('caveman last reply 61/60w: answer only the ask')
     assert '\n' not in text
 
 
@@ -179,7 +175,7 @@ def test_feedback_names_a_wide_table_with_its_fix(tmp_path) -> None:
 
     text = feedback(write_transcript(tmp_path / 't.jl', said(wide)))
 
-    assert 'a table 81 columns wide, limit 80: one bullet per row' in text
+    assert 'table 81/80 cols: use "- **term** — text" bullets' in text
 
 
 def test_the_denial_names_a_key_that_passes_the_next_message_once(home) -> None:
@@ -203,7 +199,7 @@ def test_the_first_key_lifts_the_ceiling_to_three_times_and_no_further(home) -> 
     key = denied_key(check(payload(OVER), home))
     out = check(payload(f'override {key}\n{words(181)}'), home)
     assert decision(out) == 'deny'
-    assert reason_text(out).startswith('caveman: 181 words, limit 180.')
+    assert reason_text(out).startswith('caveman 181/180w: cut;')
 
 
 def test_the_second_key_passes_any_length_once(home) -> None:
@@ -245,7 +241,7 @@ def test_a_denial_after_the_second_key_starts_from_the_first_ceiling(home) -> No
 
     denied = check(payload(long), home)
 
-    assert reason_text(denied).startswith('caveman: 1000 words, limit 60.')
+    assert reason_text(denied).startswith('caveman 1000/60w: cut;')
 
 
 def test_a_stamp_that_holds_no_ceiling_is_no_key(home) -> None:
