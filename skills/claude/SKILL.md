@@ -119,7 +119,16 @@ uses the assigned cwd and has a recorded handle or completed result.
 
 ALWAYS inspect exit status and output. On an auth, model, effort or usage-limit
 failure, report the exact limitation and continue independent work. NEVER
-retry with a fallback model or lower effort without an owner-approved choice.
+retry with a fallback model or lower effort outside an owner-approved
+alternative; `dispatch` § Task routing holds the standing one for a usage
+limit.
+
+On a Fable safety refusal, the Opus lead ALWAYS relaunches Fable with a
+task-only brief; after three refusals in a row of the same launch, it ALWAYS
+stops that launch and reports the request ids. A launch Fable answers resets
+the count: NEVER sum refusals across review rounds or tasks. When safeguards
+stop any Claude worker, ALWAYS relaunch the task on Fable; NEVER retry the
+stopped worker alone or hand the task to Opus instead.
 
 ALWAYS verify returned claims and changes against the source before accepting
 them. `dispatch` § Second opinion owns second-opinion framing and

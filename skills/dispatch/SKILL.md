@@ -39,16 +39,9 @@ artifacts.
 - On Claude, Fable runs ONLY Audit, the task whose judgment rests on a whole
   change's context; every other Judgment task runs on Opus.
 - When the owner names Fable for implementation, Fable ALWAYS plans and hands
-  each step to a Sonnet Coding worker; NEVER let Fable make the edits. Every
-  Fable launch goes through an Opus lead (`claude` § 1).
-- On a Fable safety refusal, the Opus lead ALWAYS relaunches Fable with a
-  task-only brief; after three refusals in a row of the same launch, it ALWAYS
-  stops that launch and reports the request ids. A launch Fable answers resets
-  the count: NEVER sum refusals across review rounds or tasks.
+  each step to a Sonnet Coding worker; NEVER let Fable make the edits.
 - When the owner asks for xhigh on research or analysis, the worker is ALWAYS
-  Fable at xhigh. When safeguards stop any Claude worker, ALWAYS relaunch the
-  task on Fable; NEVER retry the stopped worker alone or hand the task to Opus
-  instead.
+  Fable at xhigh.
 - ONLY a Sonnet sweep runs at low, because its list is input that the next
   agent checks; a sweep errs toward including more.
 
