@@ -51,10 +51,6 @@ artifacts.
   instead.
 - ONLY a Sonnet sweep runs at low, because its list is input that the next
   agent checks; a sweep errs toward including more.
-- A `kronael/sync` run ALWAYS stays on Opus with the context of the work
-  behind the live edits: the session itself, or an Opus / high worker
-  briefed with that context. NEVER hand it to Sonnet or Haiku: its
-  merge-back resolves live-vs-repo conflicts by what each edit meant.
 
 ALWAYS keep Luna within Sweep or Mechanical and doc edits within Documentation.
 ALWAYS reclassify when the requested output changes, before continuing.

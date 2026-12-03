@@ -14,6 +14,9 @@ is deleted. A first setup is a sync into an empty `~/.claude/`. NOT sync —
 NEVER run either as part of it: **push** (repo → `origin`, `git push` under
 WISDOM § Git) and **merge origin** (`origin` → the repo's git line, `merge`).
 
+ALWAYS run a sync on Opus in the session that holds the live edits' context;
+NEVER Sonnet or Haiku: merge-back resolves each conflict by the edit's intent.
+
 ## Terms
 
 - **source** (`SRC`) — the repo working tree: CWD if it holds the assets
