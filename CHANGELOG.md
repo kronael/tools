@@ -1,5 +1,16 @@
 # Changelog
 
+## [v0.5.26] — 20261203
+
+> kronael v0.5.26 — mutation checks no longer pass on unkilled mutants
+>
+> `mut_changed.py` fails a changed line whose mutant ends suspicious, timeout or segfault, and maps an `@overload` function to its real definition.
+>
+> • Mutation status — every changed-line status but killed, skipped and caught by type check fails the run
+> • Overloads — mutants map to the last definition of a name, the one Python binds
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.25] — 20261203
 
 > kronael v0.5.25 — the arizuko package installs again
