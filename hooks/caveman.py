@@ -65,11 +65,11 @@ def faults(message):
     wide = max(table_widths(message), default=0)
     found = []
     if words > word_cap:
-        found.append(f'{words}/{word_cap}w: answer only the ask, rest in one "Later:" line')
+        found.append(f'{words} words, limit {word_cap}')
     elif chars > char_cap:
-        found.append(f'{chars}/{char_cap} chars: answer only the ask, rest in one "Later:" line')
+        found.append(f'{chars} characters, limit {char_cap}')
     if wide > COLUMNS:
-        found.append(f'table {wide}/{COLUMNS} cols: use "- **term** — text" bullets')
+        found.append(f'a table {wide} columns wide, limit {COLUMNS}')
     return found
 
 
@@ -102,7 +102,7 @@ def feedback(transcript_path):
     found = faults(reply) if reply else []
     if not found:
         return None
-    return 'caveman last reply ' + '; '.join(found)
+    return 'Last reply too long: ' + '; '.join(found) + '.'
 
 
 def take_key(stamp):
@@ -125,8 +125,8 @@ def issue_key(stamp, lift):
     return key
 
 
-def reason(size, key, lift, fix='Shorten it.'):
-    return f'Reply too long: {size}. {fix} To override, start with: {OVERRIDE} {key}'
+def reason(size, key, lift):
+    return f'Too long: {size}. To override, start with: {OVERRIDE} {key}'
 
 
 def check(data, home):
@@ -164,19 +164,17 @@ def check(data, home):
     key = issue_key(stamp, next_lift)
     if not key:
         return passed
-    fix = 'Shorten it.'
     if words > word_cap:
         size = f'{words} words, limit {word_cap}'
     elif chars > char_cap:
         size = f'{chars} characters, limit {char_cap}'
     else:
         size = f'a table {wide} columns wide, limit {COLUMNS}'
-        fix = 'Use "- **term** — text" bullets.'
     return {
         'hookSpecificOutput': {
             'hookEventName': 'PreToolUse',
             'permissionDecision': 'deny',
-            'permissionDecisionReason': reason(size, key, next_lift, fix),
+            'permissionDecisionReason': reason(size, key, next_lift),
         }
     }
 

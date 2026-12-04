@@ -102,7 +102,7 @@ def test_a_message_over_the_word_ceiling_is_denied_with_the_count(home) -> None:
     assert decision(out) == 'deny'
     assert out['hookSpecificOutput']['hookEventName'] == 'PreToolUse'
     assert reason_text(out).startswith(
-        'Reply too long: 61 words, limit 60. Shorten it. To override, start with: override '
+        'Too long: 61 words, limit 60. To override, start with: override '
     )
 
 
@@ -111,7 +111,7 @@ def test_the_character_ceiling_holds_for_long_words(home) -> None:
 
     out = check(payload('x' * 481), home)
 
-    assert reason_text(out).startswith('Reply too long: 481 characters, limit 480.')
+    assert reason_text(out).startswith('Too long: 481 characters, limit 480.')
 
 
 def test_a_table_is_measured_by_its_widest_cells_not_its_source_lines() -> None:
@@ -132,7 +132,7 @@ def test_a_table_wider_than_the_terminal_is_denied_with_its_fix(home) -> None:
 
     assert decision(out) == 'deny'
     assert reason_text(out).startswith(
-        'Reply too long: a table 81 columns wide, limit 80. Use "- **term** — text" bullets.'
+        'Too long: a table 81 columns wide, limit 80.'
     )
 
 
@@ -160,7 +160,7 @@ def test_feedback_measures_the_last_main_thread_reply(tmp_path) -> None:
 
     text = feedback(transcript)
 
-    assert text.startswith('caveman last reply 61/60w: answer only the ask')
+    assert text.startswith('Last reply too long: 61 words, limit 60.')
     assert '\n' not in text
 
 
@@ -176,7 +176,7 @@ def test_feedback_names_a_wide_table_with_its_fix(tmp_path) -> None:
 
     text = feedback(write_transcript(tmp_path / 't.jl', said(wide)))
 
-    assert 'table 81/80 cols: use "- **term** — text" bullets' in text
+    assert 'a table 81 columns wide, limit 80' in text
 
 
 def test_the_denial_names_a_key_that_passes_the_next_message_once(home) -> None:
@@ -200,7 +200,7 @@ def test_the_first_key_lifts_the_ceiling_to_three_times_and_no_further(home) -> 
     key = denied_key(check(payload(OVER), home))
     out = check(payload(f'override {key}\n{words(181)}'), home)
     assert decision(out) == 'deny'
-    assert reason_text(out).startswith('Reply too long: 181 words, limit 180.')
+    assert reason_text(out).startswith('Too long: 181 words, limit 180.')
 
 
 def test_the_second_key_passes_any_length_once(home) -> None:
@@ -242,7 +242,7 @@ def test_a_denial_after_the_second_key_starts_from_the_first_ceiling(home) -> No
 
     denied = check(payload(long), home)
 
-    assert reason_text(denied).startswith('Reply too long: 1000 words, limit 60.')
+    assert reason_text(denied).startswith('Too long: 1000 words, limit 60.')
 
 
 def test_a_stamp_that_holds_no_ceiling_is_no_key(home) -> None:
