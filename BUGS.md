@@ -556,6 +556,15 @@
   `method.md` wording. **Fix:** scope each hunt to the rule it cites and
   recompute counts at the stated scope. No test — docs.
 
+- **SYNC-SETTINGS-NEEDS-JQ** (LOW, sync) — CONFIRMED 2026-12-04.
+  `kronael/sync/reference.md` § Settings applies the always-apply set and
+  lists the differing keys with `jq`, but § External tool commands never
+  installs `jq`. On a host without it the merge exits 127 and leaves an
+  empty `~/.claude/settings.json.new`; `settings.json` stays as it was.
+  **Fix:** add `jq` to the Core tools, or write the merge in `python3` as
+  § Classify does. Reproduce with `PATH=/usr/bin:/bin` on a host without
+  `jq`; no test.
+
 ## Codex bridge
 
 - **CODEX-STATUSLINE-PARITY-LIMITS** (LOW, config) — deliberate limit,
