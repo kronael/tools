@@ -535,6 +535,15 @@
   harness defaults. **Options:** (a) measure and cut what the test clears;
   (b) keep. **Default if nothing is decided:** (b). No test — duplication.
 
+- **SYNC-RETIRED-NEEDS-GIT-HISTORY** (LOW, sync) — CONFIRMED 2026-12-04.
+  `kronael/sync/reference.md` § Classify `retired()` counts a `RETIRED` path
+  as retired only when `git log --find-object` finds its live bytes, so a
+  source without `.git` (a `CLAUDE_PLUGIN_ROOT` snapshot) classifies every
+  unedited retired file `only-live` and step 3 asks about each. The manifest
+  already holds each file's install sha. **Fix:** also count a `RETIRED` path
+  whose live sha equals its manifest `source_sha256`. Reproduce by running
+  § Classify with `SRC` set to a copy of the tree without `.git`; no test.
+
 ## Codex bridge
 
 - **CODEX-STATUSLINE-PARITY-LIMITS** (LOW, config) — deliberate limit,
