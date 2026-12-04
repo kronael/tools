@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.5.28] — 20261204
+
+> kronael v0.5.28 — the caveman denial reads as plain words
+>
+> A reply over the ceiling is denied with "Reply too long: 61 words, limit 60. Shorten it. To override, start with: override <key>".
+>
+> • caveman hook — the denial names the count and the limit in words, and says how to override
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.27] — 20261204
 
 > kronael v0.5.27 — mutation checks no longer pass on unkilled mutants
