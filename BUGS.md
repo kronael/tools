@@ -544,6 +544,18 @@
   whose live sha equals its manifest `source_sha256`. Reproduce by running
   § Classify with `SRC` set to a copy of the tree without `.git`; no test.
 
+- **RESEARCH-REFINE-LENS-OVERFLAGS** (LOW, docs) — CONFIRMED 2026-12-04,
+  left open by refine's three-round cap. `skills/research/refine.md` flags
+  compliant work: a counted heading (`report.md` § Figures inside a table
+  asks for one) whose count is computed, not stored in `summary.yml`; a
+  strategy's Sharpe for lacking a forecast loss (`method.md` § Scoring rules
+  covers forecasts); a generated config written under the repo's `tmp/`
+  (`layout.md` § Report root and spool allows it). Its PR search returns
+  states without the PR that links the report, its heading regex drops a
+  heading whose text sits in a child element, and its score bullet restates
+  `method.md` wording. **Fix:** scope each hunt to the rule it cites and
+  recompute counts at the stated scope. No test — docs.
+
 ## Codex bridge
 
 - **CODEX-STATUSLINE-PARITY-LIMITS** (LOW, config) — deliberate limit,
