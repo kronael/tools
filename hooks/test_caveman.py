@@ -19,7 +19,7 @@ def words(count):
 OVER = words(61)
 AT_CAP = words(60)
 SHORT = 'Done. Run `make test`.'
-KEY = re.compile(r'override ([0-9a-f]{8})"')
+KEY = re.compile(r'override ([0-9a-f]{8})$')
 
 
 @pytest.fixture
@@ -101,8 +101,9 @@ def test_a_message_over_the_word_ceiling_is_denied_with_the_count(home) -> None:
 
     assert decision(out) == 'deny'
     assert out['hookSpecificOutput']['hookEventName'] == 'PreToolUse'
-    assert reason_text(out).startswith('caveman 61/60w: cut; if the user asked, line 1 "override ')
-    assert reason_text(out).endswith('" (≤180w)')
+    assert reason_text(out).startswith(
+        'Reply too long: 61 words, limit 60. Shorten it. To override, start with: override '
+    )
 
 
 def test_the_character_ceiling_holds_for_long_words(home) -> None:
@@ -110,7 +111,7 @@ def test_the_character_ceiling_holds_for_long_words(home) -> None:
 
     out = check(payload('x' * 481), home)
 
-    assert reason_text(out).startswith('caveman 481/480 chars: cut;')
+    assert reason_text(out).startswith('Reply too long: 481 characters, limit 480.')
 
 
 def test_a_table_is_measured_by_its_widest_cells_not_its_source_lines() -> None:
@@ -131,7 +132,7 @@ def test_a_table_wider_than_the_terminal_is_denied_with_its_fix(home) -> None:
 
     assert decision(out) == 'deny'
     assert reason_text(out).startswith(
-        'caveman table 81/80 cols: use "- **term** — text" bullets; if the user asked'
+        'Reply too long: a table 81 columns wide, limit 80. Use "- **term** — text" bullets.'
     )
 
 
@@ -199,7 +200,7 @@ def test_the_first_key_lifts_the_ceiling_to_three_times_and_no_further(home) -> 
     key = denied_key(check(payload(OVER), home))
     out = check(payload(f'override {key}\n{words(181)}'), home)
     assert decision(out) == 'deny'
-    assert reason_text(out).startswith('caveman 181/180w: cut;')
+    assert reason_text(out).startswith('Reply too long: 181 words, limit 180.')
 
 
 def test_the_second_key_passes_any_length_once(home) -> None:
@@ -241,7 +242,7 @@ def test_a_denial_after_the_second_key_starts_from_the_first_ceiling(home) -> No
 
     denied = check(payload(long), home)
 
-    assert reason_text(denied).startswith('caveman 1000/60w: cut;')
+    assert reason_text(denied).startswith('Reply too long: 1000 words, limit 60.')
 
 
 def test_a_stamp_that_holds_no_ceiling_is_no_key(home) -> None:

@@ -125,9 +125,8 @@ def issue_key(stamp, lift):
     return key
 
 
-def reason(size, key, lift, fix='cut'):
-    allow = f'≤{caps(lift)[0]}w' if lift else 'any length'
-    return f'caveman {size}: {fix}; if the user asked, line 1 "{OVERRIDE} {key}" ({allow})'
+def reason(size, key, lift, fix='Shorten it.'):
+    return f'Reply too long: {size}. {fix} To override, start with: {OVERRIDE} {key}'
 
 
 def check(data, home):
@@ -165,14 +164,14 @@ def check(data, home):
     key = issue_key(stamp, next_lift)
     if not key:
         return passed
-    fix = 'cut'
+    fix = 'Shorten it.'
     if words > word_cap:
-        size = f'{words}/{word_cap}w'
+        size = f'{words} words, limit {word_cap}'
     elif chars > char_cap:
-        size = f'{chars}/{char_cap} chars'
+        size = f'{chars} characters, limit {char_cap}'
     else:
-        size = f'table {wide}/{COLUMNS} cols'
-        fix = 'use "- **term** — text" bullets'
+        size = f'a table {wide} columns wide, limit {COLUMNS}'
+        fix = 'Use "- **term** — text" bullets.'
     return {
         'hookSpecificOutput': {
             'hookEventName': 'PreToolUse',
