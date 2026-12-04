@@ -472,7 +472,7 @@ def test_an_overlong_last_reply_adds_its_fixes_after_the_caveman_line(
 
     lines = text.split('\n')
     assert lines[-2] == prompt_nudge.CAVEMAN_NUDGE
-    assert lines[-1].startswith('caveman last reply 201/60w:')
+    assert lines[-1].startswith('Last reply too long: 201 words, limit 60.')
 
 
 def test_a_last_reply_within_budget_adds_nothing(monkeypatch, capsys, tmp_path) -> None:
