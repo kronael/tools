@@ -16,5 +16,6 @@ Paths are relative to this directory.
 | how research is organised: strategy vs report naming, the model/strategy seam, the run record, the run log, the leaflet, registering a finding (report page, run-tag branch, cross-check, one row), the plan section of `summary.yml` (no acceptance file), report root vs spool (PR-carried reports only), rounds, the graveyard, the two simulators | `layout.md` |
 | the HTML report page: section order, the report as its own project run with `uv run`, its per-key preprocessing pool and spool dir, how it gets online, matplotlib, plotly or d3 figures, page colour tokens, figure palettes (Dark2, cividis, RdBu_r), the second cue beside colour, bars or tints in table columns, a binned mean plot | `report.md` |
 | silent plausible wrong numbers: reader row-eating, bar labels, unit powers, aliased checks, cache keys and effective windows, degenerate models, selectors, code defaults, constant curves, benchmark code, rounded winners, marked PnL, generated text, replay fixtures, stale records | `traps.md` |
+| the `refine` skill's lens for a research run record and report page — read by `refine` step 4 only, NEVER while running a study | `refine.md` |
 
 NEVER duplicate these runbooks into project or language skills — link here instead.
