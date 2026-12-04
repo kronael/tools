@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.5.29] — 20261204
+
+> kronael v0.5.29 — the caveman lines are short plain words
+>
+> The denial reads "Too long: 61 words, limit 60. To override, start with: override <key>", and the next-prompt note reads "Last reply too long: 317 words, limit 60."
+>
+> • caveman hook — both lines name the count and the limit in words, nothing else
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.28] — 20261204
 
 > kronael v0.5.28 — the caveman denial reads as plain words
