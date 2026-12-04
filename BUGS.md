@@ -254,13 +254,13 @@
   genericise; (c) keep. **Default if nothing is decided:** (c).
 
 - **REFINE-PY-LENS-ALLOWS-WHY-COMMENT** (LOW, docs) — owner decision, no
-  test — docs. `skills/refine/py.md:41-42` keeps "one short clause only for a
+  test — docs. `skills/py/refine.md:52-53` keeps "one short clause only for a
   non-obvious why" — a general why comment that none of the three in-body
-  exceptions in `skills/software/code.md:79-84` covers, while
-  `skills/refine/software.md:29-38` hunts every comment outside them, so the
+  exceptions in `skills/software/code.md:81-86` covers, while
+  `skills/software/refine.md:42-46` hunts every comment outside them, so the
   Python lens licenses what the baseline refuses. **Options:** (a) cut
-  the clause, leaving `software.md` the one comment lens; (b) keep it as a
-  Python allowance and say so in `code.md`. **Default if nothing is
+  the clause, leaving `software/refine.md` the one comment lens; (b) keep it
+  as a Python allowance and say so in `code.md`. **Default if nothing is
   decided:** as written.
 
 - **CREATE-PORTED-HERMES-TOOL-NAMES** (LOW, docs) — CONFIRMED at HEAD

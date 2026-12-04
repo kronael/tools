@@ -44,5 +44,5 @@ and put the answer where the question arose — the figure, when that is where
 ## Keeping it true
 
 A page is checked when written; the repo moves on. ALWAYS run the fact pass
-first on every later refine (`refine` lens `readme.md`); when to update the
-page is `topology.md` § The study page.
+first on every later refine (`refine.md` § Facts drift from the repo); when to
+update the page is `topology.md` § The study page.

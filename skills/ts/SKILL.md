@@ -19,6 +19,10 @@ Read on demand, in this directory:
 - `v8-deopt.md` — a hot path that measures slower than it should: proving
   megamorphism with `%HaveSameMap` and `--log-ic`, isolating the phase before
   profiling, and when to stop.
+
+NEVER read `refine.md` before an edit — ALWAYS leave it to the `refine` skill,
+whose TypeScript lens it is.
+
 ## Runtime and packages
 - ALWAYS write JavaScript-family tooling in TypeScript and run it with Bun.
   NEVER author plain JavaScript tooling (`.js`, `.mjs`, `.cjs`).

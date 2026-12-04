@@ -20,6 +20,9 @@ Read on demand, in this directory — ALWAYS before the first edit its row names
 - `refactor.md` — rename a symbol, move a module or an object, a ruff
   autofix across sites, a LibCST codemod.
 
+NEVER read `refine.md` before an edit — ALWAYS leave it to the `refine` skill,
+whose Python lens it is.
+
 ## Verify before claiming
 - ANY syntax or type question: run `python3 -c "import ast; ast.parse(...)"`, `uv run pyright`, or `ruff check` — NEVER speculate or hedge.
 

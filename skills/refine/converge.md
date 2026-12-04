@@ -14,11 +14,12 @@ ALWAYS brief the audit to prove the change wrong, on each of these:
 
 - **Correctness** — a claim in the code, a comment or the description that
   the code contradicts; an input that breaks the change.
-- **Test completeness** — `software.md` § Changed behaviour no test pins, and
-  the mutation run on changed lines (`diff.md`, or the repo's own target).
-- **Minimality** — a smaller change that does the same job: `software.md`'s
-  `simplify` lenses, among them a comment that tells history, a test that
-  cannot fail, an option or a rename nobody asked for.
+- **Test completeness** — `software/refine.md` § Changed behaviour no test
+  pins, and the mutation run on changed lines (`diff.md`, or the repo's own
+  target).
+- **Minimality** — a smaller change that does the same job: the `simplify`
+  lenses of `software/refine.md`, among them a comment that tells history, a
+  test that cannot fail, an option or a rename nobody asked for.
 
 ## Rounds
 

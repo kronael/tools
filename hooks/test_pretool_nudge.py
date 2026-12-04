@@ -119,7 +119,7 @@ SKILL_CASES = [
     ('SKILL.md', '/wisdom'),
     ('/repo/CLAUDE.md', '/wisdom'),
     ('AGENTS.md', '/wisdom'),
-    ('/repo/skills/refine/py.md', '/wisdom'),
+    ('/repo/skills/py/refine.md', '/wisdom'),
     ('skills/software/notes.md', '/wisdom'),
     ('/repo/skills/tool.py', '/py'),
     ('/repo/myskills/notes.md', None),
@@ -473,7 +473,7 @@ def test_process_allows_nonrecursive_and_lookalikes(command: str) -> None:
     'command',
     [
         "cat > CLAUDE.md <<'EOF'\n# Rules\nEOF",
-        "sed -i 's/a/b/' /repo/skills/refine/py.md",
+        "sed -i 's/a/b/' /repo/skills/py/refine.md",
         'git update-index --add --cacheinfo 100644,0123abc,AGENTS.md',
         'git show HEAD:CLAUDE.md',
     ],

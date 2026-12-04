@@ -26,13 +26,13 @@ Beyond `brief.md`'s four blocks, a context's brief names:
 - **its instruction files** — the repo root `AGENTS.md` and every directory
   `AGENTS.md` on the path to each changed file. These are rules, not claims:
   ALWAYS have the sub read every changed path against every rule in them and
-  report each broken rule quoted (`software.md` § Rules the instruction files
-  state); NEVER a paraphrase, which cannot be checked against the file.
+  report each broken rule quoted (`software/refine.md` § Rules the instruction
+  files state); NEVER a paraphrase, which cannot be checked against the file.
 - **its command family** — the one that settles claims here, named explicitly,
   so the sub does not reach for grep by reflex
-- **its lenses** — for a code context, the `<skill>.md` files in this directory
-  and `defaults.md`; for the document set, the `readme.md` lens and
-  the `claims.md` sections that apply; for the rest, those `claims.md` sections
+- **its lenses** — the `refine.md` of each skill in its step-3.2 rows; beside
+  them `defaults.md` for a code context, the `claims.md` sections that apply
+  for every other one
 
 ## The recurring ones
 
@@ -40,7 +40,7 @@ Named because they keep producing the same failures, not as a checklist —
 derive the real ones from the change.
 
 **Deployment.** Playbooks, roles, host vars, units, Dockerfiles, `cfg/`.
-ALWAYS read `software.md` § Shared behavior and runtime changes lack review sign-off and § Component builds diverge from the repo, even without code.
+ALWAYS read `software/refine.md` § Shared behavior and runtime changes lack review sign-off and § Component builds diverge from the repo, even without code.
 Settled by resolving each path from the handler that actually runs it, never by
 grepping the playbook that looks canonical. This is where a hand-written
 artifact beside the shared role hides, and where an acceptance grep misses the
@@ -56,14 +56,14 @@ a subsystem the tree does not have is the loudest finding this context returns.
 
 **Data and schema.** Migrations, db modules, listeners, the runner that applies
 them. Settled by enumerating what the runner reads, not what the directory
-holds. Its lens is `sql.md` § Migrations break their contract.
+holds. Its lens is `sql/refine.md` § Migrations break their contract.
 
 **The tool or plugin surface.** Registries, allowlists, dispatch chains,
 receipt ledgers. Settled by counting the places one addition has to touch —
 that number is the extensibility claim, and it is the one worth measuring.
 
-**Code, by language.** The existing `<skill>.md` lenses. One kind of context,
-dispatched exactly like the others.
+**Code, by language.** The `refine.md` of each language skill loaded. One kind
+of context, dispatched exactly like the others.
 
 **The commit range.** Subjects, trailers, authorship, branch state, worktrees.
 Settled in main context at step 11, never delegated — a sub cannot fix what it

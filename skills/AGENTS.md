@@ -87,6 +87,19 @@ skills it replaces.
   cold); `humanize` = the AI-tells catalogue it finishes with. Every other
   skill, agent or file points there in one line, NEVER restates.
 
+## Refine lenses
+
+- A skill that describes a kind of work owns its `refine` lens as
+  `<skill>/refine.md`; `refine` step 4 reads the lens of every skill its step
+  3.2 loaded. ALWAYS register a lens by naming `refine.md` in that skill's
+  `SKILL.md` — a dispatch row in a router, one line in a flat skill — worded
+  for the refine pass; NEVER tell the skill's own user to read it: a lens
+  loads only through `refine`.
+- One lens per `##` heading, each ending in its tag (`simplify` or
+  `correctness`) so `refine` step 6 can assign the hunts. NEVER copy a
+  write-time rule into a lens — ALWAYS write the hunt and name the section
+  that owns the rule.
+
 ## Subagent effort defaults
 
 - `dispatch` § Task routing owns task definitions and the single model/effort
@@ -146,7 +159,7 @@ skills it replaces.
 2. Update the router dispatch table row.
 3. Add the mode's trigger keywords to router `when_to_use` if missing
    (keep trimmed — it preloads).
-4. If a dir is removed or renamed, add its old name to `RETIRED` in
+4. If a dir or a file is removed or renamed, add its old path to `RETIRED` in
    `../kronael/sync/reference.md` § Classify, so a sync moves the installed
    copy aside without asking the owner about it.
 5. Per-skill edit notes live in that skill's own `AGENTS.md`.

@@ -1,7 +1,7 @@
 # Refine lenses — software
 
 What a refine pass hunts for against the language-agnostic baseline. Read WITH
-`../software/code.md` (write-time rules), NEVER as a substitute — each lens names
+`code.md` (write-time rules), NEVER as a substitute — each lens names
 the section that holds the rule. Every language skill requires `software`, so
 every code context reads this file. Each lens carries the tag refine step 6
 reads to pick the agent type.
@@ -65,7 +65,8 @@ reads to pick the agent type.
   forwards its arguments to one call and wraps or renames the result
   (`read_catalog` = `get_markets(…)` then `Catalog(…)`) is a finding: inline
   it at its callers (§ Boring code). One that takes five or more parameters
-  says the type it feeds bundles too much: pass the record (`py.md` § Data).
+  says the type it feeds bundles too much: pass the record (`py/refine.md`
+  § Data, not code, at the call site).
 - ALWAYS grep the added lines for a callable chosen then called
   (`f = a if cond else b` followed by `f(…)`, a `download = …` indirection):
   write the `if`/`else` with the two calls (§ Boring code).
@@ -267,7 +268,7 @@ reads to pick the agent type.
   lines, a multi-line expression inside an `if` condition, two imports on one
   line, a file log handler or log-file path in application code (§ Layout and
   formatting). A path derived from the module's or binary's location is
-  `diff.md` § Module-relative paths, run in main context at step 3.
+  `refine/diff.md` § Module-relative paths, run in main context at step 3.
 - ALWAYS inspect changed component trees for same-name nesting, redundant `api/` wrappers and nested utility modules.
   ALWAYS flag wrappers violating `readme/topology.md` § Files.
 

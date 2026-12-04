@@ -12,6 +12,9 @@ Requires `ts` skill for base TypeScript rules. Its Tooling section governs
 here too: a new project runs on Bun with Biome, an existing one keeps its
 tooling — scaffold with `bunx create-next-app@latest --biome`, never `npx`.
 
+NEVER read `refine.md` before an edit — ALWAYS leave it to the `refine` skill,
+whose React lens it is.
+
 ## Components
 - ALWAYS default to server components (no directive)
 - `"use client"` only on smallest interactive leaf, NEVER at page level

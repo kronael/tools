@@ -79,7 +79,7 @@ resolves no alias, follows no control flow and reads no pytest configuration.
   <base>...<head> -- <test paths>`: every removed or changed line holding an
   assertion, an expected error or an expected value is classified the same way.
 - The script compares what tests state. Whether a check runs, or exercises
-  production code, is `software.md` § Tests that prove nothing.
+  production code, is `software/refine.md` § Tests that prove nothing.
 
 ## Mutation run on changed core logic
 

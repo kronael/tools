@@ -153,6 +153,9 @@ RETIRED = {  # names the bundle shipped and dropped
     'skills/CLAUDE.md',
     'skills/create/CLAUDE.md',
     'skills/software/CLAUDE.md',
+    'skills/refine/AGENTS.md', 'skills/refine/py.md', 'skills/refine/readme.md',
+    'skills/refine/software.md', 'skills/refine/sql.md', 'skills/refine/ts.md',
+    'skills/refine/tsx.md',
 }
 
 def read(p):

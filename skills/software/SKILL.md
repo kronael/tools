@@ -29,5 +29,6 @@ Paths are relative to this directory.
 | an HTTP service or REST API: `/health` and `/ready`, versioned paths, request-ID logs, the error shape | `service.md` |
 | a data collector, scraper or ETL pipeline: collectors, resume state, idempotent writes; a trading bot also reads `data/trader.md` | `data.md` |
 | to port or adapt upstream code or a skill: the `NOTICE` file format, per-file header and LICENSE retention, the attribution chain through an intermediary, license compatibility without assuming the destination license | `credits.md` |
+| the `refine` skill's lens for code in any language — read by `refine` step 4 only, NEVER before an edit | `refine.md` |
 
 NEVER duplicate these runbooks into ops or language skills — link here instead.

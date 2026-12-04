@@ -33,8 +33,8 @@ code, deployment, specs or data; documents also carry claims to verify.
    that does not resolve and a range holding nothing print the same nothing.
    `git diff --name-only <base>...<head> | cut -d/ -f1 | sort -u`: a top-level
    directory outside the PR's component with no reason in the ask is a
-   drive-by finding (`code.md` § System changes); `software.md` § Changes the
-   ask cannot explain carries the per-file, added-`.md` and line-count hunts.
+   drive-by finding (`code.md` § System changes); `software/refine.md` § Changes
+   the ask cannot explain holds the per-file, added-`.md` and line-count hunts.
    List assertions with their `file:line`: counts, absence/universality claims,
    links, acceptance and commit subjects. `claims.md` owns their verification.
    → the range resolves and every assertion carries its `file:line`.
@@ -49,8 +49,9 @@ code, deployment, specs or data; documents also carry claims to verify.
    path to a changed file for the gates, acceptance and closing steps they give
    refine. Map each file to them and the skills governing what it is, NEVER its
    extension alone (a migration: `sql` § Migrations and § Functions;
-   `programs/**`: `solana`), and `Skill()` each plus those it requires. Rebuild
-   the plan: each gate runs now and at step 10, each acceptance at step 9, each
+   `programs/**`: `solana`; a document: `readme`; a run record or its report
+   page: `research`), and `Skill()` each plus those it requires. Rebuild the
+   plan: each gate runs now and at step 10, each acceptance at step 9, each
    closing step at step 10; the map goes into the work record and every brief.
    → every changed path has its skills; every stated refine duty sits in a step.
 
@@ -69,22 +70,21 @@ code, deployment, specs or data; documents also carry claims to verify.
 4. **Contexts** — use the audit's depth to select ≤4 contexts, one per command family —
    what resolves references, what counts occurrences, what deploys, what the
    type checker reads — NEVER one per directory. Every changed path and every
-   claim lands in exactly one. A code context also carries language lenses: the
-   `<skill>.md` lens in this directory of each skill step 3.2 loaded — list the
-   directory, NEVER assume which exist. A document context (`docs/**`,
-   `README.md`, `ARCHITECTURE.md`) reads the `readme.md` lens here beside the
-   `claims.md` sections that apply. ALWAYS hand each context its step-3.2 rows
-   — NEVER a frozen checklist — whose broken rules are findings that
-   quote the rule (`software.md` § Rules the instruction files state). A validation gate a
-   lens names that the test target misses (a typecheck) runs once the lens is
-   read, and again at step 10. ALWAYS seed the correctness lenses from
-   `defaults.md`. Tag each lens `simplify` (reuse, dead code,
-   minimisation, a new path grown beside an old one the change should have
-   changed or deleted, cross-boundary leaks and coupling between packages) or
-   `correctness` (bugs, logic errors, edge cases). `contexts.md` carries the
-   recurring contexts and what each one's sub must be handed; `py.md`, `sql.md`,
-   `ts.md` and `tsx.md` carry the per-language lenses, `software.md` the
-   `code.md` lens every code context reads.
+   claim lands in exactly one. A context carries the lens of each skill step
+   3.2 loaded for its paths: `refine.md` in that skill's directory, the hunts
+   the skill owns for its kind of work. ALWAYS list each loaded skill's
+   directory for one, NEVER assume which exist. A document context (`docs/**`,
+   `README.md`, `ARCHITECTURE.md`) also reads the `claims.md` sections that
+   apply. ALWAYS hand each context its step-3.2 rows — NEVER a frozen
+   checklist — whose broken rules are findings that quote the rule
+   (`software/refine.md` § Rules the instruction files state). A validation
+   gate a lens names that the test target misses (a typecheck) runs once the
+   lens is read, and again at step 10. ALWAYS seed the correctness lenses from
+   `defaults.md`. Tag each lens `simplify` (reuse, dead code, minimisation, a
+   new path grown beside an old one the change should have changed or deleted,
+   cross-boundary leaks and coupling between packages) or `correctness` (bugs,
+   logic errors, edge cases). `contexts.md` carries the recurring contexts and
+   what each one's sub must be handed.
    → every path and claim sits in exactly one context, and each context names
    its lenses and its command family.
 

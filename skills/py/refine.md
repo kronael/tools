@@ -8,7 +8,7 @@ reads to pick the agent type.
 
 - NEVER wrap short local file I/O in a thread or `aiofiles`, and NEVER pair
   `open`/`close` where `with` belongs.
-- ALWAYS apply `software.md` § Second path beside the first to added thread, subprocess, retry, clock and JSON helpers.
+- ALWAYS apply `software/refine.md` § Second path beside the first to added thread, subprocess, retry, clock and JSON helpers.
   ALWAYS inspect added `(_utils|helpers|common).py` files, sleep/clock bodies and `to_<type>` over `JsonValue`/`dict`/`Any`;
   ALWAYS compare with `rg -n '^(async )?def ' <lib>`, its codec and boundary pydantic (`py` § Named Data Structures).
 
@@ -63,10 +63,10 @@ reads to pick the agent type.
   or bucket the range adds, the interleaving or bound it enforces. Between two
   awaits nothing else runs, so a lock around a non-awaiting section protects
   nothing; a second bucket or limiter where one budget exists is a finding
-  (`software.md` § Abstraction that does not pay, fan-out bullet).
+  (`software/refine.md` § Abstraction that does not pay, fan-out bullet).
 - ALWAYS read every `gather`/`TaskGroup` over network calls the range adds:
   N calls with no semaphore is N requests at once.
-- Added SQL text in `.py` strings reads the `sql.md` lens in this directory.
+- Added SQL text in `.py` strings reads the `sql/refine.md` lens.
 
 ## Config `correctness`
 

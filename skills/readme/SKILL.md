@@ -24,6 +24,7 @@ that stays complete and true, no limit, alternative or why cut
 | the order of sections INSIDE one integration guide, API-reference page or example page — guide vs reference shape, examples before or after parameters, where errors go, Diátaxis on one page, an example or recipe page from Status to What has been tested, and the doc-site sidebar order (guide groups, then reference) | `shape.md` |
 | one self-contained public HTML page for a stranger — what it is, who it is for, what is different, what it costs, what to do next, published to the web root | `onepager.md` |
 | one HTML explainer page under `docs/` for someone who will use or change the code — what it holds and in what order (the answer first, how the parts fit, limits, one block per flow, the decide section last), the CEO, CTO and novice lenses, the fact pass on refine; how it reads and looks is the `writing` skill | `page.md` |
+| the `refine` skill's lens for documentation — read by `refine` step 4 only, NEVER while drafting | `refine.md` |
 
 Audience decides the file: `sync.md`, `topology.md`, `shape.md` and `page.md`
 write for someone who will use or change the code, `onepager.md` writes for
