@@ -1,5 +1,18 @@
 # Changelog
 
+## [v0.5.30] — 20261204
+
+> kronael v0.5.30 — each skill owns its refine lens
+>
+> Refine reads its review hunts from the skill that owns the rules, and a research run gets its own lens.
+>
+> • Lenses — refine reads the lens of every skill it loaded for the change
+> • Research — a refine pass checks a run's record, its place, its scores and its report page
+> • Routing — refine maps a document to `readme` and a run record or report page to `research`
+> • Sync — the moved lens files leave an installed bundle without a question
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.29] — 20261204
 
 > kronael v0.5.29 — the caveman lines are short plain words
