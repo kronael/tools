@@ -13,14 +13,16 @@ the agent type.
 - ALWAYS tick `<run>/summary.yml` against each item `layout.md` § The run
   record requires of a record, and read its top-level keys in order (`rg -n
   '^\w+:' <run>/summary.yml`): an absent item, a plan below a result, or a
-  second file holding the plan or the results (`ls <run>`) is a finding.
+  second record file holding the plan or the results (`ls <run>`; a page's
+  CSV download is not one) is a finding.
 - ALWAYS load the run's config through `<code>`'s own loader with one key
   misspelled: a load that succeeds is a finding (§ The run record). ALWAYS
   list the defaults the parameter classes carry (`rg -n '^\s+\w+: [^=]+= '
   <code>`): one on a model parameter is a finding (`traps.md` § Models).
 - ALWAYS grep `<code>` for a tag or an output path written as a literal —
   `rg -n "20[0-9]{6}_|(to_csv|to_parquet|savefig)\(['\"][^/{]" <code>`,
-  then each `open(` in write mode — each hit is a finding (§ The run record).
+  then each `open(` in write mode on a path not built from the run
+  directory — each hit is a finding (§ The run record).
 - ALWAYS rebuild the page from the run's saved outputs with the command its
   About line states, at the commit it names, and compare its text and
   numbers with `<page>` (an SVG's date and ids change on every render): a
@@ -29,10 +31,11 @@ the agent type.
 ## The run sits in the wrong place `correctness`
 
 - ALWAYS name, for each directory the run wrote under the report root, the
-  pull request that carries its result (`gh pr list --state all --search
-  <tag>`) or the merged report component it is a run of: neither is a
-  finding, and so is a repo-local `report/` (`git status --short | rg
-  'report/'`) (`layout.md` § Report root and spool).
+  open or merged pull request that carries its result (`gh pr list --state
+  all --search <tag> --json state`) or the merged report component it is a
+  run of: neither, or a PR closed unmerged, is a finding, and so is a
+  repo-local `report/` (`ls -d report`) (`layout.md` § Report root and
+  spool).
 - ALWAYS find the run's row in the run log (`rg -n '<tag>' <run log>`): no
   row, no status word, or a prose results file the range adds beside the log
   is a finding (`layout.md` § The run log). ALWAYS read the tag and the
@@ -72,9 +75,9 @@ the agent type.
   bit-identical score, or a fraction near 0% or 100% is a finding (`traps.md`
   § Data, § Models).
 - ALWAYS run `traps.md` § Data's row count on one raw input file, then grep
-  the added lines for the reader and resampling shapes — `git diff <range> | rg '^\+' | rg -n
-  'read_csv\(|resample\(|astype\(|cache'` — and read each hit against
-  `traps.md` § Data.
+  the added lines for the reader and resampling shapes — `git diff <range>
+  | rg '^\+' | rg -n 'read_csv\(|resample\(|astype\(|cache'` — and read
+  each hit against `traps.md` § Data.
 - ALWAYS name the function that scores the benchmark and the one that scores
   the strategy: two functions or two bucketings is a finding. ALWAYS recompute
   the ranking from the record's unrounded values and trace each PnL the page
@@ -87,14 +90,15 @@ the agent type.
 
 ## Prose the record does not hold `correctness`
 
-- ALWAYS take every number in the page's headings and prose (`rg -o
-  '[0-9][0-9.,]*%?' <page>`, the tables aside) and find it in `summary.yml`
+- ALWAYS take every number that states a result in the page's headings and
+  prose (`rg -o '[0-9][0-9.,]*%?' <page>`, the tables and a measure's
+  definition aside) and find it in `summary.yml`
   at the scope its sentence gives it: one absent, or scoped wider than its
   measurement, is a finding (`traps.md` § Reports).
 - ALWAYS grep the page script for a number typed into text (`rg -n
   "['\"][^'\"]*[0-9]+\.[0-9]+[^'\"]*['\"]" <page script>`): each hit that
-  is a result, not a style value, is a finding (`traps.md` § Reports; `report.md` § Figures inside a table, the
-  heading rule).
+  is a result, not a style value, is a finding (`traps.md` § Reports;
+  `report.md` § Figures inside a table, the heading rule).
 
 ## The page departs from its order `correctness`
 
@@ -103,8 +107,8 @@ the agent type.
   or the component page's for a periodic or selection report. A section
   missing, out of order or, on a component page, added is a finding.
 - ALWAYS resolve what the About line names — `git ls-remote origin
-  'refs/heads/<tag>'`, `git cat-file -e <sha>`, the command run at that
-  commit: one that does not resolve is a finding (`report.md` § Order).
+  'refs/heads/<tag>'`, `git cat-file -e <sha>`; the command is the rebuild
+  above: one that does not resolve is a finding (`report.md` § Order).
 - ALWAYS open the `index.html` beside `<page>` and the first line of each
   page it links against `report.md` § Build.
 
@@ -113,13 +117,12 @@ the agent type.
 - ALWAYS grep the imports across the seam (`rg -n '^(from|import) .*strateg'
   <model dirs>`, then the model modules each strategy imports): a hit outside
   what `layout.md` § The seam allows is a finding.
-- ALWAYS check the report's build against `report.md` § Build: no make target
-  runs it (`rg -n 'report' Makefile`), and its math module holds no reading
-  or page code (`rg -n 'read_|open\(|<t[dr]' <math module>`).
+- ALWAYS read `rg -n 'report' Makefile` and `rg -n 'read_|open\(|<t[dr]'
+  <math module>` against `report.md` § Build.
 - ALWAYS list the files beside `<page>` and every address it loads (`rg -o
-  '(src|href)="https?://[^"]+' <page> | sort -u`): a loose figure that is
-  not itself the product, or an address outside § Build's one exception, is
-  a finding.
+  '(src="|<link[^>]*href=")https?://[^"]+' <page> | sort -u`): a loose
+  figure that is not itself the product, or an address outside § Build's
+  one exception, is a finding.
 - ALWAYS grep the figure code for a copied colour, an unset surface and a
   dense scatter (`rg -n "#[0-9a-fA-F]{6}|transparent|facecolor|\.scatter\(|
   mode=.markers" <code>`) and read each hit against `report.md` § Figure

@@ -109,7 +109,8 @@ code, deployment, specs or data; documents also carry claims to verify.
    needed. Provider skills own native/CLI selection and explicit overrides.
    NEVER let a same-model shortcut replace a required fresh reviewer.
    For a small change, the whole-change audit can cover every context without
-   separate review workers; ALWAYS record that coverage explicitly.
+   separate review workers, only when its brief carried each context's
+   lenses; ALWAYS record that coverage explicitly.
    A context worker reviews its assigned context itself; NEVER delegate that
    same review again. Instruction-file checks may use one Rules review. A context without a tag runs as `correctness`.
    The subs report findings with commands and outputs and NEVER edit.

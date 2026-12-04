@@ -243,8 +243,8 @@ automatic enforcement. `readme/topology.md` § Documentation checks owns lint
 and its limits. A sub's "looks fine" settles nothing: ALWAYS read the pixels
 yourself (`visual` skill).
 
-1. Facts first, on every later pass (`readme/refine.md` § Facts drift from the
-   repo): a style pass alone polishes a page that is wrong.
+1. Facts first, on every later refine pass (`readme/refine.md` § Facts drift
+   from the repo): a style pass alone polishes a page that is wrong.
 2. Rendered at 1440 and 375, light and dark, read as viewport screenshots —
    a full-page capture is too tall to judge. ALWAYS check overflow and contrast.
 3. Text fills its box: no clipped line, no empty bottom beside a full
