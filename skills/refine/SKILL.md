@@ -73,7 +73,8 @@ code, deployment, specs or data; documents also carry claims to verify.
    claim lands in exactly one. A context carries the lens of each skill step
    3.2 loaded for its paths: `refine.md` in that skill's directory, the hunts
    the skill owns for its kind of work. ALWAYS list each loaded skill's
-   directory for one, NEVER assume which exist. A document context (`docs/**`,
+   directory for one, NEVER assume which exist; every code context also reads
+   `software/refine.md`. A document context (`docs/**`,
    `README.md`, `ARCHITECTURE.md`) also reads the `claims.md` sections that
    apply. ALWAYS hand each context its step-3.2 rows — NEVER a frozen
    checklist — whose broken rules are findings that quote the rule

@@ -19,11 +19,12 @@ the agent type.
   list the defaults the parameter classes carry (`rg -n '^\s+\w+: [^=]+= '
   <code>`): one on a model parameter is a finding (`traps.md` § Models).
 - ALWAYS grep `<code>` for a tag or an output path written as a literal —
-  `rg -n "20[0-9]{6}_|(open|to_csv|to_parquet|savefig)\(['\"][^/{]"
-  <code>` — each hit is a finding (§ The run record).
+  `rg -n "20[0-9]{6}_|(to_csv|to_parquet|savefig)\(['\"][^/{]" <code>`,
+  then each `open(` in write mode — each hit is a finding (§ The run record).
 - ALWAYS rebuild the page from the run's saved outputs with the command its
-  About line states, at the commit it names, and `diff` the result against
-  `<page>`: a difference is a hand edit or a stale page (`report.md` § Build).
+  About line states, at the commit it names, and compare its text and
+  numbers with `<page>` (an SVG's date and ids change on every render): a
+  difference is a hand edit or a stale page (`report.md` § Build).
 
 ## The run sits in the wrong place `correctness`
 
@@ -46,9 +47,10 @@ the agent type.
 ## A score missing what it must carry `correctness`
 
 - ALWAYS read every results table in the record and on the page row by row:
-  each score needs, in the same table, its baseline on the same window
-  (`method.md` § Baselines), its n (§ Samples), its named loss (§ Scoring
-  rules) and its scope (§ Runs). A score missing one is a finding.
+  each score needs its baseline on the same window in the same table
+  (`method.md` § Baselines), its n beside it (§ Samples), and its named loss
+  (§ Scoring rules) and scope (§ Runs) on the page. A score missing one is a
+  finding.
 - ALWAYS compare the sampling step with the horizon in the run's config: a
   step shorter than the horizon under the headline statistic is a finding
   (`method.md` § Samples).
@@ -69,9 +71,8 @@ the agent type.
   read a selector's selected fraction before its score: an exact zero, a
   bit-identical score, or a fraction near 0% or 100% is a finding (`traps.md`
   § Data, § Models).
-- ALWAYS count the rows of one raw input file by hand and match the count
-  against what `<code>`'s reader returns for it, then grep the added lines
-  for the reader and resampling shapes — `git diff <range> | rg '^\+' | rg -n
+- ALWAYS run `traps.md` § Data's row count on one raw input file, then grep
+  the added lines for the reader and resampling shapes — `git diff <range> | rg '^\+' | rg -n
   'read_csv\(|resample\(|astype\(|cache'` — and read each hit against
   `traps.md` § Data.
 - ALWAYS name the function that scores the benchmark and the one that scores
@@ -91,8 +92,8 @@ the agent type.
   at the scope its sentence gives it: one absent, or scoped wider than its
   measurement, is a finding (`traps.md` § Reports).
 - ALWAYS grep the page script for a number typed into text (`rg -n
-  "['\"][^'\"]*[0-9]+\.[0-9]+[^'\"]*['\"]" <page script>`): each hit is a
-  finding (`traps.md` § Reports; `report.md` § Figures inside a table, the
+  "['\"][^'\"]*[0-9]+\.[0-9]+[^'\"]*['\"]" <page script>`): each hit that
+  is a result, not a style value, is a finding (`traps.md` § Reports; `report.md` § Figures inside a table, the
   heading rule).
 
 ## The page departs from its order `correctness`
@@ -104,8 +105,8 @@ the agent type.
 - ALWAYS resolve what the About line names — `git ls-remote origin
   'refs/heads/<tag>'`, `git cat-file -e <sha>`, the command run at that
   commit: one that does not resolve is a finding (`report.md` § Order).
-- ALWAYS open `<run>/index.html` and the first line of each page it links
-  against `report.md` § Build.
+- ALWAYS open the `index.html` beside `<page>` and the first line of each
+  page it links against `report.md` § Build.
 
 ## Coupling and page weight `simplify`
 
@@ -115,9 +116,10 @@ the agent type.
 - ALWAYS check the report's build against `report.md` § Build: no make target
   runs it (`rg -n 'report' Makefile`), and its math module holds no reading
   or page code (`rg -n 'read_|open\(|<t[dr]' <math module>`).
-- ALWAYS list the files beside the page (`ls <run>`) and every address the
-  page loads (`rg -o 'https?://[^" ]+' <page> | sort -u`): a loose figure or
-  an address outside § Build's one exception is a finding.
+- ALWAYS list the files beside `<page>` and every address it loads (`rg -o
+  '(src|href)="https?://[^"]+' <page> | sort -u`): a loose figure that is
+  not itself the product, or an address outside § Build's one exception, is
+  a finding.
 - ALWAYS grep the figure code for a copied colour, an unset surface and a
   dense scatter (`rg -n "#[0-9a-fA-F]{6}|transparent|facecolor|\.scatter\(|
   mode=.markers" <code>`) and read each hit against `report.md` § Figure

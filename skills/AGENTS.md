@@ -93,8 +93,8 @@ skills it replaces.
   `<skill>/refine.md`; `refine` step 4 reads the lens of every skill its step
   3.2 loaded. ALWAYS register a lens by naming `refine.md` in that skill's
   `SKILL.md` — a dispatch row in a router, one line in a flat skill — worded
-  for the refine pass; NEVER tell the skill's own user to read it: a lens
-  loads only through `refine`.
+  for the review pass; NEVER tell the skill's own user to read it while
+  writing: a lens loads only at review time.
 - One lens per `##` heading, each ending in its tag (`simplify` or
   `correctness`) so `refine` step 6 can assign the hunts. NEVER copy a
   write-time rule into a lens — ALWAYS write the hunt and name the section
