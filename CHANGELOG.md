@@ -1,5 +1,16 @@
 # Changelog
 
+## [v0.5.32] — 20261205
+
+> kronael v0.5.32 — research pages carry no lineage section
+>
+> A research report page has no Lineage section; a run that continues another may add one "See also" link inside About.
+>
+> • Report pages — NEVER a Lineage or history section; one optional "See also" line in About
+> • Refine — the research page review flags a run-page section the page order bans
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.31] — 20261205
 
 > kronael v0.5.31 — data stays local, qemubox runs pi and agy
