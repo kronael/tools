@@ -483,9 +483,8 @@ loosen-only rule and the diff-and-ask of `SKILL.md` step 5.
 | `autoCompactWindow` | `1000000` | compacts at 1M tokens; unset, Claude Code compacts at the smaller window it tunes for the model |
 | `bashEditDiffEnabled` | `false` | unset, `auto` and `bypassPermissions` modes diff the tree around every Bash command; `CLAUDE_CODE_BASH_EDIT_DIFF` overrides it |
 | `crossSessionInbound`, `isolatePeerMachines` | `"accept"`, `true` | v2.1.224+; `accept` delivers each message from another session without a review stop, and `isolatePeerMachines` asks before a message leaves the machine; unset, delivery follows the sessions' permission class |
-| `env` | every recommended variable, set; other live variables stay | the privacy and autonomy switches below, plus the bundle's own variables |
 | `env` privacy | `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`, `CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL=1` | no telemetry, error reports, `/feedback` or survey transcript uploads, auto-update or marketplace calls to Anthropic beyond the model API; it also turns off Remote Control and auto-update — `claude update` stays manual |
-| `env` autonomy | `CLAUDE_CODE_DISABLE_CRON=1`, `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=false`, `CLAUDE_CODE_ENABLE_AWAY_SUMMARY=0`, `CLAUDE_CODE_GOAL_CHECKIN_MINUTES=0` | no `/loop`, cron or wakeup tasks, and no model call the user did not prompt |
+| `env` autonomy | `CLAUDE_CODE_DISABLE_CRON=1`, `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=false`, `CLAUDE_CODE_ENABLE_AWAY_SUMMARY=0`, `CLAUDE_CODE_GOAL_CHECKIN_MINUTES=0` | no `/loop`, cron or wakeup tasks, no prompt suggestions, away recaps or goal check-ins; `idleCompaction` above still summarizes an idle session's own transcript |
 | `skipWebFetchPreflight`, `remoteControlAtStartup`, `disableArtifact` | `true`, `false`, `true` | WebFetch sends no hostname check to Anthropic, no session syncs its transcript at start, and no page publishes to Anthropic hosting |
 | `permissions.deny` | `Bash(rm -r*)`, `Bash(rm -R*)`, `Bash(rm -fr*)`, `Bash(rm --recursive*)` added | the recursive-removal guard; NEVER put the glob outside the parens — `Bash(rm -rf /)*` matches nothing |
 
@@ -512,7 +511,7 @@ jq -s '(.[0].permissions.deny // []) as $d
   | .[0].autoCompactWindow = .[1].autoCompactWindow
   | .[0].crossSessionInbound = .[1].crossSessionInbound
   | .[0].isolatePeerMachines = .[1].isolatePeerMachines
-  | .[0].env = ((.[0].env // {}) + .[1].env)
+  | .[0].env = ((.[0].env // {}) + (.[1].env | with_entries(select(.key | test("^CLAUDE_CODE_(DISABLE_(NONESSENTIAL_TRAFFIC|OFFICIAL_MARKETPLACE_AUTOINSTALL|CRON)|ENABLE_(PROMPT_SUGGESTION|AWAY_SUMMARY)|GOAL_CHECKIN_MINUTES)$")))))
   | .[0].skipWebFetchPreflight = .[1].skipWebFetchPreflight
   | .[0].remoteControlAtStartup = .[1].remoteControlAtStartup
   | .[0].disableArtifact = .[1].disableArtifact
@@ -604,7 +603,10 @@ project `.codex/` config and enabled plugins — Kronael writes
   `features.goals` and `features.daemon_auto_start` to `false`, all from
   `$SRC/codex/config.toml`. They stop the metrics upload, `/feedback`
   uploads, the startup release check, goals that continue turns unprompted
-  and the background daemon with its hourly updater. Codex already sends
+  and the background daemon with its hourly updater. A daemon started before
+  this keeps its own updater: ALWAYS merge `{"updater": {"autoUpdateEnabled":
+  false}}` into `~/.codex/app-server-daemon/settings.json`, keeping other keys;
+  it applies at the daemon's next start. Codex already sends
   `store: false`; NEVER write `disable_response_storage`, which no schema
   knows. Source: [configuration schema](https://developers.openai.com/codex/config-schema.json).
 - Native checklist in `~/.codex/config.toml`: ALWAYS set the sync-owned
@@ -694,10 +696,7 @@ project `.codex/` config and enabled plugins — Kronael writes
   `.claude/skills` exists and `.agents/skills` does not; an existing
   `.agents/skills` → ask: leave it, add per-skill symlinks, or skip.
 - If pi is installed, symlink `~/.pi/agent/AGENTS.md` → `~/.claude/CLAUDE.md`
-  (skip if a real file exists), and ALWAYS merge `"enableAnalytics": false`,
-  `"cacheWarming": "off"` and `"sessionShareDestination": "gist"` into
-  `~/.pi/agent/settings.json`, keeping every other key: no analytics opt-in,
-  no idle model calls, and `/share` never uploads to the vendor's host.
+  (skip if a real file exists).
 - Copy `codex-hooks.json` → `~/.codex/hooks.json`, after the Claude hook
   scripts are in place. It wires Codex's lifecycle events into
   `~/.claude/hooks/codex_hook.py`, which normalizes Codex payloads before
@@ -726,6 +725,13 @@ ALWAYS skip a working, recent external tool; the CLI tools below refresh every s
 | `ast-grep` | `uv tool install --upgrade ast-grep-cli && rm -f ~/.local/bin/sg` — `--upgrade` because `ast-grep outline` needs a recent release (0.50 has it) | /astgrep |
 | `ruff` | `uv tool install ruff` | /py |
 | `serena` | `uv tool install -p 3.13 serena-agent && serena init`, then the config below | /software |
+
+Once `pi` runs, ALWAYS merge `"enableAnalytics": false`, `"cacheWarming":
+"off"` and `"sessionShareDestination": "gist"` into
+`~/.pi/agent/settings.json`, keeping every other key: no analytics opt-in, no
+idle model calls, and `/share` never uploads to the vendor's host. Its version
+check and `/bug` upload obey only `PI_OFFLINE=1`, which § CLI tools' shell
+block exports.
 
 `pi` ships a `#!/usr/bin/env node` shebang and declares Node 22.19+. On an
 older system node an invocation fails, `--version` included. bun runs
@@ -821,10 +827,10 @@ one toolchain is missing — report that tool skipped and continue.
 | `speclint` | `cd speclint && make install` | the `specs` skill's linter; uv manages Python 3.13+ |
 | `ship` | `cd ship && make install` | the `ship` skill's CLI executor; uv manages Python 3.14+ |
 | `diskclean` | `cd diskclean && make install` | frees disk space in two levels (`-1`, `-2`), each asks y/N; `-l` lists only; bash only |
-| CDPATH | the block below, in `~/.bashrc` | `cd <project>` from `~/app`, `~/wk`, `~/sandbox`; always |
+| shell block | the block below, in `~/.bashrc` | `cd <project>` from `~/app`, `~/wk`, `~/sandbox`, and `PI_OFFLINE=1`; always |
 | `qemubox` | `cd qemubox && make install` | builds and exports a VM image — needs Docker and the host dependencies in `qemubox/README.md`; refresh every sync |
 
-The CDPATH block is a plain shell variable, not exported by the block: a
+The block's `CDPATH` is a plain shell variable, not exported: a
 script that inherits CDPATH can `cd` somewhere unexpected. Its first entry is
 empty, not `.`: the current directory still wins, and a `cd` into a local
 directory prints nothing, so `$(cd sub && pwd)` stays one line. A root that does not exist is
@@ -835,19 +841,21 @@ through the link:
 python3 - <<'PY'
 import os, re
 p = os.path.expanduser('~/.bashrc')
-BEGIN, END = '# >>> kronael cdpath >>>', '# <<< kronael cdpath <<<'
-block = [BEGIN, 'CDPATH=:$HOME/app:$HOME/wk:$HOME/sandbox', END]
+BEGIN, END = '# >>> kronael shell >>>', '# <<< kronael shell <<<'
+OLD = ('# >>> kronael cdpath >>>', '# <<< kronael cdpath <<<')
+block = [BEGIN, 'CDPATH=:$HOME/app:$HOME/wk:$HOME/sandbox', 'export PI_OFFLINE=1', END]
 lines = open(p).read().splitlines() if os.path.exists(p) else []
-if BEGIN in lines and END in lines[lines.index(BEGIN):]:
-    i = lines.index(BEGIN)
-    lines[i:lines.index(END, i) + 1] = block
-elif BEGIN in lines or END in lines:
-    raise SystemExit(f'{p}: a kronael cdpath marker without its pair; fix it by hand')
+pair = next(((b, e) for b, e in ((BEGIN, END), OLD) if b in lines), None)
+if pair and pair[1] in lines[lines.index(pair[0]):]:
+    i = lines.index(pair[0])
+    lines[i:lines.index(pair[1], i) + 1] = block
+elif pair or END in lines or OLD[1] in lines:
+    raise SystemExit(f'{p}: a kronael shell marker without its pair; fix it by hand')
 else:
     lines += ([''] if lines else []) + block
 open(p, 'w').write('\n'.join(lines) + '\n')
 others = [l for l in lines if re.match(r'\s*(export\s+)?CDPATH\b', l) and l != block[1]]
-print('CDPATH block written' + (f'; ~/.bashrc also sets it: {others}' if others else ''))
+print('shell block written' + (f'; ~/.bashrc also sets CDPATH: {others}' if others else ''))
 PY
 ```
 

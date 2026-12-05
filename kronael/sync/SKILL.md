@@ -148,7 +148,7 @@ set. Other settings still confirm before applying.
      `enabledPlugins` entry (add the recommended ones). Only the deny guard,
      `crossSessionInbound` and `isolatePeerMachines` override. A source `ask`
      replaces an installed `deny` of the same rule (deny evaluates first).
-   - Rest of permissions: show the diff, ask.
+   - Rest of permissions, env: show the diff, ask.
    Declining the asked keys NEVER skips the always-apply set.
    Completion criterion: reading `settings.json` back shows every
    always-apply key at its value and the four deny entries paren-closed, and
@@ -158,7 +158,7 @@ set. Other settings still confirm before applying.
    `reference.md` § Codex bridge, after copying
    `~/.codex/{AGENTS.md,AGENTS.override.md,config.toml,hooks.json}` into `RUN`.
    On any other sync with the Kronael block in `~/.codex/AGENTS.md`, ALWAYS
-   run its Global guidance script, privacy keys and pi settings after that copy.
+   run its Global guidance script and privacy keys after that copy.
    NEVER write the Kronael block into `~/.claude/CLAUDE.md`.
    Completion criterion: the script printed `wisdom in block`; for the whole
    bridge also the symlinks resolve and `~/.codex/hooks.json` equals
@@ -170,11 +170,12 @@ set. Other settings still confirm before applying.
    **Security-audit**, **Video** and **ripwire** tools from `reference.md`
    § External tool commands and § ripwire, including their dependencies.
    ALWAYS verify each installed CLI runs; NEVER treat `which` alone as proof.
+   Then apply pi's privacy settings (`reference.md` § External tool commands).
    Completion criterion: each tool runs or has a reported installation blocker.
 
 8. **CLI tools.** (Re)install per `reference.md` § CLI tools — rig, udfix, kvs,
    speclint, ship, diskclean and qemubox always, from their dirs at `SRC` (else point to
-   `cd <tool> && make install` from a clone) — and write its CDPATH block into
+   `cd <tool> && make install` from a clone) — and write its shell block into
    `~/.bashrc`. One missing toolchain skips that tool, never the sync.
    Completion criterion: each tool installed or skipped with the reason.
 

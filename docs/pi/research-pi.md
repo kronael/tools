@@ -43,7 +43,7 @@ curl -fsSL https://pi.dev/install.sh | sh
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 ```
 Node/npm or the curl script; no cloud account required ([README][readme],
-[pi.dev usage][usage]). Mirror package `@mariozechner/pi-coding-agent` exists on
+[pi.dev usage][usage]). The earlier package `@mariozechner/pi-coding-agent` is deprecated on
 npm ([npm][npm]). Binary name after install: `pi`.
 
 ## Non-interactive invocation (the `codex exec` analog)
