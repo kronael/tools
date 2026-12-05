@@ -23,15 +23,13 @@ entrypoint_explicit=""
 network=1
 ssh_agent=""
 gpg_sock=""
-docker_sock=""
-docker_remote=""
 persist_builds=""
 eph_no_tmpfs=""
 tmp_session=""
 mount_sensitive=""
 new_session=""
 gcloud_creds=""
-gpg_forward=""
+gpg_forward=1
 untrusted=""
 session_pid=""
 args=()
@@ -91,8 +89,6 @@ Options:
                but still mount the project dir(s). --untrusted also works.
                The agent cannot authenticate here -- use it for bash/build/test.
     -A         Forward SSH agent
-    -D         Forward Docker socket over SSH
-    -K         Forward gpg-agent (commit signing); off by default
     -S         Accepted; guest user already has sudo
     -g         Forward GH_TOKEN / GITHUB_TOKEN into the session
     -G         Mount ~/.config/gcloud ro
@@ -138,7 +134,7 @@ Build: QEMUBOX_SOURCE=<tools repo> QEMUBOX_DOCKER="docker"
 Readiness: QEMUBOX_READY_TIMEOUT=180 (seconds)
 Resume: QEMUBOX_RESUME_FREE=2048 MiB free before io-error resume; 0 disables
 Config: ~/.qemuboxrc defaults; project .qemuboxrc safe flags only.
-        Project files cannot set -A/-D/-K/-S/-T/-n/-d/-x.
+        Project files cannot set -A/-S/-T/-n/-d/-x.
 Lifecycle: each VM is the systemd user unit qemubox@<name>; it stops after
            QEMUBOX_LINGER=1200 seconds with no session; disk survives until rm.
 Stop: qemubox stop powers the guest off (systemd kills qemu after 10s);
@@ -607,11 +603,9 @@ ssh_box() {
     [ -n "$ssh_agent" ] && agent=(-A)
     gpg=()
     [ -n "$gpg_sock" ] && gpg=(-o StreamLocalBindUnlink=yes -R "$GUEST_HOME/.gnupg/S.gpg-agent:$gpg_sock")
-    docker=()
-    [ -n "$docker_sock" ] && docker=(-R "$docker_remote:$docker_sock")
     exec ssh -o ServerAliveInterval=0 "${agent[@]}" "${ssh_opts[@]}" \
         -o ExitOnForwardFailure=yes \
-        "${gpg[@]}" "${docker[@]}" \
+        "${gpg[@]}" \
         "$GUEST_USER@127.0.0.1" "$@"
 }
 
@@ -925,7 +919,7 @@ detect_gpg() {
         return
     fi
     if [ -n "$gpg_sock" ]; then
-        note "-K: host gpg-agent not answering ($gpg_sock); run 'gpgconf --launch gpg-agent' -- not forwarding"
+        note "gpg: host gpg-agent not answering ($gpg_sock); run 'gpgconf --launch gpg-agent' -- not forwarding"
     fi
     gpg_sock=""
 }
@@ -1404,15 +1398,6 @@ apply_flag() {
         H) network="" ;;
         U) untrusted=1; network="" ;;
         A) ssh_agent=1 ;;
-        D)
-            if [ -S /var/run/docker.sock ]; then
-                docker_sock=/var/run/docker.sock
-                docker_remote="$GUEST_HOME/.docker/run/docker.sock"
-                envs+=("DOCKER_HOST=unix://$docker_remote")
-            else
-                warnings+=("-D ignored: /var/run/docker.sock is not available")
-            fi ;;
-        K) gpg_forward=1 ;;
         S) warnings+=("-S ignored: qemubox guest user already has passwordless sudo") ;;
         P) persist_builds=1 ;;
         B) eph_no_tmpfs=1 ;;
@@ -1450,10 +1435,10 @@ project_rc() {
         [[ "${rc_tokens[$i]}" != --no-ephemeral ]] || rc_tokens[$i]=-P
     done
     OPTIND=1
-    while getopts ":n:d:x:e:v:HKUADgGPBTSN" opt "${rc_tokens[@]}"
+    while getopts ":n:d:x:e:v:HUAgGPBTSN" opt "${rc_tokens[@]}"
     do
         case "$opt" in
-            A|D|K|S|T|n|d|x)
+            A|S|T|n|d|x)
                 echo "qemubox: ignoring -$opt in project .qemuboxrc" \
                     "(use ~/.qemuboxrc)" >&2 ;;
             *) apply_flag "$opt" "${OPTARG:-}" ;;
@@ -1507,8 +1492,8 @@ rm_matches() {
 
 apply_untrusted() {
     local dropped="" e kept=()
-    [ -n "$ssh_agent$docker_sock$gpg_forward$gcloud_creds" ] && dropped=1
-    ssh_agent=""; docker_sock=""; docker_remote=""; gpg_forward=""; gcloud_creds=""
+    [ -n "$ssh_agent$gcloud_creds" ] && dropped=1
+    ssh_agent=""; gpg_forward=""; gcloud_creds=""
     for e in "${envs[@]}"; do
         case " GH_TOKEN GITHUB_TOKEN DOCKER_HOST ${agent_tokens[*]} " in
             *" ${e%%=*} "*) dropped=1 ;;
@@ -1516,7 +1501,7 @@ apply_untrusted() {
         esac
     done
     envs=("${kept[@]}")
-    [ -n "$dropped" ] && warnings+=("-U: dropping credential-forwarding flags (-A/-D/-K/-G/-g) and agent tokens; untrusted mode injects nothing")
+    [ -n "$dropped" ] && warnings+=("-U: dropping credential forwarding (-A/-G/-g, gpg-agent) and agent tokens; untrusted mode injects nothing")
     case "${cmd[0]:-}" in
         claude|codex)
             warnings+=("-U: no credentials injected; the agent cannot authenticate -- use bash/build/test") ;;
@@ -1677,7 +1662,7 @@ for a in "$@"; do
 done
 set -- "${_args[@]}"
 
-while getopts ":n:d:x:e:v:HKUADgGPBTSN" opt; do
+while getopts ":n:d:x:e:v:HUAgGPBTSN" opt; do
     apply_flag "$opt" "${OPTARG:-}"
 done
 shift $((OPTIND - 1))

@@ -1,6 +1,6 @@
 # qemubox architecture
 
-How a VM boots, where the boot time goes, and how `-K` signing reaches the
+How a VM boots, where the boot time goes, and how gpg signing reaches the
 guest. Usage, flags and settings: [README](README.md).
 
 ## Boot runs launcher, systemd units, QEMU, then guest-init
@@ -95,7 +95,7 @@ By the 2026-10-25 phases, largest first:
 - Before Linux: launcher, virtiofsd start, QEMU start and firmware are not
   timed apart.
 
-## `-K` forwards a restricted gpg-agent socket
+## Every session forwards a restricted gpg-agent socket
 
 ```
 host                                       guest

@@ -7,7 +7,7 @@ config are shared with the host. The VM powers off twenty minutes after its
 last session exits; its disk and guest home survive the next launch.
 `qemubox rm` deletes the disk.
 Build tmpfs mounts last for one boot. Files written to host shares remain.
-Boot path, boot time and `-K` signing internals: [ARCHITECTURE](ARCHITECTURE.md).
+Boot path, boot time and gpg signing internals: [ARCHITECTURE](ARCHITECTURE.md).
 
 ## Install
 
@@ -222,8 +222,8 @@ Default host access includes:
 3. **Your agent tokens** — `CLAUDE_CODE_OAUTH_TOKEN`, `OPENAI_API_KEY` and `CODEX_API_KEY`,
    when set on the host, reach each session's environment.
 
-Every session variable — the agent tokens, `-g`'s `GH_TOKEN`/`GITHUB_TOKEN`, `-D`'s
-`DOCKER_HOST`, each `-e VAR` — travels over SSH stdin into a per-session file in the guest's
+Every session variable — the agent tokens, `-g`'s `GH_TOKEN`/`GITHUB_TOKEN`, each
+`-e VAR` — travels over SSH stdin into a per-session file in the guest's
 `/dev/shm` (mode 0600, guest tmpfs outside every virtiofs mount). The session sources and deletes it
 before it starts the tool, so no value reaches an SSH command line, which every host user can
 read in `/proc`.
@@ -247,16 +247,16 @@ use direct ext4 directories on the guest disk. Container networking
 stays inside the VM; `docker run --network host` uses the guest's network.
 
 Each VM gets its own SSH key on a localhost-only forwarded port, so guests can't reach or
-log into each other. `-A` forwards your SSH agent, `-D` the Docker socket (and with it
-access to host containers), `-K` the gpg-agent's restricted extra socket (off by
-default), `-G` mounts `~/.config/gcloud` ro, `-g` forwards `GH_TOKEN`/`GITHUB_TOKEN`.
+log into each other. Every session forwards the gpg-agent's restricted extra socket
+when the host agent answers. `-A` forwards your SSH agent, `-G` mounts
+`~/.config/gcloud` ro, `-g` forwards `GH_TOKEN`/`GITHUB_TOKEN`.
 
-Through the `-K` socket the guest can sign and decrypt with your keys while the session
+Through the gpg socket the guest can sign and decrypt with your keys while the session
 lasts. It cannot export your secret keys: the agent answers "Forbidden".
 
 `-H` is an egress kill-switch: it disables the guest's outbound network. `-U`
 (or `--untrusted`) goes further — it injects **no** host config or credentials
-(the agent tokens and `GH_TOKEN`/`GITHUB_TOKEN`/`DOCKER_HOST` are dropped, even from
+(the gpg-agent, the agent tokens and `GH_TOKEN`/`GITHUB_TOKEN`/`DOCKER_HOST` are dropped, even from
 a `.qemuboxrc` `-e`) and forces the network off. Project dirs and explicit `-v` paths
 remain mounted, so they must not contain credentials you want to withhold. The agent can't authenticate with
 no credentials, so `-U` is for `bash`/build/test, not for running the agent.
@@ -289,7 +289,7 @@ What it does **not** give you — do **not** run genuinely hostile code here:
 `~/.qemuboxrc` supplies default flags, one per line, with blank lines and
 `#` comments ignored. Command-line flags override these defaults.
 The project `.qemuboxrc` applies its safe flags after command-line parsing.
-It ignores `-A`, `-D`, `-K`, `-S`, `-T`, `-n`, `-d` and `-x`.
+It ignores `-A`, `-S`, `-T`, `-n`, `-d` and `-x`.
 Files contain whitespace-separated tokens, never shell code. Project rc files
 are masked read-only inside the guest.
 

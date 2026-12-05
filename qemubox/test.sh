@@ -124,12 +124,11 @@ network=1; untrusted=""; apply_flag U
 eq "-U disables network" "$network" ""
 eq "-U sets untrusted"   "$untrusted" "1"
 
-ssh_agent=1; docker_sock=/x; docker_remote=/y; gpg_forward=1; gcloud_creds=1
+ssh_agent=1; gpg_forward=1; gcloud_creds=1
 envs=("GH_TOKEN=t" "DOCKER_HOST=unix://y" "MYVAR=keep" "CLAUDE_CODE_OAUTH_TOKEN=o"
     "OPENAI_API_KEY=a" "CODEX_API_KEY=c"); warnings=()
 apply_untrusted
 eq "-U clears ssh_agent"   "$ssh_agent" ""
-eq "-U clears docker_sock" "$docker_sock" ""
 eq "-U clears gpg_forward" "$gpg_forward" ""
 eq "-U clears gcloud"      "$gcloud_creds" ""
 eq "-U drops cred envs and agent tokens, keeps the rest" "${envs[*]}" "MYVAR=keep"
