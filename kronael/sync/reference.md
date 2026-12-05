@@ -629,6 +629,30 @@ project `.codex/` config and enabled plugins — Kronael writes
   table once if absent. NEVER append a duplicate `[tui]` on repeat syncs.
   ALWAYS preserve unrelated keys and tables, including model settings,
   credentials, hooks and other TUI settings.
+  The shipped configuration:
+
+  ```toml
+  model = "gpt-6.2-sol"
+  model_reasoning_effort = "high"
+  check_for_update_on_startup = false
+
+  [analytics]
+  enabled = false
+
+  [feedback]
+  enabled = false
+
+  [features]
+  goals = false
+  daemon_auto_start = false
+
+  [tools.update_plan]
+  enabled = true
+
+  [tui]
+  status_line = ["model-name", "context-used", "five-hour-limit", "weekly-limit"]
+  ```
+
   The native footer shows context used and quota remaining; Claude's footer
   shows quota used. Codex omits quota windows when their data is unavailable.
   The native setting accepts an item array, not a command or custom format.

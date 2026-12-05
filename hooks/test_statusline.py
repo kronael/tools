@@ -26,8 +26,7 @@ def local(fmt: str) -> str:
 def test_the_line_is_model_context_five_hour_and_week() -> None:
     """Every field in a compact line: model initial and version, whole percents, reset times."""
     assert (
-        render(FULL)
-        == f'O5.5x · c23% · 5h7% → {local("%H:%M")} · w41% → {local("%a %-d. %H:%M")}'
+        render(FULL) == f'O5.5x · c23% · 5h7% → {local("%H:%M")} · w41% → {local("%a %-d. %H:%M")}'
     )
 
 
@@ -45,14 +44,20 @@ def test_missing_rate_limits_leave_the_rest() -> None:
 
 def test_codex_bridge_configures_the_four_native_footer_items() -> None:
     """Shipped and documented fields match."""
-    reference = Path(__file__).parents[1] / 'kronael/sync/reference.md'
+    reference = Path('../kronael/sync/reference.md')
     bridge = reference.read_text().split('## Codex bridge (step 6)\n', 1)[1]
     bridge = bridge.split('\n## ', 1)[0]
     fences = re.findall(r'```toml\n(.*?)```', bridge, re.DOTALL)
     assert len(fences) == 1, 'Expected one canonical Codex bridge TOML fence'
-    config = Path(__file__).parents[1] / 'codex/config.toml'
+    config = Path('../codex/config.toml')
     assert tomllib.loads(config.read_text()) == tomllib.loads(fences[0])
     assert tomllib.loads(fences[0]) == {
+        'model': 'gpt-6.2-sol',
+        'model_reasoning_effort': 'high',
+        'check_for_update_on_startup': False,
+        'analytics': {'enabled': False},
+        'feedback': {'enabled': False},
+        'features': {'goals': False, 'daemon_auto_start': False},
         'tools': {'update_plan': {'enabled': True}},
         'tui': {
             'status_line': [
