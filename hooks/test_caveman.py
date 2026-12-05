@@ -19,7 +19,7 @@ def words(count):
 OVER = words(61)
 AT_CAP = words(60)
 SHORT = 'Done. Run `make test`.'
-KEY = re.compile(r'override ([0-9a-f]{8})$')
+KEY = re.compile(r'override with ([0-9a-f]{8})$')
 
 
 @pytest.fixture
@@ -101,9 +101,7 @@ def test_a_message_over_the_word_ceiling_is_denied_with_the_count(home) -> None:
 
     assert decision(out) == 'deny'
     assert out['hookSpecificOutput']['hookEventName'] == 'PreToolUse'
-    assert reason_text(out).startswith(
-        'Too long: 61 words, limit 60. To override, start with: override '
-    )
+    assert reason_text(out).startswith('Too long: 61 words, limit 60. Start with: override with ')
 
 
 def test_the_character_ceiling_holds_for_long_words(home) -> None:
@@ -131,9 +129,7 @@ def test_a_table_wider_than_the_terminal_is_denied_with_its_fix(home) -> None:
     out = check(payload(wide), home)
 
     assert decision(out) == 'deny'
-    assert reason_text(out).startswith(
-        'Too long: a table 81 columns wide, limit 80.'
-    )
+    assert reason_text(out).startswith('Too long: a table 81 columns wide, limit 80.')
 
 
 def write_transcript(path, *records):
@@ -182,7 +178,7 @@ def test_feedback_names_a_wide_table_with_its_fix(tmp_path) -> None:
 def test_the_denial_names_a_key_that_passes_the_next_message_once(home) -> None:
     key = denied_key(check(payload(OVER), home))
 
-    out = check(payload(f'override {key}\n\n{OVER}'), home)
+    out = check(payload(f'override with {key}\n\n{OVER}'), home)
 
     assert out == {
         'hookSpecificOutput': {
@@ -190,15 +186,17 @@ def test_the_denial_names_a_key_that_passes_the_next_message_once(home) -> None:
             'updatedInput': {'message': OVER, 'status': 'normal'},
         }
     }
-    assert decision(check(payload(f'override {key}\n\n{OVER}'), home)) == 'deny'
+    assert decision(check(payload(f'override with {key}\n\n{OVER}'), home)) == 'deny'
 
 
 def test_the_first_key_lifts_the_ceiling_to_three_times_and_no_further(home) -> None:
-    out = check(payload(f'override {denied_key(check(payload(OVER), home))}\n{words(180)}'), home)
+    out = check(
+        payload(f'override with {denied_key(check(payload(OVER), home))}\n{words(180)}'), home
+    )
     assert out['hookSpecificOutput']['updatedInput']['message'] == words(180)
 
     key = denied_key(check(payload(OVER), home))
-    out = check(payload(f'override {key}\n{words(181)}'), home)
+    out = check(payload(f'override with {key}\n{words(181)}'), home)
     assert decision(out) == 'deny'
     assert reason_text(out).startswith('Too long: 181 words, limit 180.')
 
@@ -206,21 +204,21 @@ def test_the_first_key_lifts_the_ceiling_to_three_times_and_no_further(home) -> 
 def test_the_second_key_passes_any_length_once(home) -> None:
     long = words(1000)
     first = denied_key(check(payload(long), home))
-    second = denied_key(check(payload(f'override {first}\n{long}'), home))
+    second = denied_key(check(payload(f'override with {first}\n{long}'), home))
 
-    out = check(payload(f'override {second}\n\n{long}'), home)
+    out = check(payload(f'override with {second}\n\n{long}'), home)
 
     assert out['hookSpecificOutput']['updatedInput'] == {'message': long, 'status': 'normal'}
-    assert decision(check(payload(f'override {second}\n{long}'), home)) == 'deny'
+    assert decision(check(payload(f'override with {second}\n{long}'), home)) == 'deny'
 
 
 def test_a_second_key_line_set_above_the_first_delivers_neither(home) -> None:
     long = words(181)
     first = denied_key(check(payload(long), home))
-    resent = f'override {first}\n{long}'
+    resent = f'override with {first}\n{long}'
     second = denied_key(check(payload(resent), home))
 
-    out = check(payload(f'override {second}\n{resent}'), home)
+    out = check(payload(f'override with {second}\n{resent}'), home)
 
     assert out['hookSpecificOutput']['updatedInput']['message'] == long
 
@@ -229,7 +227,7 @@ def test_a_second_key_line_set_above_the_first_delivers_neither(home) -> None:
 def test_a_line_that_is_not_a_key_line_stays_in_the_message(home, body) -> None:
     key = denied_key(check(payload(OVER), home))
 
-    out = check(payload(f'override {key}\n{body}'), home)
+    out = check(payload(f'override with {key}\n{body}'), home)
 
     assert out['hookSpecificOutput']['updatedInput']['message'] == body
 
@@ -237,8 +235,8 @@ def test_a_line_that_is_not_a_key_line_stays_in_the_message(home, body) -> None:
 def test_a_denial_after_the_second_key_starts_from_the_first_ceiling(home) -> None:
     long = words(1000)
     first = denied_key(check(payload(long), home))
-    second = denied_key(check(payload(f'override {first}\n{long}'), home))
-    check(payload(f'override {second}\n{long}'), home)
+    second = denied_key(check(payload(f'override with {first}\n{long}'), home))
+    check(payload(f'override with {second}\n{long}'), home)
 
     denied = check(payload(long), home)
 
@@ -250,21 +248,21 @@ def test_a_stamp_that_holds_no_ceiling_is_no_key(home) -> None:
     stamp.parent.mkdir(parents=True, exist_ok=True)
     stamp.write_text('deadbeef')
 
-    assert decision(check(payload(f'override deadbeef\n{OVER}'), home)) == 'deny'
+    assert decision(check(payload(f'override with deadbeef\n{OVER}'), home)) == 'deny'
 
 
 def test_a_wrong_key_is_denied_and_spends_the_issued_key(home) -> None:
     key = denied_key(check(payload(OVER), home))
 
-    assert decision(check(payload(f'override not-the-key\n{OVER}'), home)) == 'deny'
-    assert decision(check(payload(f'override {key}\n{OVER}'), home)) == 'deny'
+    assert decision(check(payload(f'override with not-the-key\n{OVER}'), home)) == 'deny'
+    assert decision(check(payload(f'override with {key}\n{OVER}'), home)) == 'deny'
 
 
 @pytest.mark.parametrize('body', [SHORT, '  Indented.', 'X marks it.'])
 def test_a_valid_key_line_is_removed_and_the_message_kept_as_written(home, body) -> None:
     key = denied_key(check(payload(OVER), home))
 
-    out = check(payload(f'override {key}\n\n{body}'), home)
+    out = check(payload(f'override with {key}\n\n{body}'), home)
 
     assert out['hookSpecificOutput']['updatedInput']['message'] == body
 
@@ -274,14 +272,14 @@ def test_each_denial_issues_another_key(home) -> None:
     second = denied_key(check(payload(OVER), home))
 
     assert first != second
-    assert decision(check(payload(f'override {first}\n{OVER}'), home)) == 'deny'
+    assert decision(check(payload(f'override with {first}\n{OVER}'), home)) == 'deny'
 
 
 def test_a_delivered_message_spends_the_issued_key(home) -> None:
     key = denied_key(check(payload(OVER), home))
     assert check(payload(SHORT), home) is None
 
-    assert decision(check(payload(f'override {key}\n{OVER}'), home)) == 'deny'
+    assert decision(check(payload(f'override with {key}\n{OVER}'), home)) == 'deny'
 
 
 def test_an_override_line_with_no_key_issued_is_denied(home) -> None:
@@ -291,17 +289,17 @@ def test_an_override_line_with_no_key_issued_is_denied(home) -> None:
 
 def test_the_key_must_be_the_whole_first_line(home) -> None:
     key = denied_key(check(payload(OVER), home))
-    assert decision(check(payload(f'{OVER}\noverride {key}'), home)) == 'deny'
+    assert decision(check(payload(f'{OVER}\noverride with {key}'), home)) == 'deny'
 
     key = denied_key(check(payload(OVER), home))
-    assert decision(check(payload(f'override {key} now\n{OVER}'), home)) == 'deny'
+    assert decision(check(payload(f'override with {key} now\n{OVER}'), home)) == 'deny'
 
 
 def test_sessions_hold_their_keys_apart(home) -> None:
     key = denied_key(check(payload(OVER), home))
 
-    assert decision(check(payload(f'override {key}\n{OVER}', session_id='s2'), home)) == 'deny'
-    out = check(payload(f'override {key}\n{OVER}'), home)
+    assert decision(check(payload(f'override with {key}\n{OVER}', session_id='s2'), home)) == 'deny'
+    out = check(payload(f'override with {key}\n{OVER}'), home)
     assert out['hookSpecificOutput']['updatedInput']['message'] == OVER
 
 
@@ -366,7 +364,7 @@ def test_the_script_denies_on_stdin_and_stays_silent_on_bad_input(home, pytestco
 
     denied = json.loads(run_hook(hook, home, json.dumps(payload(OVER))))
     assert decision(denied) == 'deny'
-    resent = json.dumps(payload(f'override {denied_key(denied)}\n{OVER}'))
+    resent = json.dumps(payload(f'override with {denied_key(denied)}\n{OVER}'))
     passed = json.loads(run_hook(hook, home, resent))
     assert passed['hookSpecificOutput']['updatedInput']['message'] == OVER
     assert run_hook(hook, home, json.dumps(payload(SHORT))) == ''

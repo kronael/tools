@@ -616,13 +616,13 @@
   chat view. Three facts are read from the bundle
   and not observed: PreToolUse hooks run for `SendUserMessage`; the chat
   view hides a denied message; an `updatedInput` answer replaces the delivered
-  message, so the user does not read the `override <key>` line. Two more are
-  the model's to show: its next message fits, and it copies the `override
+  message, so the user does not read the `override with <key>` line. Two more are
+  the model's to show: its next message fits, and it copies the `override with
   <key>` line exactly and only after the user's ask.
   **Check:** start a session with the variable set, ask for a long
   explanation, and read the transcript: the over-long `SendUserMessage` call carries the denial and its
   key, and the next call fits. Then ask for a reply that needs the length: the
-  resend opens with `override <key>` and the chat view shows the message
+  resend opens with `override with <key>` and the chat view shows the message
   without that line. **Options:** (a) keep the wiring after a passed trial; (b)
   remove `caveman.py`, its test and its `settings-recommended.json`
   entry.

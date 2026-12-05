@@ -25,7 +25,7 @@ URLs do not count, and neither do code, diffs or content the user asked for.
 
 - Only the user's word lifts the budget. The first ask for a longer or fuller reply ("in detail", "in full", a plan, a root-cause walk) gives that reply 3× its tier.
 - A second ask in the same thread removes the budget for that reply.
-- The hook denies a reply over the ceiling and names a one-time key. ALWAYS cut the reply, unless the user's ask lifted it: then resend with `override <key>` as its first line. NEVER use a key without that ask.
+- The hook denies a reply over the ceiling and names a one-time key. ALWAYS cut the reply, unless the user's ask lifted it: then resend with `override with <key>` as its first line. NEVER use a key without that ask.
 
 ## Shape
 

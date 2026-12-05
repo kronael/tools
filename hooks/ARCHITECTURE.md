@@ -259,7 +259,7 @@ caveman output style, lives here too; `prompt_nudge.py` imports it.
 2. Read the key and its lift in the per-session stamp
    `caveman-key-{session_id}` in `~/.claude/state` (`lib/state.py`) and remove
    the stamp, so a key covers one call. When the first line of `message` is
-   `override <key>` with that key, the call's answer is `updatedInput`, its
+   `override with <key>` with that key, the call's answer is `updatedInput`, its
    input with that line, any key line of an earlier denial under it and the
    blank lines after them removed from `message`, and the key's lift
    multiplies the caps.
@@ -271,7 +271,7 @@ caveman output style, lives here too; `prompt_nudge.py` imports it.
    stamp and deny. The first key lifts both caps `LIFT` times; a message over
    that under the first key gets a second key with no ceiling. The reason is
    one line: the measured size, the cap, the fix (cut it; or, for a wide
-   table, one bullet per row), and the `override <key>` line the
+   table, one bullet per row), and the `override with <key>` line the
    caveman Override rule allows. A key that cannot be stored means no denial.
 
 The hook cannot tell the fact, action and explanation tiers apart, so it holds

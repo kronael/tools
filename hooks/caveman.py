@@ -13,7 +13,7 @@ CAP_CHARS = 400
 SLACK = 1.2
 COLUMNS = 80
 LIFT = 3
-OVERRIDE = 'override'
+OVERRIDE = 'override with'
 FENCE = re.compile(r'^[ \t]*((`|~)\2{2,})(?!\2)[\s\S]*?^[ \t]*\1\2*[ \t]*$', re.MULTILINE)
 LINK = re.compile(r'\[([^\]]*)\]\([^)]*\)')
 CELL_SPLIT = re.compile(r'(?<!\\)\|')
@@ -125,8 +125,8 @@ def issue_key(stamp, lift):
     return key
 
 
-def reason(size, key, lift):
-    return f'Too long: {size}. To override, start with: {OVERRIDE} {key}'
+def reason(size, key):
+    return f'Too long: {size}. Start with: {OVERRIDE} {key}'
 
 
 def check(data, home):
@@ -174,7 +174,7 @@ def check(data, home):
         'hookSpecificOutput': {
             'hookEventName': 'PreToolUse',
             'permissionDecision': 'deny',
-            'permissionDecisionReason': reason(size, key, next_lift),
+            'permissionDecisionReason': reason(size, key),
         }
     }
 
