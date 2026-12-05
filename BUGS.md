@@ -341,14 +341,15 @@
   runs the full tier per pushed layer.
 
 - **SYNC-SETTINGS-NEEDS-JQ** (MED, bug) — CONFIRMED 2026-10-22, reconfirmed
-  2026-12-04, no test — docs. `kronael/sync/reference.md` § Settings applies the
+  2026-12-04, no test — docs. `kronael/sync/reference.md` § Settings merges the
   always-apply set and lists the differing keys with `jq`, and § External tool
   commands never installs `jq`. On a host without it the merge exits 127
   (`jq: command not found`) and its redirect leaves an empty
-  `~/.claude/settings.json.new`; an existing `settings.json` stays unchanged.
-  **Fix:** write the merge in `python3`, which the sync already needs, or add
-  `jq` to the Core batch. Reproduce with `PATH=/usr/bin:/bin` on a host without
-  `jq`.
+  `~/.claude/settings.json.new`; `settings.json` stays unchanged, or ends as `{}`
+  when it was absent. § Settings runs in step 5 and the Core tools install in
+  step 7, so adding `jq` to Core still fails on a first sync. **Fix:** write the
+  merge, the differing-key list and the `~/.claude.json` pin in `python3`, which
+  the sync already needs.
 
 - **PY-RECORD-ROW-KEEPS-SMALLINT-INT** (MED, docs) — owner decision. Three
   rules are jointly unsatisfiable: `skills/py/SKILL.md:91` builds a record from
