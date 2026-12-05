@@ -53,6 +53,10 @@ the one requested, universe, seed, cost assumptions, and the caveats copied in
 at write time — a caveat joined live rewrites what every archived record was
 said to mean.
 
+ALWAYS save a run's tables beside its record as `.pqt`; `summary.yml` is the
+small machine-readable copy of the page and its charts. NEVER CSV — a page's
+CSV link is an export written from the `.pqt`, not a saved output.
+
 ## The run log
 
 One log, one row per run, keyed by tag: its report directory, a status word
