@@ -15,7 +15,8 @@ QEMU="${QEMUBOX_QEMU:-qemu-system-x86_64}"
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 EPHEMERAL_DIRS=(node_modules .venv .next .turbo .cache)
 TMP_WORKDIR=/tmp/work
-agent_tokens=(CLAUDE_CODE_OAUTH_TOKEN OPENAI_API_KEY CODEX_API_KEY)
+agent_tokens=(CLAUDE_CODE_OAUTH_TOKEN OPENAI_API_KEY CODEX_API_KEY
+    ANTHROPIC_API_KEY GEMINI_API_KEY)
 
 name_override=""
 entrypoint="claude"
@@ -42,7 +43,8 @@ mount_srcs=()
 mount_dests=()
 mount_modes=()
 
-host_cfg_files=(.claude.json .gitconfig)
+host_cfg_files=(.claude.json .gitconfig .claude/CLAUDE.md
+    .gemini/antigravity-cli/settings.json)
 
 usage() {
     cat <<EOF
@@ -64,6 +66,8 @@ Tools (first positional arg -- no leading dash):
     gpt             Codex -m gpt-6.2-astra @ high
     mini            Codex -m gpt-6-luna
     spark           Codex -m gpt-5.3-codex-spark
+    pi              Pi, its own default model (resume: pi --continue)
+    agy             Antigravity CLI, its own default model (resume: agy --continue)
     bash|zsh|sh     Interactive login shell (sh is an alias for bash)
     exec <cmd>      Run <cmd> in the box, every later arg passed through
     <any cmd>       Any binary installed in the VM
@@ -656,6 +660,7 @@ stage_host_cfg() {
     chmod 700 "$cfg"
     for rel in "${host_cfg_files[@]}"; do
         if [ -f "$HOME/$rel" ]; then
+            mkdir -p "$(dirname -- "$cfg/$rel")"
             cp -pL "$HOME/$rel" "$cfg/$rel"
         else
             rm -f "$cfg/$rel"
@@ -986,7 +991,8 @@ remove_box() {
     fi
     if [ -d "$dir/hostcfg" ]
     then
-        rmdir "$dir/hostcfg/.gnupg" "$dir/hostcfg" || return 1
+        find "$dir/hostcfg" -mindepth 1 -type d -empty -delete
+        rmdir "$dir/hostcfg" || return 1
     fi
     rmdir "$dir" || return 1
     echo "removed qemubox-$name"
@@ -1504,7 +1510,7 @@ apply_untrusted() {
     envs=("${kept[@]}")
     [ -n "$dropped" ] && warnings+=("-U: dropping credential forwarding (-A/-G/-g, gpg-agent) and agent tokens; untrusted mode injects nothing")
     case "${cmd[0]:-}" in
-        claude|codex)
+        claude|codex|pi|agy)
             warnings+=("-U: no credentials injected; the agent cannot authenticate -- use bash/build/test") ;;
     esac
 }
@@ -1523,7 +1529,7 @@ assemble_mounts() {
         host_cfg="$(box_dir "$name")/hostcfg"
         stage_host_cfg "$host_cfg"
         add_mount "$host_cfg" "/mnt/qemubox-home" ro
-        for d in .claude .codex .agents; do
+        for d in .claude .codex .agents .pi; do
             add_mount "$HOME/$d" "$HOME/$d" rw
         done
         add_mount "$HOME/.claude/plugins" "$HOME/.claude/plugins" ro
@@ -1737,6 +1743,10 @@ name="$(box_name "${name_override:-${primary##*/}}")"
 
 for var in "${agent_tokens[@]}"
 do
+    case "$var" in
+        ANTHROPIC_API_KEY) [ "${cmd[0]:-}" = pi ] || continue ;;
+        GEMINI_API_KEY) [[ "${cmd[0]:-}" = pi || "${cmd[0]:-}" = agy ]] || continue ;;
+    esac
     [ -z "${!var:-}" ] || add_env "$var"
 done
 [ -n "$untrusted" ] && apply_untrusted

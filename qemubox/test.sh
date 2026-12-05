@@ -129,12 +129,12 @@ eq "-U sets untrusted"   "$untrusted" "1"
 
 ssh_agent=1; gcloud_creds=1
 envs=("GH_TOKEN=t" "DOCKER_HOST=unix://y" "MYVAR=keep" "CLAUDE_CODE_OAUTH_TOKEN=o"
-    "OPENAI_API_KEY=a" "CODEX_API_KEY=c"); warnings=()
+    "OPENAI_API_KEY=a" "CODEX_API_KEY=c" "ANTHROPIC_API_KEY=n" "GEMINI_API_KEY=g"); warnings=()
 apply_untrusted
 eq "-U clears ssh_agent"   "$ssh_agent" ""
 eq "-U clears gcloud"      "$gcloud_creds" ""
 eq "-U drops cred envs and agent tokens, keeps the rest" "${envs[*]}" "MYVAR=keep"
-for tool in codex opus; do
+for tool in codex opus pi agy; do
     cmd=(); tool_cmd "$tool"; warnings=(); apply_untrusted
     true_ "-U warns that $tool cannot authenticate" \
         'printf "%s\n" "${warnings[@]}" | grep -q "cannot authenticate"'

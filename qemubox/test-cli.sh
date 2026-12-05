@@ -3,7 +3,8 @@
     export QEMUBOX_HOME="$fixture/cli-state" STUB="$fixture/cli"
     export CLAUDE_CODE_OAUTH_TOKEN='zzsecret-oat $x' \
         OPENAI_API_KEY='zzsecret-openai $x' CODEX_API_KEY='zzsecret-codex $x' \
-        GH_TOKEN='zzsecret-gh $x' MYSECRET='zzsecret-my $x' RCPROBE=probe
+        GH_TOKEN='zzsecret-gh $x' MYSECRET='zzsecret-my $x' RCPROBE=probe \
+        ANTHROPIC_API_KEY='zzsecret-anthropic $x' GEMINI_API_KEY='zzsecret-gemini $x'
     unset GITHUB_TOKEN
     mkdir -p "$STUB/bin" "$QEMUBOX_HOME/cli"
     for binary in qemu-system-x86_64 qemu-img systemd-run journalctl; do
@@ -91,6 +92,17 @@ STUB
     rm "$HOME/.claude/projects/-tmp-work/session.jsonl"
     rmdir "$HOME/.claude/projects/-tmp-work"
     grep -qxF 'export CLAUDE_CODE_OAUTH_TOKEN=zzsecret-oat\ \$x' "$STUB/env"
+    if grep -qE 'ANTHROPIC_API_KEY|GEMINI_API_KEY' "$STUB/env"; then exit 1; fi
+    bash "$here/qemubox" -T -n cli -x pi </dev/null > "$STUB/output" 2>&1
+    grep -qE '&& cd /tmp/work && exec pi$' "$STUB/command"
+    grep -qxF 'export ANTHROPIC_API_KEY=zzsecret-anthropic\ \$x' "$STUB/env"
+    grep -qxF 'export GEMINI_API_KEY=zzsecret-gemini\ \$x' "$STUB/env"
+    bash "$here/qemubox" -T -n cli -x agy </dev/null > "$STUB/output" 2>&1
+    grep -qE '&& cd /tmp/work && exec agy$' "$STUB/command"
+    grep -qxF 'export GEMINI_API_KEY=zzsecret-gemini\ \$x' "$STUB/env"
+    if grep -q ANTHROPIC_API_KEY "$STUB/env"; then exit 1; fi
+    bash "$here/qemubox" -T -U -n cli -x pi -e GEMINI_API_KEY </dev/null > "$STUB/output" 2>&1
+    if grep -qE 'ANTHROPIC_API_KEY|GEMINI_API_KEY' "$STUB/env"; then exit 1; fi
     printf '%s\n' '-e CLAUDE_CODE_OAUTH_TOKEN' '-e RCPROBE' > "$PROJ/.qemuboxrc"
     (cd "$PROJ" && bash "$here/qemubox" -U -g -n cli exec true) </dev/null > "$STUB/output" 2>&1
     rm "$PROJ/.qemuboxrc"

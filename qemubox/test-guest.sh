@@ -77,6 +77,11 @@ guest_home_test() {
     do
         printf 'host config\n' > "$dir/mnt/qemubox-home/$rel"
     done
+    mkdir -p "$dir/mnt/qemubox-home/.claude" \
+        "$dir/mnt/qemubox-home/.gemini/antigravity-cli"
+    printf 'wisdom\n' > "$dir/mnt/qemubox-home/.claude/CLAUDE.md"
+    printf '{"model":"m"}\n' \
+        > "$dir/mnt/qemubox-home/.gemini/antigravity-cli/settings.json"
     touch "$dir/mnt/qemubox-history/history"
     awk '/^mkdir -p .*home_dir.*ssh/ {emit=1}
         /ssh_host_ed25519_key/ {exit} emit {print}' "$here/guest-init" |
@@ -87,8 +92,13 @@ guest_home_test() {
         > "$dir/home-init"
     mount() { printf '%s\n' "$*" >> "$QEMUBOX_TEST_MOUNTS"; }
     runuser() {
-        [[ "$*" = '-u guest -- /usr/local/bin/qemubox-codex-bridge' ]]
-        touch "$QEMUBOX_TEST_MOUNTS.bridge"
+        if [[ "$*" = '-u guest -- /usr/local/bin/qemubox-codex-bridge' ]]
+        then
+            touch "$QEMUBOX_TEST_MOUNTS.bridge"
+        else
+            shift 3
+            "$@"
+        fi
     }
     export -f mount runuser
     export QEMUBOX_TEST_MOUNTS="$dir/mounts"
@@ -114,6 +124,15 @@ guest_home_test() {
     local session_mount="-t tmpfs -o mode=0700,uid=$(id -u),gid=$(id -g)"
     grep -Fxq -- "$session_mount tmpfs $dir/home/.claude/sessions" \
         "$dir/mounts"
+    grep -Fxq wisdom "$dir/etc/qemubox/AGENTS.md"
+    grep -Fxq 'guest guidance' "$dir/etc/qemubox/AGENTS.md"
+    [[ "$(readlink "$dir/home/.pi/agent/AGENTS.md")" = \
+        "$dir/etc/qemubox/AGENTS.md" ]]
+    grep -Fxq wisdom "$dir/home/.gemini/config/rules/qemubox.md"
+    grep -Fxq 'trigger: always_on' "$dir/home/.gemini/config/rules/qemubox.md"
+    [[ "$(stat -c %a "$dir/home/.gemini/antigravity-cli/settings.json")" = 600 ]]
+    [[ "$(jq -r '.model + .modelProvider' \
+        "$dir/home/.gemini/antigravity-cli/settings.json")" = mgemini ]]
     grep -Fxq 'guest - memlock unlimited' \
         "$dir/etc/security/limits.d/90-qemubox.conf"
     : > "$dir/mounts"
@@ -124,6 +143,12 @@ guest_home_test() {
     [[ ! -e "$dir/untrusted/.gitconfig" ]]
     [[ ! -s "$dir/mounts" ]]
     [[ ! -e "$dir/mounts.bridge" ]]
+    if grep -Fxq wisdom "$dir/etc/qemubox/AGENTS.md"; then return 1; fi
+    grep -Fxq 'guest guidance' "$dir/etc/qemubox/AGENTS.md"
+    [[ "$(jq -r '.model // "none"' \
+        "$dir/untrusted/.gemini/antigravity-cli/settings.json")" = none ]]
+    [[ "$(jq -r .modelProvider \
+        "$dir/untrusted/.gemini/antigravity-cli/settings.json")" = gemini ]]
 }
 regression 'guest home shares guidance and history, with private sessions' \
     guest_home_test

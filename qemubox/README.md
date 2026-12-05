@@ -63,6 +63,8 @@ qemubox                    # mount current dir, run claude in the VM
 qemubox ~/src/repo         # mount a repo, run claude there
 qemubox haiku ~/src/repo   # pick a Claude model alias
 qemubox codex ~/src/repo   # run Codex instead
+qemubox pi ~/src/repo      # run Pi (qemubox pi --continue resumes)
+qemubox agy ~/src/repo     # run Antigravity (qemubox agy --continue resumes)
 qemubox cargo test .       # run any command in the mounted dir
 qemubox bash               # shell into the project's VM (-n name for a separate box)
 qemubox exec make test     # run a command in the project's VM
@@ -73,7 +75,8 @@ qemubox -N                 # new Claude session, no resume picker
 
 `qemubox [tool] [dirs] [args]`. The first bare (non-path) argument is the tool:
 `claude` (default, opus @ high), `haiku` / `sonnet` / `opus` / `fable` for
-Claude models, `codex` / `gpt` / `mini` / `spark` for Codex, `bash` / `zsh` for
+Claude models, `codex` / `gpt` / `mini` / `spark` for Codex, `pi` and `agy` with
+their own default models and resume arguments, `bash` / `zsh` for
 a login shell, or any binary in the VM. `exec <cmd>` passes every later argument
 through untouched. The default VM name is the project dir basename; `-n name` gives a separate box.
 
@@ -213,14 +216,29 @@ Default host access includes:
 1. **Your project dir(s)** — virtiofs-mounted at their real host paths, read-write,
    including `.git`. `-v path` adds an extra read-only mount, `-v path:rw` a
    read-write one. `-T` mounts no project dir.
-2. **Your agent config** — `~/.claude`, `~/.codex`, `~/.agents` (settings, credentials, skills,
+2. **Your agent config** — `~/.claude`, `~/.codex`, `~/.agents`, `~/.pi` (settings, credentials, skills,
    all project histories) are mounted read-write at their host paths; `~/.claude/plugins`
    read-only; `~/.claude/sessions` is a private guest tmpfs, so VMs and the host never list or
    message each other's Claude sessions. Guest edits reach the host. The guest has the host
    username, UID, GID and home path, so an absolute skill link resolves when its target is
    mounted too.
+   `~/.pi` is shared only when it exists on the host; its `agent/AGENTS.md` link to
+   `~/.claude/CLAUDE.md` resolves in the guest. Without a host `~/.pi`, the guest's Pi
+   reads the box note plus the Kronael guidance from `/etc/qemubox/AGENTS.md`.
+   `~/.gemini` is never mounted: Antigravity keeps its history and login on the guest
+   disk, so `qemubox agy --continue` resumes in the same box only. Boot writes the box note
+   plus the Kronael guidance as the Antigravity rule `~/.gemini/config/rules/qemubox.md`
+   and, once, a guest `settings.json` from the host's
+   `~/.gemini/antigravity-cli/settings.json` with `"modelProvider": "gemini"` added when unset.
 3. **Your agent tokens** — `CLAUDE_CODE_OAUTH_TOKEN`, `OPENAI_API_KEY` and `CODEX_API_KEY`,
-   when set on the host, reach each session's environment.
+   when set on the host, reach each session's environment. `GEMINI_API_KEY` reaches `pi`
+   and `agy` sessions only, `ANTHROPIC_API_KEY` `pi` sessions only, so neither changes
+   Claude's or Codex's authentication. First run in a box: Pi uses a shared `~/.pi` login
+   or one of those keys; Antigravity uses `GEMINI_API_KEY`. The image sets
+   `AGY_CLI_DISABLE_AUTO_UPDATE=true`; `qemubox build-base -f` updates agy. Pi and
+   Claude read the shared `~/.pi` and `~/.claude` settings, so their telemetry settings
+   apply in the guest. Antigravity stores its telemetry choice with the account, not in
+   `settings.json`, and offers no environment variable for it.
 
 Every session variable — the agent tokens, `-g`'s `GH_TOKEN`/`GITHUB_TOKEN`, each
 `-e VAR` — travels over SSH stdin into a per-session file in the guest's
@@ -274,14 +292,15 @@ What qemubox gives you:
 What it does **not** give you — do **not** run genuinely hostile code here:
 
 - **Your real agent credentials are shared read-write.** Qemubox
-  shares your live `~/.claude` / `~/.codex` (tokens included) and the agent
+  shares your live `~/.claude` / `~/.codex` / `~/.pi` (tokens included) and the agent
   token variables.
   Guest code can read, change and exfiltrate those tokens and config files.
 - **Outbound network is on by default.** Pass `-H` (egress kill-switch) to
   disable it, or `-U` for a credential-free, network-off inspection mode.
   Without either, the path for exfiltration is open.
 - **In-guest agents run with permission checks bypassed**
-  (`--dangerously-skip-permissions` / `--dangerously-bypass-approvals-and-sandbox`)
+  (`--dangerously-skip-permissions` / `--dangerously-bypass-approvals-and-sandbox`;
+  Pi and Antigravity keep their own policy)
   and the guest user has passwordless sudo.
 
 ## Configuration
@@ -384,5 +403,5 @@ QEMUBOX_NATIVE=1 QEMUBOX_NATIVE_BASE="$HOME/.local/share/qemubox" \
 
 Create the fixture directory first. `QEMUBOX_NATIVE_DOCKER` selects a host Docker
 client executable with socket access. The default is `docker`.
-Authenticated Codex turns and Claude/pi startup checks use existing authorized
+Authenticated Codex, Pi and Antigravity turns and Claude startup checks use existing authorized
 credentials in a separate controller check. The harness does not copy those credentials.

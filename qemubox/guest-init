@@ -281,6 +281,44 @@ then
         tmpfs "$home_dir/.claude/sessions"
     runuser -u "$username" -- /usr/local/bin/qemubox-codex-bridge
 fi
+context=/etc/qemubox/AGENTS.md
+wisdom=/mnt/qemubox-home/.claude/CLAUDE.md
+install -d /etc/qemubox
+{
+    cat /etc/claude-code/CLAUDE.md
+    if [[ "$mode" = trusted && -f "$wisdom" ]]
+    then
+        printf '\n'
+        cat "$wisdom"
+    fi
+} > "$context"
+
+pi_dir="$home_dir/.pi/agent"
+if ! mountpoint -q "$home_dir/.pi" &&
+    [[ ! -e "$pi_dir/AGENTS.md" && ! -L "$pi_dir/AGENTS.md" &&
+       ! -e "$pi_dir/CLAUDE.md" && ! -L "$pi_dir/CLAUDE.md" ]]
+then
+    runuser -u "$username" -- mkdir -p "$pi_dir"
+    runuser -u "$username" -- ln -s "$context" "$pi_dir/AGENTS.md"
+fi
+
+agy_dir="$home_dir/.gemini/antigravity-cli"
+agy_rules="$home_dir/.gemini/config/rules"
+runuser -u "$username" -- install -d -m 700 "$agy_dir" "$agy_rules"
+{
+    printf '%s\n' '---' 'trigger: always_on' 'description: qemubox and Kronael' '---'
+    cat "$context"
+} | runuser -u "$username" -- tee "$agy_rules/qemubox.md" >/dev/null
+if [[ ! -e "$agy_dir/settings.json" && ! -L "$agy_dir/settings.json" ]]
+then
+    {
+        [[ "$mode" = trusted ]] &&
+            jq '.modelProvider //= "gemini"' \
+                /mnt/qemubox-home/.gemini/antigravity-cli/settings.json 2>/dev/null ||
+            jq -n '{modelProvider: "gemini"}'
+    } | runuser -u "$username" -- tee "$agy_dir/settings.json" >/dev/null
+    chmod 600 "$agy_dir/settings.json"
+fi
 [[ -f /etc/ssh/ssh_host_ed25519_key ]] ||
     ssh-keygen -q -t ed25519 -N '' -f /etc/ssh/ssh_host_ed25519_key
 /usr/sbin/sshd -t

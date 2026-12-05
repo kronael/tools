@@ -112,7 +112,6 @@ RUN curl -fsSL https://dot.net/v1/dotnet-install.sh \
   | bash -s -- --install-dir /opt/dev-tools/dotnet --channel LTS
 
 RUN bun install -g \
-  @mariozechner/pi-coding-agent \
   agent-browser \
   pyright \
   typescript typescript-language-server
@@ -181,10 +180,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   && chmod -R a+rwX /opt/dev-tools/uv /opt/dev-tools/serena
 
 ARG AGENTS_CACHEBUST=0
+ARG PI_VERSION=1.8.0
 RUN echo "agents cachebust: $AGENTS_CACHEBUST" \
   && bun install -g --trust @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} \
   && bun install -g @openai/codex \
-  && chmod -R a+rwX /opt/dev-tools/bun
+  && npm install -g @earendil-works/pi-coding-agent@${PI_VERSION} \
+  && curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir /usr/local/bin \
+  && test -x /usr/local/bin/agy \
+  && chmod -R a+rwX /opt/dev-tools/bun /usr/local/share/npm-global
 
 RUN apt-get update && apt-get install -y --no-install-recommends docker-cli gcc \
     && apt-get clean && rm -f /var/lib/apt/lists/*_*
@@ -196,6 +199,8 @@ RUN printf '%s\n' \
 
 FROM qemubox AS vm
 
+ENV AGY_CLI_DISABLE_AUTO_UPDATE=true
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
     openssh-server e2fsprogs tini busybox-static \
     && apt-get clean && rm -f /var/lib/apt/lists/*_* \
@@ -205,7 +210,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && chmod 755 /sbin/poweroff
 
 RUN for key in DEVCONTAINER SHELL EDITOR VISUAL DISABLE_AUTOUPDATER \
-    CLAUDE_CODE_DISABLE_AUTOUPDATE NPM_CONFIG_PREFIX NVM_DIR BUN_INSTALL \
+    CLAUDE_CODE_DISABLE_AUTOUPDATE AGY_CLI_DISABLE_AUTO_UPDATE NPM_CONFIG_PREFIX NVM_DIR BUN_INSTALL \
     CARGO_HOME RUSTUP_HOME GOROOT GOPATH SDKMAN_DIR PLAYWRIGHT_BROWSERS_PATH \
     PUPPETEER_CACHE_DIR UV_TOOL_BIN_DIR UV_TOOL_DIR UV_PYTHON_INSTALL_DIR SERENA_HOME \
     DOTNET_ROOT PATH; do \

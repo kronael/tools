@@ -20,6 +20,13 @@ tool_cmd gpt
 eq "astra pins high effort" "${cmd[*]}" \
     'codex -m gpt-6.2-astra -c model_reasoning_effort=high'
 args=()
+for tool in pi agy; do
+    tool_cmd "$tool"
+    eq "$tool starts with its own model" "${cmd[*]}" "$tool"
+    args=(--model x --continue); tool_cmd "$tool"
+    eq "$tool keeps the caller's arguments out of the command" "${cmd[*]}" "$tool"
+    args=()
+done
 primary="$fixture/project.with.dots"
 slug="${primary//[\/.]/-}"
 mkdir -p "$HOME/.claude/projects/$slug"
