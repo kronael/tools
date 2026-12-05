@@ -1145,6 +1145,22 @@
 
 ## qemubox
 
+- **TOOL-FILE-ARGS-READ-AS-DIRS** (LOW, qemubox) — found 2026-12-05. A direct
+  entry point treats every `./…`, `/…` or `~…` argument after the tool as a
+  project dir (`qemubox/qemubox` positional parse), so `qemubox pi --extension
+  ./review.ts` fails with `cd: ... Not a directory` before a VM starts. Any
+  tool hits it; `qemubox exec pi …` passes the argument through. **Fix:** treat
+  only existing directories as project dirs, or stop dir parsing at the first
+  option after the tool. Test: `qemubox pi --extension ./f.ts` reaches the
+  guest with the argument intact.
+
+- **AGY-RULE-WRITE-ON-RO-MOUNT-STOPS-BOOT** (LOW, qemubox) — found 2026-12-05.
+  guest-init writes `~/.gemini/config/rules/qemubox.md` under `set -e` before
+  it marks the guest ready. A `-v` mount of a host `~/.gemini/config/rules`
+  is read-only by default, so the write fails and no tool starts. **Fix:**
+  skip the rule when the directory is a read-only mount. Test: boot with that
+  path mounted ro reaches ready.
+
 - **GUEST-INIT-LINKS-OVER-A-MOUNTED-HOST-HOME** (HIGH, qemubox) — found
   2026-12-05. `qemubox/guest-init` runs `ln -sf /mnt/qemubox-home/$rel
   "$home_dir/$rel"` for `.gitconfig` and `.gnupg/pubring.kbx`. When the host
