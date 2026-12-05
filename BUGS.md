@@ -1152,15 +1152,6 @@
 
 ## qemubox
 
-- **QEMUBOX-IMAGE-MOLD-NOT-IN-FORKY** (MEDIUM, qemubox) — found 2026-11-29.
-  `make -C qemubox install` fails: `qemubox/Dockerfile` installs `mold` on
-  `debian:forky`, and apt answers "Unable to locate package mold". Debian's
-  source index lists mold in sid, trixie and bookworm only, so testing dropped
-  it. Every sync's step 8 skips qemubox until this changes. **Fix:** drop
-  `mold` from the package list (`rs` fast-builds: x86_64 links with rust-lld),
-  or install it from trixie. Test: `QEMUBOX_DOCKER="sudo docker" make -C
-  qemubox image` exits 0.
-
 - **BOXES-SHARE-CLAUDE-RUNTIME-STATE** (MED, design) — needs sign-off.
   VMs bind the whole `~/.claude` rw (`qemubox/qemubox` `assemble_mounts`). It holds persistent state the
   contract wants shared (`projects/`, `memory`, `skills`, `settings.json`,
