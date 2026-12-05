@@ -311,12 +311,7 @@ runuser -u "$username" -- install -d -m 700 "$agy_dir" "$agy_rules"
 } | runuser -u "$username" -- tee "$agy_rules/qemubox.md" >/dev/null
 if [[ ! -e "$agy_dir/settings.json" && ! -L "$agy_dir/settings.json" ]]
 then
-    {
-        [[ "$mode" = trusted ]] &&
-            jq '.modelProvider //= "gemini"' \
-                /mnt/qemubox-home/.gemini/antigravity-cli/settings.json 2>/dev/null ||
-            jq -n '{modelProvider: "gemini"}'
-    } | runuser -u "$username" -- tee "$agy_dir/settings.json" >/dev/null
+    jq -n '{modelProvider: "gemini"}' | runuser -u "$username" -- tee "$agy_dir/settings.json" >/dev/null
     chmod 600 "$agy_dir/settings.json"
 fi
 [[ -f /etc/ssh/ssh_host_ed25519_key ]] ||

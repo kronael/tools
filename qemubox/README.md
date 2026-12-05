@@ -228,14 +228,16 @@ Default host access includes:
    `~/.gemini` is never mounted: Antigravity keeps its history and login on the guest
    disk, so `qemubox agy --continue` resumes in the same box only. Boot writes the box note
    plus the Kronael guidance as the Antigravity rule `~/.gemini/config/rules/qemubox.md`
-   and, once, a guest `settings.json` from the host's
-   `~/.gemini/antigravity-cli/settings.json` with `"modelProvider": "gemini"` added when unset.
+   and, once, a guest `settings.json` holding `{"modelProvider": "gemini"}`. The host's
+   Antigravity settings are never copied: that file can hold a proxy password.
 3. **Your agent tokens** — `CLAUDE_CODE_OAUTH_TOKEN`, `OPENAI_API_KEY` and `CODEX_API_KEY`,
-   when set on the host, reach each session's environment. `GEMINI_API_KEY` reaches `pi`
-   and `agy` sessions only, `ANTHROPIC_API_KEY` `pi` sessions only, so neither changes
-   Claude's or Codex's authentication. First run in a box: Pi uses a shared `~/.pi` login
+   when set on the host, reach each session's environment. Automatic forwarding sends
+   `GEMINI_API_KEY` to `pi` and `agy` sessions only and `ANTHROPIC_API_KEY` to `pi` sessions
+   only, so neither changes Claude's or Codex's authentication. An explicit `-e NAME=value`
+   is the caller's choice: it reaches any tool and wins over the host's value. First run in a box: Pi uses a shared `~/.pi` login
    or one of those keys; Antigravity uses `GEMINI_API_KEY`. The image sets
-   `AGY_CLI_DISABLE_AUTO_UPDATE=true`; `qemubox build-base -f` updates agy. Pi and
+   `AGY_CLI_DISABLE_AUTO_UPDATE=true`; `qemubox build-base -f` updates agy. It also sets
+   `PI_OFFLINE=1`, the only switch for Pi's version check and `/bug` upload. Pi and
    Claude read the shared `~/.pi` and `~/.claude` settings, so their telemetry settings
    apply in the guest. Antigravity stores its telemetry choice with the account, not in
    `settings.json`, and offers no environment variable for it.

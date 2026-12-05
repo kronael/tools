@@ -43,8 +43,7 @@ mount_srcs=()
 mount_dests=()
 mount_modes=()
 
-host_cfg_files=(.claude.json .gitconfig .claude/CLAUDE.md
-    .gemini/antigravity-cli/settings.json)
+host_cfg_files=(.claude.json .gitconfig .claude/CLAUDE.md)
 
 usage() {
     cat <<EOF
@@ -1747,7 +1746,11 @@ do
         ANTHROPIC_API_KEY) [ "${cmd[0]:-}" = pi ] || continue ;;
         GEMINI_API_KEY) [[ "${cmd[0]:-}" = pi || "${cmd[0]:-}" = agy ]] || continue ;;
     esac
-    [ -z "${!var:-}" ] || add_env "$var"
+    [ -n "${!var:-}" ] || continue
+    case " ${envs[*]%%=*} " in
+        *" $var "*) continue ;;
+    esac
+    add_env "$var"
 done
 [ -n "$untrusted" ] && apply_untrusted
 

@@ -101,6 +101,9 @@ STUB
     grep -qE '&& cd /tmp/work && exec agy$' "$STUB/command"
     grep -qxF 'export GEMINI_API_KEY=zzsecret-gemini\ \$x' "$STUB/env"
     if grep -q ANTHROPIC_API_KEY "$STUB/env"; then exit 1; fi
+    bash "$here/qemubox" -T -n cli -x agy -e GEMINI_API_KEY=session </dev/null > "$STUB/output" 2>&1
+    [ "$(grep -c '^export GEMINI_API_KEY=' "$STUB/env")" = 1 ]
+    grep -qxF 'export GEMINI_API_KEY=session' "$STUB/env"
     bash "$here/qemubox" -T -U -n cli -x pi -e GEMINI_API_KEY </dev/null > "$STUB/output" 2>&1
     if grep -qE 'ANTHROPIC_API_KEY|GEMINI_API_KEY' "$STUB/env"; then exit 1; fi
     printf '%s\n' '-e CLAUDE_CODE_OAUTH_TOKEN' '-e RCPROBE' > "$PROJ/.qemuboxrc"

@@ -50,14 +50,12 @@ printf '{"fixture":true}\n' > "$HOME/.claude.json"
 stage_host_cfg "$ROOT/testbox/hostcfg"
 true_ "staging dereferences the wisdom symlink" \
     '[ ! -L "$ROOT/testbox/hostcfg/.claude/CLAUDE.md" ] && cmp "$fixture/wisdom.md" "$ROOT/testbox/hostcfg/.claude/CLAUDE.md"'
-true_ "agy settings staged" \
-    'cmp "$HOME/.gemini/antigravity-cli/settings.json" "$ROOT/testbox/hostcfg/.gemini/antigravity-cli/settings.json"'
+false_ "agy settings never staged" \
+    '[ -e "$ROOT/testbox/hostcfg/.gemini/antigravity-cli/settings.json" ]'
 false_ "no other agy file staged" '[ -e "$ROOT/testbox/hostcfg/.gemini/antigravity-cli/oauth.json" ]'
-rm "$HOME/.claude/CLAUDE.md" "$HOME/.gemini/antigravity-cli/settings.json"
+rm "$HOME/.claude/CLAUDE.md"
 stage_host_cfg "$ROOT/testbox/hostcfg"
 false_ "staging removes a wisdom copy when the source is gone" '[ -e "$ROOT/testbox/hostcfg/.claude/CLAUDE.md" ]'
-false_ "staging removes agy settings when the source is gone" \
-    '[ -e "$ROOT/testbox/hostcfg/.gemini/antigravity-cli/settings.json" ]'
 true_ "claude.json staged intact" 'cmp "$HOME/.claude.json" "$ROOT/testbox/hostcfg/.claude.json"'
 false_ "no gpg home: no key export" '[ -e "$ROOT/testbox/hostcfg/.gnupg/pubring.kbx" ]'
 false_ "no gpg home: none created" '[ -e "$GNUPGHOME" ]'

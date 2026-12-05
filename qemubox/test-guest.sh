@@ -131,8 +131,8 @@ guest_home_test() {
     grep -Fxq wisdom "$dir/home/.gemini/config/rules/qemubox.md"
     grep -Fxq 'trigger: always_on' "$dir/home/.gemini/config/rules/qemubox.md"
     [[ "$(stat -c %a "$dir/home/.gemini/antigravity-cli/settings.json")" = 600 ]]
-    [[ "$(jq -r '.model + .modelProvider' \
-        "$dir/home/.gemini/antigravity-cli/settings.json")" = mgemini ]]
+    [[ "$(jq -c . "$dir/home/.gemini/antigravity-cli/settings.json")" = \
+        '{"modelProvider":"gemini"}' ]]
     grep -Fxq 'guest - memlock unlimited' \
         "$dir/etc/security/limits.d/90-qemubox.conf"
     : > "$dir/mounts"

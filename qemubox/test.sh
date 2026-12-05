@@ -118,7 +118,8 @@ exits 2 'apply_flag n .locks'   "-n .locks rejected"
 exits 2 'apply_flag n ""'       "-n empty rejected"
 exits 2 'apply_flag n a/b'      "-n with slash rejected"
 true_   "apply_flag n valid" 'apply_flag n goodname'
-unknown_err=$(apply_flag '?' K 2>&1 >/dev/null); unknown_rc=$?
+unknown_home="$fixture/unknown-home"; mkdir -p "$unknown_home"; : > "$unknown_home/.qemuboxrc"
+unknown_err=$(HOME="$unknown_home" bash "$here/qemubox" -K </dev/null 2>&1 >/dev/null); unknown_rc=$?
 eq "unknown option exits 2" "$unknown_rc" "2"
 true_ "unknown option names the flag" '[[ "$unknown_err" == *"unknown option -K"* ]]'
 
