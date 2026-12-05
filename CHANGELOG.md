@@ -1,5 +1,16 @@
 # Changelog
 
+## [v0.5.33] — 20261205
+
+> kronael v0.5.33 — run tables are Parquet
+>
+> A research run saves its tables as Parquet beside its record, and solve triages without a think-tag wrapper.
+>
+> • Research — run tables saved as `.pqt`; a page's CSV link is an export, never a saved output
+> • Solve — triage reasoning needs no `<think>` wrapper
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.32] — 20261205
 
 > kronael v0.5.32 — research pages carry no lineage section
