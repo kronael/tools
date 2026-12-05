@@ -26,6 +26,7 @@ for tool in pi agy; do
     args=(--model x --continue); tool_cmd "$tool"
     eq "$tool keeps the caller's arguments out of the command" "${cmd[*]}" "$tool"
     eq "$tool passes the caller's arguments through" "${args[*]}" "--model x --continue"
+    eq "$tool keeps each caller argument separate" "${#args[@]}" 3
     args=()
 done
 primary="$fixture/project.with.dots"

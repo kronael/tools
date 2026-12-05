@@ -237,7 +237,7 @@ Default host access includes:
    is the caller's choice: it reaches any tool and wins over that automatic forwarding. First run in a box: Pi uses a shared `~/.pi` login
    or one of those keys; Antigravity uses `GEMINI_API_KEY`. The image sets
    `AGY_CLI_DISABLE_AUTO_UPDATE=true`; `qemubox build-base -f` updates agy. It also sets
-   `PI_OFFLINE=1`, the only switch for Pi's version check and `/bug` upload. Pi and
+   `PI_OFFLINE=1`, which stops Pi's version check and `/bug` upload. Pi and
    Claude read the shared `~/.pi` and `~/.claude` settings, so their telemetry settings
    apply in the guest. Antigravity stores its telemetry choice with the account, not in
    `settings.json`, and offers no environment variable for it.
