@@ -101,7 +101,7 @@ def test_a_message_over_the_word_ceiling_is_denied_with_the_count(home) -> None:
 
     assert decision(out) == 'deny'
     assert out['hookSpecificOutput']['hookEventName'] == 'PreToolUse'
-    assert reason_text(out).startswith('Too long: 61 words, limit 60. Start with: override with ')
+    assert reason_text(out).startswith('Too long: 61 words, limit 60. override with ')
 
 
 def test_the_character_ceiling_holds_for_long_words(home) -> None:

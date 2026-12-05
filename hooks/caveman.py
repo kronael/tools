@@ -126,7 +126,7 @@ def issue_key(stamp, lift):
 
 
 def reason(size, key):
-    return f'Too long: {size}. Start with: {OVERRIDE} {key}'
+    return f'Too long: {size}. {OVERRIDE} {key}'
 
 
 def check(data, home):
