@@ -106,7 +106,7 @@ the agent type.
   <page>`) and compare them with `report.md` § Order — the run page's order,
   or the component page's for a periodic or selection report. A section
   missing, out of order or, on a component page, added is a finding; so is a
-  Lineage or history section on a run page.
+  run-page section `report.md` § Order bans.
 - ALWAYS resolve what the About line names — `git ls-remote origin
   'refs/heads/<tag>'`, `git cat-file -e <sha>`; the command is the rebuild
   above: one that does not resolve is a finding (`report.md` § Order).
