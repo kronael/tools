@@ -340,13 +340,15 @@
   scope one of the two — e.g. refactor-stack commits on the focused run and
   runs the full tier per pushed layer.
 
-- **SYNC-SETTINGS-NEEDS-JQ** (MED, bug) — CONFIRMED 2026-10-22, no test — docs.
-  `kronael/sync/reference.md` § Settings merges the always-apply set and lists the
-  differing keys with `jq`, and § External tool commands never installs `jq`. On a
-  host without it the merge exits 127 (`jq: command not found`) and its redirect
-  leaves an empty `~/.claude/settings.json.new`; `settings.json` stays unchanged.
-  **Fix:** write the merge in `python3`, which the sync already needs, or add `jq`
-  to the Core batch.
+- **SYNC-SETTINGS-NEEDS-JQ** (MED, bug) — CONFIRMED 2026-10-22, reconfirmed
+  2026-12-04, no test — docs. `kronael/sync/reference.md` § Settings applies the
+  always-apply set and lists the differing keys with `jq`, and § External tool
+  commands never installs `jq`. On a host without it the merge exits 127
+  (`jq: command not found`) and its redirect leaves an empty
+  `~/.claude/settings.json.new`; an existing `settings.json` stays unchanged.
+  **Fix:** write the merge in `python3`, which the sync already needs, or add
+  `jq` to the Core batch. Reproduce with `PATH=/usr/bin:/bin` on a host without
+  `jq`.
 
 - **PY-RECORD-ROW-KEEPS-SMALLINT-INT** (MED, docs) — owner decision. Three
   rules are jointly unsatisfiable: `skills/py/SKILL.md:91` builds a record from
@@ -555,15 +557,6 @@
   heading whose text sits in a child element, and its score bullet restates
   `method.md` wording. **Fix:** scope each hunt to the rule it cites and
   recompute counts at the stated scope. No test — docs.
-
-- **SYNC-SETTINGS-NEEDS-JQ** (LOW, sync) — CONFIRMED 2026-12-04.
-  `kronael/sync/reference.md` § Settings applies the always-apply set and
-  lists the differing keys with `jq`, but § External tool commands never
-  installs `jq`. On a host without it the merge exits 127 and leaves an
-  empty `~/.claude/settings.json.new`; `settings.json` stays as it was.
-  **Fix:** add `jq` to the Core tools, or write the merge in `python3` as
-  § Classify does. Reproduce with `PATH=/usr/bin:/bin` on a host without
-  `jq`; no test.
 
 ## Codex bridge
 
@@ -1160,8 +1153,21 @@
   host with no git config and no public keyring. `efc8b5bc` refuses `$HOME`
   unless `--mount-sensitive` is given; with that flag the overwrite still
   happens. **Fix:** skip the links when `$home_dir` is a host share, or
-  refuse `$HOME` outright. Test: `--mount-sensitive` from a fixture home
-  leaves its `.gitconfig` a regular file.
+  refuse `$HOME` outright. The same script installs the VM login key over
+  `$home_dir/.ssh/authorized_keys` (`install -m 600`), so a mounted host home
+  also loses its `authorized_keys`; the fix and the test must cover that path
+  too. Test: `--mount-sensitive` from a fixture home leaves its `.gitconfig`
+  and `.ssh/authorized_keys` unchanged.
+
+- **GPG-SOCKET-SHARED-ACROSS-SESSIONS** (MED, design) — needs sign-off. Every
+  trusted session binds the same guest path `~/.gnupg/S.gpg-agent`
+  (`qemubox/qemubox` `ssh_box`) with `StreamLocalBindUnlink yes`
+  (`qemubox/Dockerfile` sshd config). A second session replaces the first's
+  listener, and when the second exits the first can lose signing. It existed
+  with `-K` and is now the default. **Options:** a per-session socket path
+  plus guest gpg-agent config pointing at it, or one guest-side relay that
+  every session reaches. Test: two sessions on one box, the second exits,
+  the first still signs.
 
 - **BOXES-SHARE-CLAUDE-RUNTIME-STATE** (MED, design) — needs sign-off.
   VMs bind the whole `~/.claude` rw (`qemubox/qemubox` `assemble_mounts`). It holds persistent state the
@@ -1499,12 +1505,7 @@
 
 - **QEMUBOX-DOCKER-VM-BOUNDARY** (LOW, design) — not a defect. Guest Docker
   uses the VM's process and network boundaries. It needs no extra isolation
-  mode or flag. `-D` explicitly selects host Docker through socket forwarding.
-
-- **BOXES-DOCKER-SOCKET-CROSSES-BOXES** (MED, isolation) — not a defect.
-  Qemubox's `-D` forwards the host Docker socket over SSH. The agent can then
-  manage host containers. Project `.qemuboxrc` cannot set `-D`; the flag is an
-  explicit grant of host access. Guest Docker uses its own socket without `-D`.
+  mode or flag.
 
 - **QEMUBOX-CREDS-MOUNTED-RW** (MED, hardening) — not a defect. Qemubox shares
   `~/.claude` and `~/.codex` rw, API tokens included (`qemubox/qemubox` `assemble_mounts`).
