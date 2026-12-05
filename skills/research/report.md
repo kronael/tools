@@ -12,7 +12,7 @@ what is modelled → what is predicted → how it is fitted → run configuratio
 results table → caveats → About. About ALWAYS states how to rerun the page: the
 branch named like the run tag and its commit SHA, the exact command, the data
 and its window. NEVER add a Lineage or history section; a run that continues
-another MAY end with one "See also" line linking that report. Prose numbers
+another MAY add to About one "See also" line linking that report. Prose numbers
 follow `traps.md`.
 
 A report component's page (a periodic or selection report) is the exception:
@@ -20,10 +20,10 @@ ALWAYS show only what the run computed, in this order: one sentence with the
 rule and its numbers, the short table of what to act on, the full table, a
 link to that full table as CSV, then one plain line for each measure the page
 shows ("p99: 99 of 100 values are below it"), then the About line; one
-chart at most. NEVER put history or repeated caveats on the page. At phone width ALWAYS move columns to the
-CSV before a table needs to scroll. A selection page ALWAYS keeps the current
-members, the new passes and the rest apart, gives every row its numbers and
-states the scan counts.
+chart at most. NEVER put history or repeated caveats on the page. At phone
+width ALWAYS move columns to the CSV before a table needs to scroll. A
+selection page ALWAYS keeps the current members, the new passes and the rest
+apart, gives every row its numbers and states the scan counts.
 
 ## Build
 

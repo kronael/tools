@@ -105,7 +105,8 @@ the agent type.
 - ALWAYS list the page's headings in order (`rg -o '<h[1-3][^>]*>[^<]+'
   <page>`) and compare them with `report.md` § Order — the run page's order,
   or the component page's for a periodic or selection report. A section
-  missing, out of order or, on a component page, added is a finding.
+  missing, out of order or, on a component page, added is a finding; so is a
+  Lineage or history section on a run page.
 - ALWAYS resolve what the About line names — `git ls-remote origin
   'refs/heads/<tag>'`, `git cat-file -e <sha>`; the command is the rebuild
   above: one that does not resolve is a finding (`report.md` § Order).
