@@ -110,8 +110,9 @@ bash/edit/write non-interactively ([README][readme], [blog][blog]). It is
 open-source, local, no paid-cloud lock-in — it passes the kronael "local only"
 bar (BYOK key, same as codex). Minor caveats, none blocking:
 
-1. **Auth probe.** `pi auth check` reports `ready`, `not_ready` or `invalid`
-   without a model call (pi 1.8.0), the analog of `codex login status`.
+1. **Auth probe.** `pi auth check --provider <provider>` reports `ready`,
+   `not_ready` or `invalid` without a model call (pi 1.8.0), the analog of
+   `codex login status`.
 2. **Runs with full host privileges by default** — fine (desirable) inside a
    container, but the wrapper should note it, mirroring our codex danger-mode
    caveat. To *restrict* instead, `--tools read,grep,find,ls` or

@@ -215,5 +215,10 @@
   "skipWebFetchPreflight": true,
   "remoteControlAtStartup": false,
   "disableArtifact": true,
-  "model": "opus"
+  "model": "opus",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "high"
+    }
+  }
 }

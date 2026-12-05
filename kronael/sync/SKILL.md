@@ -170,7 +170,7 @@ set. Other settings still confirm before applying.
    **Security-audit**, **Video** and **ripwire** tools from `reference.md`
    § External tool commands and § ripwire, including their dependencies.
    ALWAYS verify each installed CLI runs; NEVER treat `which` alone as proof.
-   Then ALWAYS apply the Codex model and privacy keys and pi's settings, bridge or not.
+   Then ALWAYS apply the Codex model and privacy keys (backup into `RUN` first) and pi's settings.
    Completion criterion: each tool runs or has a reported installation blocker.
 
 8. **CLI tools.** (Re)install per `reference.md` § CLI tools — rig, udfix, kvs,
