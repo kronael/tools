@@ -25,6 +25,7 @@ for tool in pi agy; do
     eq "$tool starts with its own model" "${cmd[*]}" "$tool"
     args=(--model x --continue); tool_cmd "$tool"
     eq "$tool keeps the caller's arguments out of the command" "${cmd[*]}" "$tool"
+    eq "$tool passes the caller's arguments through" "${args[*]}" "--model x --continue"
     args=()
 done
 primary="$fixture/project.with.dots"

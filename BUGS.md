@@ -1145,6 +1145,15 @@
 
 ## qemubox
 
+- **ENV-ORDER-LETS-HOST-VALUE-WIN** (MED, qemubox) — found 2026-12-05. `-g`
+  appends the host `GH_TOKEN`/`GITHUB_TOKEN` after an earlier `-e
+  GH_TOKEN=value`, and a project `.qemuboxrc` `-e NAME` (host value) parses
+  after the command line, so the later host value wins in the session file
+  (`qemubox/qemubox` `apply_flag` `g` and `project_rc`). A narrower credential
+  the caller passed is silently replaced. **Fix:** let `add_env` replace an
+  existing name, and parse the command line last. Test: `-e GH_TOKEN=cli -g`
+  with a host token leaves only `cli`.
+
 - **TOOL-FILE-ARGS-READ-AS-DIRS** (LOW, qemubox) — found 2026-12-05. A direct
   entry point treats every `./…`, `/…` or `~…` argument after the tool as a
   project dir (`qemubox/qemubox` positional parse), so `qemubox pi --extension

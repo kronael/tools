@@ -234,7 +234,7 @@ Default host access includes:
    when set on the host, reach each session's environment. Automatic forwarding sends
    `GEMINI_API_KEY` to `pi` and `agy` sessions only and `ANTHROPIC_API_KEY` to `pi` sessions
    only, so neither changes Claude's or Codex's authentication. An explicit `-e NAME=value`
-   is the caller's choice: it reaches any tool and wins over the host's value. First run in a box: Pi uses a shared `~/.pi` login
+   is the caller's choice: it reaches any tool and wins over that automatic forwarding. First run in a box: Pi uses a shared `~/.pi` login
    or one of those keys; Antigravity uses `GEMINI_API_KEY`. The image sets
    `AGY_CLI_DISABLE_AUTO_UPDATE=true`; `qemubox build-base -f` updates agy. It also sets
    `PI_OFFLINE=1`, the only switch for Pi's version check and `/bug` upload. Pi and
