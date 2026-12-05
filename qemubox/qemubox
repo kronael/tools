@@ -29,7 +29,6 @@ tmp_session=""
 mount_sensitive=""
 new_session=""
 gcloud_creds=""
-gpg_forward=1
 untrusted=""
 session_pid=""
 args=()
@@ -89,6 +88,7 @@ Options:
                but still mount the project dir(s). --untrusted also works.
                The agent cannot authenticate here -- use it for bash/build/test.
     -A         Forward SSH agent
+               The gpg-agent extra socket is forwarded in every trusted session (not under -U)
     -S         Accepted; guest user already has sudo
     -g         Forward GH_TOKEN / GITHUB_TOKEN into the session
     -G         Mount ~/.config/gcloud ro
@@ -1411,6 +1411,7 @@ apply_flag() {
                 envs+=("GITHUB_TOKEN=$GITHUB_TOKEN")
             fi ;;
         G) gcloud_creds=1 ;;
+        \?) echo "qemubox: unknown option -$2" >&2; usage >&2; exit 2 ;;
         *) usage >&2; exit 2 ;;
     esac
 }
@@ -1493,7 +1494,7 @@ rm_matches() {
 apply_untrusted() {
     local dropped="" e kept=()
     [ -n "$ssh_agent$gcloud_creds" ] && dropped=1
-    ssh_agent=""; gpg_forward=""; gcloud_creds=""
+    ssh_agent=""; gcloud_creds=""
     for e in "${envs[@]}"; do
         case " GH_TOKEN GITHUB_TOKEN DOCKER_HOST ${agent_tokens[*]} " in
             *" ${e%%=*} "*) dropped=1 ;;
@@ -1740,7 +1741,7 @@ do
 done
 [ -n "$untrusted" ] && apply_untrusted
 
-[ -n "$gpg_forward" ] && detect_gpg
+[ -n "$untrusted" ] || detect_gpg
 [[ "$LINGER" =~ ^[0-9]{1,9}$ ]] || {
     echo "qemubox: QEMUBOX_LINGER must be whole seconds, at most 9 digits, got '$LINGER'" >&2
     exit 2

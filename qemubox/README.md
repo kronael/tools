@@ -247,7 +247,7 @@ use direct ext4 directories on the guest disk. Container networking
 stays inside the VM; `docker run --network host` uses the guest's network.
 
 Each VM gets its own SSH key on a localhost-only forwarded port, so guests can't reach or
-log into each other. Every session forwards the gpg-agent's restricted extra socket
+log into each other. Every trusted session forwards the gpg-agent's restricted extra socket
 when the host agent answers. `-A` forwards your SSH agent, `-G` mounts
 `~/.config/gcloud` ro, `-g` forwards `GH_TOKEN`/`GITHUB_TOKEN`.
 

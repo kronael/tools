@@ -241,10 +241,9 @@ done < /run/qemubox/config/mounts
     done
 } < /run/qemubox/config/ephemeral
 
-mkdir -p "$home_dir/.ssh" "$home_dir/.docker/run" "$home_dir/.gnupg" \
+mkdir -p "$home_dir/.ssh" "$home_dir/.gnupg" \
     /etc/claude-code /etc/security/limits.d
-chown "$user_uid:$user_gid" "$home_dir" "$home_dir/.ssh" \
-    "$home_dir/.docker" "$home_dir/.docker/run" "$home_dir/.gnupg"
+chown "$user_uid:$user_gid" "$home_dir" "$home_dir/.ssh" "$home_dir/.gnupg"
 chmod 700 "$home_dir/.ssh" "$home_dir/.gnupg"
 install -m 600 -o "$user_uid" -g "$user_gid" \
     /run/qemubox/config/authorized_keys "$home_dir/.ssh/authorized_keys"

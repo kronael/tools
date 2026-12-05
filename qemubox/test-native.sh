@@ -219,6 +219,7 @@ do
             then
                 test ! -e /mnt/qemubox-home
                 test -z "${SSH_AUTH_SOCK:-}${DOCKER_HOST:-}"
+                test ! -e "$HOME/.gnupg/S.gpg-agent"
             fi
             touch "$PROJECT/node_modules/$1"
             case "$1" in
@@ -233,8 +234,7 @@ done
 echo 'native: project rc restrictions and random scratch names'
 printf '%s\n' '-A -n attacker -d codex -P -N' > "$run/project/.qemuboxrc"
 timeout --foreground 180 bash "$launcher" -n "$main-p" exec bash -c '
-    test -z "${SSH_AUTH_SOCK:-}${DOCKER_HOST:-}"
-    test ! -s .qemuboxrc
+    test -z "${SSH_AUTH_SOCK:-}${DOCKER_HOST:-}" && test ! -s .qemuboxrc
 '
 for n in 1 2
 do

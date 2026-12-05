@@ -95,7 +95,7 @@ By the 2026-10-25 phases, largest first:
 - Before Linux: launcher, virtiofsd start, QEMU start and firmware are not
   timed apart.
 
-## Every session forwards a restricted gpg-agent socket
+## Trusted sessions forward a restricted gpg-agent socket
 
 ```
 host                                       guest
