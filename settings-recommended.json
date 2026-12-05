@@ -189,8 +189,14 @@
   "env": {
     "CLAUDE_CODE_BRIEF": "1",
     "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "0",
+    "CLAUDE_CODE_DISABLE_CRON": "1",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+    "CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL": "1",
     "CLAUDE_CODE_DISABLE_SHIP": "1",
-    "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1"
+    "CLAUDE_CODE_ENABLE_AWAY_SUMMARY": "0",
+    "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION": "false",
+    "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1",
+    "CLAUDE_CODE_GOAL_CHECKIN_MINUTES": "0"
   },
   "outputStyle": "caveman",
   "effortLevel": "high",
@@ -205,5 +211,8 @@
   "statusLine": {
     "type": "command",
     "command": "python3 ~/.claude/hooks/statusline.py"
-  }
+  },
+  "skipWebFetchPreflight": true,
+  "remoteControlAtStartup": false,
+  "disableArtifact": true
 }

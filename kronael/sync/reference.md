@@ -483,7 +483,13 @@ loosen-only rule and the diff-and-ask of `SKILL.md` step 5.
 | `autoCompactWindow` | `1000000` | compacts at 1M tokens; unset, Claude Code compacts at the smaller window it tunes for the model |
 | `bashEditDiffEnabled` | `false` | unset, `auto` and `bypassPermissions` modes diff the tree around every Bash command; `CLAUDE_CODE_BASH_EDIT_DIFF` overrides it |
 | `crossSessionInbound`, `isolatePeerMachines` | `"accept"`, `true` | v2.1.224+; `accept` delivers each message from another session without a review stop, and `isolatePeerMachines` asks before a message leaves the machine; unset, delivery follows the sessions' permission class |
+| `env` | every recommended variable, set; other live variables stay | the privacy and autonomy switches below, plus the bundle's own variables |
+| `env` privacy | `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`, `CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL=1` | no telemetry, error reports, `/feedback` or survey transcript uploads, auto-update or marketplace calls to Anthropic beyond the model API; it also turns off Remote Control and auto-update — `claude update` stays manual |
+| `env` autonomy | `CLAUDE_CODE_DISABLE_CRON=1`, `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=false`, `CLAUDE_CODE_ENABLE_AWAY_SUMMARY=0`, `CLAUDE_CODE_GOAL_CHECKIN_MINUTES=0` | no `/loop`, cron or wakeup tasks, and no model call the user did not prompt |
+| `skipWebFetchPreflight`, `remoteControlAtStartup`, `disableArtifact` | `true`, `false`, `true` | WebFetch sends no hostname check to Anthropic, no session syncs its transcript at start, and no page publishes to Anthropic hosting |
 | `permissions.deny` | `Bash(rm -r*)`, `Bash(rm -R*)`, `Bash(rm -fr*)`, `Bash(rm --recursive*)` added | the recursive-removal guard; NEVER put the glob outside the parens — `Bash(rm -rf /)*` matches nothing |
+
+No local key opts out of model training: the owner sets it once per account, at claude.ai/settings/data-privacy-controls and in ChatGPT Settings → Data Controls.
 
 Apply the set (an absent `settings.json` starts as `{}`):
 
@@ -506,6 +512,10 @@ jq -s '(.[0].permissions.deny // []) as $d
   | .[0].autoCompactWindow = .[1].autoCompactWindow
   | .[0].crossSessionInbound = .[1].crossSessionInbound
   | .[0].isolatePeerMachines = .[1].isolatePeerMachines
+  | .[0].env = ((.[0].env // {}) + .[1].env)
+  | .[0].skipWebFetchPreflight = .[1].skipWebFetchPreflight
+  | .[0].remoteControlAtStartup = .[1].remoteControlAtStartup
+  | .[0].disableArtifact = .[1].disableArtifact
   | .[0].permissions.deny = $d + ([.[1].permissions.deny[] | select(startswith("Bash(rm "))] - $d)
   | .[0]' "$S" "$SRC/settings-recommended.json" > "$S.new" && mv "$S.new" "$S"
 ```
@@ -588,6 +598,15 @@ project `.codex/` config and enabled plugins — Kronael writes
   `project_doc_max_bytes = 65536` the same way, and NEVER lower a higher
   value. Codex cuts the instruction files on one root-to-directory path at
   32 KiB together by default, the deepest file first.
+- Privacy and autonomy in `~/.codex/config.toml`: ALWAYS set
+  `check_for_update_on_startup = false` as a top-level key, before the first
+  `[table]` header, and `analytics.enabled`, `feedback.enabled`,
+  `features.goals` and `features.daemon_auto_start` to `false`, all from
+  `$SRC/codex/config.toml`. They stop the metrics upload, `/feedback`
+  uploads, the startup release check, goals that continue turns unprompted
+  and the background daemon with its hourly updater. Codex already sends
+  `store: false`; NEVER write `disable_response_storage`, which no schema
+  knows. Source: [configuration schema](https://developers.openai.com/codex/config-schema.json).
 - Native checklist in `~/.codex/config.toml`: ALWAYS set the sync-owned
   `tools.update_plan.enabled` to `true` from `$SRC/codex/config.toml`.
   ALWAYS merge only this key, preserving other tool settings and tables.
@@ -603,16 +622,6 @@ project `.codex/` config and enabled plugins — Kronael writes
   table once if absent. NEVER append a duplicate `[tui]` on repeat syncs.
   ALWAYS preserve unrelated keys and tables, including model settings,
   credentials, hooks and other TUI settings.
-  The shipped configuration contains:
-
-  ```toml
-  [tools.update_plan]
-  enabled = true
-
-  [tui]
-  status_line = ["model-name", "context-used", "five-hour-limit", "weekly-limit"]
-  ```
-
   The native footer shows context used and quota remaining; Claude's footer
   shows quota used. Codex omits quota windows when their data is unavailable.
   The native setting accepts an item array, not a command or custom format.
@@ -685,7 +694,10 @@ project `.codex/` config and enabled plugins — Kronael writes
   `.claude/skills` exists and `.agents/skills` does not; an existing
   `.agents/skills` → ask: leave it, add per-skill symlinks, or skip.
 - If pi is installed, symlink `~/.pi/agent/AGENTS.md` → `~/.claude/CLAUDE.md`
-  (skip if a real file exists).
+  (skip if a real file exists), and ALWAYS merge `"enableAnalytics": false`,
+  `"cacheWarming": "off"` and `"sessionShareDestination": "gist"` into
+  `~/.pi/agent/settings.json`, keeping every other key: no analytics opt-in,
+  no idle model calls, and `/share` never uploads to the vendor's host.
 - Copy `codex-hooks.json` → `~/.codex/hooks.json`, after the Claude hook
   scripts are in place. It wires Codex's lifecycle events into
   `~/.claude/hooks/codex_hook.py`, which normalizes Codex payloads before
@@ -707,7 +719,7 @@ ALWAYS skip a working, recent external tool; the CLI tools below refresh every s
 |------|---------|--------|
 | `agent-browser` | `bun install -g agent-browser` | /browse |
 | `codex` | `bun install -g @openai/codex` | /codex /dispatch |
-| `pi` | `bun install -g @mariozechner/pi-coding-agent` — then verify `pi --version` runs; see the note below | /pi |
+| `pi` | `bun install -g @earendil-works/pi-coding-agent` — then verify `pi --version` runs; see the note below | /pi |
 | `pyright` | `bun install -g pyright` | /py /ts /tsx |
 | `typescript-language-server` | `bun install -g typescript typescript-language-server` | /ts /tsx |
 | `pre-commit` | `uv tool install pre-commit` | all (hooks) |
@@ -715,9 +727,8 @@ ALWAYS skip a working, recent external tool; the CLI tools below refresh every s
 | `ruff` | `uv tool install ruff` | /py |
 | `serena` | `uv tool install -p 3.13 serena-agent && serena init`, then the config below | /software |
 
-`pi` ships a `#!/usr/bin/env node` shebang but its TUI uses the `v` regex flag,
-which needs Node 20+. On an older system node every invocation dies with
-`SyntaxError: Invalid regular expression flags`, `--version` included. bun runs
+`pi` ships a `#!/usr/bin/env node` shebang and declares Node 22.19+. On an
+older system node an invocation fails, `--version` included. bun runs
 it regardless, so when `pi --version` fails, put a wrapper earlier on PATH than
 `~/.bun/bin`:
 
@@ -725,7 +736,7 @@ it regardless, so when `pi --version` fails, put a wrapper earlier on PATH than
 cat > ~/.local/bin/pi <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
-exec "$HOME/.bun/bin/bun" "$HOME/.bun/install/global/node_modules/@mariozechner/pi-coding-agent/dist/cli.js" "$@"
+exec "$HOME/.bun/bin/bun" "$HOME/.bun/install/global/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js" "$@"
 SH
 chmod +x ~/.local/bin/pi
 ```

@@ -148,7 +148,7 @@ set. Other settings still confirm before applying.
      `enabledPlugins` entry (add the recommended ones). Only the deny guard,
      `crossSessionInbound` and `isolatePeerMachines` override. A source `ask`
      replaces an installed `deny` of the same rule (deny evaluates first).
-   - Rest of permissions, env: show the diff, ask.
+   - Rest of permissions: show the diff, ask.
    Declining the asked keys NEVER skips the always-apply set.
    Completion criterion: reading `settings.json` back shows every
    always-apply key at its value and the four deny entries paren-closed, and
@@ -157,15 +157,14 @@ set. Other settings still confirm before applying.
 6. **Codex bridge** — when running from Codex or asked: follow
    `reference.md` § Codex bridge, after copying
    `~/.codex/{AGENTS.md,AGENTS.override.md,config.toml,hooks.json}` into `RUN`.
-   On any other sync, when `~/.codex/AGENTS.md` holds the Kronael block,
-   ALWAYS run that section's Global guidance script alone, after the same copy.
+   On any other sync with the Kronael block in `~/.codex/AGENTS.md`, ALWAYS
+   run its Global guidance script, privacy keys and pi settings after that copy.
    NEVER write the Kronael block into `~/.claude/CLAUDE.md`.
    Completion criterion: the script printed `wisdom in block`; for the whole
    bridge also the symlinks resolve and `~/.codex/hooks.json` equals
-   `codex-hooks.json`.
-   Parse `~/.codex/config.toml` as TOML and verify `tools.update_plan.enabled`
-   is true, `project_doc_max_bytes` is at least 65536 and `tui.status_line` equals the ordered array in `reference.md`
-   § Codex bridge. Configuration alone does not prove tool exposure.
+   `codex-hooks.json`. Parsed as TOML, `~/.codex/config.toml` holds every
+   `$SRC/codex/config.toml` value and `project_doc_max_bytes` ≥ 65536.
+   Configuration alone does not prove tool exposure.
 
 7. **External tools.** ALWAYS check and install missing **Core**,
    **Security-audit**, **Video** and **ripwire** tools from `reference.md`
