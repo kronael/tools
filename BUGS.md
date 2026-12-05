@@ -1152,6 +1152,17 @@
 
 ## qemubox
 
+- **GUEST-INIT-LINKS-OVER-A-MOUNTED-HOST-HOME** (HIGH, qemubox) — found
+  2026-12-05. `qemubox/guest-init` runs `ln -sf /mnt/qemubox-home/$rel
+  "$home_dir/$rel"` for `.gitconfig` and `.gnupg/pubring.kbx`. When the host
+  home is mounted over the guest home, the link replaces the host file with a
+  link that dangles on the host: a run from `~` before `efc8b5bc` left the
+  host with no git config and no public keyring. `efc8b5bc` refuses `$HOME`
+  unless `--mount-sensitive` is given; with that flag the overwrite still
+  happens. **Fix:** skip the links when `$home_dir` is a host share, or
+  refuse `$HOME` outright. Test: `--mount-sensitive` from a fixture home
+  leaves its `.gitconfig` a regular file.
+
 - **BOXES-SHARE-CLAUDE-RUNTIME-STATE** (MED, design) — needs sign-off.
   VMs bind the whole `~/.claude` rw (`qemubox/qemubox` `assemble_mounts`). It holds persistent state the
   contract wants shared (`projects/`, `memory`, `skills`, `settings.json`,
