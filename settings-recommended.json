@@ -214,5 +214,6 @@
   },
   "skipWebFetchPreflight": true,
   "remoteControlAtStartup": false,
-  "disableArtifact": true
+  "disableArtifact": true,
+  "model": "opus"
 }

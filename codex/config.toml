@@ -1,3 +1,5 @@
+model = "gpt-6.2-sol"
+model_reasoning_effort = "high"
 check_for_update_on_startup = false
 
 [analytics]

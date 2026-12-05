@@ -158,7 +158,7 @@ set. Other settings still confirm before applying.
    `reference.md` § Codex bridge, after copying
    `~/.codex/{AGENTS.md,AGENTS.override.md,config.toml,hooks.json}` into `RUN`.
    On any other sync with the Kronael block in `~/.codex/AGENTS.md`, ALWAYS
-   run its Global guidance script and privacy keys after that copy.
+   run its Global guidance script after that copy.
    NEVER write the Kronael block into `~/.claude/CLAUDE.md`.
    Completion criterion: the script printed `wisdom in block`; for the whole
    bridge also the symlinks resolve and `~/.codex/hooks.json` equals
@@ -170,7 +170,7 @@ set. Other settings still confirm before applying.
    **Security-audit**, **Video** and **ripwire** tools from `reference.md`
    § External tool commands and § ripwire, including their dependencies.
    ALWAYS verify each installed CLI runs; NEVER treat `which` alone as proof.
-   Then apply pi's privacy settings (`reference.md` § External tool commands).
+   Then ALWAYS apply the Codex model and privacy keys and pi's settings, bridge or not.
    Completion criterion: each tool runs or has a reported installation blocker.
 
 8. **CLI tools.** (Re)install per `reference.md` § CLI tools — rig, udfix, kvs,

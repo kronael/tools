@@ -477,7 +477,7 @@ loosen-only rule and the diff-and-ask of `SKILL.md` step 5.
 | `attribution.commit` | `""` | unset, Claude Code asks for a `Co-Authored-By` trailer; NEVER `attribution: false` — versions before v2.1.281 reject it and skip the whole file |
 | `attribution.pr` | `"🤖"` | unset, the reminder asks for the `Generated with [Claude Code]` footer, which WISDOM § Git bans |
 | `attribution.sessionUrl` | `false` | unset, a web or Remote Control session adds a session link, which WISDOM § Git bans |
-| `effortLevel` | `"high"`, set only when unset | the effort a session starts with; a value already there stays |
+| `model`, `effortLevel` | `"opus"`, `"high"` | the model and effort a session starts with |
 | `idleCompaction` | `true` | compacts an idle session before its prompt cache expires, so the next turn reads a short summary instead of the full uncached context |
 | `autoCompactEnabled` | `true` | compacts when the context fills; a `false` here wins over `~/.claude.json` |
 | `autoCompactWindow` | `1000000` | compacts at 1M tokens; unset, Claude Code compacts at the smaller window it tunes for the model |
@@ -505,7 +505,8 @@ jq -s '(.[0].permissions.deny // []) as $d
   | .[0].attribution.pr = .[1].attribution.pr
   | .[0].attribution.sessionUrl = .[1].attribution.sessionUrl
   | .[0].bashEditDiffEnabled = .[1].bashEditDiffEnabled
-  | .[0].effortLevel //= .[1].effortLevel
+  | .[0].model = .[1].model
+  | .[0].effortLevel = .[1].effortLevel
   | .[0].idleCompaction = .[1].idleCompaction
   | .[0].autoCompactEnabled = .[1].autoCompactEnabled
   | .[0].autoCompactWindow = .[1].autoCompactWindow
@@ -597,6 +598,9 @@ project `.codex/` config and enabled plugins — Kronael writes
   `project_doc_max_bytes = 65536` the same way, and NEVER lower a higher
   value. Codex cuts the instruction files on one root-to-directory path at
   32 KiB together by default, the deepest file first.
+- Model in `~/.codex/config.toml`: ALWAYS set the top-level `model` and
+  `model_reasoning_effort` from `$SRC/codex/config.toml`, before the first
+  `[table]` header: Sol at high effort.
 - Privacy and autonomy in `~/.codex/config.toml`: ALWAYS set
   `check_for_update_on_startup = false` as a top-level key, before the first
   `[table]` header, and `analytics.enabled`, `feedback.enabled`,
@@ -729,9 +733,10 @@ ALWAYS skip a working, recent external tool; the CLI tools below refresh every s
 Once `pi` runs, ALWAYS merge `"enableAnalytics": false`, `"cacheWarming":
 "off"` and `"sessionShareDestination": "gist"` into
 `~/.pi/agent/settings.json`, keeping every other key: no analytics opt-in, no
-idle model calls, and `/share` never uploads to the vendor's host. Its version
-check and `/bug` upload obey only `PI_OFFLINE=1`, which § CLI tools' shell
-block exports.
+idle model calls, and `/share` defaults to a gist, not the vendor's host; a
+project's own pi settings can override that default. Its version check and
+`/bug` upload obey only `PI_OFFLINE=1`, which § CLI tools' shell block
+exports for interactive shells; a process started outside one runs without it.
 
 `pi` ships a `#!/usr/bin/env node` shebang and declares Node 22.19+. On an
 older system node an invocation fails, `--version` included. bun runs

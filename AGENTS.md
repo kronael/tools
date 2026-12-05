@@ -149,7 +149,7 @@ shape.
   block and names a skill from `~/.agents/skills`.
 - pi, two separate claims. That it RUNS: `pi --version`, which exits before
   loading any guidance, so it proves only the binary starts — it ships a
-  `#!/usr/bin/env node` shebang and needs Node 20+, and `reference.md` carries
+  `#!/usr/bin/env node` shebang and needs Node 22.19+, and `reference.md` carries
   the bun wrapper for older system nodes. That it is BRIDGED: check
   `~/.pi/agent/AGENTS.md` resolves to `~/.claude/CLAUDE.md`, or ask it for a
   rule from the wisdom file from a neutral directory.
