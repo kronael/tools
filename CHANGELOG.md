@@ -1,5 +1,19 @@
 # Changelog
 
+## [v0.5.31] — 20261205
+
+> kronael v0.5.31 — data stays local, qemubox runs pi and agy
+>
+> Sync now turns off vendor telemetry, feedback uploads, update checks and unprompted runs in Claude Code, Codex and pi, and qemubox boxes run pi and agy.
+>
+> • Privacy — telemetry, error and feedback uploads, update checks and transcript sync stay off
+> • Autonomy — no cron or wakeup tasks, goal check-ins, idle suggestions or Codex goals and daemon
+> • Defaults — Claude starts on Opus and Codex on gpt-6.2-sol, both at high effort
+> • qemubox — `pi` and `agy` entry points; gpg signing works in every trusted session
+> • Breaking — qemubox drops `-K` (now default) and `-D` (host Docker socket); remove them from rc files
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.30] — 20261204
 
 > kronael v0.5.30 — each skill owns its refine lens
