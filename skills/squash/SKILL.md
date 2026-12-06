@@ -1,22 +1,22 @@
 ---
 name: squash
-description: Reorganize the UNPUSHED commits on a detached tip into a reviewable history. NOT for resolving conflicts (use merge), a single commit (use commit), or rewriting anything already pushed to origin.
-when_to_use: "squash commits, clean up commit history, tidy the stack before a PR, collapse churn, rebase -i alternative"
+description: Rework history on a detached tip — squash, reorder, rebase — and force-push a rewritten head when the user explicitly asks. NOT for resolving conflicts (use merge) or a single commit (use commit).
+when_to_use: "squash commits, rebase, reorder commits, rework history, clean up commit history, tidy the stack before a PR, collapse churn, force push, rewrite a pushed branch, rebase -i alternative"
 user-invocable: true
 ---
 
 # Squash
 
-Reorganizes a **local, UNPUSHED** tip for PR review, on explicit user invocation —
-the one path WISDOM § Git allows a squash through. Nothing already on `origin/*`
-is ever rewritten. Method is a NON-INTERACTIVE rewrite via `reset --soft` — simpler
+Reworks the history of a tip — squash, reorder, rebase — on invocation; the one
+path WISDOM § Git allows history rework through. By default only UNPUSHED commits
+change; a pushed head changes only on the user's ask (§ Force push). Method is a NON-INTERACTIVE rewrite via `reset --soft` — simpler
 and safer than `git rebase -i` (which needs a scripted `GIT_SEQUENCE_EDITOR`, per-commit
 message editors, and mid-rebase conflict handling): one reset, then re-commit in groups.
 
 Goal: a reviewer-friendly stack — related changes grouped one-commit-each, churn
 gone, each commit conventional-committed. NOT fewer commits for their own sake.
 
-## 1. Bind the range — unpushed only
+## 1. Bind the range — unpushed by default
 
 ```bash
 git fetch origin                          # refresh every origin/* head first
@@ -26,14 +26,23 @@ BASE=$(for c in $(git rev-list --first-parent HEAD); do   # newest pushed first-
 TAG=$(git describe --tags --abbrev=0 HEAD 2>/dev/null)     # newest local tag on HEAD
 [ -n "$TAG" ] && git merge-base --is-ancestor "$BASE" "$TAG^{commit}" \
   && BASE=$(git rev-parse "$TAG^{commit}")                  # a tag raises the floor
+MERGE=$(git rev-list --first-parent --merges -n1 "$BASE"..HEAD)  # newest unpushed merge
+[ -n "$MERGE" ] && BASE=$MERGE                                   # a merge raises the floor
 git log --oneline "$BASE"..HEAD --not --remotes=origin    # the rewrite set
 ```
 
 - `BASE` is the floor: the newest first-parent commit that ANY `origin/*` head
   holds — `origin/<default head>` (WISDOM § Git) and every pushed `YYYYMMDD_<tag>`
   head alike, raised to the newest tag on HEAD: an unpushed release tag
-  is published history too. ONLY commits in `BASE..HEAD` may be rewritten; NEVER touch anything
-  at or below `BASE` — it is published.
+  is published history too, and to the newest merge commit on the line: a merge
+  cannot be replayed, so the commits below it stay as they are. ONLY commits in
+  `BASE..HEAD` may be rewritten; NEVER touch anything at or below `BASE`.
+- ALWAYS bind the range right after a fetch that succeeded: a `rip -g` push
+  writes no `origin/*` ref, and a stale one sinks the floor below pushed
+  commits. Where `git fetch origin` fails, fetch per WISDOM § Git.
+- A pushed head the user asked to rework (§ Force push) sets `BASE` to the
+  commit the user names, or to `origin/<default head>`, in place of the pushed
+  floor; the merge floor and the STOP checks hold, except the remote-head count.
 - STOP — nothing safe to squash — when `BASE` is empty (no pushed commit anchors
   the floor: ask), when `BASE..HEAD` is empty, or when
   `git rev-list --count "$BASE"..HEAD` differs from the same count with
@@ -116,8 +125,8 @@ git diff "$OLD" HEAD    # MUST print nothing
 ```
 
 - Empty → the rewrite is content-preserving. Proceed.
-- NON-EMPTY → the squash is WRONG. Recover and retry: `git reset --hard "$OLD"`, then redo from step 4.
-- Recovery any time: `git reset --hard "$OLD"` (or `git reset --hard <SHA from git reflog>`).
+- NON-EMPTY → the squash is WRONG. Recover and retry: `git reset "$OLD"`, then redo from step 4.
+- Recovery any time: `git reset "$OLD"` (or `git reset <SHA from git reflog>`). The rebuild changes no file, so a plain reset restores the line; `pretool_nudge.py` blocks `--hard`.
 
 Then the build/test gate — run this repo's `cargo build` + `cargo test` (or project equivalent) on the
 new tip; it must still pass. Ideally each new commit builds: spot-check with
@@ -126,6 +135,18 @@ new tip; it must still pass. Ideally each new commit builds: spot-check with
 ## Rules
 
 - ALWAYS record `OLD` and print the mapping BEFORE the first reset — NEVER wait for approval; the invocation already gave it.
-- ALWAYS treat `git diff "$OLD" HEAD` being empty as the correctness gate; on any diff, `reset --hard "$OLD"` and retry.
-- NEVER rewrite a commit that any `origin/*` head holds — fetch first; the `BASE` floor and its STOP checks enforce this.
+- ALWAYS treat `git diff "$OLD" HEAD` being empty as the correctness gate; on any diff, `git reset "$OLD"` and retry.
+- NEVER rewrite a commit that any `origin/*` head holds unless the user explicitly asks — fetch first; the `BASE` floor and its STOP checks enforce this by default.
+- ALWAYS rebase a local line onto its base with a plain `git rebase origin/<head>`; conflicts follow `merge` § 0b.
 - NEVER squash to hit a commit count; group by WHY. A three-commit stack that is already logical is left alone.
+
+## Force push
+
+A user's ask to squash or rebase a head that is already pushed IS the ask to
+force-push it. `rip -g` refuses force, so:
+
+- ALWAYS rewrite with the steps above, then push by SHA with a lease on the
+  head's old SHA: `git push --force-with-lease=refs/heads/<h>:<old-sha>
+  "$(rip -g -u)" <new-sha>:refs/heads/<h>`. NEVER a bare `--force`.
+- NEVER force-push the default head. ALWAYS name the refspec and both SHAs in
+  the reply.

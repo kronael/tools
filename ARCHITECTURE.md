@@ -8,15 +8,15 @@
 plugins/kronael/            thin Codex plugin with one sync skill
 kronael/sync/               the only plugin-exposed skill — sync procedure
 skills/                     bundle — skills (languages, workflow, domain)
-agents/                     bundle — specialized task agents
+agents/                     bundle — model/effort bindings
 hooks/                      bundle — lifecycle hook scripts
 output-styles/              bundle — response output style (caveman), a pointer at the caveman skill
 settings-recommended.json   user-side settings to merge into ~/.claude/settings.json
 codex-hooks.json            Codex hook wiring, copied to ~/.codex/hooks.json
 arizuko.yml                 arizuko package manifest (kronael-tools)
 codex/AGENTS.md             Kronael block merged into ~/.codex/AGENTS.md
-RECLAUDE.md                 bundle file installed as ~/.claude/RECLAUDE.md; no hook reads it (BUGS.md RECLAUDE-MD-UNREAD)
-AGENTS.md                   notes for non-Claude agents (Codex)
+RECLAUDE.md                 installed as ~/.claude/RECLAUDE.md; reclaude.py reads it at PreCompact, whose output Claude discards (BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL)
+AGENTS.md                   repo conventions for Codex and Claude Code; CLAUDE.md links to it
 COOKBOOK.md                 daily git recipes (detached HEAD with rig)
 BUGS.md                     open issues
 NOTICE                      upstream attribution
@@ -46,10 +46,10 @@ sync runs from; a plugin-cache or marketplace snapshot cannot take them.
 **Codex bridge path** — Codex installs the thin plugin from
 `plugins/kronael/.codex-plugin/plugin.json` via
 `.agents/plugins/marketplace.json`. The only Codex skill is
-`plugins/kronael/skills/kronael-sync/SKILL.md`; it reads
-`kronael/sync/SKILL.md` from a clone in the current directory's ancestors,
-else from the GitHub marketplace snapshot, and syncs the bundle into
-`~/.claude/`. It does not duplicate the bundle into the plugin cache.
+`plugins/kronael/skills/kronael-sync/SKILL.md`; it finds a source root
+(where: that skill's § Source Root), runs `kronael/sync/SKILL.md` from it
+and syncs the bundle into `~/.claude/`. It does not duplicate the bundle
+into the plugin cache.
 
 What the bridge writes for Codex — global guidance, config, skills, hooks —
 is [`kronael/sync/reference.md` § Codex bridge](kronael/sync/reference.md#codex-bridge-step-6).
@@ -58,8 +58,7 @@ because a sync merges live edits to the wisdom file into source.
 
 The procedure is documented in
 [`kronael/sync/SKILL.md`](kronael/sync/SKILL.md) — the single source of
-truth for all paths. Codex/non-Claude agents follow
-[`AGENTS.md`](AGENTS.md).
+truth for all paths.
 
 ## arizuko package
 
@@ -78,15 +77,15 @@ agent's guest:
   (`~/diary`, `~/episodes`, `~/facts`), and `global`, `owner`, `emacs` and
   `server-init`, which serve host sessions.
 - Hooks: `prompt_nudge.py` and `pretool_nudge.py` with `gh_text_lint.py`,
-  `codex_hook.py` and `lib/`. The step writes their entries from
+  `caveman.py` (imported, unwired), `codex_hook.py` and `lib/`. The step writes their entries from
   `settings-recommended.json` to `.claude/settings.json` and from
   `codex-hooks.json` to `.codex/hooks.json`, with `~/` expanded to the guest
   user's home directory: a guest hook command gets no shell. `stop.py` blocks
   a Stop on a host diary, `memory_nudge.py` requests a host memory pass, and
   `local.py` and `reclaude.py` read files the guest lacks.
 - `speclint`: built with uv into the package, at `/usr/local/bin/speclint`.
-- No manual: the root `CLAUDE.md` holds this repo's conventions, so the step
-  removes it from the package.
+- No manual: the root `AGENTS.md` and its `CLAUDE.md` link hold this repo's
+  conventions, so the step removes both from the package.
 
 ## Why hybrid (plugin + sync step)
 
@@ -126,7 +125,7 @@ step merges.
 |---|---|
 | `skills/`, `agents/`, `hooks/`, `output-styles/`, `commands/` | Live edits merge three-way into source first; then rebuilt from source plus the installed-only paths that `kronael/sync/reference.md` § Keep-list keeps; the old copy moves to `/tmp` |
 | `~/.claude/CLAUDE.md` | Same, against the `skills/global/SKILL.md` body |
-| `~/.codex/AGENTS.md` | Merge the `codex/AGENTS.md` block (markers only) |
+| `~/.codex/AGENTS.md` | Rebuild the Kronael block from `codex/AGENTS.md` and `~/.claude/CLAUDE.md` (markers only) |
 | `~/.claude/settings.json` | Merge from `settings-recommended.json` (diff, ask; the always-apply keys of `kronael/sync/reference.md` § Settings skip the ask) |
 | `~/.claude/settings.local.json`, `CLAUDE.local.md` | NEVER touch |
 | `~/.claude/LOCAL.md` | Receives only the private hunks a merge keeps out of source |
@@ -140,21 +139,22 @@ which the OS clears on reboot.
 ```
 1. Claude Code starts in a project
 2. Loads ~/.claude/CLAUDE.md (global wisdom)
-3. Loads ./CLAUDE.md (project conventions)
-4. Hooks fire on SessionStart / UserPromptSubmit / PreToolUse / PostToolUse / Stop / PreCompact
-5. Skills load on dispatch (`/solve`, `/<name>`) or on a description match
+3. Loads ./CLAUDE.md, a link to ./AGENTS.md (project conventions)
+4. Hooks fire on SessionStart / UserPromptSubmit / SubagentStart / PreToolUse / PostToolUse / Stop / PreCompact
+5. Skills load on invocation (skills/AGENTS.md § Flat skills vs router skills)
 6. `dispatch` selects a task route; `claude` or `codex` launches the selected worker
 ```
 
 ## Components
 
-**Skills** load on dispatch (`/solve`, `/<name>`) or on a description
-match, and provide workflow slash commands. The `global` skill becomes `~/.claude/CLAUDE.md`. Index,
+**Skills** load on invocation
+([`skills/AGENTS.md` § Flat skills vs router skills](skills/AGENTS.md#flat-skills-vs-router-skills))
+and provide workflow slash commands. The `global` skill becomes `~/.claude/CLAUDE.md`. Index,
 rationale, and workflow diagram: [`skills/README.md`](skills/README.md).
 
-**Agents** are task workers that skills launch;
-[`skills/CLAUDE.md` § Agent definitions](skills/CLAUDE.md#agent-definitions)
-owns that rule.
+**Agents** are native model/effort bindings;
+[`skills/AGENTS.md` § Agent definitions](skills/AGENTS.md#agent-definitions)
+owns them.
 
 **Hooks** wire the lifecycle events above; the wiring is defined in
 `settings-recommended.json`. Per-hook rationale and data flow:
@@ -183,7 +183,7 @@ load on the host and in the VMs, with one limit:
 
 Codex never loads a Claude plugin. It reads skills from `~/.agents/skills`,
 which the Codex bridge links to `~/.claude/skills`, and installs its own
-plugins (`AGENTS.md` § Codex plugin usage).
+plugins (`README.md` § Codex sync bridge).
 
 A skill copied into `~/.claude/skills` survives a sync only by a keep-list
 line. A symlinked one is kept without a line, but a box resolves a skill link

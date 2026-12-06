@@ -1,7 +1,7 @@
 ---
 name: research
-description: Router for quantitative-research discipline — experiment layout and records, believable backtest and forecast scores, the silent wrong-number traps. NOT for engineering (use software) or bot code (use data).
-when_to_use: "backtest, walk-forward, holdout, out-of-sample, overfitting, t-stat, Sharpe, proper scoring rule, Brier, QLIKE, baseline, benchmark, HODL, ex-market, round-trip cost, slippage, edge in bp, null result, ablation, results log, run tag, experiment directory, report verdict, HTML report, report page, report project, report online, design system for reports, lookahead, unit bug, mark-to-market PnL"
+description: Router for quantitative-research discipline — experiment layout and records, believable backtest and forecast scores, the silent wrong-number traps. NOT for engineering or bot code (use software).
+when_to_use: "backtest, walk-forward, holdout, out-of-sample, overfitting, t-stat, Sharpe, proper scoring rule, Brier, QLIKE, baseline, benchmark, HODL, ex-market, round-trip cost, slippage, edge in bp, null result, ablation, results log, run tag, experiment directory, report verdict, HTML report, report page, report project, report online, design system for reports, binned mean plot, quantile bins, bars in a table column, lookahead, unit bug, mark-to-market PnL, tune a parameter, parameter search, grid search, optimize a cutoff, Brent's method, coordinate descent, acceptance file, pre-registration, report root, spool, sign-off, publish a report"
 ---
 
 # Research — runbook router
@@ -12,8 +12,10 @@ Paths are relative to this directory.
 | If you need | Read |
 |---|---|
 | what a score must be reported against and when it may be believed: baselines on the same window, climatology as the floor, the scoring rule per target (Brier, QLIKE, RMSE), unforecastable targets, fit vs score target, holdout, overlap, beta, costs, controls, one knob, ablations, nulls, the scope of a number | `method.md` |
-| how research is organised: strategy vs report naming, the model/strategy seam, the run record, the run log, the leaflet, durable vs scratch, rounds, the graveyard, the two simulators | `layout.md` |
-| the HTML report page: section order, the report as its own project run with `uv run`, how it gets online, matplotlib, plotly or d3 figures, page colour tokens, figure palettes (Dark2, cividis, RdBu_r), the second cue beside colour | `report.md` |
+| tuning a knob: the rules every search method shares (bracket, hard limits, mean-gain steps, one final noise check, edge extension, the search plot) and the methods, one section each (coordinate Newton from a 3-point grid start) | `search.md` |
+| how research is organised: strategy vs report naming, the model/strategy seam, the run record, the run log, the leaflet, registering a finding (report page, run-tag branch, cross-check, one row), the plan section of `summary.yml` (no acceptance file), report root vs spool (PR-carried reports only), rounds, the graveyard, the two simulators | `layout.md` |
+| the HTML report page: section order, the report as its own project run with `uv run`, its per-key preprocessing pool and spool dir, how it gets online, matplotlib, plotly or d3 figures, page colour tokens, figure palettes (Dark2, cividis, RdBu_r), the second cue beside colour, bars or tints in table columns, a binned mean plot | `report.md` |
 | silent plausible wrong numbers: reader row-eating, bar labels, unit powers, aliased checks, cache keys and effective windows, degenerate models, selectors, code defaults, constant curves, benchmark code, rounded winners, marked PnL, generated text, replay fixtures, stale records | `traps.md` |
+| the review lens for a research run record and report page, which `refine` step 4 reads — NEVER while running a study | `refine.md` |
 
 NEVER duplicate these runbooks into project or language skills — link here instead.

@@ -12,6 +12,9 @@ Requires `ts` skill for base TypeScript rules. Its Tooling section governs
 here too: a new project runs on Bun with Biome, an existing one keeps its
 tooling — scaffold with `bunx create-next-app@latest --biome`, never `npx`.
 
+NEVER read `refine.md` before an edit — ALWAYS leave it to the `refine` skill,
+whose React lens it is.
+
 ## Components
 - ALWAYS default to server components (no directive)
 - `"use client"` only on smallest interactive leaf, NEVER at page level
@@ -48,8 +51,8 @@ tooling — scaffold with `bunx create-next-app@latest --biome`, never `npx`.
 - ALWAYS use theme variables, NEVER hardcoded colours — not HEX, not a Tailwind
   palette entry, not an arbitrary value: `bg-card text-foreground border-border`,
   never `bg-[#1C1C1C] text-gray-50 border-gray-800`
-- Theme variables live in `globals.css` as HSL without the wrapper;
-  `tailwind.config.ts` extends from them
+- Theme variables live in `globals.css` under `@theme` (Tailwind 4 has no
+  `tailwind.config.ts`)
 - When a colour looks wrong, ALWAYS fix the theme — NEVER reach for a hardcoded
   workaround at the call site
 

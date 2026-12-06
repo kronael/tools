@@ -17,7 +17,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   less git procps sudo fzf zsh man-db unzip zip gh \
   iptables ipset iproute2 dnsutils aggregate \
   qemu-system-x86 qemu-utils cloud-image-utils openssh-client \
-  jq yq bc nano vim docker.io clang mold libclang-dev libudev-dev libssl-dev libpq-dev postgresql-client pkg-config protobuf-compiler \
+  jq yq bc nano vim docker.io clang libclang-dev libudev-dev libssl-dev libpq-dev postgresql-client pkg-config protobuf-compiler \
   bubblewrap socat gosu libicu78 \
   && apt-get clean && rm -rf /var/lib/apt/lists/*
 
@@ -112,12 +112,12 @@ RUN curl -fsSL https://dot.net/v1/dotnet-install.sh \
   | bash -s -- --install-dir /opt/dev-tools/dotnet --channel LTS
 
 RUN bun install -g \
-  @mariozechner/pi-coding-agent \
   agent-browser \
   pyright \
   typescript typescript-language-server
 
-RUN uv tool install git+https://github.com/kronael/ship
+COPY ship/ /tmp/ship/
+RUN uv tool install /tmp/ship && rm -rf /tmp/ship
 
 ARG GITLEAKS_VERSION=8.30.1
 RUN ARCH=$(dpkg --print-architecture) && \
@@ -180,10 +180,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   && chmod -R a+rwX /opt/dev-tools/uv /opt/dev-tools/serena
 
 ARG AGENTS_CACHEBUST=0
+ARG PI_VERSION=1.8.0
 RUN echo "agents cachebust: $AGENTS_CACHEBUST" \
   && bun install -g --trust @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} \
   && bun install -g @openai/codex \
-  && chmod -R a+rwX /opt/dev-tools/bun
+  && npm install -g @earendil-works/pi-coding-agent@${PI_VERSION} \
+  && curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir /usr/local/bin \
+  && test -x /usr/local/bin/agy \
+  && chmod -R a+rwX /opt/dev-tools/bun /usr/local/share/npm-global
 
 RUN apt-get update && apt-get install -y --no-install-recommends docker-cli gcc \
     && apt-get clean && rm -f /var/lib/apt/lists/*_*
@@ -195,6 +199,8 @@ RUN printf '%s\n' \
 
 FROM qemubox AS vm
 
+ENV AGY_CLI_DISABLE_AUTO_UPDATE=true PI_OFFLINE=1
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
     openssh-server e2fsprogs tini busybox-static \
     && apt-get clean && rm -f /var/lib/apt/lists/*_* \
@@ -204,7 +210,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && chmod 755 /sbin/poweroff
 
 RUN for key in DEVCONTAINER SHELL EDITOR VISUAL DISABLE_AUTOUPDATER \
-    CLAUDE_CODE_DISABLE_AUTOUPDATE NPM_CONFIG_PREFIX NVM_DIR BUN_INSTALL \
+    CLAUDE_CODE_DISABLE_AUTOUPDATE AGY_CLI_DISABLE_AUTO_UPDATE PI_OFFLINE NPM_CONFIG_PREFIX NVM_DIR BUN_INSTALL \
     CARGO_HOME RUSTUP_HOME GOROOT GOPATH SDKMAN_DIR PLAYWRIGHT_BROWSERS_PATH \
     PUPPETEER_CACHE_DIR UV_TOOL_BIN_DIR UV_TOOL_DIR UV_PYTHON_INSTALL_DIR SERENA_HOME \
     DOTNET_ROOT PATH; do \

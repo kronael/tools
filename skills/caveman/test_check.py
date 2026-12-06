@@ -4,14 +4,13 @@ import sys
 
 import pytest
 from check import CEILING
-from check import COLUMNS
 
 LOAD = {'type': 'tool_use', 'name': 'Skill', 'input': {'skill': 'caveman'}}
 HOOK_LINE = {
     'type': 'hook_additional_context',
     'hookEvent': 'UserPromptSubmit',
     'content': [
-        'caveman: reply by the caveman skill; load the skill when its rules are not in context.'
+        'caveman skill: follow it; load it if absent.'
     ],
 }
 COMPACTION = {'type': 'system', 'subtype': 'compact_boundary'}
@@ -55,7 +54,7 @@ def test_a_session_that_loads_the_skill_before_its_first_reply_passes(check):
     assert result.returncode == 0, result.stderr
     assert result.stdout == (
         'window 1: skill loaded yes; replies before the load 0 of 1; '
-        'hook line on 1 of 1 prompts; over 20 lines 0 of 1 (median 1, max 1)\n'
+        'hook line on 1 of 1 prompts; over 50 words 0 of 1 (median 1, max 1)\n'
     )
 
 
@@ -108,14 +107,14 @@ def test_a_typed_skill_command_loads_the_skill(check):
     assert result.returncode == 0, result.stdout
 
 
-def test_only_the_last_text_of_a_turn_is_the_reply_and_it_wraps_at_80_columns(check):
-    ceiling = '\n'.join(['x' * 80] * 20)
-    over = ceiling + '\n' + 'x' * 81
+def test_only_the_last_text_of_a_turn_is_the_reply_and_it_counts_words(check):
+    ceiling = 'word ' * 50
+    over = ceiling + 'one two'
     fenced = ceiling + '\n````\n' + 'code\n```\n' * 30 + '````'
     result = check(
         prompt('one'),
         assistant(LOAD),
-        reply('working on it ' * 80),
+        reply('working on it ' * 50),
         reply(ceiling),
         prompt('two'),
         reply(over),
@@ -123,17 +122,23 @@ def test_only_the_last_text_of_a_turn_is_the_reply_and_it_wraps_at_80_columns(ch
         reply(fenced),
     )
     assert result.returncode == 0, result.stdout
-    assert 'over 20 lines 1 of 3 (median 20, max 22)' in result.stdout
+    assert 'over 50 words 1 of 3 (median 50, max 52)' in result.stdout
 
 
 def test_a_subagent_and_a_tool_result_are_not_the_owner(check):
     tool_result = {'type': 'user', 'message': {'content': [{'type': 'tool_result'}]}}
     sidechain = {**reply('a long subagent report'), 'isSidechain': True}
     result = check(prompt('one'), assistant(LOAD), tool_result, sidechain, reply('Done.'))
-    assert 'hook line on 0 of 1 prompts; over 20 lines 0 of 1' in result.stdout
+    assert 'hook line on 0 of 1 prompts; over 50 words 0 of 1' in result.stdout
+
+
+def test_a_harness_error_before_the_load_is_not_a_reply(check):
+    limit = {**reply("You've hit your limit"), 'isApiErrorMessage': True}
+    result = check(prompt('one'), limit, prompt('one'), assistant(LOAD), reply('Done.'))
+    assert result.returncode == 0, result.stdout
+    assert 'replies before the load 0 of 1' in result.stdout
 
 
 def test_the_check_counts_in_the_unit_and_ceiling_the_skill_states(pytestconfig):
     skill = (pytestconfig.rootpath / 'skills' / 'caveman' / 'SKILL.md').read_text()
-    assert f'the rendered {COLUMNS}-column terminal line' in skill
-    assert f'≤{CEILING} lines, ≤200 words, hard ceiling' in skill
+    assert f'→ ≤{CEILING} words, hard ceiling' in skill

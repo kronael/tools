@@ -21,6 +21,8 @@ Claude stops ──> Stop ──> stop.py       (commit + diary block)
 
 Compaction ──> PreCompact ──> local.py        (LOCAL.md)
                           ──> reclaude.py     (RECLAUDE.md + preservation note)
+                              both print a systemMessage, which Claude discards
+                              (BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL)
 
 Compaction complete ──► SessionStart (compact) ──► memory_nudge.py (memory pass request)
 ```
@@ -97,8 +99,10 @@ model; `systemMessage` reaches only the user.
 7. Append `CAVEMAN_NUDGE` to every prompt while `~/.claude/settings.json`
    selects the caveman style, or under Codex while the bridged style exists.
    It names the `caveman` skill and tells the model to load it when its rules
-   are not in context; the rules stay in the skill. A prompt with no nudge, no
-   route and another style gets no output.
+   are not in context; the rules stay in the skill. Under Claude Code, when
+   `caveman.feedback` finds faults in the previous reply in `transcript_path`,
+   a second line follows it and names each fault with its fix. A prompt with no
+   nudge, no route and another style gets no output.
 
 **State:** the session-keyed stamp `solve-nudge-{session_id}` in
 `~/.claude/state` (`lib/state.py`): its presence marks that a session's first
@@ -133,16 +137,28 @@ Codex sees matched Kronael routes as `@skill` instead of `/skill`.
    bytes back.
 
 **PreToolUse flow:**
+0. `load_repo_rules` runs after the guards pass and adds to the output. The
+   directories a call works in are its `cwd`, each `cd` and `git -C` target of
+   a shell command (resolved in order; a `$VAR` or backtick argument is
+   skipped) and the directory of a file path. Each directory walks up to the
+   first `.git`; a root not yet in the session cache injects its `AGENTS.md`,
+   else `CLAUDE.md`, once as `additionalContext`. Claude skips its startup
+   repository; Codex injects its first command's repository. Skipped:
+   `~/.claude/CLAUDE.md`, and a file whose bytes were already injected (a
+   worktree of an injected repository). A file over `RULES_MAX_BYTES` becomes
+   a one-line pointer. Any error → no output. Injected rules remain verbatim
+   (`codex_hook` skips the `/skill` rewrite for them).
 1. For shell tools (`Bash`, Codex `exec_command`), `unsafe_command_reason`
    applies the shell guards documented in `README.md` § pretool_nudge.py.
    Codex calls also reject recursive `codex resume` or `codex exec resume`.
    Then `gh_text_lint.command_reason` checks each `gh` invocation that posts a
    PR body, an issue body or a comment is blocked when the body it carries
    fails the lint, cannot be read, or is required and absent. The reason names
-   the failing lines and the skill that owns the text. A segment that submits
-   findings, where `github_action` returns `SUBMIT`, is blocked unless the
-   latest human prompt contains `SUBMIT REVIEW`; no transcript blocks.
-   Then `command_action` checks for an approving review or PR merge.
+   the failing lines and the skill that owns the text.
+   Then `command_action` checks for an approving review, a PR merge or a
+   review submit (`SUBMIT`): each returns `ask`, or `deny` on Codex, unless
+   `ARIZUKO_GH_WRITE=1`: an arizuko guest has no human to answer, and that
+   variable carries the operator's `gh:write` grant on the folder.
    Claude receives a `PreToolUse` native `ask` in every permission mode; a
    mode that cannot show the prompt (`-p`, `dontAsk`) denies it there. This
    hook returns `deny` to Codex with the pending command, because a Codex
@@ -191,7 +207,7 @@ command plus its `cwd`.
 returns the block reason for a posting command, or None; the CLI prints
 `<file>:<line>: <problem>` lines and exits 1, or `ok: <kind> <chars> chars`.
 
-The rules are WISDOM § Git and the Format section of the posting skill, kept
+The rules are WISDOM § Git and the posting skill's shape rules, kept
 to what a program can check. `mark_heredocs` replaces each heredoc's content
 with a marker. The shell scan inspects executable command substitutions in
 unquoted heredocs, including tab-stripping heredocs. Quoted or escaped
@@ -209,10 +225,7 @@ any other exception becomes the block reason. `github_action` recognises review
 submissions, approvals and merges in CLI, REST and GraphQL forms; ambiguous
 relevant input is refused. GraphQL inspection is bounded: block-string bodies
 and unresolved body values are refused. `command_action` checks each visible
-invocation, including command substitutions. `latest_prompt` walks the transcript
-backwards in 64 KiB chunks, skips tool-result lines before parsing, and
-returns the first `type: user` record that is not `isMeta`, not `isSidechain`
-and whose `origin.kind` is `human` or absent. Imported by `pretool_nudge.py`;
+invocation, including command substitutions. Imported by `pretool_nudge.py`;
 run by hand from `pr-draft` (with `--draft` and `--title`), `gh-issue` and
 `gh-comment`.
 
@@ -224,40 +237,48 @@ run by hand from `pr-draft` (with `--draft` and `--title`), `gh-issue` and
 line count and a one-time key, `hookSpecificOutput.updatedInput` with the key
 line removed from `message`, or silent.
 
-`SendUserMessage` is the brief-mode reply tool: with `claude --brief` and
-`defaultView` `chat`, its `message` is the only text the user reads. A
+`SendUserMessage` is the brief-mode reply tool: with `CLAUDE_CODE_BRIEF` `1`
+in the settings `env`, its `message` is the only text the user reads. A
 PreToolUse denial stops the call before delivery, and the model writes the
 shorter message itself. A Stop hook sees a reply after the terminal shows it,
 so a block there adds a second copy. A `MessageDisplay` hook can replace the
 lines on screen, but the model does not learn which lines the user read.
+`faults(message)` and `feedback(transcript_path)`, the faults of the last
+main-thread model reply in a transcript, live in `caveman.py` too;
+`prompt_nudge.py` imports `feedback`.
 
-`CAP_LINES` is the hard ceiling of `../skills/caveman/SKILL.md` § Budget and
-`COLUMNS` its unit; `test_caveman.py` asserts the skill still states
-both. `caveman_selected(home)`, whether `~/.claude/settings.json` selects the
+`CAP_WORDS` is the hard ceiling of `../skills/caveman/SKILL.md` § Budget and
+`LIFT` the factor of its Override rule; `test_caveman.py` asserts the skill
+still states both. `CAP_CHARS` holds long words to the same size, and `SLACK`
+adds 20% to both caps for the agent's own miscount. `caveman_selected(home)`, whether `~/.claude/settings.json` selects the
 caveman output style, lives here too; `prompt_nudge.py` imports it.
 
 **Flow:**
 1. Silent for any other tool, a missing `message`, an `outputStyle` other
    than `caveman`, or an unusable state directory.
-2. Read the key in the per-session stamp `caveman-key-{session_id}` in
-   `~/.claude/state` (`lib/state.py`) and remove the stamp, so a key covers one
-   call. When the first line of `message` is `override <key>` with that key:
-   answer `updatedInput`, the call's input with that line and the blank lines
-   after it removed from `message`, and no permission decision.
-3. Drop fenced code and link targets, then count rendered lines
-   (`ceil(len/COLUMNS)` per source line, a blank line counts one). At or under
-   the ceiling: pass.
-4. Over the ceiling: write a new key (`secrets.token_hex(4)`) to the stamp and
-   deny. The reason gives the count, says the user has not seen the message,
-   asks for the answer to the question alone, with the rest left in plain
-   text, and names the key and its `override <key>` first line. A key that
-   cannot be stored means no denial.
+2. Read the key and its lift in the per-session stamp
+   `caveman-key-{session_id}` in `~/.claude/state` (`lib/state.py`) and remove
+   the stamp, so a key covers one call. When the first line of `message` is
+   `override with <key>` with that key, the call's answer is `updatedInput`, its
+   input with that line, any key line of an earlier denial under it and the
+   blank lines after them removed from `message`, and the key's lift
+   multiplies the caps.
+3. Drop fenced code and link targets, then count words and characters and
+   measure each pipe table by its drawn width, the widest cell of each column
+   plus borders. At or under both caps and `COLUMNS` (80), or under a key with
+   no ceiling: pass. A key lifts the caps and also the table width.
+4. Over a cap or `COLUMNS`: write a new key (`secrets.token_hex(4)`) and its lift to the
+   stamp and deny. The first key lifts both caps `LIFT` times; a message over
+   that under the first key gets a second key with no ceiling. The reason is
+   one line: the measured size, the cap, the fix (cut it; or, for a wide
+   table, one bullet per row), and the `override with <key>` line the
+   caveman Override rule allows. A key that cannot be stored means no denial.
 
 The hook cannot tell the fact, action and explanation tiers apart, so it holds
 only the ceiling; the other tiers stay with the skill. It measures one call:
 it cannot see that several calls belong to one reply. Outside brief mode no
-hook measures a reply: the output style and `CAVEMAN_NUDGE` point at the
-skill, and that is the whole mechanism. Codex does not wire it:
+hook stops a reply: `prompt_nudge.py` measures it after the user saw it and
+puts its faults in the next prompt's caveman line. Codex does not wire it:
 `SendUserMessage` and `outputStyle` belong to Claude Code. Codex's
 [hook events](https://learn.chatgpt.com/docs/hooks) offer no hook that runs
 before a reply is shown; `Stop` requests continuation after a reply. The
@@ -294,7 +315,9 @@ suppressed there to avoid invalid Codex hook JSON.
 **Flow:**
 1. First prompt per session (tracked via the `local-{sid}` stamp in `~/.claude/state`)
    or `PreCompact` event → inject `~/.claude/LOCAL.md` and `$cwd/LOCAL.md`
-   contents. Every later prompt is silent.
+   contents; on `PreCompact` the output is a `systemMessage`, which Claude
+   discards (BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL). Every later
+   prompt is silent.
 
 ### reclaude.py (PreCompact)
 
@@ -306,8 +329,9 @@ suppressed there to avoid invalid Codex hook JSON.
 
 **Flow:**
 1. Reads `~/.claude/RECLAUDE.md`; silent exit if missing.
-2. On `PreCompact`, injects the content with an appended preservation
-   note so the wisdom survives compaction.
+2. On `PreCompact`, prints the content with an appended preservation note
+   as a `systemMessage`, which Claude discards (BUGS.md
+   HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL).
 
 The script also has a continue/recap-keyword trigger path, but the
 recommended wiring runs it on `PreCompact` only — the keyword path is
@@ -324,8 +348,8 @@ advisory `hookSpecificOutput.additionalContext` on PostToolUse, or silent.
 1. With `CLAUDE_EVAL` set, or `SHIP_ROLE` set and not starting with
    `worker`, exit silently before any git call and before the event split,
    so PostToolUse is silent too. The `ship` CLI sets `SHIP_ROLE` per
-   `claude` child (`planner`, `judge`, `verifier`, `validator`,
-   `replanner`, `worker-<id>`); only workers build and commit.
+   `claude` child (`validator`, `spec-check`, `planner`, `replanner`,
+   `reviewer`, `verifier`, `worker-<id>`); only workers build and commit.
 2. With `stop_hook_active` set, skip the nudges — this prevents recursion, and
    with nothing left to say the hook is silent.
 3. Check `git status --porcelain -uno`; if dirty and the stamp is missing or
@@ -432,5 +456,5 @@ note rather than an exit code.
 checks cheap (no network, no LLM) and guard with a path/directory probe
 so the hook stays silent in projects that don't use the feature.
 
-**Add a new injected file** — model it on `local.py` (first prompt +
-`PreCompact`, negation-aware) or `reclaude.py` (`PreCompact` only).
+**Add a new injected file** — model it on `local.py`'s first-prompt branch
+and `memory_nudge.py`'s `SessionStart compact` branch.

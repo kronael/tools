@@ -24,7 +24,7 @@
 - **CODE-DATA-CHECK-RULE-READS-AS-A-STREAM-BAN** (LOW, docs) — owner decision.
   `skills/software/code.md` § Design bans a completeness or correctness check
   "inside the running loop" and wants it once, "where the data is loaded". A
-  collector receives its data inside the loop, and `skills/data/SKILL.md`
+  collector receives its data inside the loop, and `skills/software/data.md`
   requires a field and type check before every insert. The rule's reason
   ("re-tests what loading already knew") holds for input loaded before the
   run; the rule does not state that scope. **Options:** (a) scope the rule to
@@ -48,24 +48,6 @@
   descriptions. **Fix:** drop both targets and let `README.md` § Commands carry
   the one-line descriptions, or exempt the toolkit in the skill; no test — the
   skill text and the Makefiles.
-
-- **REVIEW-SUBMIT-CHAT-GATE** (LOW, design) — needs sign-off. A push,
-  approval, merge and `gh release create` ask through the permission prompt,
-  but a findings-review submit still needs `SUBMIT REVIEW` in the user's newest
-  message (`hooks/gh_text_lint.py` `SUBMIT_REFUSED`), a second gate mechanism.
-  **Options:** (a) `Action.SUBMIT` returns `ask` like an approval and the
-  `SUBMIT REVIEW` rule leaves `gh-comment`, `review` and the hook docs;
-  (b) keep the chat word. **Default if nothing is decided:** (b). No test —
-  design.
-
-- **REVIEW-GIVE-PROMISES-A-SUBMIT-DIALOG** (LOW, docs) — CONFIRMED at HEAD
-  2026-11-12. `skills/review/give.md:115` says the hook "raises the permission
-  dialog on the exact submit command". `hooks/pretool_nudge.py:258` asks only
-  for an approving review and a PR merge; a findings submit after
-  `SUBMIT REVIEW` gets no prompt. An agent that leaves the payload to that
-  dialog shows it nowhere. **Fix:** state the gate as `gh-comment` § Submit
-  has it; goes away under REVIEW-SUBMIT-CHAT-GATE option (a). Measured:
-  `hooks/test_pretool_nudge.py::test_process_refuses_a_review_submit_the_user_did_not_ask_for`.
 
 - **CONFIRMED-SET-POINTERS-DANGLE** (LOW, docs) — CONFIRMED at HEAD
   2026-11-12. `skills/gh-comment/SKILL.md:173`, `skills/review/take.md:80`,
@@ -144,7 +126,7 @@
   decided:** (b). No test — docs.
 
 - **TS-BANS-MJS-BROWSE-WRITES-MJS** (LOW, duplication) — CONFIRMED at HEAD
-  2026-10-10. `skills/ts/SKILL.md:21-22` bans plain JavaScript tooling
+  2026-10-10. `skills/ts/SKILL.md:23-24` bans plain JavaScript tooling
   (`.mjs`); `skills/browse/debug.md:19` has the agent write `tmp/debug.mjs`
   and run it with `node`. **Fix:** a `tmp/debug.ts` run by `bun`, or scope the
   ts rule to committed tooling. No test — duplication.
@@ -167,13 +149,6 @@
   entity). Each needs its own ASCII template plus a one-line rule for when to
   reach for it, in the same shape as the existing layout pattern. Reproduce:
   `grep -i 'sequence\|swimlane\|state' skills/diagrams/SKILL.md` → no hits.
-
-- **BOX-HAIKU-PIN-BEHIND-AGENT-PIN** (LOW, config) — CONFIRMED at HEAD
-  2026-10-16, no test — config. `agents/haiku.md` pins the `haiku` alias,
-  which Claude Code resolves to the latest Haiku (`claude-haiku-5-5` in
-  2.1.301), while `qemubox haiku` starts Claude Code on the dated previous model
-  `claude-haiku-4-5-20251001`; `qemubox/test-parity.sh` pins that string.
-  **Fix:** the box alias takes `claude-haiku-5-5` and the test follows.
 
 - **BUGS-SIGN-OFF-ENTRIES-PREDATE-OPTIONS** (LOW, docs) — owner decision, no
   test — docs. `skills/bugs/SKILL.md` § Entry format requires `**Options:**`
@@ -224,9 +199,9 @@
   decision, no test — docs. Four canonical Make target sets:
   `skills/software/ci.md:47-48` (prepare, build, test, right, image, clean),
   `skills/mk/SKILL.md:71-78` (prepare, check, right, test, integration,
-  clean), `skills/ts/SKILL.md:156-157` (prepare, check, right, test), WISDOM
+  clean), `skills/ts/SKILL.md:126-127` (prepare, check, right, test), WISDOM
   § House conventions (test, test-all, smoke); `ci.md:44` "NEVER add a
-  `lint` target" vs `ops:47`, `mk:76,86`, `py:142`, `ts:156`; `ci.md:50`
+  `lint` target" vs `ops:47`, `mk:76,86`, `py:142`, `ts:126`; `ci.md:50`
   sets `PYTHONPATH` per target, `py:148` once. Log line:
   `software/observe.md:5` (`[LEVEL] key=value`) vs `software/code.md:186`
   (`INFO subsystem: message`); health: `service:12` (`/health`, `/ready`)
@@ -240,8 +215,8 @@
 
 - **SKILLS-RETRY-LOOPS-VS-FAIL-LOUD** (LOW, design) — owner decision, no
   test — design. `skills/rs/SKILL.md:101-122` prescribes a `main()` loop
-  that sleeps and restarts on any `Err`; `skills/service/SKILL.md:14` says
-  "use last available data when current unavailable"; `skills/data/SKILL.md:44`
+  that sleeps and restarts on any `Err`; `skills/software/service.md` says
+  "use last available data when current unavailable"; `skills/software/data.md`
   "Retry with exponential backoff" — `software/code.md` § System changes
   retries ONLY the transient. **Options:** (a) scope each to transient
   errors; (b) state the supervised-binary exception in `rs`. **Default if
@@ -270,31 +245,31 @@
   re-pointing a pushed tag is the failure.
 
 - **SCAVENGE-OUTPUTS-CONTRADICT-BUNDLE-RULES** (LOW, design) — owner
-  decision, no test — design. `skills/scavenge/SKILL.md:25-26,136-138`
+  decision, no test — design. `skills/wisdom/scavenge.md`
   writes new skills and agents into `~/.claude/` (an install of this repo,
   WISDOM § Environment); `:66,79,178` put research and critiques under
   `<cwd>/docs/<topic>/` (`skills/readme/shape.md:161-162` bans work records
-  in `docs/`); `skills/scavenge/shapes.md:38-55` is a content-bearing agent
-  skeleton (`skills/CLAUDE.md:119` forbids one). **Default if nothing is
+  in `docs/`); `skills/wisdom/scavenge/shapes.md` is a content-bearing agent
+  skeleton (`skills/AGENTS.md` § Agent definitions forbids one). **Default if nothing is
   decided:** as written.
 
 - **EVAL-DOGFOOD-REPORTS-ARE-WORK-RECORDS** (LOW, docs) — owner decision, no
   test — docs. `skills/eval/design/dogfood-glass.md:16,110-114` and
   `dogfood-term.md:113-116` carry dated outcomes and shortened hashes
   (`cfecd8c`, `0c16126`; WISDOM § Documentation wants them full);
-  `skills/eval/novice.md:6-7,184-186` names its scavenge provenance and
-  `oracle-critique.md` files that `scavenge:79` writes as
+  `skills/eval/novice.md` names `oracle-critique.md` files that
+  `wisdom/scavenge.md` writes as
   `audit-critique.md`. **Options:** (a) move the reports to the diary; (b)
   genericise; (c) keep. **Default if nothing is decided:** (c).
 
 - **REFINE-PY-LENS-ALLOWS-WHY-COMMENT** (LOW, docs) — owner decision, no
-  test — docs. `skills/refine/py.md:41-42` keeps "one short clause only for a
+  test — docs. `skills/py/refine.md:52-53` keeps "one short clause only for a
   non-obvious why" — a general why comment that none of the three in-body
-  exceptions in `skills/software/code.md:79-84` covers, while
-  `skills/refine/software.md:29-38` hunts every comment outside them, so the
+  exceptions in `skills/software/code.md:81-86` covers, while
+  `skills/software/refine.md:42-46` hunts every comment outside them, so the
   Python lens licenses what the baseline refuses. **Options:** (a) cut
-  the clause, leaving `software.md` the one comment lens; (b) keep it as a
-  Python allowance and say so in `code.md`. **Default if nothing is
+  the clause, leaving `software/refine.md` the one comment lens; (b) keep it
+  as a Python allowance and say so in `code.md`. **Default if nothing is
   decided:** as written.
 
 - **CREATE-PORTED-HERMES-TOOL-NAMES** (LOW, docs) — CONFIRMED at HEAD
@@ -374,13 +349,16 @@
   scope one of the two — e.g. refactor-stack commits on the focused run and
   runs the full tier per pushed layer.
 
-- **SYNC-SETTINGS-NEEDS-JQ** (MED, bug) — CONFIRMED 2026-10-22, no test — docs.
-  `kronael/sync/reference.md` § Settings merges the always-apply set and lists the
-  differing keys with `jq`, and § External tool commands never installs `jq`. On a
-  host without it the merge exits 127 (`jq: command not found`) and its redirect
-  leaves an empty `~/.claude/settings.json.new`; `settings.json` stays unchanged.
-  **Fix:** write the merge in `python3`, which the sync already needs, or add `jq`
-  to the Core batch.
+- **SYNC-SETTINGS-NEEDS-JQ** (MED, bug) — CONFIRMED 2026-10-22, reconfirmed
+  2026-12-04, no test — docs. `kronael/sync/reference.md` § Settings merges the
+  always-apply set and lists the differing keys with `jq`, and § External tool
+  commands never installs `jq`. On a host without it the merge exits 127
+  (`jq: command not found`) and its redirect leaves an empty
+  `~/.claude/settings.json.new`; `settings.json` stays unchanged, or ends as `{}`
+  when it was absent. § Settings runs in step 5 and the Core tools install in
+  step 7, so adding `jq` to Core still fails on a first sync. **Fix:** write the
+  merge, the differing-key list and the `~/.claude.json` pin in `python3`, which
+  the sync already needs.
 
 - **PY-RECORD-ROW-KEEPS-SMALLINT-INT** (MED, docs) — owner decision. Three
   rules are jointly unsatisfiable: `skills/py/SKILL.md:91` builds a record from
@@ -405,7 +383,7 @@
   tracking refs after `git fetch origin`). A release cut on a line that has not
   fetched mints a version another host already published: a session tagged
   `v0.4.42` locally while `origin` carried `v0.4.42` through `v0.4.48` on 56
-  commits past the shared `v0.4.41`. The CLAUDE.md § Release leak scan runs
+  commits past the shared `v0.4.41`. The AGENTS.md § Release leak scan runs
   over `git diff <last tag>..HEAD`, which the same stale view misreads.
   **Fix:** step 1 fetches `origin` (SSH, else `rif -g
   '+refs/heads/*:refs/remotes/origin/*'`, whose default tag auto-follow also
@@ -431,9 +409,10 @@
 
 - **WRITING-STE-RULES-DUPLICATE-CAVEMAN** (LOW, docs) — owner decision.
   `skills/writing/SKILL.md` § Language (upstream) and
-  `skills/caveman/SKILL.md` § Language both carry the ASD-STE100 rule list;
-  v0.4.41's `writing` pointed at caveman instead. Two copies drift. The owner
-  keeps the rules in the `caveman` skill. **Options:** (a) `writing` points at
+  `skills/caveman/SKILL.md` § Language both carry ASD-STE100 rules: writing
+  the full set, caveman a six-line chat form that points at writing for
+  documents. Two copies drift. The owner keeps the rules in the `caveman`
+  skill. **Options:** (a) `writing` points at
   caveman again; (b) caveman points at `writing`. **Default if nothing is
   decided:** both stand. No test — docs.
 
@@ -455,6 +434,139 @@
   `gh gist delete <id>` the same line requires. **Options:** (a) name the gist's
   creator as the one who deletes it once the PR merges; (b) keep. The owner
   decides the wording. **Default if nothing is decided:** (b). No test — docs.
+
+- **WORKTREE-CHERRY-PICK-BAN-VS-SQUASH-STEP-5** (HIGH, duplication) — needs
+  sign-off. `skills/worktree/SKILL.md:27` bans `git cherry-pick` of a worktree
+  sub's commits ("on linked worktrees it silently empties the commit and slips
+  HEAD"); `skills/squash/SKILL.md:107-116` § 5 prescribes cherry-picking onto
+  a fresh linked worktree, and `:117` runs `git worktree remove --force
+  .squash` without the checks `worktree` § Removing a worktree requires. The
+  git behaviour behind the ban is untested. **Options:** (a) the ban holds:
+  cut `squash` § 5; (b) it does not: cut `worktree:27-28`; either way
+  `squash:117` points at `worktree` § Removing a worktree. **Default if
+  nothing is decided:** both stand; `worktree` wins for a sub's commits. No
+  test — docs.
+
+- **WORKTREE-SKILL-VS-ENTERWORKTREE** (HIGH, duplication) — needs sign-off.
+  `skills/worktree/SKILL.md:13-14,51,54` says NEVER `isolation: "worktree"`
+  (it creates a local branch) and ALWAYS a hand-made detached
+  `<repo-root>/.<name>`; WISDOM (`skills/global/SKILL.md:89-92`) sanctions the
+  branch the harness's `EnterWorktree` attaches in `.claude/worktrees/<name>`.
+  The owning skill never names `EnterWorktree`. **Options:** (a) `worktree`
+  states the one accepted mechanism and location, `EnterWorktree` included,
+  and WISDOM keeps the detached-HEAD rule plus a pointer; (b) keep both.
+  **Default if nothing is decided:** (b). No test — docs.
+
+- **FABLE-AUDIT-ONLY-VS-SAFEGUARD-RELAUNCH** (MEDIUM, drift) — needs sign-off.
+  `skills/dispatch/SKILL.md` § Task routing says Fable runs ONLY Audit on
+  Claude; `skills/claude/SKILL.md` § 4 says a worker stopped by safeguards
+  ALWAYS relaunches on Fable, whatever its task. **Options:** (a) dispatch
+  names the safeguard relaunch as the one exception; (b) the relaunch keeps
+  the task's model. **Default if nothing is decided:** (a). No test — docs.
+
+- **BUGS-COMPONENT-PLACEMENT-VS-ROOT-FILE** (HIGH, docs) — needs sign-off.
+  `skills/bugs/SKILL.md:26-29` and WISDOM (`skills/global/SKILL.md:65`) put an
+  entry in the owning component's `BUGS.md`, NEVER the root; this repo has one
+  (`git ls-files '*BUGS.md'` → `BUGS.md`) with component sections, and root
+  `AGENTS.md` states no override. **Options:** (a) split this file by
+  component; (b) one override line in root `AGENTS.md`. **Default if nothing
+  is decided:** this file keeps its sections. No test — docs.
+
+- **WISDOM-RECURSIVE-RM-BAN-VS-SH-TRAP** (MED, duplication) — needs sign-off.
+  WISDOM § Shell (`skills/global/SKILL.md:152-154`) bans recursive removal "or
+  a wrapper"; `skills/sh/SKILL.md:14` mandates `trap 'rm -rf -- "$tmp"' EXIT`,
+  and `skills/software/ci.md:27-29` and `skills/software/docker.md:20` teach
+  `rm -rf` in clean targets and image layers. **Options:** (a) WISDOM scopes
+  the ban to commands the agent runs, as the hook and the `deny` rules do;
+  (b) keep. **Default if nothing is decided:** (b). No test — docs.
+
+- **SKILL-LISTING-OVER-WHOLE-BUDGET** (MED, config) — needs sign-off.
+  `skills/AGENTS.md` § Flat skills vs router skills gives the whole listing 1%
+  of the window, 8,000 chars at 200k; `description` + `when_to_use` summed
+  over `skills/*/SKILL.md` is about 21,800 chars, and the lint checks only the
+  1,536 per entry. The 1% figure is the file's, not measured. **Options:**
+  (a) the lint reports the sum against a stated window; (b) the paragraph
+  names the window the bundle targets (40,000 at 1M). **Default if nothing is
+  decided:** neither. No test — config.
+
+- **SOLVE-SCAN-MISSES-PLUGIN-SKILLS** (MED, docs) — needs sign-off.
+  `skills/solve/SKILL.md:3` promises "every skill's frontmatter"; the loop at
+  `:42` reads `~/.claude/skills/*/` and `$PWD/.claude/skills/*/` only, while
+  org overlays and `kronael:sync` install as plugins under
+  `~/.claude/plugins/cache/` (`ARCHITECTURE.md` § Org overlays). **Options:**
+  (a) add the plugin cache glob to the loop; (b) the description says
+  "installed and project skills". **Default if nothing is decided:** as is.
+  No test — docs.
+
+- **RELEASE-GH-RELEASE-CREATE-ASK-VS-BAN** (LOW, config) — needs sign-off.
+  `skills/release/SKILL.md:130-131` bans a GitHub release object (`gh release
+  create`); WISDOM (`skills/global/SKILL.md:119-121`) lists `gh release
+  create` among the operations a permission prompt approves, and
+  `settings-recommended.json:32` keeps its `ask` rule. **Options:** (a) WISDOM
+  drops it from the list and the `ask` entry goes; (b) keep both. **Default
+  if nothing is decided:** (b). No test — config.
+
+- **AGENTS-SONNET-PINS-FULL-MODEL-ID** (LOW, config) — needs sign-off.
+  `agents/sonnet.md:3` has `model: claude-sonnet-5-5`; `fable.md`, `opus.md`,
+  `haiku.md` and `spec.md` use aliases, and no instruction file says why.
+  **Options:** (a) `model: sonnet`; (b) one line in `skills/AGENTS.md` §
+  Agent definitions saying why it is pinned. **Default if nothing is
+  decided:** as is. No test — config.
+
+- **TWEET-ROBOT-VS-WISDOM-NOWHERE-ELSE** (LOW, docs) — needs sign-off.
+  `skills/tweet/SKILL.md:88-89` opens the first tweet with `🤖 ` citing WISDOM
+  § Git; WISDOM (`skills/global/SKILL.md:80-81`) puts the robot on GitHub text
+  "and the robot nowhere else". **Options:** (a) WISDOM scopes "nowhere else"
+  to GitHub in its own sentence; (b) `tweet` drops the citation and owns the
+  rule. **Default if nothing is decided:** as is. No test — docs.
+
+- **COMPACT-MEMORIES-ONE-VALUE-ARGUMENT** (LOW, design) — proposed, needs
+  sign-off. `skills/compact-memories/SKILL.md:6` requires a first argument
+  whose only value here is `diary` (`:16-17`). Dropping it changes a
+  contract: the Stop hook emits `/compact-memories diary <level> <period>`
+  (`hooks/stop.py:192`, pinned by `hooks/test_stop.py:218,247`,
+  `hooks/ARCHITECTURE.md` § stop.py), and the arizuko build adds an
+  `episodes` lens. **Options:** (a) drop `diary` from the hint, the sentence,
+  the hook message, its tests and docs together; (b) keep. **Default if
+  nothing is decided:** (b). No test — design.
+
+- **SKILLS-CANDIDATE-CUTS-AWAIT-SUBTRACTION** (LOW, duplication) — needs
+  sign-off; each waits for `wisdom` § The subtraction test.
+  `skills/commit/SKILL.md:70-72`: "NEVER commit if unrelated dirty files
+  exist" guards nothing under `-- file1 file2` (`:68`) and meets "Ignore other
+  agents' uncommitted changes"; `:72` (worktree ownership) is not a commit
+  rule. `skills/ops/SKILL.md:37-39`: one EWMA rule about metric code under its
+  own `## Anti-Patterns` in the deploy skill (move to `software/observe.md`,
+  unread, or cut). `skills/recall-memories/SKILL.md:103,111` and `layout.md:20`
+  read `<repo root>/.diary/`, which `skills/diary/SKILL.md:31` and root
+  `AGENTS.md` ban; whether any repo still tracks one is not checkable here.
+  "Read the sub's diff, not its report" sits in WISDOM § Agents, `worktree`
+  § Trust the diff, not the report, `claude` § 4, `codex`, `dispatch` and
+  `refine`; candidates are the `worktree` section and refine's bullet.
+  `skills/improve/SKILL.md` § Minimality restates `software/code.md` and
+  harness defaults. **Options:** (a) measure and cut what the test clears;
+  (b) keep. **Default if nothing is decided:** (b). No test — duplication.
+
+- **SYNC-RETIRED-NEEDS-GIT-HISTORY** (LOW, sync) — CONFIRMED 2026-12-04.
+  `kronael/sync/reference.md` § Classify `retired()` counts a `RETIRED` path
+  as retired only when `git log --find-object` finds its live bytes, so a
+  source without `.git` (a `CLAUDE_PLUGIN_ROOT` snapshot) classifies every
+  unedited retired file `only-live` and step 3 asks about each. The manifest
+  already holds each file's install sha. **Fix:** also count a `RETIRED` path
+  whose live sha equals its manifest `source_sha256`. Reproduce by running
+  § Classify with `SRC` set to a copy of the tree without `.git`; no test.
+
+- **RESEARCH-REFINE-LENS-OVERFLAGS** (LOW, docs) — CONFIRMED 2026-12-04,
+  left open by refine's three-round cap. `skills/research/refine.md` flags
+  compliant work: a counted heading (`report.md` § Figures inside a table
+  asks for one) whose count is computed, not stored in `summary.yml`; a
+  strategy's Sharpe for lacking a forecast loss (`method.md` § Scoring rules
+  covers forecasts); a generated config written under the repo's `tmp/`
+  (`layout.md` § Report root and spool allows it). Its PR search returns
+  states without the PR that links the report, its heading regex drops a
+  heading whose text sits in a child element, and its score bullet restates
+  `method.md` wording. **Fix:** scope each hunt to the rule it cites and
+  recompute counts at the stated scope. No test — docs.
 
 ## Codex bridge
 
@@ -484,26 +596,88 @@
 
 ## Hooks
 
+- **RULES-LOADER-SHELL-PARSE-LIMITS** (LOW, deliberate limit) — `hooks/pretool_nudge.py`
+  `shell_dirs` reads `cd` and `git -C` targets with a small tokenizer, not a shell parser. It
+  misses `if cd /repo; then`, `{ cd /repo; }`, `sudo -n git -C /repo`, keeps a `cd` inside a
+  pipeline or background job for later relative targets, and can read a comment or a second
+  heredoc body as a command. The worst outcome is a missed or an extra rules injection; the call
+  itself is never blocked. No test — deliberate limit.
+- **RULES-LOADER-CACHE-RACE** (LOW, deliberate limit) — `load_repo_rules` checks and appends the
+  session cache in two steps, so concurrent tool calls can inject the same rules twice. No test —
+  deliberate limit.
+- **CODEX-APPLY-PATCH-PATH** (LOW, bug) — `extract_apply_patch_path` reads `tool_input.patch`,
+  while Codex sends the patch in `tool_input.command`, so file nudges and the rules loader see no
+  path for a Codex `apply_patch`. **Check:** replay a Codex apply_patch payload through
+  `codex_hook.py`; expect the patched file's directory in `work_dirs`.
+
 - **CAVEMAN-HOOK-NOT-RUN-IN-A-LIVE-SESSION** (MED, hooks) — needs the owner's
   trial. `hooks/caveman.py` denies a brief-mode `SendUserMessage` over
   the caveman hard ceiling, and `test_caveman.py` covers the script. No
-  brief-mode session has run it. Four facts are read from Claude Code 2.1.323
-  and not observed: the account is entitled to brief mode, without which
-  `--brief` does nothing; PreToolUse hooks run for `SendUserMessage`; the chat
+  brief-mode session has run it. Measured on Claude Code 2.1.330 from the
+  `init` tool list of `claude -p --output-format stream-json`: 33 tools and no
+  `SendUserMessage` with nothing set and with `--brief`; 34 tools with
+  `SendUserMessage` under `CLAUDE_CODE_BRIEF=1`, in the process environment
+  or in the settings `env`. The bundle reads the entitlement, for `--brief`
+  and for `"defaultView": "chat"` alike, as that variable or the
+  `tengu_kairos_brief` gate, so this account has no gate and the variable is
+  the switch; `settings-recommended.json` sets it. The run was headless: an
+  interactive start is read from the bundle, where the same variable sets the
+  chat view. Three facts are read from the bundle
+  and not observed: PreToolUse hooks run for `SendUserMessage`; the chat
   view hides a denied message; an `updatedInput` answer replaces the delivered
-  message, so the user does not read the `override <key>` line. Two more are
-  the model's to show: its next message fits, and it copies the `override
-  <key>` line exactly and only when the answer needs the length.
-  **Check:** set `"defaultView":
-  "chat"`, start `claude --brief`, ask for a long explanation, and read the
-  transcript: the over-long `SendUserMessage` call carries the denial and its
+  message, so the user does not read the `override with <key>` line. Two more are
+  the model's to show: its next message fits, and it copies the `override with
+  <key>` line exactly and only after the user's ask.
+  **Check:** start a session with the variable set, ask for a long
+  explanation, and read the transcript: the over-long `SendUserMessage` call carries the denial and its
   key, and the next call fits. Then ask for a reply that needs the length: the
-  resend opens with `override <key>` and the chat view shows the message
+  resend opens with `override with <key>` and the chat view shows the message
   without that line. **Options:** (a) keep the wiring after a passed trial; (b)
   remove `caveman.py`, its test and its `settings-recommended.json`
   entry.
   **Default if nothing is decided:** the wiring stays; a session without the
   `SendUserMessage` tool never runs it.
+
+- **BRIEF-MODE-EMPTIES-A-HEADLESS-RESULT** (MED, config) — not measured: the
+  run needs a login the agent shell does not have. `settings-recommended.json`
+  sets `CLAUDE_CODE_BRIEF` for every run that reads the user settings, a
+  headless one included: the `init` tool list of `claude -p` under such a
+  settings file holds `SendUserMessage`. By a reading of the Claude Code
+  2.1.330 bundle, a brief-mode reply goes through that tool and `-p` builds
+  `result` from assistant text, so a script that reads `result` can get an
+  empty string.
+  `--settings '{"env":{"CLAUDE_CODE_BRIEF":"0"}}'` removes the tool for one
+  run (measured the same way), and `skills/claude/SKILL.md` § 3 passes it.
+  `ship` reads `result` from `claude -p` and does not pass it. **Check:**
+  with the variable in `~/.claude/settings.json`, run `claude -p 'Reply ok.'
+  --output-format json` from a logged-in shell and read `result`.
+  **Options:** (a) `ship` passes the same `--settings` argument; (b) remove
+  the variable from `settings-recommended.json` and start brief sessions with
+  `CLAUDE_CODE_BRIEF=1 claude`. **Default if nothing is decided:** the
+  variable stays.
+
+- **CAVEMAN-CHECK-SKIPS-BRIEF-REPLIES** (LOW, skills) — CONFIRMED 2026-11-23.
+  `skills/caveman/check.py` counts the last text block of a turn as the reply
+  and reads no `SendUserMessage` call, so it measures the hidden text of a
+  brief-mode session and not what the user read. **Fix:** count each
+  delivered `SendUserMessage` message as a reply when a turn holds one. No
+  test yet.
+
+- **CAVEMAN-CHECK-COUNTS-MID-TURN-HOOK-LINES** (LOW, skills) — found
+  2026-11-29. `check.py` counts every UserPromptSubmit hook attachment but
+  counts a prompt only for a user record that is not a tool result. A message
+  sent mid-turn arrives after a tool result or a queue operation, so the
+  report reads "hook line on 20 of 4 prompts" on a recent transcript (14 of
+  the 21 attachments followed a `tool_result`). **Fix:** count a prompt for
+  each queued message too, or count hook lines only beside counted prompts.
+  Test: a transcript with one queued message reports 1 of 1.
+
+- **CAVEMAN-KEY-SPENT-TWICE-BY-PARALLEL-CALLS** (LOW, hooks) — CONFIRMED
+  2026-11-23. `hooks/caveman.py` reads and removes the key stamp without a
+  lock. Two `SendUserMessage` calls of one session that run at once can both
+  read one key: the first passes, the second removes a stamp a later denial
+  wrote and passes too. **Fix:** take the stamp with an atomic rename before
+  reading it. No test yet.
 
 - **HOOKS-CI-COVERAGE-GAPS** (MED, ops) — `.github/workflows/test-hooks.yml`
   runs the hooks tests on Python 3.12 only, while the hooks claim 3.9 support;
@@ -730,19 +904,17 @@
   case per miss. **Default if nothing is decided:** (a). No test — design.
 
 - **PRETOOL-UNSAFE-SCAN-READS-QUOTED-TEXT** (LOW, design) — the maintainer's
-  call. `unsafe_command_reason` (`hooks/pretool_nudge.py:136-142`) runs
+  call. `unsafe_command_reason` (`hooks/pretool_nudge.py:155-157`) runs
   `UNSAFE_COMMAND_PATTERNS` over the whole command text, so a commit message
   that names a blocked command is blocked as that command: `git commit -m
-  "docs: record the gh release create ask entry"` → `gh release create`, and
-  `git commit -m "docs: never killall by name"` → `killall` (measured at
-  63ad23b). Masking heredocs before the scan would let `bash <<EOF` through,
-  and the `Co-Authored-By` pattern (`:28`) must keep reading the message, so
-  the scope is a judgment call. Also `settings-recommended.json:22` keeps a
-  `Bash(gh release create*)` `ask` entry for a command the hook denies first
-  (`:33`), so that ask never fires. **Options:** (a) skip quoted text for the
-  patterns that name a bare command, and drop the dead ask entry; (b) leave
-  both — phrase commit messages around the words. **Default if nothing is
-  decided:** (b). No test — design.
+  "docs: never killall by name"` → `killall` (measured at 63ad23b). Masking
+  heredocs before the scan would let `bash <<EOF` through, and the
+  `Co-Authored-By` pattern (`:34`) must keep reading the message, so the
+  scope is a judgment call. The hook carries no `gh release create` pattern;
+  that command's `ask` entry is RELEASE-GH-RELEASE-CREATE-ASK-VS-BAN.
+  **Options:** (a) skip quoted text for the patterns that name a bare
+  command; (b) leave it — phrase commit messages around the words.
+  **Default if nothing is decided:** (b). No test — design.
 
 - **PRETOOL-HTTPS-REMOTE-GUARD-READS-RAW-TEXT** (LOW, correctness) — CONFIRMED
   at 665f2f1. The two `HTTPS remote` patterns in `UNSAFE_COMMAND_PATTERNS`
@@ -770,22 +942,6 @@
   test — docs. `KRONAEL_IN_CODEX` is stripped in `hooks/test_stop.py` and read
   by no hook; `KRONAEL_CODEX_HOOK_DEBUG` (`codex_hook.py`) appears in no doc.
   **Fix:** drop the first; name the second in `hooks/ARCHITECTURE.md`.
-
-- **RECLAUDE-MD-UNREAD** (LOW, dead file) — proposal, needs sign-off. No hook
-  reads `RECLAUDE.md`: Claude Code discards a PreCompact hook's
-  `systemMessage` (hooks reference, PreCompact) and the hook that injected it
-  is gone, yet the file stays in the bundle because `kronael/sync/SKILL.md`
-  § Steps 0 and `reference.md` § Classify and § Swap name it as a bundle path.
-  **Proposal:** drop `RECLAUDE.md` from the repo, the sync's bundle list, the
-  classify loop and the swap tar in one commit; the sync then moves the live
-  copy to `RUN/old`.
-
-- **KVS-SESSIONS-NEVER-PRUNED** (LOW, design) — needs sign-off. Every hook
-  session leaves its keys (`prompted`, `caveman`, `memory:*`, `pointed:*`)
-  in `kvs` for good; only TTL keys expire. `kvs sessions` lists them, nothing
-  removes a session whose Claude Code transcript is gone. **Options:** (a) a
-  `kvs` sweep of sessions older than N days; (b) leave; the rows are small.
-  **Default if nothing is decided:** (b).
 
 - **CI-SKIPS-RECALL-AND-SKILL-DRIVEN-HOOK-TESTS** (LOW, config) —
   CONFIRMED 2026-10-12, no test — config. Root `make test` runs
@@ -833,13 +989,6 @@
   (b) leave the rules and let the WISDOM text say the settings default
   prompts. **Default if nothing is decided:** as written.
 
-- **PROMPT-NUDGE-UNNUMBERED-SPEC-EXAMPLE** (LOW, docs) — open (record only),
-  no test — docs. `hooks/prompt_nudge.py:18` gives `specs/multi-tenancy.md`
-  as the example of a lowercase doc name, which teaches an unnumbered spec
-  file against the `NN-topic.md` numbering in `skills/specs/format.md`.
-  **Fix:** a numbered example, or a non-spec path such as `docs/setup.md`
-  alone.
-
 - **GH-GATE-SUBMIT-REVIEW-READS-CLAUDE-TRANSCRIPTS-ONLY** (LOW, correctness) —
   open (record only). `prompt_text` in `hooks/gh_text_lint.py` accepts only a
   Claude Code transcript record (`type: user`, `message.content` text blocks),
@@ -862,25 +1011,17 @@
   list it. No test — dead code.
 
 - **HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL** (HIGH, correctness) — needs
-  sign-off. `local.py` (compaction branch), `reclaude.py:177` and
-  `memory_nudge.py:227` answer PreCompact with `{"ok": true, "systemMessage":
-  ...}`. The hooks reference gives PreCompact only `decision: "block"` and
-  `reason`, lists `hookSpecificOutput.additionalContext` for SessionStart,
-  UserPromptSubmit, the tool events, Stop and PostModelSwitch but not
-  PreCompact, and sends every other event's stdout to the debug log; so the
-  re-injection of LOCAL.md and RECLAUDE.md at compaction and the compaction
-  memory nudge reach neither the model nor the user. Worse, `memory_nudge.py:105`
-  then writes the `memory-nudge-done` marker, so the Stop fallback (`:128`)
-  stays silent for the rest of any session that compacted. `codex_hook.py
-  PreCompact local|reclaude` prints nothing either, so the two Codex PreCompact
-  entries are no-ops. `hooks/test_local.py` and `hooks/test_memory_nudge.py:35`
-  pin the discarded shape. **Options:** (a) move the three to a SessionStart
-  hook with matcher `compact`, which the reference says reads
-  `additionalContext` and plain stdout; (b) drop the PreCompact entries and the
-  claims in `hooks/README.md` and `hooks/ARCHITECTURE.md`. Either way the
-  PreCompact branch stops writing the `done` marker. **Default if nothing is
-  decided:** as written, with this entry as the warning. Measured by hand with
-  the PreCompact payload; no test asserts delivery.
+  sign-off. `local.py` and `reclaude.py` answer PreCompact with `{"ok": true,
+  "systemMessage": ...}`; the hooks reference says "Claude Code discards a
+  PreCompact hook's `systemMessage` and `continue` fields", so `LOCAL.md` (the
+  leak scan's private-name source) and `RECLAUDE.md` never reach the model
+  after a compaction. `codex_hook.py` suppresses both Codex PreCompact entries
+  (`codex-hooks.json`). Five of the thirteen RECLAUDE rules are in WISDOM,
+  which survives compaction; the other eight reach no model today.
+  **Options:** (a) rewire both under `SessionStart` matcher `compact` with
+  `additionalContext`, as `memory_nudge.py` does; (b) delete `RECLAUDE.md`,
+  `reclaude.py` and their sync bundle entries. Test: compact a session and look
+  for `LOCAL.md` text in the next context.
 
 - **HOOKS-PRETOOL-BLOCK-USES-TOP-LEVEL-DECISION** (MED, correctness) — open
   (record only). `pretool_nudge.py:152,157,277` block an unsafe command or a
@@ -922,15 +1063,6 @@
   `make -C rig demo` needs `asciinema` and `agg`, which this host lacks.
   **Fix:** fix the line, then re-record with `make -C rig demo` on a host
   that has both.
-
-- **RIG-PUSH-BYPASSES-ASK-RULE** (MED, config) — open (record only). The
-  `Bash(git push*)` ask rule (`settings-recommended.json:18`) matches the
-  command string, so it never matches `rig push`, `rig p` or the `rip`
-  symlink, though each runs `git push origin …` (`rig/rig:179`, dispatch at
-  `rig/rig:328`). An unlisted command still gets the default prompt, but an
-  allow rule that admits them pushes with no ask gate left. **Fix:** an ask
-  rule for the rig push forms; which forms, and whether to gate them at all,
-  is the maintainer's call.
 
 - **RIG-HELP-EXITS-1** (LOW, ux) — CONFIRMED 2026-10-10. `rig/rig:353`
   routes `-h|--help|help` to `usage()`, which ends in `exit 1` (`:321`), so
@@ -1012,7 +1144,66 @@
   **Fix:** restrict extensionless tokens to existing directory prefixes and
   accept an en-dash range separator.
 
+- **SPECLINT-INSTALL-REUSES-CACHED-BUILD** (MED, ops) — CONFIRMED 2026-11-29
+  with uv 0.10.9. `speclint/Makefile:23` runs `uv tool install --force .`,
+  and uv reuses its cached build of the directory when only `speclint.py`
+  changed: after an edit to the argparse description the installed module
+  kept the old text, and `uv tool install --reinstall .` installed the new
+  text. A sync can therefore leave a stale `speclint`, the failure that
+  `kronael/sync/reference.md` § CLI tools names. **Fix:** `--reinstall` in
+  place of `--force`, as in `ship/Makefile`. No test — ops.
+
 ## qemubox
+
+- **ENV-ORDER-LETS-HOST-VALUE-WIN** (MED, qemubox) — found 2026-12-05. `-g`
+  appends the host `GH_TOKEN`/`GITHUB_TOKEN` after an earlier `-e
+  GH_TOKEN=value`, and a project `.qemuboxrc` `-e NAME` (host value) parses
+  after the command line, so the later host value wins in the session file
+  (`qemubox/qemubox` `apply_flag` `g` and `project_rc`). A narrower credential
+  the caller passed is silently replaced. **Fix:** an explicit `-e NAME=value`
+  wins in either flag order: `-g`, the token loop and a project rc skip a name
+  the command line set. Test: `-e GH_TOKEN=cli -g` and `-g -e GH_TOKEN=cli`
+  with a host token both leave only `cli`.
+
+- **TOOL-FILE-ARGS-READ-AS-DIRS** (LOW, qemubox) — found 2026-12-05. A direct
+  entry point treats every `./…`, `/…` or `~…` argument after the tool as a
+  project dir (`qemubox/qemubox` positional parse), so `qemubox pi --extension
+  ./review.ts` fails with `cd: ... Not a directory` before a VM starts. Any
+  tool hits it; `qemubox exec pi …` passes the argument through. **Fix:** treat
+  only existing directories as project dirs, or stop dir parsing at the first
+  option after the tool. Test: `qemubox pi --extension ./f.ts` reaches the
+  guest with the argument intact.
+
+- **AGY-RULE-WRITE-ON-RO-MOUNT-STOPS-BOOT** (LOW, qemubox) — found 2026-12-05.
+  guest-init writes `~/.gemini/config/rules/qemubox.md` under `set -e` before
+  it marks the guest ready. A `-v` mount of a host `~/.gemini/config/rules`
+  is read-only by default, so the write fails and no tool starts. **Fix:**
+  skip the rule when the directory is a read-only mount. Test: boot with that
+  path mounted ro reaches ready.
+
+- **GUEST-INIT-LINKS-OVER-A-MOUNTED-HOST-HOME** (HIGH, qemubox) — found
+  2026-12-05. `qemubox/guest-init` runs `ln -sf /mnt/qemubox-home/$rel
+  "$home_dir/$rel"` for `.gitconfig` and `.gnupg/pubring.kbx`. When the host
+  home is mounted over the guest home, the link replaces the host file with a
+  link that dangles on the host: a run from `~` before `efc8b5bc` left the
+  host with no git config and no public keyring. `efc8b5bc` refuses `$HOME`
+  unless `--mount-sensitive` is given; with that flag the overwrite still
+  happens. **Fix:** skip the links when `$home_dir` is a host share, or
+  refuse `$HOME` outright. The same script installs the VM login key over
+  `$home_dir/.ssh/authorized_keys` (`install -m 600`), so a mounted host home
+  also loses its `authorized_keys`; the fix and the test must cover that path
+  too. Test: `--mount-sensitive` from a fixture home leaves its `.gitconfig`
+  and `.ssh/authorized_keys` unchanged.
+
+- **GPG-SOCKET-SHARED-ACROSS-SESSIONS** (MED, design) — needs sign-off. Every
+  trusted session binds the same guest path `~/.gnupg/S.gpg-agent`
+  (`qemubox/qemubox` `ssh_box`) with `StreamLocalBindUnlink yes`
+  (`qemubox/Dockerfile` sshd config). A second session replaces the first's
+  listener, and when the second exits the first can lose signing. It existed
+  with `-K` and is now the default. **Options:** a per-session socket path
+  plus guest gpg-agent config pointing at it, or one guest-side relay that
+  every session reaches. Test: two sessions on one box, the second exits,
+  the first still signs.
 
 - **BOXES-SHARE-CLAUDE-RUNTIME-STATE** (MED, design) — needs sign-off.
   VMs bind the whole `~/.claude` rw (`qemubox/qemubox` `assemble_mounts`). It holds persistent state the
@@ -1127,34 +1318,7 @@
   them and `~/.codex/memories` is empty. **Fix:** turn memories off for the
   guest Codex, or keep its memory files on the guest disk too.
 
-- **QEMUBOX-IMPORT-REMOTE-DOCKER-BIND-MOUNT** (MED, config) — open (record
-  only); inferred from Docker's bind-mount contract, not reproduced.
-  `qemubox/qemubox:997` mounts the caller's temp dir (`-v "$tmp:/qemubox"`)
-  into the import container, and `rootfs.tar` is written there locally
-  (`:988`). Against a remote daemon (`DOCKER_HOST` or a remote context) the
-  source path resolves on the daemon host, so the importer finds no archive
-  and the base build fails. **Fix:** stream the tar through the container's
-  stdin and the raw image out through stdout, or document local Docker as a
-  requirement; no test — config, needs a remote daemon.
-
-- **QEMUBOX-IMPORT-USERNS-REMAP-TMP-PERMS** (MED, config) — open (record
-  only); inferred from Docker's userns-remap contract, not reproduced.
-  `qemubox/qemubox:996` runs the importer as `--user 0:0`. With
-  `userns-remap` that is an unprivileged host UID, which cannot traverse the
-  caller-owned mode-`0700` temp dir, so the import fails with permission
-  denied. **Fix:** pass `--userns host` for the import container, or make the
-  temp dir reachable to the remapped UID; no test — config, needs a daemon
-  with `userns-remap`.
-
 ## diskclean
-
-- **DISKCLEAN-LINKED-TOOLCHAIN** (HIGH, data loss) — level 2 uninstalls a
-  linked rustup toolchain whose name starts with a version. The filter
-  `^[0-9.]+-[^ ]+$` in `level2` (`diskclean/diskclean`) matches a toolchain
-  such as `1.89.0-sbpf-<vendor>-v1.54`, which is a symlink into another
-  tool's install; `rustup toolchain uninstall` then breaks that tool.
-  **Fix:** skip every toolchain whose dir under `$(rustup show home)/toolchains`
-  is a symlink (`-L`), and cover it in `test.sh` with a symlinked fixture.
 
 ## bhctl
 
@@ -1180,8 +1344,14 @@
   test — docs. Root `make clean` runs each project's `clean`; `bhctl`,
   `qemubox` and `rig` delete their installed binaries (and rig's symlinks),
   `udfix` and `gloww` only clean
-  the build. `CLAUDE.md` § Commands and the READMEs do not say so. **Fix:**
-  say it in `CLAUDE.md` § Commands.
+  the build. `AGENTS.md` § Commands and the READMEs do not say so. **Fix:**
+  say it in `AGENTS.md` § Commands.
+
+- **ROOT-MAKE-PROJECTS-OMITS-SOCKSIUM** (LOW, config) — CONFIRMED 2026-11-29.
+  `socksium/Makefile` has `test` and `clean`, and the `PROJECTS` line of the
+  root `Makefile` does not list `socksium`, so `make test` skips it and
+  `make workflows` rewrites the line. **Fix:** run `make workflows`. No
+  test — config.
 
 ## Fetchers (dc-fetch, tg-fetch, tw-fetch)
 
@@ -1208,44 +1378,154 @@
 
 ## ship
 
-- **SHIP-INTO-TOOLS-AS-STEP-RUNNER** (MED, design, proposed) — keep the ship
-  program, move it into this repo as `ship/` (`git subtree add --prefix=ship
-  https://github.com/kronael/ship e417572`, keeping its 114 commits) and make
-  it a runner of steps: each step has a role, a shell gate and a review mode
+- **SHIP-INTO-TOOLS-AS-STEP-RUNNER** (MED, design, proposed) — make `ship/`
+  a runner of steps: each step has a role, a shell gate and a review mode
   (pause or auto), and the spec planner becomes one producer of steps beside
   the ship skill's plan file. Ship's pipeline (validate, plan, run, judge,
   replan, verify) is the owner's workflow model; Claude Code's Workflow tool
   is a script per job inside one session and does not replace it. Ship runs
-  outside a session, with state on disk across usage-limit outages. Order: (1) a usage
-  limit or a lost login exits with state kept (today 3 verifier failures
-  reach `mark_complete`, `ship/judge.py:381-389`); (2) a per-step shell gate
-  decides COMPLETED (the judge's verdict is discarded, `judge.py:98`); (3) a
-  `--step` pause so a sonnet run is read step by step (WORKER-NO-STEP-PAUSE
-  in kronael/ship); (4) a plan-file producer; (5) `-n 1` by default and
-  `depends_on` enforced, since workers share one cwd; then cost in the trace
-  and the move hygiene (ruff, CI template for Python 3.14, stale `--help`).
-  `skills/ship/cli.md` has the owner read the whole diff after a run until (2) and (3) land. Waits for
-  the owner's sign-off. Recorded 2026-10-06.
+  outside a session, with state on disk across usage-limit outages. Done: a
+  usage limit or a lost login exits 75 with the state kept
+  (`ship/judge.py:94-101`, `ship/__main__.py:247-250`), and `-1` stops after
+  each task (`ship/judge.py:103-110`). Open, in order: a per-step shell gate
+  decides COMPLETED (the reviewer's verdict is only logged,
+  `ship/judge.py:144-147`); a plan-file producer; one worker by default
+  outside `-1` and `depends_on` enforced, since workers share one cwd; then
+  cost in the trace and the `--help` text, which promises a `SPEC.md`
+  discovery (`ship/__main__.py:206`) that `ship/__main__.py:498` refuses.
+  Waits for the owner's sign-off. Recorded 2026-10-06.
 
-- **SHIP-CLI-ONE-MODEL-FOR-ALL-ROLES** (LOW, ship) — RECORDED 2026-10-13.
-  `skills/ship/cli.md` states that the external `ship` CLI runs validation,
-  planning, coding and judgment on one `--model` (env `MODEL`, default
-  `sonnet`). It cannot express the separate tasks in `dispatch`'s matrix or
-  preserve a parent review boundary between code steps. **Fix:** the external
-  executor needs explicit model/effort per role and a step-review boundary.
-  Until then, the skill reports the capability limit and requires an explicit
-  owner exception for a bounded run. No test — external executor behavior.
+- **SHIP-CLI-FIXED-ROLE-EFFORTS** (LOW, design) — CONFIRMED 2026-11-29.
+  `--model`, `--plan-model` and `--review-model` set one model per tier
+  (`ship/__main__.py:151-164`), but effort and permission mode are fixed per
+  role (`ship/config.py:55-67`): workers `high`, every other role `xhigh`.
+  `dispatch` runs Coding at `medium` and Judgment at `high`, and plans on
+  Opus where `--plan-model` defaults to `fable` (`ship/config.py:10`).
+  **Fix:** an effort flag per tier. Until then `skills/ship/cli.md` passes
+  the models `dispatch` selects and reports the fixed efforts. No test —
+  design.
+
+- **SHIP-ROLE-TABLE-DEAD-ROWS** (LOW, design) — CONFIRMED 2026-11-29. No
+  module builds a client from the `INCORPORATE` or `DETAIL_PLANNER` rows
+  (`ship/config.py:57-60`), yet `ship -h` names both roles
+  (`ship/__main__.py:152`, `ship/__main__.py:156`). The verifier builds its
+  client from the `REVIEWER` row (`ship/judge.py:216`) and takes only the
+  timeout of the `VERIFIER` row (`ship/judge.py:230`), whose codex backend,
+  `gpt-6.2-astra` model, `high` effort and `read-only` sandbox nothing reads
+  (`ship/config.py:66`). **Fix:** delete the two unused rows, and either run
+  the verifier from its own row or cut that row to its timeout. No test —
+  design.
 
 - **SHIP-CLI-TRACE-LOG-IN-TREE** (LOW, ship) — RECORDED 2026-10-10. The
-  `ship` CLI (kronael/ship) writes its trace log under the working
+  `ship` CLI writes its trace log under the working
   directory's `.ship/`: `ship/claude_code.py:333` hard-codes
   `.ship/log/trace.jl` apart from `DATA_DIR` and `LOG_DIR`
-  (f6b4859614e8cc33af347ec687994f17e28a96d7; `ship.log` and the lock follow
-  `DATA_DIR`, `config.py:165-166`). With
+  (`ship.log` and the lock follow `DATA_DIR`, `ship/config.py:165-166`). With
   `DATA_DIR` moved out of the tree (`skills/ship/cli.md`), that log is the
-  one `.ship/` a repository still acquires. **Fix:** in kronael/ship, write
-  the trace log under `DATA_DIR`; then drop `/.ship/` from this repository's
-  `.gitignore`. Waits for the owner.
+  one `.ship/` a repository still acquires, and `make -C ship test` writes
+  one into `ship/`. **Fix:** write the trace log under `DATA_DIR`; then drop
+  `.ship/` from this repository's `.gitignore`. Waits for the owner.
+
+- **SHIP-CODE-OUTSIDE-RUFF** (LOW, design) — owner decision. `ruff.toml`
+  excludes `ship/*.py`: the modules are byte-identical to the ship repository
+  at f6b4859614e8cc33af347ec687994f17e28a96d7, and the pinned ruff 0.12.1
+  reports 231 findings on them, 212 after `--fix` (SLF001 69, LOG015 47,
+  T201 33, ARG001 15, 19 other rules). No type check runs on them either.
+  **Options:** (a) keep the exclude while the modules stay as they came from
+  the ship repository; (b) remove it, run `ruff format` and
+  `ruff check --fix`, then fix or ignore each remaining rule by name.
+  **Default if nothing is decided:** (a). No test — design.
+
+- **SHIP-TESTS-OUTSIDE-DEV-MODE** (LOW, hardening) — CONFIRMED 2026-11-29.
+  `ship/Makefile` runs the tests without the `-X dev -W error` that
+  `skills/software/dynamic-analysis.md` sets for a `test` target. With the
+  flags, pytest-asyncio 1.5.0 stops on its warning that
+  `asyncio_default_fixture_loop_scope` is unset; with that option set, the 96
+  tests pass. **Fix:** set the option in `ship/pyproject.toml`, then add the
+  flags to the target.
+
+- **SHIP-TESTS-NOT-IN-CI** (LOW, ops) — owner decision. `ship/` has no
+  `.github/workflows/test-ship.yml`: `.github/templates/test-uv.yml.tmpl`
+  runs speclint's targets (`prepare check right test integration build`),
+  and `ship/Makefile` has `test` alone. `make test` runs the ship tests on
+  the developer's machine. **Options:** (a) give the template a placeholder
+  for the target list and generate `test-ship.yml`; (b) keep. **Default if
+  nothing is decided:** (b). No test — ops.
+
+- **SHIP-SPEC-CHANGE-KEEP-PLANS-NOTHING** (MED, design) — CONFIRMED
+  2026-11-29 by reading. On a changed spec the "keep" answer only resumes
+  the old tasks (`ship/__main__.py:440-442`): nothing plans the new spec, and
+  `work.json` keeps the old `spec_hash` and goal text. Each later run asks
+  again, and the replanner compares against the old goal
+  (`ship/replanner.py:64`). **Fix:** on keep, plan the new spec with the
+  completed tasks as context, then store the new hash and goal. No test —
+  design.
+
+- **SHIP-SPEC-CHECK-ERROR-WIPES-STATE** (MED, design) — needs sign-off.
+  `ship/__main__.py:299-301` answers "replan" when the spec-change check
+  times out or fails for a reason other than a usage limit or a lost login,
+  and `ship/__main__.py:445` then deletes the data dir with every completed
+  task. **Options:** (a) an inconclusive check exits non-zero with state
+  kept, as a limit does; (b) keep. **Default if nothing is decided:** (b).
+  No test — design.
+
+- **SHIP-FAILED-CHALLENGE-RESTARTS-VERIFICATION** (MED, ops) — CONFIRMED
+  2026-11-29 by reading, not by a run. A failed verifier challenge clears
+  its batch and every round counter (`ship/judge.py:343-350`). The judge
+  then retries the failed task up to 10 times with no backoff
+  (`ship/judge.py:313-337`), and verification starts again from round 0.
+  **Fix:** cap the retries of a challenge task, or report the task and exit.
+  No test — ops.
+
+- **SHIP-RUN-NEEDS-CODEX-WITHOUT-X** (LOW, correctness) — CONFIRMED
+  2026-11-29. `Judge.__init__` builds the refiner for every run
+  (`ship/judge.py:70`), and the refiner's `CodexClient` raises "codex CLI not
+  found" when no `codex` binary is on `PATH` or in `~/.bun/bin`
+  (`ship/codex_cli.py:32-44`). A run without `-x` therefore stops after
+  planning on a host without `codex`. Reproduce: build a `Judge` with
+  `use_codex=False` under a `PATH` and a `HOME` that hold no `codex`.
+  **Fix:** build the refiner only when `use_codex` is set.
+
+- **SHIP-PLANNER-SWALLOWS-UNAVAILABLE** (MED, ops) — CONFIRMED 2026-11-29 by
+  reading. `ship/planner.py:71-73` catches `RuntimeError`, which
+  `ClaudeUnavailable` is (`ship/claude_code.py:17-24`), so a usage limit or a
+  lost login during planning ends the run with "no tasks generated from
+  design" (`ship/__main__.py:590`) and exit 1 instead of exit 75. Nothing is
+  lost: `tasks.json` is never written, so the next launch wipes the data dir
+  and starts fresh, validation included. **Fix:** re-raise
+  `ClaudeUnavailable` ahead of the `RuntimeError` handler, as
+  `ship/judge.py:137-138` does. Measured 2026-10-06 in the ship repository:
+  exit 1, calls `validator, planner`.
+
+- **SHIP-VALIDATOR-RETRIES-UNAVAILABLE** (LOW, ops) — CONFIRMED 2026-11-29 by
+  reading. `ship/validator.py:53-58` retries every `ClaudeError`, so with the
+  default `max_retries=2` (`ship/validator.py:30`) a limit costs two more
+  calls before the re-raised `ClaudeUnavailable` exits 75. **Fix:** re-raise
+  `ClaudeUnavailable` without a retry. Measured 2026-10-06 in the ship
+  repository: three validator calls, exit 75.
+
+- **SHIP-SAFETY-NET-SEES-OTHER-WORKERS** (MED, design) — needs sign-off.
+  The plan-mode worktree check (`ship/claude_code.py:249-266`) cannot tell
+  who changed the tree. Outside `-1` the reviewer runs on a finished task
+  (`ship/judge.py:306-308`) while the workers keep editing, since a worker
+  takes the next task at once, even with `-n 1` (`ship/worker.py:57-67`);
+  the reviewer call then fails with "reviewer changed the worktree in plan
+  mode" and logs `judge skip` (`ship/judge.py:139-142`). Validator,
+  planner, spec-change check, replanner and verifier run when no worker is
+  active. **Options:** (a) review inside the worker's step loop and, with
+  parallel workers, scope the check to the step's paths or pause the other
+  workers during a review; (b) keep. **Default if nothing is decided:** (b).
+  No test — design.
+
+- **SHIP-PLAN-MODE-PLAN-FILE** (LOW, ops) — RECORDED 2026-10-06 in the ship
+  repository, inferred, not run. Plan mode lets the model write its plan
+  file ("with the exception of the plan file", in the plan-mode system
+  prompt of claude 2.1.291). A target repo whose `plansDirectory` is inside
+  the tree and not gitignored then fails the worktree check of a read-only
+  role: the check hashes `git status` and `git diff`
+  (`ship/claude_code.py:44-58`) and skips only `DATA_DIR`, `LOG_DIR` and
+  `.ship` (`ship/claude_code.py:103`). **Fix:** add the resolved
+  `plansDirectory` to `ignore_dirs`. No test — ops.
 
 ## Ruled not a defect
 
@@ -1261,12 +1541,7 @@
 
 - **QEMUBOX-DOCKER-VM-BOUNDARY** (LOW, design) — not a defect. Guest Docker
   uses the VM's process and network boundaries. It needs no extra isolation
-  mode or flag. `-D` explicitly selects host Docker through socket forwarding.
-
-- **BOXES-DOCKER-SOCKET-CROSSES-BOXES** (MED, isolation) — not a defect.
-  Qemubox's `-D` forwards the host Docker socket over SSH. The agent can then
-  manage host containers. Project `.qemuboxrc` cannot set `-D`; the flag is an
-  explicit grant of host access. Guest Docker uses its own socket without `-D`.
+  mode or flag.
 
 - **QEMUBOX-CREDS-MOUNTED-RW** (MED, hardening) — not a defect. Qemubox shares
   `~/.claude` and `~/.codex` rw, API tokens included (`qemubox/qemubox` `assemble_mounts`).
@@ -1274,7 +1549,7 @@
   ro or redacted token breaks auth inside the box. The README already says
   qemubox is not a boundary for hostile code with shared credentials.
 
-- **SKILL-LINT-NO-ORG-REF-CHECK** (LOW, coverage) — not a defect. `CLAUDE.md`
+- **SKILL-LINT-NO-ORG-REF-CHECK** (LOW, coverage) — not a defect. `AGENTS.md`
   bans local paths, org-specific refs and secrets in source;
   `hooks/skill_frontmatter_lint.py` checks the first and the last, and nothing
   checks the second: a pattern for an org ref would have to name the org,

@@ -3,7 +3,7 @@
 Read from `SKILL.md` § Development Workflow when debug builds or tests are
 the bottleneck. `cargo check` does no codegen and gains nothing here.
 
-- Faster debug **builds/tests** (not `check` — it does no codegen): cranelift
+- Faster debug **builds/tests**: cranelift
   backend, nightly-only. Two ways:
   - **Opt-in (project stays stable):** per-invocation
     `cargo +nightly build -Zcodegen-backend --config
@@ -20,4 +20,4 @@ the bottleneck. `cargo check` does no codegen and gains nothing here.
   their `rustls` dependents = undefined native symbols, any linker). Pin just
   those to LLVM, cranelift does the rest:
   `--config 'profile.dev.package.aws-lc-rs.codegen-backend="llvm"'` (repeat for
-  `aws-lc-sys`, `rustls`). ~7× faster rebuilds on codegen-heavy crates.
+  `aws-lc-sys`, `rustls`).

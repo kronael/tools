@@ -65,7 +65,7 @@ your diff against every `##` heading here before calling an edit done.
   keeps the concept's name: `u` → `url`, `s` → `slot`, `e` → `epoch`.
 - NEVER `o`, `O`, `l`, `I` — they read as `0` and `1`.
 - ALWAYS `main` for the entrypoint.
-- ALWAYS short file extensions and short CLI flags: `.yaml` → `.yml`, `.jsonl` → `.jl`.
+- ALWAYS short file extensions: `.yaml` → `.yml`, `.jsonl` → `.jl`.
 
 ## Comments
 
@@ -224,8 +224,6 @@ your diff against every `##` heading here before calling an edit done.
   reported.
 - ALWAYS prefer the cause fix to the loud log — make the bad state impossible
   by construction.
-- A redesign (new contract, changed control flow, cross-cutting) ships only
-  after sign-off on its `BUGS.md` proposal (WISDOM § Bug triage).
 - NEVER improve beyond what the task asks — no drive-by cleanup, rename or
   feature in the same change; park it (`next`, `bugs`).
 - ALWAYS retry inside a job or request only a failure that returns fast —
@@ -256,7 +254,8 @@ your diff against every `##` heading here before calling an edit done.
   show changed runtime settings, including vars and config, with old and new
   values; NEVER expose credentials.
 - Before merging or deploying, ALWAYS obtain an owner-designated human's
-  explicit sign-off on the presented review and scope. ALWAYS record the
+  explicit sign-off on the presented review and scope. The user's own
+  instruction to merge or deploy that PR is that sign-off. ALWAYS record the
   acknowledgement and its source with the PR, review and revision evidence.
   NEVER treat a plan approval, CI, automated review, agent summary or command
   permission as review sign-off.
@@ -293,8 +292,8 @@ your diff against every `##` heading here before calling an edit done.
   paths, and ALWAYS take application input, output and state paths from configuration — a
   flag, an env var, the config file. NEVER `basename $0`, `__dirname`,
   `Path(__file__)` or any path derived from where the binary or module sits;
-  a test reads its fixtures through the runner's configured root (`py`
-  § Testing). Lint `py-no-module-path`.
+  a test reads its fixtures through the runner's configured root (`py` →
+  `testing.md`). Lint `py-no-module-path`.
 - Package data is read with `importlib.resources.files('<package>')`; anything else comes from
   configuration or the working directory. There is no exception: `py-no-module-path` also
   flags `__spec__.origin`, `inspect.getfile`, `inspect.getsourcefile`, `getattr(x, '__file__')`

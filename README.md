@@ -15,9 +15,10 @@ Command-line utilities and Claude Code configuration.
 - [dc-fetch](dc-fetch/) — Discord channel archiver (discum, `DISCORD_TOKEN` env)
 - [gloww](gloww/) — read markdown with glow at the terminal's real width
 - [speclint](speclint/) — check spec numbering, status, index agreement and code pointers; run through uvx
+- [ship](ship/) — unattended harness for coding agents: planner-worker-judge on the command line
 - [socksium](socksium/) — chromium on a throwaway profile through a SOCKS5 proxy (default port 1080)
 
-Makefile tools (`udfix`, `kvs`, `rig`, `bhctl`, `diskclean`, `qemubox`, `gloww`, `speclint`, `socksium`):
+Makefile tools (`udfix`, `kvs`, `rig`, `bhctl`, `diskclean`, `qemubox`, `gloww`, `speclint`, `ship`, `socksium`):
 `cd <tool> && make install`. PEP 723 scripts (`tw-fetch`, `tg-fetch`,
 `dc-fetch`): `uv run main.py`.
 
@@ -42,18 +43,20 @@ Full rationale: [ARCHITECTURE.md](ARCHITECTURE.md#why-hybrid-plugin--sync-step).
 
 ### What's in the bundle
 
-- **Skills** (`skills/`) — load on dispatch (`/solve`, `/<name>`) or on a
-  description match, plus workflow commands (`/commit`, `/ship`, `/refine`,
+- **Skills** (`skills/`) — load on invocation
+  ([skills/AGENTS.md § Flat skills vs router skills](skills/AGENTS.md#flat-skills-vs-router-skills)),
+  plus workflow commands (`/commit`, `/ship`, `/refine`,
   `/diary`, ...). The `create` router skill bundles the creative-output
   generators ported from
   [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent/tree/main/skills/creative);
   only ones that run locally are bundled. Index and rationale:
   [skills/README.md](skills/README.md).
-- **Agents** (`agents/`) — task workers that skills launch;
-  [skills/CLAUDE.md § Agent definitions](skills/CLAUDE.md#agent-definitions)
-  owns that rule.
+- **Agents** (`agents/`) — native model/effort bindings;
+  [skills/AGENTS.md § Agent definitions](skills/AGENTS.md#agent-definitions)
+  owns them.
 - **Hooks** (`hooks/`) — lifecycle scripts: keyword nudging, `LOCAL.md`
-  injection, rule re-injection across compaction, stop-time checks. Claude
+  injection, a PreCompact rule print (discarded: BUGS.md
+  HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL), stop-time checks. Claude
   wiring lives in `settings-recommended.json`; Codex wiring lives in
   `codex-hooks.json`; see [hooks/README.md](hooks/README.md).
 - **Settings** (`settings-recommended.json`) — hook wiring, permissions,
@@ -79,10 +82,10 @@ In a fresh Codex thread, ask `Use @kronael-sync to sync Kronael.` — or, to
 repair only the Codex side,
 `Use @kronael-sync to bridge CLAUDE.md, .claude/skills, and hooks into Codex.`
 
-The plugin holds one skill, `kronael-sync`. It runs the same sync from a
-clone in the current directory's ancestors, else from the GitHub
-marketplace snapshot, then exposes the installed bundle to Codex, where
-skills are invoked as `@skill-name`. Details: [AGENTS.md](AGENTS.md),
+The plugin holds one skill,
+[`kronael-sync`](plugins/kronael/skills/kronael-sync/SKILL.md). It runs the
+same sync from the source root that skill finds, then exposes the installed
+bundle to Codex, where skills are invoked as `@skill-name`. Details:
 [`kronael/sync/reference.md` § Codex bridge](kronael/sync/reference.md#codex-bridge-step-6).
 
 Troubleshooting:
@@ -95,7 +98,8 @@ Troubleshooting:
   `AGENTS.override.md` takes precedence when present.
 - Hooks missing in Codex: run the bridge prompt, then in a fresh Codex TUI
   session open `/hooks` and trust the changed command hooks.
-- Claude hooks missing after a sync: rerun `@kronael-sync`; it merges hook
+- Claude hooks missing after a sync: rerun the sync (`/kronael:sync`, or
+  `@kronael-sync` from Codex); it merges hook
   wiring from `settings-recommended.json`.
 - Codex says `Skipped loading ... invalid SKILL.md`: run
   `make skills-frontmatter-fix`, re-sync with `@kronael-sync`, start a new thread.
@@ -104,8 +108,7 @@ Troubleshooting:
 
 | Doc | Purpose |
 |-----|---------|
-| [CLAUDE.md](CLAUDE.md) | Repo conventions for Claude Code (auto-loaded each session) |
-| [AGENTS.md](AGENTS.md) | Codex / non-Claude agent notes + pointer to the canonical sync |
+| [AGENTS.md](AGENTS.md) | Repo conventions for Codex and Claude Code; `CLAUDE.md` is a symlink to it |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Repo shape, sync paths, sync strategies, org overlays |
 | [COOKBOOK.md](COOKBOOK.md) | Daily git recipes — detached-HEAD with `rig`, `qemubox`, and the toolkit |
 | [skills/README.md](skills/README.md) | Skill rationale, index, and workflow diagram |

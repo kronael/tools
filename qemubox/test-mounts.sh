@@ -20,6 +20,12 @@ eq "default: project rw"         "$(mount_mode "$PROJ")" "rw"
 for d in .claude .codex .agents; do
     eq "default: $d rw at host path" "$(mount_mode "$HOME/$d")" "rw"
 done
+eq "default: no .pi mount without a host .pi" "$(mount_mode "$HOME/.pi")" ""
+eq "default: no .gemini mount" "$(mount_mode "$HOME/.gemini")" ""
+mkdir -p "$HOME/.pi" "$HOME/.gemini"
+run_assemble
+eq "default: .pi rw at host path when present" "$(mount_mode "$HOME/.pi")" "rw"
+eq "default: .gemini is never mounted" "$(mount_mode "$HOME/.gemini")" ""
 eq "default: no per-slug mount" "$(mount_mode "$slug_dest")" ""
 eq "default: single-file config ro" "$(mount_mode /mnt/qemubox-home)" "ro"
 eq "default: shell history rw" "$(mount_mode /mnt/qemubox-history)" "rw"
@@ -35,8 +41,21 @@ for i in "${!mount_tags[@]}"; do
 done
 false_ "virtiofs exports use no -virtfs" 'grep -q -- -virtfs <<< "$mount_args"'
 
+mkdir -p "$HOME/.gemini/antigravity-cli"
+printf 'wisdom\n' > "$fixture/wisdom.md"
+ln -s "$fixture/wisdom.md" "$HOME/.claude/CLAUDE.md"
+printf '{"modelProvider":"gemini"}\n' > "$HOME/.gemini/antigravity-cli/settings.json"
+printf 'secret\n' > "$HOME/.gemini/antigravity-cli/oauth.json"
 printf '{"fixture":true}\n' > "$HOME/.claude.json"
 stage_host_cfg "$ROOT/testbox/hostcfg"
+true_ "staging dereferences the wisdom symlink" \
+    '[ ! -L "$ROOT/testbox/hostcfg/.claude/CLAUDE.md" ] && cmp "$fixture/wisdom.md" "$ROOT/testbox/hostcfg/.claude/CLAUDE.md"'
+false_ "agy settings never staged" \
+    '[ -e "$ROOT/testbox/hostcfg/.gemini/antigravity-cli/settings.json" ]'
+false_ "no other agy file staged" '[ -e "$ROOT/testbox/hostcfg/.gemini/antigravity-cli/oauth.json" ]'
+rm "$HOME/.claude/CLAUDE.md"
+stage_host_cfg "$ROOT/testbox/hostcfg"
+false_ "staging removes a wisdom copy when the source is gone" '[ -e "$ROOT/testbox/hostcfg/.claude/CLAUDE.md" ]'
 true_ "claude.json staged intact" 'cmp "$HOME/.claude.json" "$ROOT/testbox/hostcfg/.claude.json"'
 false_ "no gpg home: no key export" '[ -e "$ROOT/testbox/hostcfg/.gnupg/pubring.kbx" ]'
 false_ "no gpg home: none created" '[ -e "$GNUPGHOME" ]'
@@ -69,6 +88,7 @@ true_ "history staging supports re-entry" '[ "$HOME/.qemubox_history" -ef "$ROOT
 run_assemble 'untrusted=1'
 eq   "untrusted: project still rw"     "$(mount_mode "$PROJ")" "rw"
 eq   "untrusted: no .claude cfg mount" "$(mount_mode "$HOME/.claude")" ""
+eq   "untrusted: no .pi mount"         "$(mount_mode "$HOME/.pi")" ""
 eq   "untrusted: no qemubox-home"      "$(mount_mode /mnt/qemubox-home)" ""
 eq   "untrusted: no per-slug memory"   "$(mount_mode "$slug_dest")" ""
 eq   "untrusted: no history"          "$(mount_mode /mnt/qemubox-history)" ""

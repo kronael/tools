@@ -21,23 +21,33 @@ ALWAYS reply to each step-5 WON'T-FIX thread, and each FIX that step 8
 deferred, with the invariant or `BUGS.md` entry it matches, via `gh-comment` —
 its distill and review-on-wisdom phases and its sign-off gate. A FIX thread
 gets no reply here: ALWAYS list each with its thread id and fix SHA, and show
-the PR's own head refspec, `rip -g <fix-sha>:refs/heads/<headRefName>`; resolve
-and request re-review through `gh-comment` once that push lands. A bot-authored
-thread resolves once replied (`gh-comment` § Resolve a thread). ONLY threads
-addressed this pass.
+the PR's own head refspec, `<fix-sha>:refs/heads/<headRefName>` (`rip -g` on
+the owner's host, else `git push origin`); resolve and request re-review
+through `gh-comment` once that push lands. A bot-authored thread resolves
+once replied (`gh-comment` § Resolve a thread). ONLY threads addressed this
+pass.
 
 ## Worktrees
 
 ALWAYS take one this run created through `worktree` (reconciled, then removed).
-For the rest, ALWAYS `git fetch --all` first; an entry of `git worktree list`
-after the first (the main tree) is integrated only when `git branch -r
---contains <its HEAD>` prints a ref AND `git -C <path> status --porcelain`
-prints nothing — `git worktree remove <path>` those, then `git worktree prune`.
-Every other one is unfinished work, this session's or another's: it stays,
-listed by path and reason. NEVER `--force` past a refusal, and NEVER read age
-or a dead lock as abandonment — integration is the only proof.
+ALWAYS list every other entry of `git worktree list` after the first by path
+and reason, and leave it: a clean, integrated one can be another session's
+fresh checkout. NEVER read age or a dead lock as abandonment.
 
 ## Verdict
 
 ALWAYS state what was settled, what was corrected, what could not be settled
 from here and why, and each step-1 instruction's outcome.
+
+On a PR, ALWAYS also name the review the verdict makes, on the last audited
+SHA: converged (step 10.5) → `APPROVE`; not converged → `REQUEST_CHANGES`,
+its body each open finding with `file:line`, and the cap when the cap ended
+the run. NEVER approve while a finding is open, and NEVER submit while the
+PR's head differs from that SHA — push it first (§ Threads gives the
+refspec). The verdict is an outcome; the caller submits it only when the
+user's instruction names it, or for an autonomous agent its instruction file:
+on the owner's host through `gh-comment` § Submit behind the permission
+prompt, elsewhere with `gh api repos/{owner}/{repo}/pulls/<n>/reviews -f
+commit_id=<sha> -f event=<EVENT> -f body=<body>`. GitHub refuses both events
+from the account that opened the PR: then ALWAYS submit `COMMENT` with the
+verdict as the body's first line.

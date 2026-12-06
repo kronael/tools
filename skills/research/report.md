@@ -6,23 +6,24 @@ adds: its order, its build and its colours.
 
 ## Order
 
-One page, fixed order, verdict first, caveats last: Verdict (winner, its
+One page, fixed order, verdict first, About last: Verdict (winner, its
 score, runner-up, baseline — the reader gets the answer without scrolling) →
-Lineage (prior tag and its conclusion, a null included, and why this run
-follows; written BEFORE the run) → what is modelled → what is predicted → how
-it is fitted → run configuration → results table → caveats. A first run writes
-"no prior" and NEVER drops the Lineage section. A run that leaves the prior
-conclusion standing says so in its verdict — NEVER re-run a comparison
-silently. Prose numbers follow `traps.md`.
+what is modelled → what is predicted → how it is fitted → run configuration →
+results table → caveats → About. About ALWAYS states how to rerun the page: the
+branch named like the run tag and its commit SHA, the exact command, the data
+and its window. NEVER add a Lineage or history section; a run that continues
+another MAY add to About one "See also" line linking that report. Prose numbers
+follow `traps.md`.
 
 A report component's page (a periodic or selection report) is the exception:
 ALWAYS show only what the run computed, in this order: one sentence with the
 rule and its numbers, the short table of what to act on, the full table, a
 link to that full table as CSV, then one plain line for each measure the page
-shows ("p99: 99 of 100 values are below it"); one chart at most. NEVER put
-lineage, history or repeated caveats on the page; lineage stays in
-`summary.yml`. At phone width ALWAYS move columns to the CSV before a table
-needs to scroll.
+shows ("p99: 99 of 100 values are below it"), then the About line; one
+chart at most. NEVER put history or repeated caveats on the page. At phone
+width ALWAYS move columns to the CSV before a table needs to scroll. A
+selection page ALWAYS keeps the current members, the new passes and the rest
+apart, gives every row its numbers and states the scan counts.
 
 ## Build
 
@@ -32,9 +33,20 @@ needs to scroll.
   component's environment, NEVER a make target that runs it. Pyright: `py`
   § Build.
 - ALWAYS generate a run's page in its own script, from the in-memory summary
-  it writes to `summary.yml`. NEVER hand-edit a generated page.
+  it writes to `summary.yml`, rebuildable from the run's saved outputs alone.
+  NEVER hand-edit a generated page.
 - ALWAYS keep a report's math — formulas, thresholds, verdicts — in one module
   of plain functions, apart from reading and page code.
+- ALWAYS preprocess a report's input as one task per key (a symbol; a day is
+  too small a task to take time) in a process pool. A task returns a small
+  result through the pool and saves a large one under `<spool>/<run tag>/` in
+  a standard format, pickle or numpy `.npy`/`.npz`, NEVER a custom one; the
+  main process loads the results, joins them and computes on the join. The
+  spool is disposable, NEVER a source of truth: a scheduled report ALWAYS
+  deletes its `<spool>/<run tag>/` after a successful run and leaves it for
+  debugging after a failed one, the tag keeping it apart from the next run; a
+  one-off research run MAY keep it. A report takes one data dir and one spool
+  dir, both located by the shared library's standard paths.
 - ALWAYS inline every figure in its page. NEVER a figure as a loose file
   beside the page, except where the image itself is the product.
 - ALWAYS write `index.html` at a report's tag root, one line per page the
@@ -68,7 +80,16 @@ needs to scroll.
 - ALWAYS draw a measure against a threshold as a bar on a track with a tick at the
   threshold: full ink at or above it, 70% muted below it, 3:1 contrast for the
   fill against the track and the track against the page.
+- ALWAYS give a column the reader compares down the table a bar or a tint scaled
+  to that column alone, the number on top. A tint is ONE hue of a matplotlib
+  colormap (`Blues`; `RdBu_r` by sign) mixed into each theme's page colour, so
+  the text keeps its contrast — NEVER a whole colormap as cell fills. ALWAYS part
+  tinted cells with an inset 1px page-colour shadow, NEVER a border.
+- ALWAYS keep table cells compact (12–13px text, `padding: 3px 4px`) and give
+  each table's columns widths in rules scoped to that table.
 - ALWAYS put the answer (the verdict) in the second column, after the row label.
+  A category of several kinds is one coloured letter with a one-line legend at
+  its table — NEVER a sentence per cell or a paragraph before the table.
 - ALWAYS state a page's heading as a counted result computed from the summaries
   ("3 of 17 runs beat their control, the best at t 1.3"), NEVER a question or a
   typed number. ALWAYS carry the evidence strength (t or spread) beside every
@@ -76,6 +97,12 @@ needs to scroll.
 - ALWAYS hold only current results under a report root: a retired run moves to the
   spool, and a round that reads an input another run rewrites pins its own copy and
   shows the hash.
+
+## Binned plot
+
+- ALWAYS plot y over many x as the mean (and chosen quantiles, when spread matters)
+  of y per quantile or range bin of x, one line per pre-cut group, the bin rule
+  and counts stated — NEVER a dense scatter.
 
 ## Page tokens
 

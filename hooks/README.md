@@ -35,7 +35,7 @@ telling Claude to invoke the matching skill. That field is the one
 UserPromptSubmit output the model reads; `systemMessage` renders in the
 transcript for the user and never reaches the model. Routes are `SKILL_KEYWORDS` in
 the source. A leading workflow command keeps its workflow. Explicit dispatch
-and model requests, `oracle` and `second opinion` reach `/dispatch`. Provider
+and model requests and `second opinion` reach `/dispatch`. Provider
 requests reach `/codex` or `/claude`. Both harnesses use
 the same routes. Codex translates installed skill names to `@name`; it never
 replaces a requested fresh worker with the current session. The original prompt
@@ -46,7 +46,9 @@ must invoke the skill.
 While `~/.claude/settings.json` selects the caveman style, every prompt also
 gets one line, `CAVEMAN_NUDGE`: reply by the `caveman` skill, and load the
 skill when its rules are not in context. The line holds no rule; the skill
-does. It runs before the reply, so nothing is sent twice. Codex gets the same
+does. Under Claude Code, a second line names the faults of the previous reply
+(over the word or character cap, a table wider than 80 columns) with their
+fixes. It runs before the reply, so nothing is sent twice. Codex gets the same
 line while the bridged style file exists, independent of Claude's selected
 style. A project's own `outputStyle` setting is not read.
 
@@ -83,11 +85,11 @@ maps to `/wisdom`, and a shell command that names one gets that nudge once per
 session. It also blocks the
 unsafe shell commands `UNSAFE_COMMAND_PATTERNS` in `pretool_nudge.py` names,
 and Codex `resume` commands inside Codex. Independent workers, auth checks and
-help commands are permitted. A push, PR merge, approving review or `gh release
-create` is NEVER blocked here: the permission prompt is its gate. The settings
-`ask` rules prompt for every push (`git push`, `rip`, `rig push`, `rig p`) and
-the CLI merge, approval and release, and this hook asks for an approving review
-or merge in any other `gh` form (REST, GraphQL).
+help commands are permitted. A push to `master` or `main`, a PR merge, an
+approving review or `gh release create` is NEVER blocked here. Approval
+policy: WISDOM § Git. Command patterns: `settings-recommended.json`. This hook
+asks for an approving review or merge in any other `gh` form (REST, GraphQL),
+except in an arizuko guest whose folder holds `gh:write` (`ARIZUKO_GH_WRITE=1`).
 
 It also refuses a `gh` command that posts GitHub text whose body fails
 `gh_text_lint.py`: `gh pr create`/`edit`, `gh issue create`/`edit`, `gh pr
@@ -103,13 +105,10 @@ required body that is absent (`--fill`, `--web`) are refused too, and an
 exception inside the lint refuses rather than allows. A review submit — `gh pr
 review`, `gh api` on `/reviews/<id>/events`, a `/reviews` POST whose `--input`
 JSON or `-f`/`-F` field carries `event`, or the `submitPullRequestReview`
-mutation — is refused unless the newest message the user typed contains
-`SUBMIT REVIEW`; the hook reads it from the tail of the payload's
-`transcript_path`, skipping tool results, hook feedback (`isMeta`), task
-notifications (`origin.kind`) and a subagent's thread (`isSidechain`). No
-transcript — Codex, a payload without the field — refuses too: the user
-submits by hand. Posting the review without `event` stays PENDING and needs
-no ask. The lint is WISDOM § Git
+mutation — passes the body lint, then raises the permission prompt like an
+approving review or a PR merge; on Codex it is denied, so the user submits by
+hand. Posting the review without `event` stays PENDING and raises no prompt.
+The lint is WISDOM § Git
 made checkable: `🤖 ` before the first word and the robot nowhere else, none
 of the harness footer, the `**TL;DR:**` opening paragraph capped at 400 chars
 and the PR body at 1,000 in all. Supporting Markdown is allowed; `pr-draft`
@@ -139,19 +138,24 @@ repository adopts.
 ### caveman.py (PreToolUse)
 
 Holds a brief-mode reply to the caveman ceiling before the user reads it. In
-brief mode (`claude --brief`, with `"defaultView": "chat"` in
-`~/.claude/settings.json`) the user reads only `SendUserMessage` calls; plain
-assistant text stays in the detail view. The hook measures the call's
-`message` outside code fences in rendered lines, the unit of
-`../skills/caveman/SKILL.md` § Budget, against that section's hard ceiling.
-It denies a longer
-message with the measured count, and Claude Code does not deliver a denied
-message, so the user reads one copy.
+brief mode the user reads only `SendUserMessage` calls; plain assistant text
+stays in the detail view. `"CLAUDE_CODE_BRIEF": "1"` in the `env` of
+`~/.claude/settings.json` turns brief mode on, and `settings-recommended.json`
+sets it. `claude --brief` and `"defaultView": "chat"` work only on an account
+that has Claude Code's `tengu_kairos_brief` gate. The hook counts the words and characters of the call's
+`message` outside code fences, a link by its text. The ceiling is the hard
+ceiling of `../skills/caveman/SKILL.md` § Budget, 50 words, and the hook's
+own 400 characters, plus 20% slack for the agent's own miscount. A longer
+message is denied with one line, `Too long: 61 words, limit 60. override
+with <key>`, and Claude Code does not deliver a denied message, so the user
+reads one copy.
 
 Each denial names a random one-time key. A resend whose first line is
-`override <key>` passes at any length, and the hook removes that line from the
-delivered message. The key covers the next `SendUserMessage` call only: that
-call spends it, whatever it carries. An `override` line with any other key is
+`override with <key>` passes up to three times the ceiling, and the hook removes
+that line from the delivered message. A resend over that is denied with a
+second key, which passes at any length: the two steps of
+`../skills/caveman/SKILL.md` § Override. A key covers the next
+`SendUserMessage` call only: that call spends it, whatever it carries. An `override with` line with any other key is
 plain text, measured with the rest of the message.
 
 Silent unless `~/.claude/settings.json` selects `caveman`; a project's own
@@ -159,7 +163,7 @@ Silent unless `~/.claude/settings.json` selects `caveman`; a project's own
 calls in one turn each get the ceiling. A session without the
 `SendUserMessage` tool never runs the hook; outside brief mode the output
 style and `CAVEMAN_NUDGE` are the only pointers at the skill.
-`test_caveman.py` pins the cap and the unit to the skill. Codex does
+`test_caveman.py` pins the cap to the skill. Codex does
 not wire it.
 
 ### post_tool_nudge.sh (PostToolUse)
@@ -188,13 +192,16 @@ forwards explicit `decision: block` responses.
 ### local.py (UserPromptSubmit + PreCompact)
 
 Injects `~/.claude/LOCAL.md` (and `$cwd/LOCAL.md` if present) on the
-first prompt of a session and on pre-compaction; every later prompt is
-silent. State: the session-keyed stamp `local-{session_id}` in `~/.claude/state` (`lib/state.py`).
+first prompt of a session; every later prompt is silent. On PreCompact it
+prints the same content as a `systemMessage`, which Claude discards
+(BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL). State: the session-keyed
+stamp `local-{session_id}` in `~/.claude/state` (`lib/state.py`).
 
 ### reclaude.py (PreCompact)
 
-Injects `~/.claude/RECLAUDE.md` before compaction, with a note
-instructing the model to preserve the wisdom across the compact.
+Prints `~/.claude/RECLAUDE.md` before compaction, with a note instructing
+the model to preserve the wisdom, as a `systemMessage`, which Claude
+discards (BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL).
 
 ### stop.py (Stop)
 
@@ -216,12 +223,12 @@ count.
 A `git status` that fails inside a repo blocks with its stderr — the tree is
 reported as unreadable rather than assumed clean.
 
-Under the `ship` CLI ([kronael/ship](https://github.com/kronael/ship)), each
+Under the [`ship` CLI](../ship/), each
 `claude` process it starts carries its role in `SHIP_ROLE`. A worker
 (`worker-<id>`) gets both nudges — the commit nudge is what makes it commit.
-Any other non-empty role (planner, judge, verifier, validator, replanner)
-judges rather than builds, and the hook exits silently for it, on Stop and
-PostToolUse alike.
+Any other non-empty role (validator, spec-check, planner, replanner,
+reviewer, verifier) judges rather than builds, and the hook exits silently
+for it, on Stop and PostToolUse alike.
 
 The hook reports a missing or stale diary entry and never writes a header —
 run `/diary` deliberately when a session is worth recording. Pure script, no

@@ -1,0 +1,18 @@
+title = "tools gitleaks"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "test fixtures and lock files hold look-alikes"
+paths = [
+  '''(^|/)tests?/''',
+  '''(^|/)test[^/]*\.(sh|py)$''',
+  '''(^|/)(uv|bun)\.lock$''',
+]
+
+[[allowlists]]
+description = "a skill routing-table row, not a credential"
+paths = ['''^skills/create/SKILL\.md$''']
+regexTarget = "line"
+regexes = ['''from-scratch design with taste''']

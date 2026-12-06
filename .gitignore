@@ -25,7 +25,7 @@ session.json
 settings.json
 capture.png
 .codex
-/.ship/
+.ship/
 
 # Specs, plans and ship records live under ~/.claude/projects/<slug>/
 /specs/

@@ -118,22 +118,24 @@ exits 2 'apply_flag n .locks'   "-n .locks rejected"
 exits 2 'apply_flag n ""'       "-n empty rejected"
 exits 2 'apply_flag n a/b'      "-n with slash rejected"
 true_   "apply_flag n valid" 'apply_flag n goodname'
+unknown_home="$fixture/unknown-home"; mkdir -p "$unknown_home"; : > "$unknown_home/.qemuboxrc"
+unknown_err=$(HOME="$unknown_home" bash "$here/qemubox" -K </dev/null 2>&1 >/dev/null); unknown_rc=$?
+eq "unknown option exits 2" "$unknown_rc" "2"
+true_ "unknown option names the flag" '[[ "$unknown_err" == *"unknown option -K"* ]]'
 
 network=1; apply_flag H; eq "-H disables network" "$network" ""
 network=1; untrusted=""; apply_flag U
 eq "-U disables network" "$network" ""
 eq "-U sets untrusted"   "$untrusted" "1"
 
-ssh_agent=1; docker_sock=/x; docker_remote=/y; gpg_forward=1; gcloud_creds=1
+ssh_agent=1; gcloud_creds=1
 envs=("GH_TOKEN=t" "DOCKER_HOST=unix://y" "MYVAR=keep" "CLAUDE_CODE_OAUTH_TOKEN=o"
-    "OPENAI_API_KEY=a" "CODEX_API_KEY=c"); warnings=()
+    "OPENAI_API_KEY=a" "CODEX_API_KEY=c" "ANTHROPIC_API_KEY=n" "GEMINI_API_KEY=g"); warnings=()
 apply_untrusted
 eq "-U clears ssh_agent"   "$ssh_agent" ""
-eq "-U clears docker_sock" "$docker_sock" ""
-eq "-U clears gpg_forward" "$gpg_forward" ""
 eq "-U clears gcloud"      "$gcloud_creds" ""
 eq "-U drops cred envs and agent tokens, keeps the rest" "${envs[*]}" "MYVAR=keep"
-for tool in codex opus; do
+for tool in codex opus pi agy; do
     cmd=(); tool_cmd "$tool"; warnings=(); apply_untrusted
     true_ "-U warns that $tool cannot authenticate" \
         'printf "%s\n" "${warnings[@]}" | grep -q "cannot authenticate"'

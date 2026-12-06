@@ -19,13 +19,6 @@ NEVER treat finish mode as human sign-off; ALWAYS prepare the reviewable result 
 3. **Verify completion** — Check all tasks are done before finishing
 4. **Self-correct on blockers** — If something fails, find new ways. Grind harder before asking. Verification fails twice → try a third angle, not "should pass".
 
-## When invoked
-
-- Review current task list (if any)
-- Execute all pending work
-- Verify each task completed successfully
-- Only stop when nothing remains or blocked by true ambiguity
-
 ## What counts as "ambiguous/conflicting"
 
 - Two valid approaches with significant tradeoffs
@@ -90,13 +83,14 @@ pass is in Deferred or Blocked, none in Active.
 /fin is the user's call to clean the repo's leftovers, so ALWAYS run both
 passes before declaring done and list what each removed and kept:
 
-- **Old plans** — ALWAYS delete each file in the record dir (`ship` § Work
-  record) whose work the default head or a release tag carries. NEVER delete a
-  record with open steps or an open owner decision — ALWAYS keep and name it.
-- **Old worktrees** — ALWAYS remove each worktree of the repo whose HEAD the
-  default head or a release tag contains and whose status is clean, through
-  `worktree` § Removing a worktree. NEVER remove one with uncommitted changes
-  or unreached commits — ALWAYS list it with its reason instead.
+- **Old plans** — ALWAYS delete each plan file this goal wrote (`ship` § Work
+  record, `~/.claude/plans/`) whose work the default head or a release tag
+  carries. NEVER delete a critique, a decision record or a plan with open steps
+  or an open owner decision — ALWAYS keep and name it.
+- **Old worktrees** — ALWAYS remove each worktree this goal created, once
+  reconciled, through `worktree` § Removing a worktree. ALWAYS list every other
+  worktree by path, HEAD and status and leave it: a clean one at the default
+  head can be another session's fresh checkout.
 
 ### Cascade guard
 

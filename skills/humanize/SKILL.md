@@ -10,7 +10,6 @@ metadata:
   platforms: "linux, macos, windows"
   tags: "writing, editing, humanize, anti-ai-slop, voice, prose, text"
   category: "creative"
-  related_skills: "songwriting-and-ai-music"
 ---
 
 # Humanizer: Remove AI Writing Patterns
@@ -18,27 +17,6 @@ metadata:
 Identify and remove signs of AI-generated text to make writing sound natural and human. Based on Wikipedia's "Signs of AI writing" guide (maintained by WikiProject AI Cleanup), derived from observations of thousands of AI-generated text instances.
 
 **Key insight:** LLMs use statistical algorithms to guess what should come next. The result tends toward the most statistically likely completion, which is how the telltale patterns in `patterns.md` get baked in.
-
-## When to use this skill
-
-Load this skill whenever the user asks to:
-- "humanize", "de-AI", or "un-ChatGPT" a piece of text
-- rewrite something so it doesn't sound like it was written by an LLM
-- edit a draft (blog post, essay, PR description, docs, memo, email, tweet, resume bullet) to sound more natural
-- match their voice in writing they're producing
-- review text for AI tells before publishing
-- finish the prose of a document or page the `writing` skill sent here — its layout and look are `writing/page.md`
-
-Also apply this skill to **your own** output when writing user-facing prose — release notes, PR descriptions, documentation, long-form explanations, summaries. Hermes's baseline voice already strips most of these, but a focused pass catches what slips through.
-
-## How to use it in Hermes
-
-The text usually arrives one of three ways:
-1. **Inline** — user pastes the text directly into the message. Work on it in-place, reply with the rewrite.
-2. **File** — user points at a file. Use `read_file` to load it, then `patch` or `write_file` to apply edits. For markdown docs in a repo, a targeted `patch` per section is cleaner than rewriting the whole file.
-3. **Voice calibration sample** — user provides an additional sample of their own writing (inline or by file path) and asks you to match it. Read the sample first, then rewrite. See the Voice Calibration section below.
-
-Always show the rewrite to the user. For file edits, show a diff or the changed section — don't silently overwrite.
 
 ## Scope for informational and technical prose
 

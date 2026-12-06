@@ -4,15 +4,22 @@ import subprocess
 import sys
 
 import pytest
-from caveman import CAP_LINES
-from caveman import COLUMNS
+from caveman import CAP_WORDS
+from caveman import LIFT
 from caveman import check
-from caveman import rendered_lines
+from caveman import feedback
+from caveman import measure
+from caveman import table_widths
 
-OVER = '\n'.join(f'Line {n}.' for n in range(CAP_LINES + 1))
-AT_CAP = '\n'.join(f'Line {n}.' for n in range(CAP_LINES))
+
+def words(count):
+    return ' '.join('word' for _ in range(count))
+
+
+OVER = words(61)
+AT_CAP = words(60)
 SHORT = 'Done. Run `make test`.'
-KEY = re.compile(r'That line is: override ([0-9a-f]{8})$')
+KEY = re.compile(r'override with ([0-9a-f]{8})$')
 
 
 @pytest.fixture
@@ -22,6 +29,10 @@ def home(tmp_path, monkeypatch):
     settings.parent.mkdir()
     settings.write_text(json.dumps({'outputStyle': 'caveman'}))
     return tmp_path
+
+
+def reason_text(out):
+    return out['hookSpecificOutput']['permissionDecisionReason']
 
 
 def payload(message, **extra):
@@ -42,27 +53,26 @@ def denied_key(out):
     return KEY.search(out['hookSpecificOutput']['permissionDecisionReason']).group(1)
 
 
-def test_cap_and_unit_match_the_skill(pytestconfig) -> None:
+def test_cap_matches_the_skill(pytestconfig) -> None:
     skill = (pytestconfig.rootpath / '..' / 'skills' / 'caveman' / 'SKILL.md').read_text()
 
-    assert re.search(rf'→ ≤{CAP_LINES} lines,[^→]*hard ceiling', skill)
-    assert f'Unit: the rendered {COLUMNS}-column terminal line' in skill
+    assert f'→ ≤{CAP_WORDS} words, hard ceiling' in skill
+    assert f'gives that reply {LIFT}\u00d7 its tier' in skill
+    assert 'A second ask in the same thread removes the budget' in skill
 
 
-def test_rendered_lines_wrap_at_80_columns() -> None:
-    assert rendered_lines('x' * 80) == 1
-    assert rendered_lines('x' * 81) == 2
-    assert rendered_lines('x' * 161) == 3
-    assert rendered_lines('a\n\nb') == 3
+def test_measure_counts_words_and_characters() -> None:
+    assert measure('a bc\n\nd') == (3, 7)
+    assert measure('  padded  ') == (1, 6)
 
 
-def test_rendered_lines_skip_code_fences() -> None:
-    assert rendered_lines('Run it.\n```sh\n' + OVER + '\n```\nDone.') == 3
-    assert rendered_lines('Run it.\n```sh\n' + OVER + '\n```') == 1
-    assert rendered_lines('Run it.\n~~~\n' + OVER + '\n~~~') == 1
-    assert rendered_lines('Run it.\n  ```\n' + OVER + '\n  ```') == 1
-    assert rendered_lines('Run it.\n```\n' + OVER + '\n```  \nDone.') == 3
-    assert rendered_lines('a\n```\nx\n```\nb\n```\ny\n```\nc') == 5
+def test_measure_skips_code_fences() -> None:
+    fenced = 'x ' * 500
+    assert measure(f'Run it.\n```sh\n{fenced}\n```\nDone.') == (3, 14)
+    assert measure(f'Run it.\n```sh\n{fenced}\n```') == (2, 7)
+    assert measure(f'Run it.\n~~~\n{fenced}\n~~~') == (2, 7)
+    assert measure(f'Run it.\n  ```\n{fenced}\n  ```') == (2, 7)
+    assert measure('a\n```\nx\n```\nb\n```\ny\n```\nc') == (3, 7)
 
 
 @pytest.mark.parametrize('marker', ['`', '~'])
@@ -70,16 +80,15 @@ def test_long_fences_require_a_matching_closer(marker) -> None:
     opening = marker * 4
     other = '~' if marker == '`' else '`'
     for closing in opening, marker * 5:
-        assert rendered_lines(f'{opening}\n{OVER}\n{closing}') == 1
+        assert measure(f'{opening}\n{OVER}\n{closing}') == (0, 0)
     for closing in marker * 3, other * 4:
-        assert rendered_lines(f'{opening}\n{OVER}\n{closing}') == CAP_LINES + 3
-        assert rendered_lines(f'{opening}\n{closing}\n{OVER}\n{opening}\nDone.') == 1
+        assert measure(f'{opening}\n{OVER}\n{closing}')[0] == 63
+        assert measure(f'{opening}\n{closing}\n{OVER}\n{opening}\nDone.') == (1, 5)
 
 
-def test_rendered_lines_count_a_link_by_its_text() -> None:
-    assert rendered_lines('[' + 'x' * 80 + '](https://example.com/' + 'x' * 200 + ')') == 1
-    assert rendered_lines('[' + 'x' * 81 + '](https://example.com)') == 2
-    assert rendered_lines('[' + 'x' * 80 + ']()') == 1
+def test_measure_counts_a_link_by_its_text() -> None:
+    assert measure('[see this](https://example.com/' + 'x' * 200 + ')') == (2, 8)
+    assert measure('[x]()') == (1, 1)
 
 
 def test_a_message_within_the_ceiling_passes(home) -> None:
@@ -87,22 +96,89 @@ def test_a_message_within_the_ceiling_passes(home) -> None:
     assert check(payload(AT_CAP), home) is None
 
 
-def test_a_message_over_the_ceiling_is_denied_with_the_measured_count(home) -> None:
+def test_a_message_over_the_word_ceiling_is_denied_with_the_count(home) -> None:
     out = check(payload(OVER), home)
 
     assert decision(out) == 'deny'
     assert out['hookSpecificOutput']['hookEventName'] == 'PreToolUse'
-    text = out['hookSpecificOutput']['permissionDecisionReason']
-    assert f'{CAP_LINES + 1} rendered {COLUMNS}-column lines' in text
-    assert f'ceiling is {CAP_LINES}' in text
-    assert 'caveman skill' in text
-    assert 'only the answer' not in text
+    assert reason_text(out).startswith('Too long: 61 words, limit 60. override with ')
+
+
+def test_the_character_ceiling_holds_for_long_words(home) -> None:
+    assert check(payload('x' * 480), home) is None
+
+    out = check(payload('x' * 481), home)
+
+    assert reason_text(out).startswith('Too long: 481 characters, limit 480.')
+
+
+def test_a_table_is_measured_by_its_widest_cells_not_its_source_lines() -> None:
+    narrow = '| Name | Value |\n|---|---|\n| **retries** | 3 |'
+    assert table_widths(narrow) == [19]
+    wide = f'| a | b |\n|---|---|\n| {"x" * 40} | y |\n| z | {"w" * 34} |'
+    assert max(len(line) for line in wide.split('\n')) < 80
+    assert table_widths(wide) == [81]
+    assert table_widths(f'```\n{wide}\n```') == []
+
+
+def test_a_table_wider_than_the_terminal_is_denied_with_its_fix(home) -> None:
+    narrow = '| Name | Value |\n|---|---|\n| **retries** | 3 |'
+    wide = f'| a | b |\n|---|---|\n| {"x" * 40} | y |\n| z | {"w" * 34} |'
+    assert check(payload(narrow), home) is None
+
+    out = check(payload(wide), home)
+
+    assert decision(out) == 'deny'
+    assert reason_text(out).startswith('Too long: a table 81 columns wide, limit 80.')
+
+
+def write_transcript(path, *records):
+    path.write_text(''.join(json.dumps(r) + '\n' for r in records))
+    return str(path)
+
+
+def said(text, **extra):
+    return {'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': text}]}, **extra}
+
+
+def test_feedback_measures_the_last_main_thread_reply(tmp_path) -> None:
+    tool = {'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'name': 'Bash'}]}}
+    prompt = {'type': 'user', 'message': {'content': 'next'}}
+    transcript = write_transcript(
+        tmp_path / 't.jl',
+        said(SHORT),
+        said(OVER),
+        tool,
+        said(SHORT, isSidechain=True),
+        said(SHORT, isApiErrorMessage=True),
+        prompt,
+    )
+
+    text = feedback(transcript)
+
+    assert text.startswith('Last reply too long: 61 words, limit 60.')
+    assert '\n' not in text
+
+
+def test_feedback_is_silent_after_a_reply_within_budget(tmp_path) -> None:
+    assert feedback(write_transcript(tmp_path / 't.jl', said(OVER), said(SHORT))) is None
+    assert feedback(write_transcript(tmp_path / 'e.jl')) is None
+    assert feedback(str(tmp_path / 'missing.jl')) is None
+    assert feedback(None) is None
+
+
+def test_feedback_names_a_wide_table_with_its_fix(tmp_path) -> None:
+    wide = f'| a | b |\n|---|---|\n| {"x" * 40} | y |\n| z | {"w" * 34} |'
+
+    text = feedback(write_transcript(tmp_path / 't.jl', said(wide)))
+
+    assert 'a table 81 columns wide, limit 80' in text
 
 
 def test_the_denial_names_a_key_that_passes_the_next_message_once(home) -> None:
     key = denied_key(check(payload(OVER), home))
 
-    out = check(payload(f'override {key}\n\n{OVER}'), home)
+    out = check(payload(f'override with {key}\n\n{OVER}'), home)
 
     assert out == {
         'hookSpecificOutput': {
@@ -110,21 +186,83 @@ def test_the_denial_names_a_key_that_passes_the_next_message_once(home) -> None:
             'updatedInput': {'message': OVER, 'status': 'normal'},
         }
     }
-    assert decision(check(payload(f'override {key}\n\n{OVER}'), home)) == 'deny'
+    assert decision(check(payload(f'override with {key}\n\n{OVER}'), home)) == 'deny'
+
+
+def test_the_first_key_lifts_the_ceiling_to_three_times_and_no_further(home) -> None:
+    out = check(
+        payload(f'override with {denied_key(check(payload(OVER), home))}\n{words(180)}'), home
+    )
+    assert out['hookSpecificOutput']['updatedInput']['message'] == words(180)
+
+    key = denied_key(check(payload(OVER), home))
+    out = check(payload(f'override with {key}\n{words(181)}'), home)
+    assert decision(out) == 'deny'
+    assert reason_text(out).startswith('Too long: 181 words, limit 180.')
+
+
+def test_the_second_key_passes_any_length_once(home) -> None:
+    long = words(1000)
+    first = denied_key(check(payload(long), home))
+    second = denied_key(check(payload(f'override with {first}\n{long}'), home))
+
+    out = check(payload(f'override with {second}\n\n{long}'), home)
+
+    assert out['hookSpecificOutput']['updatedInput'] == {'message': long, 'status': 'normal'}
+    assert decision(check(payload(f'override with {second}\n{long}'), home)) == 'deny'
+
+
+def test_a_second_key_line_set_above_the_first_delivers_neither(home) -> None:
+    long = words(181)
+    first = denied_key(check(payload(long), home))
+    resent = f'override with {first}\n{long}'
+    second = denied_key(check(payload(resent), home))
+
+    out = check(payload(f'override with {second}\n{resent}'), home)
+
+    assert out['hookSpecificOutput']['updatedInput']['message'] == long
+
+
+@pytest.mark.parametrize('body', ['override the default in settings.', 'override deadbeef now'])
+def test_a_line_that_is_not_a_key_line_stays_in_the_message(home, body) -> None:
+    key = denied_key(check(payload(OVER), home))
+
+    out = check(payload(f'override with {key}\n{body}'), home)
+
+    assert out['hookSpecificOutput']['updatedInput']['message'] == body
+
+
+def test_a_denial_after_the_second_key_starts_from_the_first_ceiling(home) -> None:
+    long = words(1000)
+    first = denied_key(check(payload(long), home))
+    second = denied_key(check(payload(f'override with {first}\n{long}'), home))
+    check(payload(f'override with {second}\n{long}'), home)
+
+    denied = check(payload(long), home)
+
+    assert reason_text(denied).startswith('Too long: 1000 words, limit 60.')
+
+
+def test_a_stamp_that_holds_no_ceiling_is_no_key(home) -> None:
+    stamp = home / 'state' / 'caveman-key-s1'
+    stamp.parent.mkdir(parents=True, exist_ok=True)
+    stamp.write_text('deadbeef')
+
+    assert decision(check(payload(f'override with deadbeef\n{OVER}'), home)) == 'deny'
 
 
 def test_a_wrong_key_is_denied_and_spends_the_issued_key(home) -> None:
     key = denied_key(check(payload(OVER), home))
 
-    assert decision(check(payload(f'override not-the-key\n{OVER}'), home)) == 'deny'
-    assert decision(check(payload(f'override {key}\n{OVER}'), home)) == 'deny'
+    assert decision(check(payload(f'override with not-the-key\n{OVER}'), home)) == 'deny'
+    assert decision(check(payload(f'override with {key}\n{OVER}'), home)) == 'deny'
 
 
 @pytest.mark.parametrize('body', [SHORT, '  Indented.', 'X marks it.'])
 def test_a_valid_key_line_is_removed_and_the_message_kept_as_written(home, body) -> None:
     key = denied_key(check(payload(OVER), home))
 
-    out = check(payload(f'override {key}\n\n{body}'), home)
+    out = check(payload(f'override with {key}\n\n{body}'), home)
 
     assert out['hookSpecificOutput']['updatedInput']['message'] == body
 
@@ -134,14 +272,14 @@ def test_each_denial_issues_another_key(home) -> None:
     second = denied_key(check(payload(OVER), home))
 
     assert first != second
-    assert decision(check(payload(f'override {first}\n{OVER}'), home)) == 'deny'
+    assert decision(check(payload(f'override with {first}\n{OVER}'), home)) == 'deny'
 
 
 def test_a_delivered_message_spends_the_issued_key(home) -> None:
     key = denied_key(check(payload(OVER), home))
     assert check(payload(SHORT), home) is None
 
-    assert decision(check(payload(f'override {key}\n{OVER}'), home)) == 'deny'
+    assert decision(check(payload(f'override with {key}\n{OVER}'), home)) == 'deny'
 
 
 def test_an_override_line_with_no_key_issued_is_denied(home) -> None:
@@ -151,17 +289,17 @@ def test_an_override_line_with_no_key_issued_is_denied(home) -> None:
 
 def test_the_key_must_be_the_whole_first_line(home) -> None:
     key = denied_key(check(payload(OVER), home))
-    assert decision(check(payload(f'{OVER}\noverride {key}'), home)) == 'deny'
+    assert decision(check(payload(f'{OVER}\noverride with {key}'), home)) == 'deny'
 
     key = denied_key(check(payload(OVER), home))
-    assert decision(check(payload(f'override {key} now\n{OVER}'), home)) == 'deny'
+    assert decision(check(payload(f'override with {key} now\n{OVER}'), home)) == 'deny'
 
 
 def test_sessions_hold_their_keys_apart(home) -> None:
     key = denied_key(check(payload(OVER), home))
 
-    assert decision(check(payload(f'override {key}\n{OVER}', session_id='s2'), home)) == 'deny'
-    out = check(payload(f'override {key}\n{OVER}'), home)
+    assert decision(check(payload(f'override with {key}\n{OVER}', session_id='s2'), home)) == 'deny'
+    out = check(payload(f'override with {key}\n{OVER}'), home)
     assert out['hookSpecificOutput']['updatedInput']['message'] == OVER
 
 
@@ -226,7 +364,7 @@ def test_the_script_denies_on_stdin_and_stays_silent_on_bad_input(home, pytestco
 
     denied = json.loads(run_hook(hook, home, json.dumps(payload(OVER))))
     assert decision(denied) == 'deny'
-    resent = json.dumps(payload(f'override {denied_key(denied)}\n{OVER}'))
+    resent = json.dumps(payload(f'override with {denied_key(denied)}\n{OVER}'))
     passed = json.loads(run_hook(hook, home, resent))
     assert passed['hookSpecificOutput']['updatedInput']['message'] == OVER
     assert run_hook(hook, home, json.dumps(payload(SHORT))) == ''

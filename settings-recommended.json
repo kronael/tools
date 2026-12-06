@@ -10,15 +10,23 @@
       "Bash(git branch*)",
       "Bash(git add *)",
       "Bash(git commit*)",
+      "Bash(rip *)",
+      "Bash(git push *)",
       "Bash(gh pr comment*)",
       "Bash(gh api repos/*/pulls/*/reviews*)",
       "Bash(gh api repos/*/pulls/*/comments*)"
     ],
     "ask": [
-      "Bash(git push *)",
-      "Bash(rip *)",
-      "Bash(rig push *)",
-      "Bash(rig p *)",
+      "Bash(git push *refs/heads/master*)",
+      "Bash(git push *refs/heads/main*)",
+      "Bash(git push * master*)",
+      "Bash(git push * main*)",
+      "Bash(git push *:master*)",
+      "Bash(git push *:main*)",
+      "Bash(rip *refs/heads/master*)",
+      "Bash(rip *refs/heads/main*)",
+      "Bash(rig *refs/heads/master*)",
+      "Bash(rig *refs/heads/main*)",
       "Bash(gh pr merge *)",
       "Bash(gh pr review *--approve*)",
       "Bash(gh release create *)",
@@ -170,7 +178,8 @@
   "bashEditDiffEnabled": false,
   "idleCompaction": true,
   "autoCompactEnabled": true,
-  "crossSessionInbound": "refuse",
+  "autoCompactWindow": 1000000,
+  "crossSessionInbound": "accept",
   "isolatePeerMachines": true,
   "attribution": {
     "commit": "",
@@ -178,8 +187,16 @@
     "sessionUrl": false
   },
   "env": {
+    "CLAUDE_CODE_BRIEF": "1",
     "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "0",
-    "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1"
+    "CLAUDE_CODE_DISABLE_CRON": "1",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+    "CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL": "1",
+    "CLAUDE_CODE_DISABLE_SHIP": "1",
+    "CLAUDE_CODE_ENABLE_AWAY_SUMMARY": "0",
+    "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION": "false",
+    "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1",
+    "CLAUDE_CODE_GOAL_CHECKIN_MINUTES": "0"
   },
   "outputStyle": "caveman",
   "effortLevel": "high",
@@ -194,5 +211,14 @@
   "statusLine": {
     "type": "command",
     "command": "python3 ~/.claude/hooks/statusline.py"
+  },
+  "skipWebFetchPreflight": true,
+  "remoteControlAtStartup": false,
+  "disableArtifact": true,
+  "model": "opus",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "high"
+    }
   }
 }

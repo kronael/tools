@@ -1,7 +1,7 @@
 # Layout — how research is organised
 
 The shape shared by every research tree, whatever the domain. A project
-`CLAUDE.md` names its own directories and commands and points here.
+`AGENTS.md` names its own directories and commands and points here.
 
 ## Names
 
@@ -27,15 +27,20 @@ warmed up.
 
 ## The run record
 
-A run takes one config file and writes one record holding the setup AND the
-metrics, so the record alone repeats the run. ALWAYS write that record as
-`summary.yml` in the report directory and print the same YAML to stdout at
-the end of the run; the HTML page (`report.md`) is a view of it, never the
-record. An unknown key in the config
+A run takes one config file and writes into its study's record, which holds
+the setup AND the metrics, so the record alone repeats the run. ALWAYS write
+that record as `summary.yml` in the report directory and print the same YAML
+to stdout at the end of the run; the HTML page (`report.md`) is a view of it,
+never the record. ALWAYS write the study's `plan` section — question, arms,
+windows, seeds, keep rule — at the top of `summary.yml` before the first run,
+then append each plan change with its time and the results and verdict below
+it, never rewriting what is there; NEVER a separate acceptance or
+pre-registration file. An unknown key in the config
 raises — a typo'd knob otherwise runs with the default and reports under the
 knob's name. NEVER write to a bare relative path and NEVER hardcode a tag: two
 runs then overwrite each other. In an experiment or calibration run, NEVER
-reuse a tag directory that exists — refuse it; a dated record is immutable,
+reuse a tag directory that holds more than its plan — refuse it; a dated
+record is append-only,
 and new state ALWAYS gets a new tag however small the change. The one tag
 that IS re-run is the smoke target, and it writes under scratch. A report
 component that a person reruns to refresh it (a periodic report) is the
@@ -48,31 +53,48 @@ the one requested, universe, seed, cost assumptions, and the caveats copied in
 at write time — a caveat joined live rewrites what every archived record was
 said to mean.
 
+ALWAYS save a run's tables beside its record as `.pqt`; `summary.yml` is the
+small machine-readable copy of the page and its charts. NEVER CSV — a page's
+CSV link is an export written from the `.pqt`, not a saved output.
+
 ## The run log
 
-One log, one row per run, keyed by tag: window, universe, capital, the
-required metrics (return, Sharpe, max drawdown, fills), a status word
-(benchmark, refine, discard, keeper, archive) and a one-line note. A row
-exists for every run, including iterations that never became a directory. A
-tainted row is renamed, never deleted. A prose log beside it records, per
-experiment: hypothesis, implementation, result, interpretation, verdict —
-kept, dropped or refined — and what to try next.
+One log, one row per run, keyed by tag: its report directory, a status word
+(benchmark, refine, discard, keeper, archive) and a one-line note. ALWAYS give
+every run a tag directory, iterations included. A tainted row is renamed,
+never deleted. NEVER keep a prose results log beside it — ALWAYS keep the
+question, result, verdict and next step in the study's `summary.yml`.
 
 Each experiment directory carries a leaflet: the idea in one line, the signal,
-the evidence on the train window with its arithmetic, the result table with
-the baseline on the same window, holdout status, how to run, caveats. Derive
-it from the code's own docstring and the log row, never from memory, so
-nothing in it is invented. An index README is one row per experiment plus a
+how to run, and the tags of its reports. Derive it from the code's own
+docstring, never from memory. An index README is one row per experiment plus a
 section for what is NOT a research line — recoveries and archaeology, marked
 "do not tune".
 
-## Durable and scratch
+## Registered results
 
-Durable evidence — summaries, filtered extracts, plots, the write-up — goes
-under a report root outside the repo; bulky raw output (traces, logs) under a
-spool; one-off drivers, caches and generated configs under the repo's
-gitignored `tmp/` until they become runtime code. A repo-local `report/` is
-moved out. A superseded report is deleted, not kept beside its replacement.
+A project's registered-results file holds findings, NEVER studies. ALWAYS
+register a finding only on the owner's request and only when its study has a
+report page under the report root and its experiment code committed on a
+branch named like the run tag, pushed without a PR. ALWAYS have an independent
+adversarial reviewer cross-check each finding against its report and code
+before it is added. ALWAYS write each finding as ONE minimal row: the claim,
+one number with its interval, the run tag. NEVER copy tables or caveats into
+the row — they stay in the report.
+
+## Report root and spool
+
+The report root holds ONLY a study whose result a pull request carries, open
+or merged, and the runs of a report component merged into the repo. ALWAYS
+write every other study's output — run directories, comparisons,
+`summary.yml`, drafts — under `<spool>/<tag>/`, its page under
+`<spool>/<tag>/report/`. ALWAYS move that `report/` directory to the report
+root, at `<tag>/` under the directory the project `AGENTS.md` names, when a
+pull request carries its result, and link it from that PR. ALWAYS move a
+superseded report, or one whose PR closed unmerged, back to the spool. A
+handover or work record follows `ship` § Work record. One-off drivers, caches
+and generated configs stay under the repo's gitignored `tmp/` until they
+become runtime code; a repo-local `report/` is moved out.
 
 ## Rounds
 

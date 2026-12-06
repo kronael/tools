@@ -7,7 +7,7 @@ config are shared with the host. The VM powers off twenty minutes after its
 last session exits; its disk and guest home survive the next launch.
 `qemubox rm` deletes the disk.
 Build tmpfs mounts last for one boot. Files written to host shares remain.
-Boot path, boot time and `-K` signing internals: [ARCHITECTURE](ARCHITECTURE.md).
+Boot path, boot time and gpg signing internals: [ARCHITECTURE](ARCHITECTURE.md).
 
 ## Install
 
@@ -63,6 +63,8 @@ qemubox                    # mount current dir, run claude in the VM
 qemubox ~/src/repo         # mount a repo, run claude there
 qemubox haiku ~/src/repo   # pick a Claude model alias
 qemubox codex ~/src/repo   # run Codex instead
+qemubox pi ~/src/repo      # run Pi (qemubox pi --continue resumes)
+qemubox agy ~/src/repo     # run Antigravity (qemubox agy --continue resumes)
 qemubox cargo test .       # run any command in the mounted dir
 qemubox bash               # shell into the project's VM (-n name for a separate box)
 qemubox exec make test     # run a command in the project's VM
@@ -73,7 +75,8 @@ qemubox -N                 # new Claude session, no resume picker
 
 `qemubox [tool] [dirs] [args]`. The first bare (non-path) argument is the tool:
 `claude` (default, opus @ high), `haiku` / `sonnet` / `opus` / `fable` for
-Claude models, `codex` / `gpt` / `mini` / `spark` for Codex, `bash` / `zsh` for
+Claude models, `codex` / `gpt` / `mini` / `spark` for Codex, `pi` and `agy` with
+their own default models and resume arguments, `bash` / `zsh` for
 a login shell, or any binary in the VM. `exec <cmd>` passes every later argument
 through untouched. The default VM name is the project dir basename; `-n name` gives a separate box.
 
@@ -213,17 +216,34 @@ Default host access includes:
 1. **Your project dir(s)** — virtiofs-mounted at their real host paths, read-write,
    including `.git`. `-v path` adds an extra read-only mount, `-v path:rw` a
    read-write one. `-T` mounts no project dir.
-2. **Your agent config** — `~/.claude`, `~/.codex`, `~/.agents` (settings, credentials, skills,
+2. **Your agent config** — `~/.claude`, `~/.codex`, `~/.agents`, `~/.pi` (settings, credentials, skills,
    all project histories) are mounted read-write at their host paths; `~/.claude/plugins`
    read-only; `~/.claude/sessions` is a private guest tmpfs, so VMs and the host never list or
    message each other's Claude sessions. Guest edits reach the host. The guest has the host
    username, UID, GID and home path, so an absolute skill link resolves when its target is
    mounted too.
+   `~/.pi` is shared only when it exists on the host; its `agent/AGENTS.md` link to
+   `~/.claude/CLAUDE.md` resolves in the guest. Without a host `~/.pi`, the guest's Pi
+   reads the box note plus the Kronael guidance from `/etc/qemubox/AGENTS.md`.
+   `~/.gemini` is never mounted: Antigravity keeps its history and login on the guest
+   disk, so `qemubox agy --continue` resumes in the same box only. Boot writes the box note
+   plus the Kronael guidance as the Antigravity rule `~/.gemini/config/rules/qemubox.md`
+   and, once, a guest `settings.json` holding `{"modelProvider": "gemini"}`. The host's
+   Antigravity settings are never copied: that file can hold a proxy password.
 3. **Your agent tokens** — `CLAUDE_CODE_OAUTH_TOKEN`, `OPENAI_API_KEY` and `CODEX_API_KEY`,
-   when set on the host, reach each session's environment.
+   when set on the host, reach each session's environment. Automatic forwarding sends
+   `GEMINI_API_KEY` to `pi` and `agy` sessions only and `ANTHROPIC_API_KEY` to `pi` sessions
+   only, so neither changes Claude's or Codex's authentication. An explicit `-e NAME=value`
+   is the caller's choice: it reaches any tool and wins over that automatic forwarding. First run in a box: Pi uses a shared `~/.pi` login
+   or one of those keys; Antigravity uses `GEMINI_API_KEY`. The image sets
+   `AGY_CLI_DISABLE_AUTO_UPDATE=true`; `qemubox build-base -f` updates agy. It also sets
+   `PI_OFFLINE=1`, which stops Pi's version check and `/bug` upload. Pi and
+   Claude read the shared `~/.pi` and `~/.claude` settings, so their telemetry settings
+   apply in the guest. Antigravity stores its telemetry choice with the account, not in
+   `settings.json`, and offers no environment variable for it.
 
-Every session variable — the agent tokens, `-g`'s `GH_TOKEN`/`GITHUB_TOKEN`, `-D`'s
-`DOCKER_HOST`, each `-e VAR` — travels over SSH stdin into a per-session file in the guest's
+Every session variable — the agent tokens, `-g`'s `GH_TOKEN`/`GITHUB_TOKEN`, each
+`-e VAR` — travels over SSH stdin into a per-session file in the guest's
 `/dev/shm` (mode 0600, guest tmpfs outside every virtiofs mount). The session sources and deletes it
 before it starts the tool, so no value reaches an SSH command line, which every host user can
 read in `/proc`.
@@ -247,16 +267,16 @@ use direct ext4 directories on the guest disk. Container networking
 stays inside the VM; `docker run --network host` uses the guest's network.
 
 Each VM gets its own SSH key on a localhost-only forwarded port, so guests can't reach or
-log into each other. `-A` forwards your SSH agent, `-D` the Docker socket (and with it
-access to host containers), `-K` the gpg-agent's restricted extra socket (off by
-default), `-G` mounts `~/.config/gcloud` ro, `-g` forwards `GH_TOKEN`/`GITHUB_TOKEN`.
+log into each other. Every trusted session forwards the gpg-agent's restricted extra socket
+when the host agent answers. `-A` forwards your SSH agent, `-G` mounts
+`~/.config/gcloud` ro, `-g` forwards `GH_TOKEN`/`GITHUB_TOKEN`.
 
-Through the `-K` socket the guest can sign and decrypt with your keys while the session
+Through the gpg socket the guest can sign and decrypt with your keys while the session
 lasts. It cannot export your secret keys: the agent answers "Forbidden".
 
 `-H` is an egress kill-switch: it disables the guest's outbound network. `-U`
 (or `--untrusted`) goes further — it injects **no** host config or credentials
-(the agent tokens and `GH_TOKEN`/`GITHUB_TOKEN`/`DOCKER_HOST` are dropped, even from
+(the gpg-agent, the agent tokens and `GH_TOKEN`/`GITHUB_TOKEN`/`DOCKER_HOST` are dropped, even from
 a `.qemuboxrc` `-e`) and forces the network off. Project dirs and explicit `-v` paths
 remain mounted, so they must not contain credentials you want to withhold. The agent can't authenticate with
 no credentials, so `-U` is for `bash`/build/test, not for running the agent.
@@ -274,14 +294,15 @@ What qemubox gives you:
 What it does **not** give you — do **not** run genuinely hostile code here:
 
 - **Your real agent credentials are shared read-write.** Qemubox
-  shares your live `~/.claude` / `~/.codex` (tokens included) and the agent
+  shares your live `~/.claude` / `~/.codex` / `~/.pi` (tokens included) and the agent
   token variables.
   Guest code can read, change and exfiltrate those tokens and config files.
 - **Outbound network is on by default.** Pass `-H` (egress kill-switch) to
   disable it, or `-U` for a credential-free, network-off inspection mode.
   Without either, the path for exfiltration is open.
 - **In-guest agents run with permission checks bypassed**
-  (`--dangerously-skip-permissions` / `--dangerously-bypass-approvals-and-sandbox`)
+  (`--dangerously-skip-permissions` / `--dangerously-bypass-approvals-and-sandbox`;
+  Pi and Antigravity keep their own policy)
   and the guest user has passwordless sudo.
 
 ## Configuration
@@ -289,7 +310,7 @@ What it does **not** give you — do **not** run genuinely hostile code here:
 `~/.qemuboxrc` supplies default flags, one per line, with blank lines and
 `#` comments ignored. Command-line flags override these defaults.
 The project `.qemuboxrc` applies its safe flags after command-line parsing.
-It ignores `-A`, `-D`, `-K`, `-S`, `-T`, `-n`, `-d` and `-x`.
+It ignores `-A`, `-S`, `-T`, `-n`, `-d` and `-x`.
 Files contain whitespace-separated tokens, never shell code. Project rc files
 are masked read-only inside the guest.
 
@@ -297,7 +318,7 @@ Git worktrees also mount their common git directory at its host path.
 Claude opens its session selector when the project has JSONL history
 (`-N` skips it);
 the project slug maps every non-alphanumeric character to `-`.
-Codex defaults to `gpt-6.1-sol`/`high`. A `--model` or Codex `-m` after
+Codex defaults to `gpt-6.2-sol`/`high`. A `--model` or Codex `-m` after
 the tool name replaces the alias's model and effort. SSH allocates a tty only
 if stdin and stdout are terminals.
 
@@ -384,5 +405,5 @@ QEMUBOX_NATIVE=1 QEMUBOX_NATIVE_BASE="$HOME/.local/share/qemubox" \
 
 Create the fixture directory first. `QEMUBOX_NATIVE_DOCKER` selects a host Docker
 client executable with socket access. The default is `docker`.
-Authenticated Codex turns and Claude/pi startup checks use existing authorized
+Authenticated Codex, Pi and Antigravity turns and Claude startup checks use existing authorized
 credentials in a separate controller check. The harness does not copy those credentials.

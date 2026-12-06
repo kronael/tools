@@ -132,13 +132,14 @@ RETIRED = {  # names the bundle shipped and dropped
         'create-design-md', 'create-eval', 'create-excalidraw', 'create-humanizer',
         'create-manim-video', 'create-p5js', 'create-popular-web-designs', 'create-pretext',
         'create-sketch', 'create-video-render', 'create-video-script', 'cto-eval',
-        'data-reports', 'design-eval', 'doc-topology', 'docs-audit', 'eval-all', 'explore', 'eye-13yo',
+        'data-reports', 'design-eval', 'distill', 'doc-topology', 'docs-audit', 'eval-all', 'explore', 'eye-13yo',
         'finalize-crate',
         'gh-fix', 'gh-review', 'go-gl', 'hacker-eval', 'hiring-eval', 'later', 'markdown-converter',
         'media-ingest', 'merge-trivial', 'onepager', 'oracle', 'red-eval',
-        'python', 'research-analysis', 'resolve', 'rust', 'settle', 'sol',
+        'python', 'research-analysis', 'resolve', 'rust', 'settle', 'show-me', 'sol',
         'software-engineering', 'speed-demo', 'sub', 'sync-tools-skills', 'testing',
-        'trader', 'typescript', 'useless',
+        'trader', 'typescript', 'useless', 'cli', 'data', 'service', 'serena',
+        'codemap', 'port-to-go', 'sweep', 'scavenge',
     )),
     'agents/distill.md', 'agents/improve.md', 'agents/learn.md', 'agents/readme.md',
     'agents/refine.md', 'agents/visual.md',
@@ -149,6 +150,12 @@ RETIRED = {  # names the bundle shipped and dropped
     'hooks/style_lint.py', 'hooks/test_style_lint.py',
     'hooks/lib/caveman.py', 'hooks/reply_gate.py', 'hooks/test_reply_gate.py',
     'output-styles/80-caveman.md',
+    'skills/CLAUDE.md',
+    'skills/create/CLAUDE.md',
+    'skills/software/CLAUDE.md',
+    'skills/refine/AGENTS.md', 'skills/refine/py.md', 'skills/refine/readme.md',
+    'skills/refine/software.md', 'skills/refine/sql.md', 'skills/refine/ts.md',
+    'skills/refine/tsx.md',
 }
 
 def read(p):
@@ -470,12 +477,18 @@ loosen-only rule and the diff-and-ask of `SKILL.md` step 5.
 | `attribution.commit` | `""` | unset, Claude Code asks for a `Co-Authored-By` trailer; NEVER `attribution: false` — versions before v2.1.281 reject it and skip the whole file |
 | `attribution.pr` | `"🤖"` | unset, the reminder asks for the `Generated with [Claude Code]` footer, which WISDOM § Git bans |
 | `attribution.sessionUrl` | `false` | unset, a web or Remote Control session adds a session link, which WISDOM § Git bans |
-| `effortLevel` | `"high"`, set only when unset | the effort a session starts with; a value already there stays |
+| `model`, `effortLevel`, `modelSettings` | `"opus"`, `"high"`, the recommended per-model entries merged in | the model and effort a session starts with; Claude Code saves effort per model, and that entry wins over the top-level key |
 | `idleCompaction` | `true` | compacts an idle session before its prompt cache expires, so the next turn reads a short summary instead of the full uncached context |
 | `autoCompactEnabled` | `true` | compacts when the context fills; a `false` here wins over `~/.claude.json` |
+| `autoCompactWindow` | `1000000` | compacts at 1M tokens; unset, Claude Code compacts at the smaller window it tunes for the model |
 | `bashEditDiffEnabled` | `false` | unset, `auto` and `bypassPermissions` modes diff the tree around every Bash command; `CLAUDE_CODE_BASH_EDIT_DIFF` overrides it |
-| `crossSessionInbound`, `isolatePeerMachines` | `"refuse"`, `true` | v2.1.224+; unset, delivery between sessions follows their permission class — `SendMessage` stays allowed, it is also the subagent channel |
+| `crossSessionInbound`, `isolatePeerMachines` | `"accept"`, `true` | v2.1.224+; `accept` delivers each message from another session without a review stop, and `isolatePeerMachines` asks before a message leaves the machine; unset, delivery follows the sessions' permission class |
+| `env` privacy | `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`, `CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL=1` | no telemetry, error reports, `/feedback` or survey transcript uploads, auto-update or marketplace calls to Anthropic beyond the model API; it also turns off Remote Control and auto-update — `claude update` stays manual |
+| `env` autonomy | `CLAUDE_CODE_DISABLE_CRON=1`, `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=false`, `CLAUDE_CODE_ENABLE_AWAY_SUMMARY=0`, `CLAUDE_CODE_GOAL_CHECKIN_MINUTES=0` | no `/loop`, cron or wakeup tasks, no prompt suggestions, away recaps or goal check-ins; `idleCompaction` above still summarizes an idle session's own transcript |
+| `skipWebFetchPreflight`, `remoteControlAtStartup`, `disableArtifact` | `true`, `false`, `true` | WebFetch sends no hostname check to Anthropic, no session syncs its transcript at start, and no page publishes to Anthropic hosting |
 | `permissions.deny` | `Bash(rm -r*)`, `Bash(rm -R*)`, `Bash(rm -fr*)`, `Bash(rm --recursive*)` added | the recursive-removal guard; NEVER put the glob outside the parens — `Bash(rm -rf /)*` matches nothing |
+
+No local key opts out of model training: the owner sets it once per account, at claude.ai/settings/data-privacy-controls and in ChatGPT Settings → Data Controls.
 
 Apply the set (an absent `settings.json` starts as `{}`):
 
@@ -492,11 +505,18 @@ jq -s '(.[0].permissions.deny // []) as $d
   | .[0].attribution.pr = .[1].attribution.pr
   | .[0].attribution.sessionUrl = .[1].attribution.sessionUrl
   | .[0].bashEditDiffEnabled = .[1].bashEditDiffEnabled
-  | .[0].effortLevel //= .[1].effortLevel
+  | .[0].model = .[1].model
+  | .[0].effortLevel = .[1].effortLevel
+  | .[0].modelSettings = ((.[0].modelSettings // {}) * .[1].modelSettings)
   | .[0].idleCompaction = .[1].idleCompaction
   | .[0].autoCompactEnabled = .[1].autoCompactEnabled
+  | .[0].autoCompactWindow = .[1].autoCompactWindow
   | .[0].crossSessionInbound = .[1].crossSessionInbound
   | .[0].isolatePeerMachines = .[1].isolatePeerMachines
+  | .[0].env = ((.[0].env // {}) + (.[1].env | with_entries(select(.key | test("^CLAUDE_CODE_(DISABLE_(NONESSENTIAL_TRAFFIC|OFFICIAL_MARKETPLACE_AUTOINSTALL|CRON)|ENABLE_(PROMPT_SUGGESTION|AWAY_SUMMARY)|GOAL_CHECKIN_MINUTES)$")))))
+  | .[0].skipWebFetchPreflight = .[1].skipWebFetchPreflight
+  | .[0].remoteControlAtStartup = .[1].remoteControlAtStartup
+  | .[0].disableArtifact = .[1].disableArtifact
   | .[0].permissions.deny = $d + ([.[1].permissions.deny[] | select(startswith("Bash(rm "))] - $d)
   | .[0]' "$S" "$SRC/settings-recommended.json" > "$S.new" && mv "$S.new" "$S"
 ```
@@ -528,14 +548,46 @@ else `~/.codex/AGENTS.md`, never `~/.claude/CLAUDE.md`; skills from
 project `.codex/` config and enabled plugins — Kronael writes
 `~/.codex/hooks.json`. Bridge skills with symlinks, NEVER copies.
 
-- Global guidance: `~/.codex/AGENTS.md` is a REAL file holding the marked
-  block from `codex/AGENTS.md`, which tells Codex to read
-  `~/.claude/CLAUDE.md`. Absent → copy `codex/AGENTS.md` there. A symlink
-  resolving to `~/.claude/CLAUDE.md` → replace it with that copy; any other
-  symlink → conflict, show and ask. Existing real file → replace only the
-  Kronael block, else append it; NEVER overwrite content outside the markers.
-  An existing `~/.codex/AGENTS.override.md` shadows `AGENTS.md` — conflict,
-  show and ask. NEVER rely on project fallback names for global guidance.
+- Global guidance: `~/.codex/AGENTS.md` is a REAL file holding the Kronael
+  block: `codex/AGENTS.md` with the text of `~/.claude/CLAUDE.md` before its
+  end marker, so Codex loads the wisdom at every start. Run the script after
+  step 4, and on every later sync that finds the block: an old copy is stale
+  wisdom. It replaces a symlink to `~/.claude/CLAUDE.md`, writes a missing
+  file, replaces the block in a real file or appends it, and prints `wisdom
+  in block` when the block ends with the wisdom. Any other symlink and broken
+  markers are conflicts: show and ask. NEVER overwrite content outside the
+  markers. An existing `~/.codex/AGENTS.override.md` shadows `AGENTS.md` —
+  conflict, show and ask. NEVER rely on project fallback names for global
+  guidance.
+
+  ```sh
+  A="$HOME/.codex/AGENTS.md" B="$RUN/codex-block.md"
+  { grep -vx '<!-- kronael:end -->' "$SRC/codex/AGENTS.md"; echo
+    cat "$HOME/.claude/CLAUDE.md"; echo '<!-- kronael:end -->'; } > "$B"
+  mkdir -p "$HOME/.codex"
+  if [ -L "$A" ]; then
+    if [ "$(readlink -m "$A")" = "$(readlink -m "$HOME/.claude/CLAUDE.md")" ]; then
+      rm "$A"
+    else
+      echo "conflict: $A -> $(readlink "$A"); ask: replace, leave or skip"; exit 1
+    fi
+  fi
+  if [ ! -e "$A" ]; then
+    cp "$B" "$A"
+  elif [ "$(grep -cx '<!-- kronael:start -->' "$A")$(grep -cx '<!-- kronael:end -->' "$A")" = 11 ]; then
+    awk -v block="$B" '
+      $0 == "<!-- kronael:start -->" { while ((getline line < block) > 0) print line; skip = 1; next }
+      $0 == "<!-- kronael:end -->" { skip = 0; next }
+      !skip' "$A" > "$RUN/codex-agents.md" && cat "$RUN/codex-agents.md" > "$A"
+  elif grep -q 'kronael:\(start\|end\)' "$A"; then
+    echo "conflict: $A holds broken Kronael markers; show and ask"; exit 1
+  else
+    { echo; cat "$B"; } >> "$A"
+  fi
+  awk '$0 == "<!-- kronael:end -->" { b = 0 } b; $0 == "<!-- kronael:start -->" { b = 1 }' "$A" |
+    tail -n "$(wc -l < "$HOME/.claude/CLAUDE.md")" | cmp -s - "$HOME/.claude/CLAUDE.md" &&
+    echo "wisdom in block"
+  ```
 - `~/.codex/config.toml`: ensure the top-level key
   `project_doc_fallback_filenames = ["CLAUDE.md"]`, so Claude-only projects
   load in Codex. Insert it before the first `[table]` header, or append
@@ -543,6 +595,25 @@ project `.codex/` config and enabled plugins — Kronael writes
   header — TOML then makes it part of that table — and move a `CLAUDE.md`
   entry found under `[tui]` or `[tui.model_availability_nux]` to the
   top-level key.
+- `~/.codex/config.toml`: ensure the top-level key
+  `project_doc_max_bytes = 65536` the same way, and NEVER lower a higher
+  value. Codex cuts the instruction files on one root-to-directory path at
+  32 KiB together by default, the deepest file first.
+- Model in `${CODEX_HOME:-~/.codex}/config.toml`: ALWAYS set the top-level `model` and
+  `model_reasoning_effort` from `$SRC/codex/config.toml`, before the first
+  `[table]` header: Sol at high effort.
+- Privacy and autonomy in `${CODEX_HOME:-~/.codex}/config.toml`: ALWAYS set
+  `check_for_update_on_startup = false` as a top-level key, before the first
+  `[table]` header, and `analytics.enabled`, `feedback.enabled`,
+  `features.goals` and `features.daemon_auto_start` to `false`, all from
+  `$SRC/codex/config.toml`. They stop the metrics upload, `/feedback`
+  uploads, the startup release check, goals that continue turns unprompted
+  and the background daemon with its hourly updater. A daemon started before
+  this keeps its own updater: ALWAYS merge `{"updater": {"autoUpdateEnabled":
+  false}}` into `~/.codex/app-server-daemon/settings.json`, keeping other keys;
+  it applies at the daemon's next start. Codex already sends
+  `store: false`; NEVER write `disable_response_storage`, which no schema
+  knows. Source: [configuration schema](https://developers.openai.com/codex/config-schema.json).
 - Native checklist in `~/.codex/config.toml`: ALWAYS set the sync-owned
   `tools.update_plan.enabled` to `true` from `$SRC/codex/config.toml`.
   ALWAYS merge only this key, preserving other tool settings and tables.
@@ -558,9 +629,23 @@ project `.codex/` config and enabled plugins — Kronael writes
   table once if absent. NEVER append a duplicate `[tui]` on repeat syncs.
   ALWAYS preserve unrelated keys and tables, including model settings,
   credentials, hooks and other TUI settings.
-  The shipped configuration contains:
+  The shipped configuration:
 
   ```toml
+  model = "gpt-6.2-sol"
+  model_reasoning_effort = "high"
+  check_for_update_on_startup = false
+
+  [analytics]
+  enabled = false
+
+  [feedback]
+  enabled = false
+
+  [features]
+  goals = false
+  daemon_auto_start = false
+
   [tools.update_plan]
   enabled = true
 
@@ -660,20 +745,27 @@ ALWAYS skip a working, recent external tool; the CLI tools below refresh every s
 
 | Tool | Command | Skills |
 |------|---------|--------|
-| `ship` | `uv tool install git+https://github.com/kronael/ship` | /ship |
 | `agent-browser` | `bun install -g agent-browser` | /browse |
 | `codex` | `bun install -g @openai/codex` | /codex /dispatch |
-| `pi` | `bun install -g @mariozechner/pi-coding-agent` — then verify `pi --version` runs; see the note below | /pi |
+| `pi` | `bun install -g @earendil-works/pi-coding-agent` — then verify `pi --version` runs; see the note below | /pi |
 | `pyright` | `bun install -g pyright` | /py /ts /tsx |
 | `typescript-language-server` | `bun install -g typescript typescript-language-server` | /ts /tsx |
 | `pre-commit` | `uv tool install pre-commit` | all (hooks) |
 | `ast-grep` | `uv tool install --upgrade ast-grep-cli && rm -f ~/.local/bin/sg` — `--upgrade` because `ast-grep outline` needs a recent release (0.50 has it) | /astgrep |
 | `ruff` | `uv tool install ruff` | /py |
-| `serena` | `uv tool install -p 3.13 serena-agent && serena init`, then the config below | /serena |
+| `serena` | `uv tool install -p 3.13 serena-agent && serena init`, then the config below | /software |
 
-`pi` ships a `#!/usr/bin/env node` shebang but its TUI uses the `v` regex flag,
-which needs Node 20+. On an older system node every invocation dies with
-`SyntaxError: Invalid regular expression flags`, `--version` included. bun runs
+Once `pi` runs, ALWAYS merge `"enableAnalytics": false`, `"cacheWarming":
+"off"` and `"sessionShareDestination": "gist"` into
+`${PI_CODING_AGENT_DIR:-~/.pi/agent}/settings.json`, keeping every other key:
+no analytics opt-in, no idle model calls, and `/share` defaults to a gist, not
+the vendor's host; a project's own pi settings can override all three. Its
+version check and `/bug` upload stop under `PI_OFFLINE=1`, which § CLI tools'
+shell block exports for interactive shells; a process started outside one
+runs without it.
+
+`pi` ships a `#!/usr/bin/env node` shebang and declares Node 22.19+. On an
+older system node an invocation fails, `--version` included. bun runs
 it regardless, so when `pi --version` fails, put a wrapper earlier on PATH than
 `~/.bun/bin`:
 
@@ -681,13 +773,13 @@ it regardless, so when `pi --version` fails, put a wrapper earlier on PATH than
 cat > ~/.local/bin/pi <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
-exec "$HOME/.bun/bin/bun" "$HOME/.bun/install/global/node_modules/@mariozechner/pi-coding-agent/dist/cli.js" "$@"
+exec "$HOME/.bun/bin/bun" "$HOME/.bun/install/global/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js" "$@"
 SH
 chmod +x ~/.local/bin/pi
 ```
 
 **Serena** — an MCP server over the installed language servers that also
-edits. The `serena` skill runs it one-shot over stdio for a rename; NEVER
+edits. `software` → `serena.md` runs it one-shot over stdio for a rename; NEVER
 register it with `claude mcp add` or in `~/.codex/config.toml` — a
 registered server loads its tool list and manual into every session that
 touches it. After `serena init`, set three keys in
@@ -726,9 +818,9 @@ touches it. After `serena init`, set three keys in
 ALWAYS install ripwire when missing. `ripwire` (redhat-et, Apache-2.0) hands a coding
 agent a ranked, deterministic call-graph map of a repo — relevant symbols,
 callers, change-risk, tests to run — instead of blind grepping. Offline C++
-binary: no API key, no embeddings, no daemon, no network calls. The `codemap`
-skill is its entry point. Install the prebuilt binary only, at the version
-`codemap` was verified on (the installer verifies a mandatory sha256; its
+binary: no API key, no embeddings, no daemon, no network calls. `software` →
+`codemap.md` is its entry point. Install the prebuilt binary only, at the version
+`codemap.md` was verified on (the installer verifies a mandatory sha256; its
 `y/N` prompt reads nothing under Claude Code's `!`, so `RIPWIRE_INSTALL_YES=1`
 stands in for it — running the command is the consent):
 
@@ -740,12 +832,12 @@ RIPWIRE_NO_ACTIVATE=1 RIPWIRE_INSTALL_YES=1 RIPWIRE_VERSION=v0.6.5 RIPWIRE_REPO=
 - Without `RIPWIRE_NO_ACTIVATE=1` it also symlinks 16 of its 17 `ripwire-*`
   skills into `~/.claude/skills` (`ripwire-opt-remarks` stays staged unless
   `--contributor`) and activates for Codex when it finds `~/.codex` or
-  `~/.agents`. Each adds an always-on listing entry that `codemap` already
+  `~/.agents`. Each adds an always-on listing entry that `codemap.md` already
   covers. As symlinks they survive a sync without a keep-list line.
 - Its data-logging hooks stay OFF (gated behind an explicit `--hook`; even
   armed they log only a local hashed routing meter, never prompt/command/path
   text, `RIPWIRE_ROUTE_METER=0` to disable). Leave hooks off to keep it silent.
-- NEVER register ripwire as an MCP server — ALWAYS let `codemap` run the
+- NEVER register ripwire as an MCP server — ALWAYS let `codemap.md` run the
   CLI on demand.
 
 ## CLI tools (step 8)
@@ -764,11 +856,12 @@ one toolchain is missing — report that tool skipped and continue.
 | `udfix` | `cd udfix && make install` | needs a Go toolchain |
 | `kvs` | `cd kvs && make install` | key-value store on one SQLite file for scripts (`kvs/README.md`); needs a Go toolchain |
 | `speclint` | `cd speclint && make install` | the `specs` skill's linter; uv manages Python 3.13+ |
+| `ship` | `cd ship && make install` | the `ship` skill's CLI executor; uv manages Python 3.14+ |
 | `diskclean` | `cd diskclean && make install` | frees disk space in two levels (`-1`, `-2`), each asks y/N; `-l` lists only; bash only |
-| CDPATH | the block below, in `~/.bashrc` | `cd <project>` from `~/app`, `~/wk`, `~/sandbox`; always |
+| shell block | the block below, in `~/.bashrc` | `cd <project>` from `~/app`, `~/wk`, `~/sandbox`, and `PI_OFFLINE=1`; always |
 | `qemubox` | `cd qemubox && make install` | builds and exports a VM image — needs Docker and the host dependencies in `qemubox/README.md`; refresh every sync |
 
-The CDPATH block is a plain shell variable, not exported by the block: a
+The block's `CDPATH` is a plain shell variable, not exported: a
 script that inherits CDPATH can `cd` somewhere unexpected. Its first entry is
 empty, not `.`: the current directory still wins, and a `cd` into a local
 directory prints nothing, so `$(cd sub && pwd)` stays one line. A root that does not exist is
@@ -779,19 +872,21 @@ through the link:
 python3 - <<'PY'
 import os, re
 p = os.path.expanduser('~/.bashrc')
-BEGIN, END = '# >>> kronael cdpath >>>', '# <<< kronael cdpath <<<'
-block = [BEGIN, 'CDPATH=:$HOME/app:$HOME/wk:$HOME/sandbox', END]
+BEGIN, END = '# >>> kronael shell >>>', '# <<< kronael shell <<<'
+OLD = ('# >>> kronael cdpath >>>', '# <<< kronael cdpath <<<')
+block = [BEGIN, 'CDPATH=:$HOME/app:$HOME/wk:$HOME/sandbox', 'export PI_OFFLINE=1', END]
 lines = open(p).read().splitlines() if os.path.exists(p) else []
-if BEGIN in lines and END in lines[lines.index(BEGIN):]:
-    i = lines.index(BEGIN)
-    lines[i:lines.index(END, i) + 1] = block
-elif BEGIN in lines or END in lines:
-    raise SystemExit(f'{p}: a kronael cdpath marker without its pair; fix it by hand')
+pair = next(((b, e) for b, e in ((BEGIN, END), OLD) if b in lines), None)
+if pair and pair[1] in lines[lines.index(pair[0]):]:
+    i = lines.index(pair[0])
+    lines[i:lines.index(pair[1], i) + 1] = block
+elif pair or END in lines or OLD[1] in lines:
+    raise SystemExit(f'{p}: a kronael shell marker without its pair; fix it by hand')
 else:
     lines += ([''] if lines else []) + block
 open(p, 'w').write('\n'.join(lines) + '\n')
 others = [l for l in lines if re.match(r'\s*(export\s+)?CDPATH\b', l) and l != block[1]]
-print('CDPATH block written' + (f'; ~/.bashrc also sets it: {others}' if others else ''))
+print('shell block written' + (f'; ~/.bashrc also sets CDPATH: {others}' if others else ''))
 PY
 ```
 

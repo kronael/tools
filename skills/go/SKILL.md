@@ -1,7 +1,7 @@
 ---
 name: go
 description: Go development. NOT for non-Go code (use rs, py, ts, tsx, or sh).
-when_to_use: "editing .go files or writing Go code; gopls, gopls mcp, go fix, modernize, go_diagnostics, go_symbol_references, staticcheck, go vet, govulncheck, deadcode, testing/synctest, goleak, race detector, anthropic-sdk-go; goroutine, worker pool, channel, sync.WaitGroup, unbounded goroutines, errgroup; go-gl, glfw"
+when_to_use: "editing .go files or writing Go code; gopls, gopls mcp, go fix, modernize, go_diagnostics, go_symbol_references, staticcheck, go vet, govulncheck, deadcode, testing/synctest, goleak, race detector, anthropic-sdk-go; port to Go, faithful transcode, differential trace parity, golden trace; goroutine, worker pool, channel, sync.WaitGroup, unbounded goroutines, errgroup; go-gl, glfw"
 ---
 
 # Go
@@ -9,6 +9,10 @@ when_to_use: "editing .go files or writing Go code; gopls, gopls mcp, go fix, mo
 A desktop OpenGL app (go-gl/gl + go-gl/glfw — window and render loop,
 HiDPI/resize, alloc-free present, a movable GPU seam, data-dense screen
 design): read `gl.md` on top of this file.
+
+A faithful port of another language's program into Go — exact behavior,
+differential and golden traces: read `port.md` on top of this file; where they
+disagree, `port.md` wins (parity over idiom).
 
 ALWAYS Read `../software/code.md` before the first edit — it owns naming,
 comments, design and the boring-code rules. Also requires
@@ -42,17 +46,15 @@ sanitizers). Below are Go-specific additions.
   NEVER hand-rewrite loops into `range n`, `slices.Contains` or `wg.Go`. It
   also applies `//go:fix inline` directives.
 - ALWAYS `go_diagnostics` after every edit; fix to zero BEFORE running tests.
-- NEVER `go test ./...` unless asked — test only the packages you changed.
+- Per edit, test only the packages you changed; the full tier runs once before
+  the commit (`../software/testing.md` § Which tests to run).
 
 ## Static analysis
 
-- ALWAYS `go vet ./...` and `staticcheck ./...` before calling work done.
-- ALWAYS `govulncheck ./...` after touching `go.mod` — it reports only
-  vulnerabilities in symbols actually reachable, so a hit is real work.
+- ALWAYS `golangci-lint run ./...` (the `../software/strict-typing.md` set — it
+  runs vet and staticcheck) before calling work done.
+- ALWAYS `govulncheck ./...` after touching `go.mod`.
 - ALWAYS `deadcode ./...` after a refactor that removed call sites.
-- ALWAYS the `exhaustive` linter for switches on a named string/int type — the
-  compiler NEVER checks switch completeness, so a new enum value fails silently
-  at runtime.
 
 ## Build output
 
@@ -122,13 +124,11 @@ _ = resp.Body.Close()
 ```
 
 **Defer**: `defer func() { _ = x.Close() }()` is uglier than the problem.
-Use `//nolint:errcheck` with the reason on the line above — no inline text:
+Use `//nolint:errcheck // <reason>` — `nolintlint` `require-explanation`
+(`../software/strict-typing.md`) rejects any other form:
 ```go
-// body drained; close error unactionable
-defer resp.Body.Close() //nolint:errcheck
-
-// commit already succeeded; rollback is best-effort
-defer tx.Rollback(ctx) //nolint:errcheck
+defer resp.Body.Close() //nolint:errcheck // body drained; close error unactionable
+defer tx.Rollback(ctx) //nolint:errcheck // commit already succeeded
 ```
 
 **`_ =` in HTTP handlers** — `w.Write` failure means client disconnected;

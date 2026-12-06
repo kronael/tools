@@ -65,7 +65,7 @@ Classify (§2 above) with two GH additions:
 
 - Automated-reviewer (bot: `coderabbitai`, or any `login` ending `[bot]`)
   findings skew false-positive — before calling one (a), check it against the
-  project's `CLAUDE.md` design-invariants section and `BUGS.md`. A documented
+  project's `AGENTS.md` design-invariants section and `BUGS.md`. A documented
   invariant or by-design entry makes it (c) refuted, not a fix.
 - `isResolved: true` on a thread, or a bot's own "Addressed in ..." banner, is
   a CLAIM, not evidence — re-verify the finding at HEAD regardless of what

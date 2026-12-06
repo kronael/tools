@@ -61,7 +61,7 @@ tree, saved review plans or a workflow-specific backlog.
 
 ### 1. Recover scope and inspect the starting state
 
-ALWAYS reconcile the owner's messages, applicable CLAUDE.md, recent diary,
+ALWAYS reconcile the owner's messages, applicable AGENTS.md, recent diary,
 existing spec/plan, git history and active workers before dispatching work.
 Use `recall-memories` for referenced decisions. An owner asking to resume
 uses `continue`. Execution here stays within this change's accepted scope.
@@ -108,9 +108,8 @@ unresolved plan flaw.
 ALWAYS show the plan's scope, gates and finish line briefly. An approved
 brief authorizes its implementation, so NEVER add a routine plan-approval
 pause. Ask only when research exposes a material choice outside that brief.
-The brief never authorizes a redesign — a new contract, changed control
-flow or a cross-cutting change. ALWAYS record a concrete proposal through
-`bugs` and get the owner's sign-off before any redesign edit, per WISDOM.
+A redesign the brief did not ask for (WISDOM § Bug triage) ALWAYS needs a
+`bugs` proposal and the owner's sign-off before any edit.
 
 Completion criterion: current code supports the plan, every step has a real
 gate, and no unresolved owner decision blocks the first step.

@@ -18,7 +18,7 @@ Empty diff → say so and stop.
 Group files into ≤4 non-overlapping buckets by domain. Per bucket pick 3-5
 orthogonal lenses: correctness, simplicity, error handling, type safety, test
 coverage, security, performance, API contract, invariant/topology.
-ALWAYS hand a code bucket the `../refine/software.md` lenses (`code.md` hunts).
+ALWAYS hand a code bucket the `../software/refine.md` lenses (`code.md` hunts).
 
 **Invariant/topology lens** — topology/multiplicity/scope changes (one process
 split into many, a new scope-key on shared storage, a type gaining a collection
@@ -30,7 +30,7 @@ property silently disappears. ALWAYS check for this shape.
 ALWAYS select one fresh read-only review worker per bucket through `dispatch`.
 Queue under its capacity limits; provider runbooks own model and effort controls.
 Give each its lens, files, the language skills for those
-extensions, and the house rules from project CLAUDE.md — without them agents
+extensions, and the house rules from project AGENTS.md — without them agents
 propose fixes the project forbids. Findings only, no edits, each as
 `file:line — [lens] what / why it matters / fix if non-obvious`.
 
@@ -112,6 +112,6 @@ Present the report and WAIT. On "post", hand the survivors to `gh-comment`,
 which owns the distill and review-on-wisdom phases, the gate, batching,
 out-of-diff fallback and the `🤖` prefix — a whole-PR summary body included.
 The post leaves the review PENDING, and it stays so until the user asks for
-the submit; the hook then raises the permission dialog on the exact submit
+the submit; the hook then raises the permission prompt on the exact submit
 command (`gh-comment` § Submit). "post" and an answer to another question are
 not that ask.

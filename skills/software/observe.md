@@ -2,14 +2,13 @@
 
 ## Logging
 
-- Format: `Mon DD HH:MM:SS.fff [LEVEL] message key=value`
+- Format: `code.md` § Layout and formatting; `key=value` fields follow the message.
 - CRITICAL prefix for monitoring alerts
-- Log rotation via logrotate (not in app)
 - RUST_LOG: `info` (prod), `debug` (dev), `module::path=debug,info` (selective)
 
 ## Monitoring
 
-- Health: /.well-known/live, Metrics: /metrics (Prometheus)
+- Liveness and readiness: `service.md`. Metrics: /metrics (Prometheus)
 - Prometheus labels: NEVER unbounded values, ONLY bounded enums. High cardinality -> logs.
 
 ## Alerting
@@ -20,5 +19,5 @@
 ## Error Handling
 
 - Hierarchy: ApplicationError, InfrastructureError, DomainError
-- Exponential backoff: 100ms...1600ms, ONLY retry transient errors
+- Retries: `code.md` § System changes.
 - Alert on >10 persistent failures

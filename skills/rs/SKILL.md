@@ -70,18 +70,16 @@ cargo-fuzz, cargo-mutants, nextest). Below are Rust-specific additions.
   file must be wired this way and not declared from the parent.
 - Integration tests (cross-crate, external API surface) go in `tests/`
 - Inside `src/<module>_test.rs` use `crate::` paths, not `super::*`
-- `--test-threads=1` if global state via DashMap/RwLock
 - ALWAYS follow `../software/testing.md` § Testcontainers for shared container setup.
 - Testcontainers: dynamic port via `.get_host_port_ipv4()`
 
 ## Threading
 - Pin OS threads to specific CPU cores via core_affinity
-- Document exact core assignments in CLAUDE.md
+- Document exact core assignments in AGENTS.md
 - Generic services: set a panic handler `std::panic::set_hook(Box::new(|_| std::process::exit(0)));`. NEVER where the project bans `process::exit` — graceful-shutdown-sensitive code (e.g. trading engines that must cancel orders first) must signal the shutdown path instead.
 
 ## CLI with Clap
 - ALWAYS derive API, never builder
-- ALWAYS short flags for common options
 - Subcommands as enum variants with `#[command]`
 
 ## Error Handling
@@ -177,7 +175,7 @@ fn main() -> eyre::Result<()> {
   § Unwrap Safety owns its configuration and the binary's judgment calls.
 
 ## Refactor tools
-- ALWAYS rename with the `serena` skill, then its check for code behind a
+- ALWAYS rename with Serena (`software` → `serena.md`), then its check for code behind a
   disabled cargo feature — NEVER grep-and-edit.
 - NEVER `rust-analyzer ssr` — it rewrites files in place with no preview.
   ALWAYS a scoped `ast-grep scan` rule instead (`astgrep` skill).

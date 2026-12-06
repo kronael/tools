@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 import json
-import math
 import re
 import statistics
 import sys
@@ -8,17 +7,13 @@ from dataclasses import dataclass
 from dataclasses import field
 
 SKILL = 'caveman'
-COLUMNS = 80
-CEILING = 20
+CEILING = 50
 FENCE = re.compile(r'^[ \t]*((`|~)\2{2,})(?!\2)[\s\S]*?^[ \t]*\1\2*[ \t]*$', re.MULTILINE)
 LINK = re.compile(r'\[([^\]]*)\]\([^)]*\)')
 
 
-def rendered_lines(reply):
-    text = LINK.sub(r'\1', FENCE.sub('', reply)).strip()
-    return sum(
-        1 if not line.strip() else math.ceil(len(line) / COLUMNS) for line in text.split('\n')
-    )
+def count_words(reply):
+    return len(LINK.sub(r'\1', FENCE.sub('', reply)).split())
 
 
 @dataclass
@@ -27,13 +22,13 @@ class Window:
     pointed_prompts: int = 0
     is_loaded: bool = False
     unloaded_replies: int = 0
-    reply_lines: list[int] = field(default_factory=list)
+    reply_words: list[int] = field(default_factory=list)
     draft: str = ''
 
     def close_reply(self):
         if not self.draft:
             return
-        self.reply_lines.append(rendered_lines(self.draft))
+        self.reply_words.append(count_words(self.draft))
         if not self.is_loaded:
             self.unloaded_replies += 1
         self.draft = ''
@@ -62,14 +57,14 @@ class Window:
 
     def report(self, number):
         loaded = 'yes' if self.is_loaded else 'NO'
-        over = [n for n in self.reply_lines if n > CEILING]
-        median = statistics.median(self.reply_lines)
+        over = [n for n in self.reply_words if n > CEILING]
+        median = statistics.median(self.reply_words)
         return (
             f'window {number}: skill loaded {loaded}; '
-            f'replies before the load {self.unloaded_replies} of {len(self.reply_lines)}; '
+            f'replies before the load {self.unloaded_replies} of {len(self.reply_words)}; '
             f'hook line on {self.pointed_prompts} of {self.prompts} prompts; '
-            f'over {CEILING} lines {len(over)} of {len(self.reply_lines)} '
-            f'(median {median:g}, max {max(self.reply_lines)})'
+            f'over {CEILING} words {len(over)} of {len(self.reply_words)} '
+            f'(median {median:g}, max {max(self.reply_words)})'
         )
 
 
@@ -96,7 +91,7 @@ def read_windows(lines):
             record = json.loads(line)
         except ValueError:
             continue
-        if record.get('isSidechain'):
+        if record.get('isSidechain') or record.get('isApiErrorMessage'):
             continue
         kind = record.get('type')
         if kind == 'system' and record.get('subtype') == 'compact_boundary':
@@ -110,7 +105,7 @@ def read_windows(lines):
             for block in record.get('message', {}).get('content') or []:
                 windows[-1].add_assistant_block(block)
     windows[-1].close_reply()
-    return [window for window in windows if window.reply_lines]
+    return [window for window in windows if window.reply_words]
 
 
 def main():

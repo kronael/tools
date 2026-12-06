@@ -23,6 +23,7 @@ TARGETS = {
 CONTEXT_EVENTS = {'UserPromptSubmit', 'PreToolUse', 'PostToolUse'}
 NUDGE_TARGETS = {'prompt_nudge', 'pretool_nudge', 'post_tool_nudge', 'stop'}
 SKILLS_DIR = Path.home() / '.claude' / 'skills'
+RULES_INTRO = 'This session works in '
 
 
 def codex_skill_names() -> frozenset[str]:
@@ -135,7 +136,10 @@ def rewrite_nudge_output(output: dict[str, Any], target: str) -> None:
         return
     context = hook_output.get('additionalContext')
     if isinstance(context, str):
-        hook_output['additionalContext'] = rewrite_skill_refs(context)
+        cut = context.find(RULES_INTRO)
+        if cut < 0:
+            cut = len(context)
+        hook_output['additionalContext'] = rewrite_skill_refs(context[:cut]) + context[cut:]
 
 
 def translate_output(stdout: str, event: str, target: str = '') -> str:

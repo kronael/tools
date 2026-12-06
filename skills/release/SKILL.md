@@ -14,7 +14,7 @@ version, CHANGELOG and tag.
 
 ## Process
 
-0. **Read local CLAUDE.md** — `Read` the project's `CLAUDE.md` (at CWD).
+0. **Read local AGENTS.md** — `Read` the project's `AGENTS.md` (at CWD).
    Look for a `## Release` section. Any directive there **overrides** the
    defaults in this skill. Common overrides to watch for:
    - `No tagged releases` → skip step 6 entirely (no `git tag`)
@@ -43,9 +43,9 @@ version, CHANGELOG and tag.
      in a monorepo gets bumped independently)
    - Rust: `Cargo.toml` `version = "..."`
    - JS/TS: `package.json` `"version": "..."`
-   - CLAUDE.md may pin which file is canonical when multiple exist;
+   - AGENTS.md may pin which file is canonical when multiple exist;
      otherwise discover the deepest one and bump there.
-   - ALWAYS bump the project version wherever `README.md`/`CLAUDE.md` state it.
+   - ALWAYS bump the project version wherever `README.md`/`AGENTS.md` state it.
 3. **Changelog** — `CHANGELOG.md` at repo root.
    - File exists with `[Unreleased]` → move to `[vX.Y.Z] — YYYYMMDD`.
    - File missing → create one ONLY when the project publishes versions to
@@ -95,7 +95,7 @@ version, CHANGELOG and tag.
    - **Group only when forced**: >6 bullets → collapse related ones
      (`• Voice & media — send_voice + per-platform dispatch`). 3 sharp
      bullets beat 6 padded ones.
-   - Project may pin tagline/footer in its CLAUDE.md `## Announcing`
+   - Project may pin tagline/footer in its AGENTS.md `## Announcing`
      section — that overrides.
 
    **Pass B — the `### Added / ### Changed / ### Fixed` body.**
@@ -131,7 +131,7 @@ version, CHANGELOG and tag.
    (`gh release create`) — the annotated tag is the release, and its push is
    the publication.
 4. **Verify** — `make test`, `make smoke` if defined, and every release gate
-   the project's CLAUDE.md names. For monorepos with sibling deployables, run
+   the project's AGENTS.md names. For monorepos with sibling deployables, run
    each subdir's `make test` too. Before the first gate, read each target for
    its required variables and set them; run a gate that needs `sudo`, docker
    or a tool cache outside the agent sandbox.
@@ -155,8 +155,9 @@ version, CHANGELOG and tag.
    - Pick a version NOT already tagged. If `git rev-parse -q --verify vX.Y.Z`
      succeeds, that version is taken — bump to the next free patch (prevents a
      duplicate when a rebase or a parallel release already minted it).
-   - If the tag name exists but points at a DIFFERENT / orphaned commit (e.g.
-     rebased away), recreate it the same way:
+   - A tag already on origin (`git ls-remote --tags origin`) is reported,
+     NEVER re-pointed. If an unpushed tag name points at a DIFFERENT / orphaned
+     commit (e.g. rebased away), recreate it the same way:
      `git tag -d vX.Y.Z && git tag -a vX.Y.Z -F <message file>`. NEVER
      leave a version tag on an orphaned commit.
    - After a rebase renumbers releases, re-point EVERY affected tag (delete the

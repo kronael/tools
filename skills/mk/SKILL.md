@@ -91,7 +91,7 @@ $(TOOL_A): ; $(call DOWNLOAD,https://...,abc...,...)
 | `check`     | Lint + format check (ruff or equivalent)     |
 | `right`     | Type check (pyright or equivalent)           |
 | `test`      | Fast unit tests                              |
-| `integration` | Integration / e2e tests                    |
+| `test-all`  | Unit + integration — what CI runs            |
 | `clean`     | Remove build artifacts                       |
 
 CI pipelines call these targets by name — keep them consistent across components.

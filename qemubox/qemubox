@@ -15,7 +15,8 @@ QEMU="${QEMUBOX_QEMU:-qemu-system-x86_64}"
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 EPHEMERAL_DIRS=(node_modules .venv .next .turbo .cache)
 TMP_WORKDIR=/tmp/work
-agent_tokens=(CLAUDE_CODE_OAUTH_TOKEN OPENAI_API_KEY CODEX_API_KEY)
+agent_tokens=(CLAUDE_CODE_OAUTH_TOKEN OPENAI_API_KEY CODEX_API_KEY
+    ANTHROPIC_API_KEY GEMINI_API_KEY)
 
 name_override=""
 entrypoint="claude"
@@ -23,15 +24,12 @@ entrypoint_explicit=""
 network=1
 ssh_agent=""
 gpg_sock=""
-docker_sock=""
-docker_remote=""
 persist_builds=""
 eph_no_tmpfs=""
 tmp_session=""
 mount_sensitive=""
 new_session=""
 gcloud_creds=""
-gpg_forward=""
 untrusted=""
 session_pid=""
 args=()
@@ -45,7 +43,7 @@ mount_srcs=()
 mount_dests=()
 mount_modes=()
 
-host_cfg_files=(.claude.json .gitconfig)
+host_cfg_files=(.claude.json .gitconfig .claude/CLAUDE.md)
 
 usage() {
     cat <<EOF
@@ -59,14 +57,16 @@ Usage: qemubox [options] [tool] [dirs...] [tool-args...]
 Tools (first positional arg -- no leading dash):
     (default)       Claude Code, opus @ high effort
     claude          Claude Code, opus (same as default)
-    codex           Codex -m gpt-6.1-sol @ high
-    haiku           Claude Code --model claude-haiku-4-5-20251001
+    codex           Codex -m gpt-6.2-sol @ high
+    haiku           Claude Code --model claude-haiku-5-5
     sonnet          Claude Code --model claude-sonnet-5-5 --effort high
     opus            Claude Code --model claude-opus-5-5 --effort high
-    fable           Claude Code --model claude-fable-5-1 --effort high
-    gpt             Codex -m gpt-6-astra @ high
-    mini            Codex -m gpt-5.4-mini
+    fable           Claude Code --model claude-fable-5-2 --effort high
+    gpt             Codex -m gpt-6.2-astra @ high
+    mini            Codex -m gpt-6-luna
     spark           Codex -m gpt-5.3-codex-spark
+    pi              Pi, its own default model (resume: pi --continue)
+    agy             Antigravity CLI, its own default model (resume: agy --continue)
     bash|zsh|sh     Interactive login shell (sh is an alias for bash)
     exec <cmd>      Run <cmd> in the box, every later arg passed through
     <any cmd>       Any binary installed in the VM
@@ -91,8 +91,7 @@ Options:
                but still mount the project dir(s). --untrusted also works.
                The agent cannot authenticate here -- use it for bash/build/test.
     -A         Forward SSH agent
-    -D         Forward Docker socket over SSH
-    -K         Forward gpg-agent (commit signing); off by default
+               The gpg-agent extra socket is forwarded in every trusted session (not under -U)
     -S         Accepted; guest user already has sudo
     -g         Forward GH_TOKEN / GITHUB_TOKEN into the session
     -G         Mount ~/.config/gcloud ro
@@ -138,7 +137,7 @@ Build: QEMUBOX_SOURCE=<tools repo> QEMUBOX_DOCKER="docker"
 Readiness: QEMUBOX_READY_TIMEOUT=180 (seconds)
 Resume: QEMUBOX_RESUME_FREE=2048 MiB free before io-error resume; 0 disables
 Config: ~/.qemuboxrc defaults; project .qemuboxrc safe flags only.
-        Project files cannot set -A/-D/-K/-S/-T/-n/-d/-x.
+        Project files cannot set -A/-S/-T/-n/-d/-x.
 Lifecycle: each VM is the systemd user unit qemubox@<name>; it stops after
            QEMUBOX_LINGER=1200 seconds with no session; disk survives until rm.
 Stop: qemubox stop powers the guest off (systemd kills qemu after 10s);
@@ -607,11 +606,9 @@ ssh_box() {
     [ -n "$ssh_agent" ] && agent=(-A)
     gpg=()
     [ -n "$gpg_sock" ] && gpg=(-o StreamLocalBindUnlink=yes -R "$GUEST_HOME/.gnupg/S.gpg-agent:$gpg_sock")
-    docker=()
-    [ -n "$docker_sock" ] && docker=(-R "$docker_remote:$docker_sock")
     exec ssh -o ServerAliveInterval=0 "${agent[@]}" "${ssh_opts[@]}" \
         -o ExitOnForwardFailure=yes \
-        "${gpg[@]}" "${docker[@]}" \
+        "${gpg[@]}" \
         "$GUEST_USER@127.0.0.1" "$@"
 }
 
@@ -662,6 +659,7 @@ stage_host_cfg() {
     chmod 700 "$cfg"
     for rel in "${host_cfg_files[@]}"; do
         if [ -f "$HOME/$rel" ]; then
+            mkdir -p "$(dirname -- "$cfg/$rel")"
             cp -pL "$HOME/$rel" "$cfg/$rel"
         else
             rm -f "$cfg/$rel"
@@ -925,7 +923,7 @@ detect_gpg() {
         return
     fi
     if [ -n "$gpg_sock" ]; then
-        note "-K: host gpg-agent not answering ($gpg_sock); run 'gpgconf --launch gpg-agent' -- not forwarding"
+        note "gpg: host gpg-agent not answering ($gpg_sock); run 'gpgconf --launch gpg-agent' -- not forwarding"
     fi
     gpg_sock=""
 }
@@ -992,7 +990,8 @@ remove_box() {
     fi
     if [ -d "$dir/hostcfg" ]
     then
-        rmdir "$dir/hostcfg/.gnupg" "$dir/hostcfg" || return 1
+        find "$dir/hostcfg" -mindepth 1 -type d -empty -delete
+        rmdir "$dir/hostcfg" || return 1
     fi
     rmdir "$dir" || return 1
     echo "removed qemubox-$name"
@@ -1404,15 +1403,6 @@ apply_flag() {
         H) network="" ;;
         U) untrusted=1; network="" ;;
         A) ssh_agent=1 ;;
-        D)
-            if [ -S /var/run/docker.sock ]; then
-                docker_sock=/var/run/docker.sock
-                docker_remote="$GUEST_HOME/.docker/run/docker.sock"
-                envs+=("DOCKER_HOST=unix://$docker_remote")
-            else
-                warnings+=("-D ignored: /var/run/docker.sock is not available")
-            fi ;;
-        K) gpg_forward=1 ;;
         S) warnings+=("-S ignored: qemubox guest user already has passwordless sudo") ;;
         P) persist_builds=1 ;;
         B) eph_no_tmpfs=1 ;;
@@ -1426,6 +1416,7 @@ apply_flag() {
                 envs+=("GITHUB_TOKEN=$GITHUB_TOKEN")
             fi ;;
         G) gcloud_creds=1 ;;
+        \?) echo "qemubox: unknown option -$2" >&2; usage >&2; exit 2 ;;
         *) usage >&2; exit 2 ;;
     esac
 }
@@ -1450,10 +1441,10 @@ project_rc() {
         [[ "${rc_tokens[$i]}" != --no-ephemeral ]] || rc_tokens[$i]=-P
     done
     OPTIND=1
-    while getopts ":n:d:x:e:v:HKUADgGPBTSN" opt "${rc_tokens[@]}"
+    while getopts ":n:d:x:e:v:HUAgGPBTSN" opt "${rc_tokens[@]}"
     do
         case "$opt" in
-            A|D|K|S|T|n|d|x)
+            A|S|T|n|d|x)
                 echo "qemubox: ignoring -$opt in project .qemuboxrc" \
                     "(use ~/.qemuboxrc)" >&2 ;;
             *) apply_flag "$opt" "${OPTARG:-}" ;;
@@ -1476,13 +1467,13 @@ tool_cmd() {
     local opts=() arg has_model=""
     case "$1" in
         claude) cmd=(claude); opts=(--model claude-opus-5-5 --effort high) ;;
-        codex) cmd=(codex); opts=(-m gpt-6.1-sol -c model_reasoning_effort=high) ;;
-        haiku) cmd=(claude); opts=(--model claude-haiku-4-5-20251001) ;;
+        codex) cmd=(codex); opts=(-m gpt-6.2-sol -c model_reasoning_effort=high) ;;
+        haiku) cmd=(claude); opts=(--model claude-haiku-5-5) ;;
         sonnet) cmd=(claude); opts=(--model claude-sonnet-5-5 --effort high) ;;
         opus) cmd=(claude); opts=(--model claude-opus-5-5 --effort high) ;;
-        fable) cmd=(claude); opts=(--model claude-fable-5-1 --effort high) ;;
-        gpt) cmd=(codex); opts=(-m gpt-6-astra -c model_reasoning_effort=high) ;;
-        mini) cmd=(codex); opts=(-m gpt-5.4-mini) ;;
+        fable) cmd=(claude); opts=(--model claude-fable-5-2 --effort high) ;;
+        gpt) cmd=(codex); opts=(-m gpt-6.2-astra -c model_reasoning_effort=high) ;;
+        mini) cmd=(codex); opts=(-m gpt-6-luna) ;;
         spark) cmd=(codex); opts=(-m gpt-5.3-codex-spark) ;;
         sh|bash) cmd=(bash -l) ;;
         zsh) cmd=(zsh -l) ;;
@@ -1507,8 +1498,8 @@ rm_matches() {
 
 apply_untrusted() {
     local dropped="" e kept=()
-    [ -n "$ssh_agent$docker_sock$gpg_forward$gcloud_creds" ] && dropped=1
-    ssh_agent=""; docker_sock=""; docker_remote=""; gpg_forward=""; gcloud_creds=""
+    [ -n "$ssh_agent$gcloud_creds" ] && dropped=1
+    ssh_agent=""; gcloud_creds=""
     for e in "${envs[@]}"; do
         case " GH_TOKEN GITHUB_TOKEN DOCKER_HOST ${agent_tokens[*]} " in
             *" ${e%%=*} "*) dropped=1 ;;
@@ -1516,9 +1507,9 @@ apply_untrusted() {
         esac
     done
     envs=("${kept[@]}")
-    [ -n "$dropped" ] && warnings+=("-U: dropping credential-forwarding flags (-A/-D/-K/-G/-g) and agent tokens; untrusted mode injects nothing")
+    [ -n "$dropped" ] && warnings+=("-U: dropping credential forwarding (-A/-G/-g, gpg-agent) and agent tokens; untrusted mode injects nothing")
     case "${cmd[0]:-}" in
-        claude|codex)
+        claude|codex|pi|agy)
             warnings+=("-U: no credentials injected; the agent cannot authenticate -- use bash/build/test") ;;
     esac
 }
@@ -1537,7 +1528,7 @@ assemble_mounts() {
         host_cfg="$(box_dir "$name")/hostcfg"
         stage_host_cfg "$host_cfg"
         add_mount "$host_cfg" "/mnt/qemubox-home" ro
-        for d in .claude .codex .agents; do
+        for d in .claude .codex .agents .pi; do
             add_mount "$HOME/$d" "$HOME/$d" rw
         done
         add_mount "$HOME/.claude/plugins" "$HOME/.claude/plugins" ro
@@ -1677,7 +1668,7 @@ for a in "$@"; do
 done
 set -- "${_args[@]}"
 
-while getopts ":n:d:x:e:v:HKUADgGPBTSN" opt; do
+while getopts ":n:d:x:e:v:HUAgGPBTSN" opt; do
     apply_flag "$opt" "${OPTARG:-}"
 done
 shift $((OPTIND - 1))
@@ -1751,11 +1742,19 @@ name="$(box_name "${name_override:-${primary##*/}}")"
 
 for var in "${agent_tokens[@]}"
 do
-    [ -z "${!var:-}" ] || add_env "$var"
+    case "$var" in
+        ANTHROPIC_API_KEY) [ "${cmd[0]:-}" = pi ] || continue ;;
+        GEMINI_API_KEY) [[ "${cmd[0]:-}" = pi || "${cmd[0]:-}" = agy ]] || continue ;;
+    esac
+    [ -n "${!var:-}" ] || continue
+    case " ${envs[*]%%=*} " in
+        *" $var "*) continue ;;
+    esac
+    add_env "$var"
 done
 [ -n "$untrusted" ] && apply_untrusted
 
-[ -n "$gpg_forward" ] && detect_gpg
+[ -n "$untrusted" ] || detect_gpg
 [[ "$LINGER" =~ ^[0-9]{1,9}$ ]] || {
     echo "qemubox: QEMUBOX_LINGER must be whole seconds, at most 9 digits, got '$LINGER'" >&2
     exit 2

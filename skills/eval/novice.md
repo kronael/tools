@@ -3,8 +3,7 @@
 Solo UX evaluation through one persona: a bright 13-year-old novice
 **who can read the manual**. Goal: find what's confusing, what only
 the manual explains, what stays unclear even after the manual.
-Methodology source: `<cwd>/docs/ux-13yo/research-uxtest.md`. Produced
-by `scavenge`.
+Methodology source: `<cwd>/docs/ux-13yo/research-uxtest.md`.
 
 ## When to invoke / NOT
 
@@ -60,7 +59,7 @@ Six prompts, fixed order, each `pass / fail / NA` + one sentence:
 3. Create `<cwd>/docs/ux-13yo/` if missing. Drop methodology
    (`research-uxtest.md`), protocol (`protocol.md`), template
    (`report-template.md`). If they don't exist, scavenge them via
-   `scavenge`.
+   `wisdom` → `scavenge.md`.
 4. **Scaffold every per-screen report file NOW**, before walking
    anything. Each file has these headings empty, ready to fill:
    - `## Cold findings (pre-manual)` — appended during steps 1–11
@@ -184,4 +183,3 @@ Full methodology: `<cwd>/docs/ux-13yo/research-uxtest.md`.
 Oracle critiques (v1 + v2):
 `<cwd>/docs/ux-13yo/oracle-critique.md`,
 `<cwd>/docs/ux-13yo/oracle-skills-critique.md`.
-Skill that produced this one: `scavenge`.

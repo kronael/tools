@@ -43,7 +43,7 @@ curl -fsSL https://pi.dev/install.sh | sh
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 ```
 Node/npm or the curl script; no cloud account required ([README][readme],
-[pi.dev usage][usage]). Mirror package `@mariozechner/pi-coding-agent` exists on
+[pi.dev usage][usage]). The earlier package `@mariozechner/pi-coding-agent` is deprecated on
 npm ([npm][npm]). Binary name after install: `pi`.
 
 ## Non-interactive invocation (the `codex exec` analog)
@@ -110,10 +110,9 @@ bash/edit/write non-interactively ([README][readme], [blog][blog]). It is
 open-source, local, no paid-cloud lock-in — it passes the kronael "local only"
 bar (BYOK key, same as codex). Minor caveats, none blocking:
 
-1. **No non-interactive auth-probe command.** Can't replicate `codex login
-   status` directly. Workaround: check that `ANTHROPIC_API_KEY` (or chosen
-   provider key) is set, or a cached credential exists under `~/.pi/`, before
-   invoking; optionally a trivial `pi -p "ok"` smoke probe.
+1. **Auth probe.** `pi auth check --provider <provider>` reports `ready`,
+   `not_ready` or `invalid` without a model call (pi 1.8.0), the analog of
+   `codex login status`.
 2. **Runs with full host privileges by default** — fine (desirable) inside a
    container, but the wrapper should note it, mirroring our codex danger-mode
    caveat. To *restrict* instead, `--tools read,grep,find,ls` or

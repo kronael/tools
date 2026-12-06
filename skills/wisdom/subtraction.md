@@ -71,7 +71,7 @@ model.
 1. `skills/global/SKILL.md` — loaded in every session.
 2. `skills/software/code.md` and the language skills (`rs`, `py`, `go`, `ts`,
    `tsx`, `sh`, `sql`) — loaded on every code edit.
-3. Domain skills (`ops`, `cli`, `data`, `service`, `solana`, `htmx`, …).
+3. Domain skills (`ops`, `solana`, `htmx`, …).
 4. Workflow skills last (`commit`, `ship`, `refine`, `release`, `merge`,
    `kronael/sync`): a workflow survives by definition; test only their
    free-standing prose rules.

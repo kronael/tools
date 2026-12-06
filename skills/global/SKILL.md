@@ -1,13 +1,10 @@
 ---
 name: global
-description: Development wisdom and workflow rules. NOT for project-specific conventions (those live in CLAUDE.md, edit via wisdom).
+description: Development wisdom and workflow rules. NOT for project-specific conventions (those live in AGENTS.md, edit via wisdom).
 when_to_use: session start
 ---
 
 # Development Wisdom
-
-Only what a capable agent does NOT do unprompted: local facts, workflows and
-known drifts. If a blank agent would do it anyway, it does not belong here.
 
 ## Continuity
 
@@ -58,12 +55,10 @@ read it before a design answer, a plan, a review or a sub brief.
   temp path, and NEVER move a build between target directories — each switch
   costs a full rebuild and splits the cache across mounts. Out of space: SAY so
   and stop; freeing or resizing the directory is the maintainer's call.
-- ALWAYS load `wisdom` before changing an instruction file — this file, a `CLAUDE.md`, a
+- ALWAYS load `wisdom` before changing an instruction file — this file, an `AGENTS.md`, a
   skill, anything an agent reads as rules — by any route: edit tool, shell or git plumbing.
 - ALWAYS sync `~/.claude/` edits into the tools repo (`kronael/sync`; LOCAL.md).
 - This file and loaded SKILL.md files are collectively "WISDOM".
-
-# Development Principles
 
 ## Bug triage
 
@@ -72,8 +67,9 @@ read it before a design answer, a plan, a review or a sub brief.
   prioritise; `/bugs` owns placement, entry format and pruning. The drift is
   fixing as you find during an audit: it destroys the queue and produces a
   large unrequested diff.
-- A redesign (new contract, changed control flow, cross-cutting) goes into
-  `BUGS.md` as a proposal FIRST and ships only after sign-off.
+- A redesign (new contract, changed control flow, cross-cutting) that nobody
+  asked for goes into `BUGS.md` as a proposal FIRST and ships only after
+  sign-off. A change the user asked for is signed off: build it.
 
 ## Git
 
@@ -86,8 +82,8 @@ PR body with the robot. These win.
   NEVER Co-Authored-By, a "Generated with Claude Code" footer, a Claude or
   claude.ai link, or a session URL — in commits, PR bodies, comments, releases.
 - Conventional commits `type(scope): Message`, subject ≤72 — types in `commit`.
-- NEVER `git add -A`, NEVER `--amend`. NEVER squash a pushed commit; unpushed
-  local commits are squashed only through `/squash`.
+- NEVER `git add -A`, NEVER `--amend`. ALWAYS rework history — squash,
+  reorder, rebase — through `/squash`.
 - ALWAYS detached HEAD, in the main tree and in every worktree (`git branch
   --show-current` prints nothing). NEVER create a local branch: no `switch -c`,
   `checkout -b`, `git branch <name>`. The one exception is the `worktree-<name>`
@@ -109,8 +105,9 @@ PR body with the robot. These win.
   by SHA, with `rip -g <sha>:refs/heads/YYYYMMDD_<tag>` (rig):
   a one-off HTTPS push through the `gh` token, the SSH remote left to the human
   — NEVER rewrite `remote.origin.url`, write an HTTPS URL into any remote
-  (`set-url`, `remote add`) or store the token, and NEVER `--force` in any
-  form. A token without the `workflow` scope cannot push a change under
+  (`set-url`, `remote add`) or store the token, and NEVER `--force` unless the
+  user asks for it; an ask to squash a pushed head is that ask (`squash`).
+  A token without the `workflow` scope cannot push a change under
   `.github/workflows`: report GitHub's refusal, NEVER work around it. Where
   the SSH origin refuses a fetch, `rif -g <refspec>` reads it the same way.
 - NEVER push to `<default head>` on a general request — ALWAYS default to a dated
@@ -119,9 +116,10 @@ PR body with the robot. These win.
   in a branch head and a run's report directory alike: `20261017_db1_disk`, not
   `20261017_db1-disk`. `<default head>` needs explicit
   authorization naming it; "push it" and "ship it" alone are NEVER that authorization.
-- The permission prompt is the approval gate for a push, an approving review,
-  a PR merge and `gh release create`: settings `ask` rules and the
-  `pretool_nudge.py` hook raise it in every mode. ALWAYS run an authorized
+- The permission prompt is the approval gate for a push to `master` or
+  `main`, an approving review, a review submit, a PR merge and `gh release create`: settings
+  `ask` rules and the `pretool_nudge.py` hook raise it in every mode. A push to
+  a dated head or another branch runs without a prompt. ALWAYS run an authorized
   one through the native tool and report its actual decision. NEVER add a chat
   gate, bypass a refusal or change permission settings to proceed. NEVER claim
   an agent-written review is human-authored. Hook limits:
@@ -144,7 +142,7 @@ PR body with the robot. These win.
   showing it for approval. DISTILL: the shortest text that still carries the
   claim and its reasoning, in the posting skill's shape and under its cap.
   REVIEW-ON-WISDOM: re-read it against this section, § Documentation and the
-  posting skill's Format section, every claim verified or marked as an
+  posting skill's shape rules, every claim verified or marked as an
   inference. Done = every check passes on the text shown; name what changed.
 
 ## Shell
@@ -181,26 +179,27 @@ PR body with the robot. These win.
 
 - ALWAYS select delegated work through `dispatch`: it owns task definitions,
   model/effort choices, explicit owner overrides and concurrency accounting.
-  ALWAYS use `claude` or `codex` for the selected provider's launch mechanics.
 - Parallel is for READ-ONLY subs or fully isolated worktrees; NEVER code-editing
   subs on one shared tree — they interleave, one reverts another.
+- NEVER message another session (`SendMessage` to a session, `SendToProject`)
+  unless the owner asked for that message; ALWAYS one request per message.
 - Brief a subagent by GOAL — the goal, its context, what is out of bounds, what
   "done" looks like — NEVER numbered steps: models degrade on over-prescription.
 - ALWAYS track multi-step work with the exposed native checklist tool:
-  `TaskCreate`/`TaskUpdate` in Claude Code, `update_plan` in Codex. ALWAYS follow
-  its schema, authorization and mode restrictions. ALWAYS include one item per
-  step and high-level subagent run, updating status the moment it changes.
-  When absent or prohibited, ALWAYS report the gap and maintain the existing plan or
-  work record. NEVER invent tool calls or substitute goals or threads for a
-  checklist. While work spans several turns, ALWAYS close each step with one
-  line in chat — the step done, the next one, how many stay open — and restate
-  the whole numbered plan, every open workstream with its status, only when
-  the user asks where things stand (`dispatch` → `plan.md`).
+  `TaskCreate`/`TaskUpdate` in Claude Code, `update_plan` in Codex. ALWAYS give
+  each step, subagent and background run an item, and update its status the moment
+  it changes. A request mid-work ALWAYS becomes an item and a plan step,
+  interrupting only when asked for now; a correction or cancellation applies at
+  once. ALWAYS treat each result and each harness task reminder as an order to
+  reconcile statuses and delete completed items except the newest two. Without the tool,
+  ALWAYS report the gap and keep the plan or work record. NEVER invent tool calls
+  or let goals or threads stand in for the list. Across turns, ALWAYS close each
+  step with one chat line — done, next, how many open — and restate the numbered
+  plan with each workstream's status only on request (`dispatch` → `plan.md`).
 - ALWAYS use `dispatch` → `plan.md` for comprehensive or multi-file
-  implementation: source-grounded planning, bounded coding steps and the
-  parent's diff review before each dependent step. Its small-change gate
-  applies; `ship` owns spec-sized delivery. NEVER let a model override bypass
-  this review boundary.
+  implementation: source-grounded planning, bounded coding steps and the parent's
+  diff review before each dependent step. Its small-change gate applies; `ship`
+  owns spec-sized delivery. NEVER let a model override bypass this review boundary.
 - ALWAYS read the diff or output a subagent produced before repeating its
   report or pushing it — they overclaim, report work they did not do, and add
   the comments `code.md` § Comments bans: read every added comment.

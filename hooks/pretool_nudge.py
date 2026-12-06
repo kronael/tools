@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -58,6 +59,16 @@ EXT_SKILLS = {
     '.j2': '/htmx',
     '.heex': '/htmx',
 }
+RULES_FILES = ('AGENTS.md', 'CLAUDE.md')
+RULES_MAX_BYTES = 40_000
+SHELL_TOKEN_RE = re.compile(
+    r"""(?:'[^']*'|"(?:\\[\s\S]|[^"\\])*"|\\[\s\S]|[^\s;&|()'"\\])+|[;&|()\n]"""
+)
+SHELL_QUOTE_RE = re.compile(r"""'([^']*)'|"((?:\\[\s\S]|[^"\\])*)"|\\([\s\S])""")
+SHELL_SEPARATORS = frozenset(';&|()\n')
+SHELL_WRAPPERS = frozenset({'sudo', 'env', 'time', 'command', 'exec'})
+SHELL_DIRS_MAX = 32
+CD_FLAGS = frozenset({'-L', '-P', '-e', '-@', '--'})
 CODE_SKILLS = frozenset({*EXT_SKILLS.values(), '/mk'})
 
 
@@ -248,15 +259,22 @@ def process(data: object) -> dict | None:
                 'decision': 'block',
                 'reason': f'block: unsafe command blocked ({reason}).',
             }
-        refused = command_reason(command, data.get('cwd'), data.get('transcript_path'))
+        refused = command_reason(command, data.get('cwd'))
         if refused:
             return {'decision': 'block', 'reason': f'block: {refused}'}
         try:
             action = command_action(command, data.get('cwd'))
         except Exception as err:
             return {'decision': 'block', 'reason': f'block: cannot inspect GitHub action ({err})'}
-        if action in {Action.APPROVE, Action.MERGE}:
-            label = 'approving review' if action is Action.APPROVE else 'PR merge'
+        if (
+            action in {Action.APPROVE, Action.MERGE, Action.SUBMIT}
+            and os.environ.get('ARIZUKO_GH_WRITE') != '1'
+        ):
+            label = {
+                Action.APPROVE: 'approving review',
+                Action.MERGE: 'PR merge',
+                Action.SUBMIT: 'review submit',
+            }[action]
             if data.get('harness') == 'codex':
                 decision = 'deny'
                 reason = (
@@ -384,6 +402,162 @@ def remember(cache_file: str, key: str) -> None:
         fh.write(key + '\n')
 
 
+def resolve_dir(arg: str, base: str) -> str | None:
+    if not arg or arg == '-' or '$' in arg or '`' in arg:
+        return None
+    return os.path.realpath(os.path.join(base, os.path.expanduser(arg)))
+
+
+def unquote_word(word: str) -> str:
+    def unquote(m: re.Match[str]) -> str:
+        if m.group(1) is not None:
+            return m.group(1)
+        if m.group(2) is not None:
+            return re.sub(r'\\(["\\$`])', r'\1', m.group(2))
+        return '' if m.group(3) == '\n' else m.group(3)
+
+    return SHELL_QUOTE_RE.sub(unquote, word)
+
+
+def segment_dirs(words: list[str], current: str, dirs: list[str]) -> str:
+    start = 0
+    while start < len(words) and (words[start] in SHELL_WRAPPERS or '=' in words[start]):
+        start += 1
+    if start >= len(words):
+        return current
+    if words[start] == 'cd':
+        rest = [word for word in words[start + 1 :] if word not in CD_FLAGS]
+        target = resolve_dir(rest[0], current) if rest else None
+        if not target:
+            return current
+        dirs.append(target)
+        return target
+    if words[start] == 'git':
+        target = current
+        i = start + 1
+        while i < len(words) and words[i].startswith('-'):
+            if words[i] == '-C' and i + 1 < len(words):
+                resolved = resolve_dir(words[i + 1], target)
+                if not resolved:
+                    return current
+                target = resolved
+            i += 2 if words[i] in ('-C', '-c') else 1
+        if target != current:
+            dirs.append(target)
+    return current
+
+
+def shell_dirs(command: str, current: str) -> list[str]:
+    with contextlib.suppress(ValueError):
+        command, _ = mark_heredocs(command)
+    dirs: list[str] = []
+    outer: list[str] = []
+    words: list[str] = []
+    for part in [*SHELL_TOKEN_RE.findall(command), ';']:
+        if part not in SHELL_SEPARATORS:
+            words.append(unquote_word(part))
+            continue
+        current = segment_dirs(words, current, dirs)
+        if len(dirs) >= SHELL_DIRS_MAX:
+            break
+        words = []
+        if part == '(':
+            outer.append(current)
+        elif part == ')' and outer:
+            current = outer.pop()
+    return dirs
+
+
+def work_dirs(data: dict) -> list[str]:
+    cwd = data.get('cwd')
+    if not isinstance(cwd, str) or not cwd:
+        return []
+    dirs = [os.path.realpath(cwd)]
+    if data.get('tool_name') in COMMAND_TOOLS:
+        tool_input = data.get('tool_input')
+        workdir = tool_input.get('workdir') if isinstance(tool_input, dict) else None
+        current = dirs[0]
+        if isinstance(workdir, str):
+            current = resolve_dir(workdir, current) or current
+            dirs.append(current)
+        dirs += shell_dirs(extract_command(data), current)
+    elif data.get('tool_name') in TOOLS_OF_INTEREST:
+        ti = data.get('tool_input')
+        paths = (
+            apply_patch_paths(ti)
+            if data.get('tool_name') == 'apply_patch'
+            else [extract_path(data)]
+        )
+        for path in paths:
+            target = resolve_dir(path, dirs[0]) if path else None
+            if target:
+                dirs.append(os.path.dirname(target))
+    return list(dict.fromkeys(dirs))
+
+
+def repo_rules_file(root: str) -> str | None:
+    for name in RULES_FILES:
+        path = os.path.join(root, name)
+        if os.path.isfile(path):
+            return path
+    return None
+
+
+def read_rules(path: str) -> tuple[int, bytes | None]:
+    size = os.stat(path).st_size
+    if size > RULES_MAX_BYTES:
+        return size, None
+    with open(path, 'rb') as fh:
+        return size, fh.read(RULES_MAX_BYTES)
+
+
+def load_repo_rules(data: dict, cache_file: str) -> str | None:
+    try:
+        dirs = work_dirs(data)
+        if not dirs:
+            return None
+        # Codex sends each command's own directory as cwd, not the launch directory.
+        if data.get('harness') != 'codex' and not has_seen(cache_file, 'start'):
+            remember(cache_file, 'start')
+            start_root = find_repo_root(os.path.join(dirs[0], 'x'))
+            if start_root:
+                remember(cache_file, f'rules\t{start_root}')
+                start_file = repo_rules_file(start_root)
+                with contextlib.suppress(OSError):
+                    _, raw = read_rules(start_file) if start_file else (0, None)
+                    if raw is not None:
+                        remember(cache_file, f'rules-hash\t{hashlib.sha256(raw).hexdigest()}')
+        global_file = os.path.realpath(os.path.expanduser('~/.claude/CLAUDE.md'))
+        texts = []
+        for directory in dirs:
+            root = find_repo_root(os.path.join(directory, 'x'))
+            if not root or has_seen(cache_file, f'rules\t{root}'):
+                continue
+            path = repo_rules_file(root)
+            if path and os.path.realpath(path) != global_file:
+                try:
+                    size, raw = read_rules(path)
+                except OSError:
+                    continue
+                name = os.path.basename(path)
+                if raw is None:
+                    texts.append(
+                        f'This session works in {root}; read its {name} ({size} bytes) before acting there.'
+                    )
+                else:
+                    digest = hashlib.sha256(raw).hexdigest()
+                    if not has_seen(cache_file, f'rules-hash\t{digest}'):
+                        remember(cache_file, f'rules-hash\t{digest}')
+                        body = raw.decode('utf-8', errors='replace')
+                        texts.append(
+                            f'This session works in {root}; its {name} applies there:\n\n{body}'
+                        )
+            remember(cache_file, f'rules\t{root}')
+        return '\n\n'.join(texts) or None
+    except Exception:
+        return None
+
+
 def main() -> None:
     try:
         data = json.load(sys.stdin)
@@ -396,31 +570,44 @@ def main() -> None:
                 print(json.dumps(result))
         return
     result = process(data)
-    if not result:
+    if not isinstance(data, dict):
         return
 
     # A block is a ban and must fire on EVERY unsafe command. The dedup cache
     # below keys on (skill, path); a Bash call carries neither, so all of them
     # share one key and the second unsafe command in a session goes through.
-    hook_output = result.get('hookSpecificOutput', {})
-    if result.get('decision') == 'block' or 'permissionDecision' in hook_output:
+    hook_output = (result or {}).get('hookSpecificOutput', {})
+    if result and (result.get('decision') == 'block' or 'permissionDecision' in hook_output):
         with contextlib.suppress(OSError, ValueError):
             print(json.dumps(result))
         return
 
-    path = extract_path(data)
-    skill = skill_for(path) or ''
     session = str(data.get('session_id') or 'default').replace('/', '_').replace('\\', '_')
     cache_dir = os.path.expanduser('~/.claude/tmp/extnudge')
     cache_file = os.path.join(cache_dir, f'{session}.txt')
-    key = f'{skill}\t{path}'
     with contextlib.suppress(OSError):
         os.makedirs(cache_dir, exist_ok=True)
-    if has_seen(cache_file, key):
+    texts = []
+    if result:
+        path = extract_path(data)
+        key = f'{skill_for(path) or ""}\t{path}'
+        if not has_seen(cache_file, key):
+            remember(cache_file, key)
+            texts.append(hook_output.get('additionalContext') or '')
+    rules = load_repo_rules(data, cache_file)
+    if rules:
+        texts.append(rules)
+    texts = [text for text in texts if text]
+    if not texts:
         return
-    remember(cache_file, key)
+    out = {
+        'hookSpecificOutput': {
+            'hookEventName': 'PreToolUse',
+            'additionalContext': '\n\n'.join(texts),
+        }
+    }
     with contextlib.suppress(OSError, ValueError):
-        print(json.dumps(result))
+        print(json.dumps(out))
 
 
 if __name__ == '__main__':

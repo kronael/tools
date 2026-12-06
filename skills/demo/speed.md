@@ -51,7 +51,7 @@ reveals or when `uv`/`rich` are unavailable.
    pillarboxed smaller. Do NOT invert to landscape for "feed-friendly."
 5. **Honesty on screen.** Hardware, single-core/pinned, quiet box, n + percentile.
    Cite the source bench (file + test name) and the commit/date the number
-   came from in the project's `demo/CLAUDE.md` — never just in the video.
+   came from in the project's `demo/AGENTS.md` — never just in the video.
 
 ## Narrative arc — cold-open meme → data → flex + mascot (PROMPT for these on a new demo)
 A bare bench dump under-performs. When creating a NEW demo, SUGGEST this arc and
@@ -82,8 +82,8 @@ train `····▸ rsx` (invisible particle, only its wake shows) + the CTA.
 
 Canonical reference SET (not just one crate): every RSX per-crate demo
 (`rsx-book`, `rsx-matching`, `rsx-risk`, `rsx-cast`, `rsx-term` — each a
-`demo/bench-live.sh` or `demo/pitch.py` + `demo/CLAUDE.md` + tracked
-`<crate>-live-opt.gif`) runs this exact arc. Read that crate's `demo/CLAUDE.md`
+`demo/bench-live.sh` or `demo/pitch.py` + `demo/AGENTS.md` + tracked
+`<crate>-live-opt.gif`) runs this exact arc. Read that crate's `demo/AGENTS.md`
 first as the template before writing a new script. Detail in
 `speed/lessons.md` ("RSX demo family").
 
@@ -96,7 +96,7 @@ demo-family, and reciprocal-chart failures behind the rules below.
 ## ALWAYS / NEVER
 - ALWAYS re-run the bench and quote the CURRENT number — NEVER a remembered one.
 - ALWAYS cite the exact bench file + test name and the commit/date it ran at
-  in the project's `demo/CLAUDE.md` — NEVER a number with no traceable source.
+  in the project's `demo/AGENTS.md` — NEVER a number with no traceable source.
 - ALWAYS, on a NEW demo, suggest a cold-open meme + a small mascot signature and
   PROMPT the user for the copy/character — NEVER default to a bare bench dump.
 - ALWAYS portrait (tall+narrow) + motion — NEVER landscape, NEVER a static table.
@@ -134,7 +134,7 @@ demo-family, and reciprocal-chart failures behind the rules below.
 - ALWAYS clear only at the narrative→data transition; NEVER recenter every
   claim like a slideshow.
 - ALWAYS keep per-library copy, caveats, and regeneration steps in that
-  project's `demo/CLAUDE.md`.
+  project's `demo/AGENTS.md`.
 - ALWAYS track only the optimized `*-opt.gif`; NEVER track raw `.cast` or
   unoptimized GIF intermediates.
 - ALWAYS write the project-specific reveal directly; NEVER build a generic

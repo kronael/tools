@@ -1,8 +1,9 @@
 # Skills
 
-Auto-activating context for Claude Code. Each `<name>/SKILL.md` loads
-on dispatch (`/solve`, `/<name>`) or on a description match. Some are user-invocable
-as slash commands (`/refine`, `/diary`, ...).
+Context for Claude Code, one `<name>/SKILL.md` each. How a skill loads:
+[`AGENTS.md` § Flat skills vs router skills](AGENTS.md#flat-skills-vs-router-skills),
+Preload model. Some are user-invocable as slash commands (`/refine`,
+`/diary`, ...).
 
 ## Why these exist
 
@@ -12,7 +13,7 @@ Each skill in this directory addresses one of five problems:
 
 - **Style alignment** — language conventions the model wouldn't guess
 - **Session continuity** — facts and history across conversations
-- **Multi-pass refinement** — first-pass code drifts from CLAUDE.md
+- **Multi-pass refinement** — first-pass code drifts from AGENTS.md
 - **Frequent shortcuts** — common instructions named once
 - **Discovery nudging** — handled by hooks, not skills (see below)
 
@@ -35,7 +36,7 @@ LLMs have no memory between conversations. Three pieces cover this:
 
 ## Multi-pass refinement (refine, improve, readme)
 
-LLMs drift from CLAUDE.md and codestyle on a single pass. Even when
+LLMs drift from AGENTS.md and codestyle on a single pass. Even when
 the rules are loaded, a long generation introduces noise: extra
 comments, inconsistent naming, broken imports, stale doc counts.
 Refinement is a deliberate second pass that re-reads the rules with
@@ -55,17 +56,14 @@ Macros for instructions you'd otherwise type out every time:
 - **fin**: "finish all pending tasks without stopping for confirmation"
 - **dispatch**: "select a worker by task, show its model and effort, then delegate"
 - **next**: "park a discovered bug/TODO for later without stopping current work"
-- **ans**: "answer-only read-only mode — explain, never edit files or run shell"
+- **ans**: "answer-only read-only mode — explain, never edit code or run shell"
 - **continue**: "resume every interrupted/paused task; if none, confirm the session is clean, suggest /recall-memories, and present where to go next"
-- **sweep**: "dispatch a background audit for one bug category across the whole repo, filing each hit in BUGS.md"
-
-Most add no behavior — they're aliases. The win is muscle
-memory: `/fin` is faster than retyping the rule.
+- **bugs sweep**: "dispatch a background audit for one bug category across the whole repo, filing each hit in BUGS.md"
 
 ## Discovery nudging (hooks, not skills)
 
-Skills auto-activate by description match, but in practice the LLM
-often misses the right one. Hooks add explicit nudges: keyword →
+On its own the model often misses the right skill (Preload model, above).
+Hooks add explicit nudges: keyword →
 skill routing on prompt submit, file extension → language skill
 on file touch, commit/diary checks on stop. Without them the LLM picks
 the wrong skill or none. With them, common workflows surface
@@ -80,31 +78,25 @@ the authoritative entry. The categories:
 
 - **Languages** (`go`, `py`, `rs`, `sh`, `sql`, `ts`, `tsx`) —
   codestyle only: naming, idioms, test layout, build flags.
-- **Domain** (e.g. `cli`, `service`, `data`, `ops`, `solana`,
-  `browse`, `diagrams`, `show-me`, `astgrep`, `codemap`, `serena`, `demo`,
-  `ingest`, `emacs`) —
+- **Domain** (e.g. `ops`, `solana`, `htmx`, `browse`, `diagrams`,
+  `astgrep`, `demo`, `ingest`, `emacs`) —
   patterns for a kind of program or tool. They compose with language skills: a
-  Rust CLI loads `rs` + `cli`; a structural codemod loads `astgrep` + the target
-  language. `ingest` (any file → Markdown via `uvx markitdown`; URL →
+  structural codemod loads `astgrep` + the target language. The CLI, service,
+  collector, codemap and Serena runbooks are cold files of `software`. `ingest` (any file → Markdown via `uvx markitdown`; URL →
   transcript/audio/video via `yt-dlp`) is adapted from
-  [steipete/agent-scripts](https://github.com/steipete/agent-scripts). `show-me`
-  (opt-in `/show-me` — pseudocode/call-tree/mermaid/diff/local-HTML for the
-  current conversation topic, distinct from `diagrams`' permanent ASCII docs)
-  is ported from [humanlayer/skills](https://github.com/humanlayer/skills).
+  [steipete/agent-scripts](https://github.com/steipete/agent-scripts).
 - **Workflow** (e.g. `solve`, `commit`, `diary`, `refine`, `review`, `ship`,
-  `release`, `specs`, `merge`, `squash`, `bugs`, `recall-memories`, `wisdom`,
-  `scavenge`, `pi`) — triage, multi-pass refinement, git flow,
+  `release`, `specs`, `merge`, `squash`, `bugs`, `recall-memories`, `wisdom`) — triage, multi-pass refinement, git flow,
   memory, scaffolding, codifying public best practice.
-- **Delegation** (`dispatch`, `claude`, `codex`) — `dispatch` owns task
+- **Delegation** (`dispatch`, `claude`, `codex`, `pi`) — `dispatch` owns task
   definitions, model/effort choices and capacity. Provider skills own native
   and CLI launches. See [dispatch](dispatch/SKILL.md) for the single routing
-  matrix and [`CLAUDE.md` § Agent definitions](CLAUDE.md#agent-definitions)
+  matrix and [`AGENTS.md` § Agent definitions](AGENTS.md#agent-definitions)
   for native bindings. `fin` owns persistence within the task's scope.
 - **Evaluation lenses** (`eval/` — CEO, CTO, red team, design craft, novice
   UX, hiring, or every lens at once) — judge a product, codebase, UI or
   engineer from a fixed perspective.
-- **Routers** (`create/`, `software/`, `specs/`, `readme/`, `review/`,
-  `research/`, `writing/`, `eval/`) — one preloaded
+- **Routers** — one preloaded
   `SKILL.md` dispatching to cold data files read on demand. `create/` holds the
   creative artifact generators (HTML, SVG, ASCII, video), mostly ported
   from
@@ -118,16 +110,14 @@ the authoritative entry. The categories:
   pages (onepager, doc page); `review/` gives or takes a code review;
   `research/` holds the quantitative-research runbooks: method (evidence),
   layout (organisation), traps (silent wrong numbers). Structure rules:
-  [`CLAUDE.md`](CLAUDE.md) in this directory.
+  [`AGENTS.md`](AGENTS.md) in this directory.
 - **Shared references** (`writing`, `humanize`, `owner`) —
   `owner` is the person behind WISDOM: how they decide, what they check first,
   what draws a correction and how they want to be told things; the wisdom file
   points at it before a design answer, a plan, a review or a sub brief.
   `writing` owns the prose rules and, in its cold `page.md`, how a document or
   page is laid out; `humanize` is the AI-tells catalogue it finishes with.
-  `writing` is cited by `create`, `diary`, `gh-issue`, `pr-draft`, `readme`,
-  `tweet` and `visual`; `humanize` by `create`, `gh-comment`, `tweet` and
-  `writing`. `caveman` holds the chat reply rules; the selected output style
+  `caveman` holds the chat reply rules; the selected output style
   `../output-styles/caveman.md` and the prompt hook line only point at it.
 - **`global`** — special case, not installed as a skill: its body
   becomes the wisdom file `~/.claude/CLAUDE.md` at install.
@@ -137,6 +127,7 @@ the authoritative entry. The categories:
 Skills cluster into phases. Main spine: orientation → planning → coding → quality → output.
 Side-channels (escalation, communication) fire at any stage.
 
+```
 ┌─ orientation ───────────────┐
 │ solve recall-memories       │
 │ ans                         │
@@ -147,9 +138,9 @@ Side-channels (escalation, communication) fire at any stage.
 └──────────────┬──────────────┘
                │
 ┌─ coding ─────▼──────────────┐         ┌─ delegation ────────┐
-│ go rs py ts tsx sh sql cli  │         │ dispatch             │
-│ service data                ├────────►│ claude codex         │
-└──────────────┬──────────────┘         │ fin                  │
+│ go rs py ts tsx sh sql      ├────────►│ dispatch            │
+└──────────────┬──────────────┘         │ claude codex        │
+               │                        │ fin                 │
                │                        └─────────────────────┘
 ┌─ quality ────▼──────────────┐
 │ review improve              │
@@ -160,6 +151,7 @@ Side-channels (escalation, communication) fire at any stage.
 │ commit pr-draft release     │         │ diary readme wisdom │
 │ gh-comment                  ├────────►│ learn tweet         │
 └─────────────────────────────┘         └─────────────────────┘
+```
 
 **orientation** — load context before acting. `solve` is the universal entry point;
 `recall-memories` searches diary/memory/sessions; `ans` answers without modifying.
@@ -168,8 +160,8 @@ Side-channels (escalation, communication) fire at any stage.
 Skip for one-off tasks.
 
 **coding** — language skills (go, rs, py, ts, tsx, sh, sql) carry per-language rules;
-shape skills (cli, service, data) carry patterns for what you're building.
-They compose: a Rust CLI loads `rs` + `cli`.
+`software` routes the shape runbooks (CLI, service, collector) for what you're building.
+They compose: a Rust CLI loads `rs` + `software` → `cli.md`.
 
 **quality** — `review` covers the whole loop: `review give` produces findings
 (local diff, or a GitHub PR with `gh`), `review take` applies them (a local list

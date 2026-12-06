@@ -2,8 +2,7 @@
 
 Read from `SKILL.md` § Development Workflow before adding a profile, linker, cache or `rustflags`
 entry to a Rust repo. Nightly codegen: `cranelift.md`. Timings: stable 1.97.1, x86_64 Linux,
-2 vCPU, a 2.5k-line binary over 68 dependencies. Method and sources:
-https://krons.fiu.wtf/pub/krons/research/rust-dev-builds/
+2 vCPU, a 2.5k-line binary over 68 dependencies.
 
 ## House default: one block in the root `Cargo.toml`
 ```toml

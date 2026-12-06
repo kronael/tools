@@ -8,8 +8,7 @@ user-invocable: true
 # Solve
 
 Triage every incoming message. Internal only — NEVER emit the section
-headings below or words like "Classification:". Wrap reasoning in
-`<think>…</think>`.
+headings below or words like "Classification:".
 
 ## 1. Classify
 
@@ -26,8 +25,7 @@ If unsure, treat as new task.
 
 ## 2. Recall (new task only)
 
-- First task of the session: the diary read WISDOM § Continuity
-  requires.
+- Every new task: the diary read WISDOM § Continuity requires.
 - The user references prior work, a name you do not recognize, or "what
   we decided": `/recall-memories <term>` — it greps the session
   transcripts. NEVER answer from diary + memory alone.
@@ -52,7 +50,7 @@ Match the request against each entry (`description` + `when_to_use`):
 - One skill matches → read its SKILL.md and follow it.
 - Several match → take the one whose `NOT for` clause does not exclude
   this case; a language skill loads beside a workflow skill when both apply.
-- None match → say so in `<think>` and work from the `software` baseline.
+- None match → work from the `software` baseline.
   NEVER force the nearest skill.
 
 ## 4. Act

@@ -14,6 +14,9 @@ is deleted. A first setup is a sync into an empty `~/.claude/`. NOT sync —
 NEVER run either as part of it: **push** (repo → `origin`, `git push` under
 WISDOM § Git) and **merge origin** (`origin` → the repo's git line, `merge`).
 
+ALWAYS run a sync on Opus in the session that holds the live edits' context;
+NEVER Sonnet or Haiku: merge-back resolves each conflict by the edit's intent.
+
 ## Terms
 
 - **source** (`SRC`) — the repo working tree: CWD if it holds the assets
@@ -154,22 +157,25 @@ set. Other settings still confirm before applying.
 6. **Codex bridge** — when running from Codex or asked: follow
    `reference.md` § Codex bridge, after copying
    `~/.codex/{AGENTS.md,AGENTS.override.md,config.toml,hooks.json}` into `RUN`.
+   On any other sync with the Kronael block in `~/.codex/AGENTS.md`, ALWAYS
+   run its Global guidance script after that copy.
    NEVER write the Kronael block into `~/.claude/CLAUDE.md`.
-   Completion criterion: `~/.codex/AGENTS.md` holds the block, the symlinks
-   resolve, and `~/.codex/hooks.json` equals `codex-hooks.json`.
-   Parse `~/.codex/config.toml` as TOML and verify `tools.update_plan.enabled`
-   is true and `tui.status_line` equals the ordered array in `reference.md`
-   § Codex bridge. Configuration alone does not prove tool exposure.
+   Completion criterion: the script printed `wisdom in block`; for the whole
+   bridge also the symlinks resolve and `~/.codex/hooks.json` equals
+   `codex-hooks.json`. Parsed as TOML, `~/.codex/config.toml` holds every
+   `$SRC/codex/config.toml` value and `project_doc_max_bytes` ≥ 65536.
+   Configuration alone does not prove tool exposure.
 
 7. **External tools.** ALWAYS check and install missing **Core**,
    **Security-audit**, **Video** and **ripwire** tools from `reference.md`
    § External tool commands and § ripwire, including their dependencies.
    ALWAYS verify each installed CLI runs; NEVER treat `which` alone as proof.
+   Then ALWAYS apply the Codex model and privacy keys (backup into `RUN` first) and pi's settings.
    Completion criterion: each tool runs or has a reported installation blocker.
 
 8. **CLI tools.** (Re)install per `reference.md` § CLI tools — rig, udfix, kvs,
-   speclint, diskclean and qemubox always, from their dirs at `SRC` (else point to
-   `cd <tool> && make install` from a clone) — and write its CDPATH block into
+   speclint, ship, diskclean and qemubox always, from their dirs at `SRC` (else point to
+   `cd <tool> && make install` from a clone) — and write its shell block into
    `~/.bashrc`. One missing toolchain skips that tool, never the sync.
    Completion criterion: each tool installed or skipped with the reason.
 

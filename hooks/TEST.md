@@ -4,8 +4,8 @@ Manual smoke tests. Pipe a JSON payload into each hook and verify the
 output / exit code.
 
 Run the automated suite first — it covers routing, the unsafe-command
-blocks, the nudge stamps and the stop checks. Malformed JSON, `local.py` and
-`reclaude.py` are reached only by the smoke tests below:
+blocks, the nudge stamps and the stop checks. Malformed JSON and `reclaude.py`
+are reached only by the smoke tests below:
 
 ```bash
 make -C hooks test
@@ -92,18 +92,15 @@ git -C "$d" init -q
 echo "{\"cwd\": \"$d\"}" | python3 ~/.claude/hooks/stop.py
 ```
 
-### pretool_nudge.py — a review submit needs SUBMIT REVIEW in the user's newest message
+### pretool_nudge.py — a review submit raises the permission prompt
 
 ```bash
-t=$(mktemp)
-printf '%s\n' '{"type":"user","origin":{"kind":"human"},"message":{"role":"user","content":"yes, go"}}' > "$t"
-printf '{"tool_name":"Bash","transcript_path":"%s","tool_input":{"command":"gh api repos/o/r/pulls/1/reviews/2/events -f event=COMMENT"}}' "$t" | python3 ~/.claude/hooks/pretool_nudge.py
-printf '%s\n' '{"type":"user","origin":{"kind":"human"},"message":{"role":"user","content":"SUBMIT REVIEW"}}' >> "$t"
-printf '{"tool_name":"Bash","transcript_path":"%s","tool_input":{"command":"gh api repos/o/r/pulls/1/reviews/2/events -f event=COMMENT"}}' "$t" | python3 ~/.claude/hooks/pretool_nudge.py
+echo '{"tool_name":"Bash","tool_input":{"command":"gh api repos/o/r/pulls/1/reviews/2/events -f event=COMMENT"}}' | python3 ~/.claude/hooks/pretool_nudge.py
+echo '{"tool_name":"Bash","harness":"codex","tool_input":{"command":"gh api repos/o/r/pulls/1/reviews/2/events -f event=COMMENT"}}' | python3 ~/.claude/hooks/pretool_nudge.py
 ```
 
-Expected: the first call prints a `block` with `review submit refused`, the
-second prints nothing.
+Expected: the first call prints `permissionDecision` `ask` with the reason
+`Approve this review submit command.`, the second prints `deny`.
 
 ### post_tool_nudge.sh — reflows a Markdown write only in an opted-in repo
 

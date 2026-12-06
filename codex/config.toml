@@ -1,3 +1,17 @@
+model = "gpt-6.2-sol"
+model_reasoning_effort = "high"
+check_for_update_on_startup = false
+
+[analytics]
+enabled = false
+
+[feedback]
+enabled = false
+
+[features]
+goals = false
+daemon_auto_start = false
+
 [tools.update_plan]
 enabled = true
 

@@ -113,7 +113,7 @@ codex exec --ephemeral --dangerously-bypass-approvals-and-sandbox \
 ```
 
 ALWAYS use an ephemeral context for delegated tasks, fresh plans/reviews,
-Sol opinions, independent batch items, and every call from a Codex parent.
+second opinions, independent batch items, and every call from a Codex parent.
 NEVER resume a thread from a Codex worker.
 
 For a continued Astra opinion from Claude, ALWAYS use `resume --last` only

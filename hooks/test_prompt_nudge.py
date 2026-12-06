@@ -36,9 +36,6 @@ def test_code_does_not_route_to_codex() -> None:
         ('dispatch implement this change', '/dispatch'),
         ('review this with dispatch', '/dispatch'),
         ('dispatch this to Astra for a second opinion', '/dispatch'),
-        ('oracle this', '/dispatch'),
-        ('/oracle review this plan', '/dispatch'),
-        ('@oracle review this plan', '/dispatch'),
         ('ask codex for a second opinion', '/dispatch'),
         ('use opus for a second opinion', '/dispatch'),
         ('ask Sol for a second opinion', '/dispatch'),
@@ -133,8 +130,6 @@ def test_every_route_names_a_bundled_skill(pytestconfig) -> None:
         *(route for _, route in prompt_nudge.MODEL_PATTERNS),
         explicit_route('ask codex about this design'),
         explicit_route('ask claude about this design'),
-        explicit_route('oracle this'),
-        explicit_route('/oracle review this plan'),
     }
     missing = [
         target
@@ -454,6 +449,37 @@ def test_caveman_line_follows_the_other_nudges(monkeypatch, capsys, tmp_path) ->
 def test_meta_prompt_gets_only_the_caveman_line(monkeypatch, capsys, tmp_path) -> None:
     select_caveman(tmp_path)
     assert run(monkeypatch, capsys, 'fix the stop hook') == prompt_nudge.CAVEMAN_NUDGE
+
+
+def run_after_reply(monkeypatch, capsys, tmp_path, reply, prompt):
+    transcript = tmp_path / 'session.jl'
+    record = {'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': reply}]}}
+    transcript.write_text(json.dumps(record) + '\n')
+    data = {'prompt': prompt, 'session_id': 'sess', 'transcript_path': str(transcript)}
+    monkeypatch.setattr('sys.stdin', io.StringIO(json.dumps(data)))
+    with pytest.raises(SystemExit):
+        main()
+    return json.loads(capsys.readouterr().out)['hookSpecificOutput']['additionalContext']
+
+
+@pytest.mark.parametrize('prompt', ['fix the stop hook', 'now wire it into main'])
+def test_an_overlong_last_reply_adds_its_fixes_after_the_caveman_line(
+    monkeypatch, capsys, tmp_path, prompt
+) -> None:
+    select_caveman(tmp_path)
+    run(monkeypatch, capsys, 'add a health endpoint')
+    text = run_after_reply(monkeypatch, capsys, tmp_path, ' '.join(['word'] * 201), prompt)
+
+    lines = text.split('\n')
+    assert lines[-2] == prompt_nudge.CAVEMAN_NUDGE
+    assert lines[-1].startswith('Last reply too long: 201 words, limit 60.')
+
+
+def test_a_last_reply_within_budget_adds_nothing(monkeypatch, capsys, tmp_path) -> None:
+    select_caveman(tmp_path)
+    run(monkeypatch, capsys, 'add a health endpoint')
+    text = run_after_reply(monkeypatch, capsys, tmp_path, 'Done.', 'now wire it into main')
+    assert text == prompt_nudge.CAVEMAN_NUDGE
 
 
 def test_malformed_settings_give_no_caveman_line(monkeypatch, capsys, tmp_path) -> None:

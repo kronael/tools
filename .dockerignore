@@ -2,6 +2,8 @@
 !udfix/
 !udfix/**
 udfix/udfix
+!ship/*.py
+!ship/pyproject.toml
 !codex/
 !codex/AGENTS.md
 !qemubox/

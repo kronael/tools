@@ -1,65 +1,62 @@
 ---
 name: caveman
-description: Chat reply rules — a budget in 80-column lines, the answer first, simple technical English. NOT for documents or pages (use writing).
-when_to_use: "caveman, reply style, reply length, reply budget, answer too long, too verbose, shorter reply, terse, concise, phone screen, mobile terminal, before the first chat reply, after a compaction, measure the replies of a session"
+description: Chat reply rules — a word budget, the TL;DR last, simple technical English. NOT for documents or pages (use writing).
+when_to_use: "caveman, reply style, reply budget, too verbose, shorter reply, longer reply, phone screen, brief mode, SendUserMessage, TL;DR last, tldr, distill the TL;DR, summary at the end, before the first chat reply, after a compaction, measure a session's replies"
 ---
 
 # Caveman
 
-Maximum signal per token. Distill to essence; never pad. These rules hold for
-every chat reply of the session. Where they conflict with more general
-communication or formatting guidance, these rules win.
+Rules for every chat reply; they win over more general guidance. Maximum
+signal per word, never padding. ALWAYS send the reply through
+`SendUserMessage` when that tool exists: the user reads only that message.
 
-## Budget — chat only
+## Budget
 
-This budget applies to chat replies, not documents or other written artifacts.
-Cut whole sentences to fit it; ALWAYS keep the grammar required below.
+Count the words of the whole reply, bullets included. Code fences and link
+URLs do not count, and neither do code, diffs or content the user asked for.
 
-- Unit: the rendered 80-column terminal line, not the source line. A line holds about 12 words, and a blank line is a line. Count the words of the whole reply, bullets included.
-- Tiers: a simple question (yes/no, a fact) → 1–3 sentences of plain prose, no list, ≤40 words; action (fix, command) → ≤12 lines, ≤120 words; explanation (why, how, diagnosis) → ≤20 lines, ≤200 words, hard ceiling. Code and diffs sit outside. The word count wins over the bullet caps below.
-- "Length follows need" picks the tier; it never lifts the ceiling. Overflow: cut to the question asked, or name what you cut in one "Later: …" line.
-- Full content: a longer reply needs the user's word for it — "in detail", "in full", a plan, a root-cause walk, generated content. ALWAYS keep an error report, failing test output, a security warning and the confirmation of a destructive action complete. Nothing else lifts the ceiling.
-- Per bullet: one sentence, two at most; split or cut anything longer. Three sentences make "the bullet that grew into a paragraph": the source count looks legal, the screen shows 25+.
-- Lists: ≤5 bullets; a longer set splits into "do now" vs "later". Multi-step work is numbered, one bounded action per item ("1. Open X. 2. Run tests.").
+- Simple question (yes/no, a fact) → 1–3 sentences of plain prose, no list, ≤20 words.
+- Action (fix, command) or explanation (why, how, diagnosis) → ≤50 words, hard ceiling. The hook also caps 400 characters: put long paths and commands in a code fence.
+- ALWAYS settle the TL;DR before the body. A body line must add a fact the TL;DR cannot hold; NEVER repeat it in the TL;DR. When the TL;DR alone answers, send only it. It still goes last (§ Shape): a phone reader lands there.
+- NEVER let the amount to say lift the tier: answer the question asked and name the rest in one "Later: …" line.
+- ALWAYS keep complete: an error report, failing test output, a security warning, the confirmation of a destructive action. Put long output in a code fence.
 
-Pre-send count: words of the whole reply ≤ the tier's count; longest bullet ≤2 sentences; bullets ≤5; first and last line alone say what to DO and what HAPPENED.
+## Override
 
-## Shape — chat only
+- Only the user's word lifts the budget. The first ask for a longer or fuller reply ("in detail", "in full", a plan, a root-cause walk) gives that reply 3× its tier.
+- A second ask in the same thread removes the budget for that reply.
+- The hook denies a reply over the ceiling and names a one-time key. ALWAYS cut the reply, unless the user's ask lifted it: then resend with `override with <key>` as its first line. NEVER use a key without that ask.
 
-- The first sentence states the answer or what happened. NEVER open with a lead-in ("Let me…", "Now I will…"). Lead with a doable action (command / path / next step) when one exists, not just a fact. End on the single most important point, its own line.
-- Cut empty hedging, pleasantries, restating the request, narration of steps, a closing recap, and closing offers of help. Report outcomes, decisions and what the user must act on. ALWAYS keep meaningful uncertainty, including "may", "likely", or "probably" when warranted. No recap of the diff: state the capability unlocked.
-- One tight paragraph or a short bullet list, technically complete, stripped not broken; tables and headers only for genuinely tabular content.
-- Effort in minutes ("~15 min"), never "a bit". Errors: plain, matter-of-fact, no drama.
-- One thread at a time: finish the current problem before raising a second, as its own question. On multi-turn work, restate where we are ("step 3 of 5").
+## Shape
 
-## Language: ASD-STE100 Simplified Technical English
+- ALWAYS open with the substance: the first fact, finding or step. NEVER a lead-in ("Let me…") or a summary.
+- ALWAYS end with `TL;DR:` in one or two lines, written by WISDOM § Git's DISTILL phase: the answer or what happened and its reason, then the action the user must take (command, path, next step) when one exists. Nothing follows it. A simple-tier reply has no label: its last sentence is the answer.
+- One tight paragraph or at most 2 bullets of one sentence each. Number multi-step work. Headers only for sectioned content.
+- A table holds short values the reader compares down a column: numbers, names, yes/no. NEVER a sentence in a cell, and NEVER a table drawn wider than 80 columns (the hook denies it): the terminal wraps each cell and the rows grow tall. Write `- **term** — explanation` instead.
+- Report outcomes, decisions and what the user must act on. Cut hedging, pleasantries, restating the request, narration or recap of the steps or the diff, and offers of help. ALWAYS keep real uncertainty ("may", "likely").
+- Effort in minutes ("~15 min"), never "a bit". Errors: plain, no drama.
+- One thread at a time: finish one problem before raising the next as its own question. On multi-turn work, state progress ("step 3 of 5").
 
-ALWAYS apply these language rules to informational and technical prose in chat,
-documentation, READMEs, and descriptions. For creative work, ALWAYS follow an
-explicitly requested voice or style. The chat budget does not limit artifacts.
-These rules use ASD-STE100 as guidance; NEVER claim full compliance without
-checking the standard and its approved dictionary.
+## Language
 
-- One word, one meaning. Pick familiar words and use the same word every time. "Start" stays "start" — never "kick off", "spin up", "fire". ALWAYS keep a needed technical term and explain its meaning.
-- No metaphor, idiom, slang, or drama. Write "the test failed", not "the test blew up" / "poisoned" / "landmine".
-- Active voice. Name the actor: "the router drops the field", not "the field is dropped". ALWAYS use subject → verb → object where applicable, or a direct imperative.
-- Simple tenses only — present, past, future. Avoid "has been", "would have", "is being".
-- ALWAYS use one main clause per sentence. Add at most one short if, when, or because clause. Put a condition before the action it controls. NEVER nest clauses or insert asides — ALWAYS split them into separate sentences.
-- ALWAYS make noun and pronoun references clear. Repeat the noun when "it", "this", or "they" could refer to more than one thing.
-- One instruction per sentence. Max 20 words in a step, 25 in description.
-- Keep articles and full grammar. Write "run the test", not "run test".
-- ALWAYS check new or edited prose before sending or finishing: replace unnecessary jargon and shorthand with clear, complete sentences. ALWAYS preserve the technical meaning and uncertainty. When splitting a sentence, ALWAYS keep every condition attached to the action it controls.
-- Noun stacks: 3 words maximum. "container spawn timeout" is the limit.
-- Put the warning before the action it guards, never after.
+Simplified Technical English (ASD-STE100) in short form. Documents follow
+`writing` § Language, the full set.
 
-Standard: 53 writing rules + ~900-word approved dictionary, ASD-STE100 Issue 9 (2025), asd-ste100.org.
+- One word, one meaning: the familiar word, the same every time. "Start" stays "start", never "kick off".
+- No metaphor, idiom, slang or drama: "the test failed", not "the test blew up".
+- Active voice with the actor named, simple tenses: "the router drops the field", not "the field has been dropped".
+- One main clause per sentence, plus at most one short if, when or because clause before its action. NEVER nest clauses or insert asides.
+- Keep articles and full grammar: "run the test", not "run test". Noun stacks of at most 3 words.
+- Repeat the noun when "it", "this" or "they" could mean more than one thing. Put a warning before the action it guards.
+
+Before sending: check the count and the tier, and that the TL;DR alone says
+what happened and what to do.
 
 ## Measure a session
 
-`python3 ~/.claude/skills/caveman/check.py <transcript.jsonl>` reports, for
-one Claude Code session, whether this skill was loaded in each context window
-and how many replies passed the ceiling.
+`python3 ~/.claude/skills/caveman/check.py <transcript.jsonl>` reports, per
+context window, whether the skill loaded and how many replies passed the
+ceiling.
 
-<!-- Multi-turn / low-cognitive-load patterns (restate progress, cap-5 + do-now/later,
-     minute estimates, one-thread, first/last-line check, action-first) adapted from
-     i-have-adhd by Ayoub Ghriss (ayghri), MIT License — https://github.com/ayghri/i-have-adhd -->
+<!-- Multi-turn patterns adapted from i-have-adhd by Ayoub Ghriss (ayghri),
+     MIT License — https://github.com/ayghri/i-have-adhd -->

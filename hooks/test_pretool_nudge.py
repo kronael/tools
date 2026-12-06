@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import subprocess
+import time
 from fnmatch import fnmatchcase
 from pathlib import Path
 
@@ -12,11 +13,16 @@ import pytest
 from codex_hook import normalize
 from pretool_nudge import extract_path
 from pretool_nudge import format_markdown
+from pretool_nudge import load_repo_rules
 from pretool_nudge import main
 from pretool_nudge import process
+from pretool_nudge import read_rules
 from pretool_nudge import skill_for
+from pretool_nudge import work_dirs
+from test_gh_text_lint import GOOD_COMMENT
+from test_gh_text_lint import SUBMITS
 
-HOOKS_DIR = Path(__file__).resolve().parent
+HOOKS_DIR = Path.cwd()
 LONG_LINE = '# Title\n\n' + 'word ' * 40 + '\n'
 
 
@@ -34,14 +40,12 @@ def test_recommended_permissions_ask_before_every_publish() -> None:
         'permissions'
     ]
     for command in (
-        'git push',
-        'git push origin HEAD',
-        'rip',
+        'git push origin master',
+        'git push origin HEAD:refs/heads/main',
+        'git push origin HEAD:main',
+        'git push origin HEAD:master',
         'rip -g HEAD:refs/heads/master',
-        'rig push',
         'rig push -g HEAD:refs/heads/main',
-        'rig p',
-        'rig p origin',
         'gh pr merge 1 --merge',
         'gh pr review --approve',
         'gh pr review 1 --approve',
@@ -52,8 +56,16 @@ def test_recommended_permissions_ask_before_every_publish() -> None:
     ):
         assert any(rule_matches(command, rule) for rule in permissions['ask']), command
         assert not any(rule_matches(command, rule) for rule in permissions['deny']), command
-    for command in ('rig fetch origin', 'rig pull origin', 'gh pr review 1 --comment'):
+    for command in (
+        'rip -g HEAD:refs/heads/20261201_domain_fix',
+        'git push origin HEAD:refs/heads/20261201_maintenance',
+        'rig fetch origin',
+        'rig pull origin',
+        'gh pr review 1 --comment',
+    ):
         assert not any(rule_matches(command, rule) for rule in permissions['ask']), command
+    for command in ('rip -g HEAD:refs/heads/20261201_x', 'git push origin HEAD:refs/heads/x'):
+        assert any(rule_matches(command, rule) for rule in permissions['allow']), command
     assert any(rule_matches('rsync -a --delete src dst', rule) for rule in permissions['deny'])
 
 
@@ -107,7 +119,7 @@ SKILL_CASES = [
     ('SKILL.md', '/wisdom'),
     ('/repo/CLAUDE.md', '/wisdom'),
     ('AGENTS.md', '/wisdom'),
-    ('/repo/skills/refine/py.md', '/wisdom'),
+    ('/repo/skills/py/refine.md', '/wisdom'),
     ('skills/software/notes.md', '/wisdom'),
     ('/repo/skills/tool.py', '/py'),
     ('/repo/myskills/notes.md', None),
@@ -319,22 +331,58 @@ def test_process_allows_a_pr_body_that_passes_the_github_text_lint(tmp_path) -> 
     assert process(payload) is None
 
 
-def test_process_refuses_a_review_submit_the_user_did_not_ask_for(tmp_path) -> None:
-    transcript = tmp_path / 'transcript.jsonl'
-    payload = {
-        'tool_name': 'Bash',
-        'tool_input': {'command': 'gh api repos/o/r/pulls/1/reviews/2/events -f event=COMMENT'},
-        'cwd': str(tmp_path),
-        'transcript_path': str(transcript),
-    }
-    record = '{"type":"user","origin":{"kind":"human"},"message":{"role":"user","content":"%s"}}\n'
-    transcript.write_text(record % 'yes. please also verify the lease', encoding='utf-8')
-    result = process(payload)
+@pytest.fixture
+def review_tree(tmp_path):
+    (tmp_path / 'tmp').mkdir()
+    body = json.dumps(
+        {
+            'commit_id': 'abc',
+            'event': 'COMMENT',
+            'comments': [{'path': 'a.py', 'line': 1, 'body': GOOD_COMMENT}],
+        }
+    )
+    (tmp_path / 'tmp' / 'submit.json').write_text(body, encoding='utf-8')
+    return tmp_path
+
+
+@pytest.mark.parametrize('command', SUBMITS)
+def test_process_asks_before_a_review_submit(command: str, review_tree) -> None:
+    result = process(
+        {'tool_name': 'Bash', 'tool_input': {'command': command}, 'cwd': str(review_tree)}
+    )
+    assert result is not None
+    output = result['hookSpecificOutput']
+    assert output['permissionDecision'] == 'ask'
+    assert output['permissionDecisionReason'] == 'Approve this review submit command.'
+
+
+@pytest.mark.parametrize('command', SUBMITS)
+def test_process_denies_a_review_submit_on_codex(command: str, review_tree) -> None:
+    result = process(
+        {
+            'tool_name': 'Bash',
+            'tool_input': {'command': command},
+            'cwd': str(review_tree),
+            'harness': 'codex',
+        }
+    )
+    assert result is not None
+    output = result['hookSpecificOutput']
+    assert output['permissionDecision'] == 'deny'
+    assert 'this review submit is blocked' in output['permissionDecisionReason']
+    assert command in output['permissionDecisionReason']
+
+
+def test_process_lints_a_review_submit_body_before_asking(review_tree) -> None:
+    result = process(
+        {
+            'tool_name': 'Bash',
+            'tool_input': {'command': 'gh pr review 176 --comment --body "Looks good"'},
+            'cwd': str(review_tree),
+        }
+    )
     assert result is not None
     assert result['decision'] == 'block'
-    assert 'review submit refused' in result['reason']
-    transcript.write_text(record % 'SUBMIT REVIEW', encoding='utf-8')
-    assert process(payload) is None
 
 
 @pytest.mark.parametrize(
@@ -376,10 +424,10 @@ def test_process_blocks_recursive_codex_inside_codex(command: str) -> None:
         'codex exec resume --help',
         'codex resume --help',
         'codex exec --ephemeral --dangerously-bypass-approvals-and-sandbox '
-        '-m gpt-6.1-sol -c model_reasoning_effort="xhigh" '
+        '-m gpt-6.2-sol -c model_reasoning_effort="xhigh" '
         '"Start by invoking the solve skill on this request."',
         'codex exec --ephemeral --dangerously-bypass-approvals-and-sandbox '
-        '-m gpt-6.1-sol -c model_reasoning_effort="high" task',
+        '-m gpt-6.2-sol -c model_reasoning_effort="high" task',
         'codex exec --ephemeral --dangerously-bypass-approvals-and-sandbox '
         '-m gpt-6.1-terra -c model_reasoning_effort="high" task',
         'codex exec --ephemeral --dangerously-bypass-approvals-and-sandbox '
@@ -425,7 +473,7 @@ def test_process_allows_nonrecursive_and_lookalikes(command: str) -> None:
     'command',
     [
         "cat > CLAUDE.md <<'EOF'\n# Rules\nEOF",
-        "sed -i 's/a/b/' /repo/skills/refine/py.md",
+        "sed -i 's/a/b/' /repo/skills/py/refine.md",
         'git update-index --add --cacheinfo 100644,0123abc,AGENTS.md',
         'git show HEAD:CLAUDE.md',
     ],
@@ -659,6 +707,15 @@ def test_action_permission_modes(mode, decision):
     assert output['permissionDecision'] == decision
 
 
+@pytest.mark.parametrize('command', ['gh pr merge 1', 'gh pr review 1 --approve'])
+def test_action_allowed_for_granted_arizuko_folder(command, monkeypatch):
+    monkeypatch.setenv('ARIZUKO_GH_WRITE', '1')
+    assert process({'tool_name': 'Bash', 'tool_input': {'command': command}}) is None
+    monkeypatch.setenv('ARIZUKO_GH_WRITE', '0')
+    output = process({'tool_name': 'Bash', 'tool_input': {'command': command}})
+    assert output['hookSpecificOutput']['permissionDecision'] == 'ask'
+
+
 def test_action_fires_each_time(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv('HOME', str(tmp_path))
     payload = json.dumps(
@@ -694,3 +751,211 @@ def test_grouped_action_permission(command, mode, decision):
         {'tool_name': 'Bash', 'tool_input': {'command': command}, 'permission_mode': mode}
     )
     assert output['hookSpecificOutput']['permissionDecision'] == decision
+
+
+def make_repo(root: Path, rules: str = '# Rules\nNever push a branch.\n') -> Path:
+    root.mkdir(parents=True)
+    (root / '.git').mkdir()
+    (root / 'AGENTS.md').write_text(rules)
+    return root
+
+
+def run_main(monkeypatch, capsys, payload: dict) -> str:
+    monkeypatch.setattr('sys.stdin', io.StringIO(json.dumps({'session_id': 's1', **payload})))
+    main()
+    return capsys.readouterr().out
+
+
+def bash(command: str, cwd: Path) -> dict:
+    return {'tool_name': 'Bash', 'cwd': str(cwd), 'tool_input': {'command': command}}
+
+
+def test_rules_loader_injects_a_cd_target_repo_once(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    start = make_repo(tmp_path / 'start', 'start rules\n')
+    other = make_repo(tmp_path / 'other')
+    assert run_main(monkeypatch, capsys, bash('ls', start)) == ''
+    first = run_main(monkeypatch, capsys, bash(f'cd {other} && git status', start))
+    assert 'Never push a branch.' in json.loads(first)['hookSpecificOutput']['additionalContext']
+    assert run_main(monkeypatch, capsys, bash(f'git -C {other} log', start)) == ''
+
+
+def test_rules_loader_follows_git_c_and_relative_cd(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    (tmp_path / 'app').mkdir()
+    make_repo(tmp_path / 'app' / 'one', 'rules one\n')
+    make_repo(tmp_path / 'app' / 'two', 'rules two\n')
+    run_main(monkeypatch, capsys, bash('ls', tmp_path / 'app'))
+    out = run_main(monkeypatch, capsys, bash('cd one; git -C ../two status', tmp_path / 'app'))
+    text = json.loads(out)['hookSpecificOutput']['additionalContext']
+    assert 'rules one' in text
+    assert 'rules two' in text
+
+
+def test_rules_loader_injects_for_a_read_in_a_new_repo(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    start = make_repo(tmp_path / 'start', 'start rules\n')
+    other = make_repo(tmp_path / 'other')
+    (other / 'src').mkdir()
+    payload = {
+        'tool_name': 'Read',
+        'cwd': str(start),
+        'tool_input': {'file_path': str(other / 'src' / 'x.txt')},
+    }
+    out = run_main(monkeypatch, capsys, payload)
+    assert 'Never push a branch.' in json.loads(out)['hookSpecificOutput']['additionalContext']
+
+
+def test_rules_loader_skips_the_start_cwd_repo(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    start = make_repo(tmp_path / 'start', 'start rules\n')
+    (start / 'sub').mkdir()
+    assert run_main(monkeypatch, capsys, bash('cd sub', start)) == ''
+    assert run_main(monkeypatch, capsys, bash(f'cd {start}', start)) == ''
+
+
+def test_rules_loader_injects_claude_md_without_agents_md(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    start = make_repo(tmp_path / 'start', 'start rules\n')
+    other = make_repo(tmp_path / 'other')
+    (other / 'AGENTS.md').rename(other / 'CLAUDE.md')
+    run_main(monkeypatch, capsys, bash('ls', start))
+    out = run_main(monkeypatch, capsys, bash(f'cd {other}', start))
+    text = json.loads(out)['hookSpecificOutput']['additionalContext']
+    assert 'its CLAUDE.md applies there' in text
+    assert 'Never push a branch.' in text
+
+
+def test_rules_loader_skips_a_worktree_with_identical_rules(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    start = make_repo(tmp_path / 'start', 'start rules\n')
+    main_tree = make_repo(tmp_path / 'main')
+    worktree = make_repo(tmp_path / 'wt')
+    (worktree / '.git').rmdir()
+    (worktree / '.git').write_text('gitdir: elsewhere\n')
+    run_main(monkeypatch, capsys, bash('ls', start))
+    assert run_main(monkeypatch, capsys, bash(f'cd {main_tree}', start))
+    assert run_main(monkeypatch, capsys, bash(f'cd {worktree}', start)) == ''
+
+
+def test_rules_loader_points_at_an_oversized_file(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    start = make_repo(tmp_path / 'start', 'start rules\n')
+    other = make_repo(tmp_path / 'other', 'x' * 50_000)
+    run_main(monkeypatch, capsys, bash('ls', start))
+    out = run_main(monkeypatch, capsys, bash(f'cd {other}', start))
+    text = json.loads(out)['hookSpecificOutput']['additionalContext']
+    assert len(text) < 500
+    assert 'AGENTS.md' in text
+
+
+def test_rules_loader_skips_the_global_claude_md(tmp_path, monkeypatch, capsys) -> None:
+    home = tmp_path / 'home'
+    monkeypatch.setenv('HOME', str(home))
+    start = make_repo(tmp_path / 'start', 'start rules\n')
+    (home / '.claude').mkdir(parents=True)
+    (home / '.claude' / '.git').mkdir()
+    (home / '.claude' / 'CLAUDE.md').write_text('global\n')
+    run_main(monkeypatch, capsys, bash('ls', start))
+    assert run_main(monkeypatch, capsys, bash(f'cd {home / ".claude"}', start)) == ''
+
+
+def test_rules_loader_prints_nothing_on_error(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    start = make_repo(tmp_path / 'start', 'start rules\n')
+    other = make_repo(tmp_path / 'other')
+    run_main(monkeypatch, capsys, bash('ls', start))
+
+    def fail(_root: str) -> str:
+        raise OSError('boom')
+
+    monkeypatch.setattr('pretool_nudge.repo_rules_file', fail)
+    assert run_main(monkeypatch, capsys, bash(f'cd {other}', start)) == ''
+
+
+def test_rules_loader_follows_codex_workdir(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    start = make_repo(tmp_path / 'start', 'start rules\n')
+    other = make_repo(tmp_path / 'other')
+    run_main(monkeypatch, capsys, bash('ls', start))
+    payload = {
+        'tool_name': 'exec_command',
+        'cwd': str(start),
+        'tool_input': {'cmd': 'git status', 'workdir': str(other)},
+    }
+    assert 'Never push a branch.' in run_main(monkeypatch, capsys, payload)
+
+
+def test_rules_loader_retries_a_root_whose_read_failed(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    start = make_repo(tmp_path / 'start', 'start rules\n')
+    other = make_repo(tmp_path / 'other')
+    run_main(monkeypatch, capsys, bash('ls', start))
+    (other / 'AGENTS.md').chmod(0)
+    if os.access(other / 'AGENTS.md', os.R_OK):
+        pytest.skip('permissions not enforced')
+    assert run_main(monkeypatch, capsys, bash(f'cd {other}', start)) == ''
+    (other / 'AGENTS.md').chmod(0o644)
+    assert 'Never push a branch.' in run_main(monkeypatch, capsys, bash(f'cd {other}', start))
+
+
+def test_rules_loader_skips_a_worktree_matching_the_startup_rules(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    start = make_repo(tmp_path / 'start')
+    twin = make_repo(tmp_path / 'twin')
+    run_main(monkeypatch, capsys, bash('ls', start))
+    assert run_main(monkeypatch, capsys, bash(f'cd {twin}', start)) == ''
+
+
+def test_oversized_rules_are_not_read(tmp_path, monkeypatch) -> None:
+    other = make_repo(tmp_path / 'other', 'x' * 50_000)
+
+    def fail(*_args, **_kwargs) -> None:
+        raise AssertionError('read an oversized file')
+
+    monkeypatch.setattr('builtins.open', fail)
+    assert read_rules(str(other / 'AGENTS.md')) == (50_000, None)
+
+
+@pytest.mark.parametrize(
+    ('command', 'expected'),
+    [
+        ('cd -- /repo', ['/repo']),
+        ('git -C /parent -C child log', ['/parent/child']),
+        ('(cd /one); cd /two', ['/one', '/two']),
+        ('cd /repo\\ with\\ spaces', ['/repo with spaces']),
+        ('cat <<EOF\ncd /one\nEOF\ncd /two', ['/two']),
+        ('echo "git -C /repo status"', []),
+        ("echo 'cd /one'; cd /two", ['/two']),
+        ('cd /a && git -C b status', ['/a', '/a/b']),
+        ('git -c k=v -C /r status', ['/r']),
+    ],
+)
+def test_work_dirs_parses_shell_commands(command, expected) -> None:
+    data = {'tool_name': 'Bash', 'cwd': '/', 'tool_input': {'command': command}}
+    assert work_dirs(data) == ['/', *expected]
+
+
+def test_work_dirs_parses_a_64kb_command_fast() -> None:
+    data = {'tool_name': 'Bash', 'cwd': '/', 'tool_input': {'command': 'git ' * 16_384}}
+    start = time.perf_counter()
+    work_dirs(data)
+    assert time.perf_counter() - start < 0.5
+
+
+def test_rules_loader_injects_codex_first_command_repo(tmp_path: Path) -> None:
+    repo = tmp_path / 'b'
+    (repo / '.git').mkdir(parents=True)
+    (repo / 'AGENTS.md').write_text('rules of b\n')
+    cache = str(tmp_path / 'cache.txt')
+    data = {
+        'harness': 'codex',
+        'tool_name': 'Bash',
+        'cwd': str(repo),
+        'tool_input': {'command': 'ls'},
+    }
+    text = load_repo_rules(data, cache)
+    assert text is not None
+    assert 'rules of b' in text

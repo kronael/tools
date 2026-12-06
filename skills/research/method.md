@@ -1,7 +1,7 @@
 # Method — what a number must carry to be believed
 
 The evidence discipline every backtest, forecast score and signal study is
-held to, whatever the repo. A project `CLAUDE.md` carries that repo's own
+held to, whatever the repo. A project `AGENTS.md` carries that repo's own
 traps, seams and commands and points here; nothing here names a repo.
 
 ## Baselines
@@ -107,6 +107,10 @@ backtest's round-trip count against the study's trade count, the strategy
 against its observe-only sibling. Agreement is the cheapest evidence there is.
 A surprise is first a question about the instrument: confirm it on a
 known-good baseline before believing the system moved.
+
+## Search
+
+Tuning a knob follows `search.md`.
 
 ## Runs
 

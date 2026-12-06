@@ -58,7 +58,7 @@ subdir at the repo root. Each subdir is **self-contained**:
 - Repo root `pyproject.toml` excludes deployable dirs from its test
   discovery: `addopts = "--ignore=<deployable-1> --ignore=<deployable-2>"`.
 
-This is what core's ansible/CLAUDE.md describes from the deployment side
+This is what core's ansible/AGENTS.md describes from the deployment side
 (image per service, systemd unit per image). The per-subdir code layout
 is the upstream half of the same pattern: code is colocated with its
 deployment unit so you can reason about each in isolation and they

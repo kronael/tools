@@ -160,7 +160,7 @@ box -A exec bash -c '
     ssh-keygen -Y sign -n file -f "$1/sign.pub" < "$1/payload" > "$1/ssh.sig"
     ssh-keygen -Y verify -f "$1/allowed-signers" -I fixture -n file -s "$1/ssh.sig" < "$1/payload"
 ' fixture "$run/project"
-box -K exec gpg --batch --local-user "$fingerprint" \
+box exec gpg --batch --local-user "$fingerprint" \
     --output "$run/project/gpg.sig" --detach-sign "$run/project/payload"
 gpg --batch --verify "$run/project/gpg.sig" "$run/project/payload" > "$run/gpg-verify.log" 2>&1
 echo 'native: Docker isolation, networking, DNS, build and busy lifetime'
@@ -178,8 +178,6 @@ box exec bash -c '
     docker run --rm --network fixture alpine:3.21 nslookup fixture-dns >/dev/null
     printf "FROM alpine:3.21\nRUN nslookup example.com\n" | docker build -t fixture-build - >/dev/null
 '
-forward_id=$(box -D exec docker info --format '{{.ID}}')
-[[ "$forward_id" = "$host_id" ]]
 touch -d '5 hours ago' "$QEMUBOX_HOME/$main/idle"
 (control check_box "$main" 0)
 (control prune_boxes)
@@ -221,6 +219,7 @@ do
             then
                 test ! -e /mnt/qemubox-home
                 test -z "${SSH_AUTH_SOCK:-}${DOCKER_HOST:-}"
+                test ! -e "$HOME/.gnupg/S.gpg-agent"
             fi
             touch "$PROJECT/node_modules/$1"
             case "$1" in
@@ -233,10 +232,9 @@ do
 done
 [[ -f "$run/project/node_modules/p" && ! -e "$run/project/node_modules/b" ]]
 echo 'native: project rc restrictions and random scratch names'
-printf '%s\n' '-A -D -K -n attacker -d codex -P -N' > "$run/project/.qemuboxrc"
+printf '%s\n' '-A -n attacker -d codex -P -N' > "$run/project/.qemuboxrc"
 timeout --foreground 180 bash "$launcher" -n "$main-p" exec bash -c '
-    test -z "${SSH_AUTH_SOCK:-}${DOCKER_HOST:-}"
-    test ! -s .qemuboxrc
+    test -z "${SSH_AUTH_SOCK:-}${DOCKER_HOST:-}" && test ! -s .qemuboxrc
 '
 for n in 1 2
 do

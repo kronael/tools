@@ -1,6 +1,6 @@
 extend = "speclint/pyproject.toml"
 target-version = "py314"  # CLI tools run under uv (requires-python >=3.14)
-exclude = [".venv", "tmp", "tweetfeed_cookies", "skills/create", "skills/*/lints/fixtures"]  # create = ported data; lints/fixtures = intentional violations
+exclude = [".venv", "tmp", "tweetfeed_cookies", "skills/create", "skills/*/lints/fixtures", "ship/*.py"]  # create = ported data; lints/fixtures = intentional violations; ship = moved verbatim (BUGS.md SHIP-CODE-OUTSIDE-RUFF)
 
 [per-file-target-version]
 # Hooks run under the USER's own python3, not uv's 3.14. Pin them to an old
@@ -21,7 +21,7 @@ exclude = [".venv", "tmp", "tweetfeed_cookies", "skills/create", "skills/*/lints
 "**/main.py"   = ["T20"]                   # CLI entry points print status to stdout
 "tg-fetch/*.py" = ["T20"]                  # tg-fetch contains CLI entry-point scripts
 "skills/recall-memories/*.py" = ["T20", "S603", "S607"]  # CLI prints results, runs git
-"skills/serena/*.py" = ["T20", "S603", "S607"]  # CLI prints the reply, runs git and serena
+"skills/software/serena/*.py" = ["T20", "S603", "S607"]  # CLI prints the reply, runs git and serena
 "skills/refine/*.py" = ["T20", "S603", "S607"]  # CLI prints the findings, runs git
 "skills/software/*.py" = ["T20", "S603", "S607"]  # CLI prints the survivors, runs git and uv
 "skills/caveman/*.py" = ["T20", "S603"]  # CLI prints the report; tests run the command

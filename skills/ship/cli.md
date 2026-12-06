@@ -4,13 +4,13 @@ Read only when the owner explicitly chooses the `ship` command-line tool.
 It executes Stage 4 of the same owner brief and plan. The main agent still
 owns refinement, final acceptance, delivery approvals and close-out.
 
-Upstream reference: [kronael/ship](https://github.com/kronael/ship).
+Source: [ship](https://github.com/kronael/tools/tree/master/ship) in the tools repository.
 
 ## Check the available executor
 
 ALWAYS inspect the installed `ship -h` and relevant source before choosing
 flags. Match its worker, timeout, turn and override controls to the accepted
-brief. The upstream CLI documents `-n` for worker count, `-t` for task
+brief. The CLI documents `-n` for worker count, `-t` for task
 timeout, `-m` for turns and `-p` for instructions passed to its agents.
 Installed help is the authority for the invocation.
 
@@ -31,24 +31,28 @@ With the owner's explicit OK in this session, a scratchpad wrapper may
 instead read the token from `/proc/$CLAUDE_PID/environ`, export it and
 `exec "$@"`. NEVER echo, log or commit the token.
 
-`ship` runs every role on one `--model` (env `MODEL`, default `sonnet`) with
-fixed role timeouts sized for that model. One model for planning, coding and
-judgment cannot express `dispatch`'s task routes. ALWAYS report that capability
-limit before choosing this executor; NEVER claim its default implements the
-routing policy. An explicit owner exception may authorize a bounded run.
-The CLI runs its tasks back to back, so no diff is read before the next task;
-ALWAYS read the whole diff after the run and run the gates yourself
-(`BUGS.md` SHIP-INTO-TOOLS-AS-STEP-RUNNER, SHIP-CLI-ONE-MODEL-FOR-ALL-ROLES).
+`ship` takes three model flags: `--model` (env `MODEL`, default `sonnet`) for
+workers, `--plan-model` (`PLAN_MODEL`, default `fable`) for planner and
+replanner, `--review-model` (`REVIEW_MODEL`, default `opus`) for validator,
+spec-change check, reviewer and verifier. Effort and permission mode are fixed
+per role in `ship/config.py`: workers `high` with `bypassPermissions`, every
+other role `xhigh` in `plan` mode. ALWAYS report the fixed efforts before
+choosing this executor, and pass the models `dispatch` selects; NEVER claim
+its defaults implement the routing policy. An explicit owner exception may
+authorize a bounded run.
+`-1` (`--step`) stops after one task, exit 0 when it completed and 1 when it
+failed, with one worker unless `-n` is given and no reviewer call. ALWAYS
+launch with `-1`, read the step's diff and run the gates before the next
+launch (`BUGS.md` SHIP-INTO-TOOLS-AS-STEP-RUNNER). A usage limit or a lost
+login exits 75 with the state kept; the next launch continues the task.
 `ship -k <spec>` runs only the spec validator, which proves the
-login and the spec. The validator gets only `Read`, `Glob` and `Grep`
-(`--tools` restricts even under `bypassPermissions`), so it cannot touch
-the repo; it writes only ship's own state under `DATA_DIR` and its trace
-log, which the CLI hard-codes under the working directory's `.ship/`
-(`BUGS.md` SHIP-CLI-TRACE-LOG-IN-TREE).
+login and the spec. The validator runs in `plan` mode, and ship fails any
+plan-mode call that changes the worktree outside its own state; a run writes
+ship's state under `DATA_DIR` and its trace log, which the CLI hard-codes
+under the working directory's `.ship/` (`BUGS.md` SHIP-CLI-TRACE-LOG-IN-TREE).
 
 If the CLI is absent, report the requirement. Installation is a separate
-owner choice. NEVER install its bundled skill over the toolkit's `ship`.
-ALWAYS keep this skill as the owner-facing controller.
+owner choice. ALWAYS keep this skill as the owner-facing controller.
 
 ## Supply the accepted work
 

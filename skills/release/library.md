@@ -2,7 +2,7 @@
 
 Distilled from the rsx-cast / rsx-dxs open-source finalization sprint
 (Feb–May 2026): systematic competitor survey (70+ projects, 9 categories),
-oracle critique, benchmark harness, rtrb-style README.
+second-opinion critique, benchmark harness, rtrb-style README.
 
 The steps are language-agnostic. Where a command appears, read it through
 this table.
@@ -141,7 +141,7 @@ If the crate implements a non-obvious protocol or contract:
 
 ### Standalone rule
 If the library is intended as an extractable open-source project:
-- **No `../` paths** in README, ARCHITECTURE, or CLAUDE.md.
+- **No `../` paths** in README, ARCHITECTURE, or AGENTS.md.
 - **No references to sibling crates by source path.**
 - Specs: either copy locally into `crate/specs/` or inline the substance.
 - Project-level docs: inline key numbers; link as full GitHub URLs.
@@ -171,7 +171,7 @@ When running this checklist against a specific crate, run these steps:
 
 ```
 0. Step 0: if extracting, decouple from the host, name it, settle ownership
-1. Read: README, ARCHITECTURE, CLAUDE.md punch list, test/research/*
+1. Read: README, ARCHITECTURE, AGENTS.md punch list, test/research/*
 2. Step 1: write differentiator sentence, update README line 2
 3. Step 2a+b: survey competitors; update test/research/README.md; write missing test/research/*.md
 4. Step 3: re-run stale ledger commands; run missing benches; update table

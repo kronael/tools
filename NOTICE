@@ -35,11 +35,7 @@ Built on (paths under skills/):
     adapted from ochaloup/claude by @ochaloup (no explicit license)
     https://github.com/ochaloup/claude
 
-  show-me — ported from humanlayer/skills `show-me`
-    © 2026 HumanLayer (MIT)
-    https://github.com/humanlayer/skills
-
-  wisdom/SKILL.md § CLAUDE.md (project), § Body patterns — folded from
+  wisdom/SKILL.md § AGENTS.md (project), § Body patterns — folded from
   humanlayer/skills `improve-claude-md` and `build-iterated-agentic-loop`
     © 2026 HumanLayer (MIT)
     https://github.com/humanlayer/skills
@@ -63,6 +59,6 @@ Built on (other paths):
     patterns adapted from i-have-adhd © 2026 Ayoub Ghriss (@ayghri) (MIT)
     https://github.com/ayghri/i-have-adhd
 
-Sub-licenses are reproduced in skills/humanize/LICENSE and skills/show-me/LICENSE.
+The sub-license is reproduced in skills/humanize/LICENSE.
 For all MIT and Apache-2.0 upstream works, copyright notices are retained
 in the respective data-file frontmatter where present.

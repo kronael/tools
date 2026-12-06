@@ -9,6 +9,9 @@ when_to_use: "editing .sql files or writing SQL queries; database module, db fun
 ALWAYS Read `../software/code.md` before the first edit — it owns naming,
 comments, design and the boring-code rules. Below are SQL-specific additions.
 
+NEVER read `refine.md` before an edit — ALWAYS leave it to the `refine` skill,
+whose SQL lens it is.
+
 ## Style
 - No AS for column aliases: `MAX(rtime) max_rtime`
 - `JOIN ... USING (col)` not `ON a.col = b.col` when same-named

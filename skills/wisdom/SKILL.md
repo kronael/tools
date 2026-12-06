@@ -1,15 +1,16 @@
 ---
 name: wisdom
-description: Write or edit SKILL.md, CLAUDE.md or any other instruction file. NOT for general code (use go/rs/py/ts), mining history (use learn), or researching/codifying public best practice into a skill (use scavenge).
-when_to_use: "creating a new skill, adding a rule to CLAUDE.md, fixing a skill description, ALWAYS/NEVER statements, skill not triggering, skill frontmatter, when_to_use, skill lint failed, promote rules to lints, does this rule earn its context, trim an always-loaded file, instruction tags"
+description: Write or edit SKILL.md, AGENTS.md or any other instruction file, or codify public best practice into one. NOT for general code (use go/rs/py/ts) or mining history (use learn).
+when_to_use: "creating a new skill, adding a rule to AGENTS.md or CLAUDE.md, fixing a skill description, ALWAYS/NEVER statements, skill not triggering, skill frontmatter, when_to_use, skill lint failed, promote rules to lints, does this rule earn its context, trim an always-loaded file, instruction tags, codify a best practice into a skill, runbook, checklist or agent"
 ---
 
 # Wisdom Skill
 
 ## Treat skills as first-class
 
-Skills are durable, DRY knowledge, explicitly dispatched — NOT auto-triggered
-(see WISDOM), so `/solve` can only route what the frontmatter describes well.
+Skills are durable, DRY knowledge that loads only on invocation
+(`skills/AGENTS.md` § Flat skills vs router skills, Preload model), so
+`/solve` can only route what the frontmatter describes well.
 
 - ALWAYS hold a skill to ONE concern; a sprawling skill matches everything and routes nothing.
 - ALWAYS extend the right existing skill over spawning a near-duplicate — grep the skill list first; two skills on one concern race in `/solve` and drift out of sync.
@@ -22,6 +23,9 @@ proposes new/updated skills, but hands the authoring off to wisdom.
 - ALWAYS turn a `/learn` proposal into well-formed SKILL.md here (frontmatter + ALWAYS/NEVER body), not a rough draft left in a transcript.
 - ALWAYS fold a surfaced pattern into the correct existing skill when one fits; author a new skill only when none does.
 - NEVER let a single-session story become a skill — record it in the diary (learn's 2+ rule); persist genuine patterns via /learn → wisdom.
+
+Codifying public best practice into a new skill, agent, runbook, checklist or
+spec: read `scavenge.md`.
 
 ## SKILL.md frontmatter
 
@@ -39,7 +43,7 @@ argument-hint: "<question>"   # optional — shown after /name
 - NEVER invent a key — Claude Code reads `name`, `description`, `when_to_use`, `user-invocable`, `disable-model-invocation`, `argument-hint`, `arguments`, `allowed-tools`, `disallowed-tools`, `model`, `effort`, `shell`, `context`, `agent`, `background`, `paths`, `hooks`, `metadata`, `license`, `compatibility`; any other key (`arg:`) is silently ignored here and rejected by other Agent Skills consumers — lint: skill-keys (hard fail). Provenance goes under `metadata`.
 - ALWAYS keep `description` minimal — short summary + NOT clause only.
 - ALWAYS pack `when_to_use` with retrieval keywords: error messages, symptom words, tool/library names, synonyms.
-- The listing shows `description - when_to_use`, cut at 1,536 chars, and the whole listing has a context budget — `skills/CLAUDE.md` § Flat skills vs router skills owns both. ALWAYS put the key use case first (lint: skill-budget, warn).
+- The listing shows `description - when_to_use`, cut at 1,536 chars, and the whole listing has a context budget — `skills/AGENTS.md` § Flat skills vs router skills owns both. ALWAYS put the key use case first (lint: skill-budget, warn).
 - NEVER write description as workflow summary ("summarizes X via Y") — Claude shortcuts past skills whose description states the process.
 - ALWAYS add `NOT for <case> (use <other-skill>)` in `description` — disambiguates neighbors; lint: skill-notfor (warn).
 - NEVER write "This skill helps you…" or marketing prose.
@@ -49,10 +53,10 @@ argument-hint: "<question>"   # optional — shown after /name
 
 ## Body patterns
 
-- **Mode-toggle** (fin/ans style): concise `## Behavior` block, no other sections.
+- **Mode-toggle** (`ans` style): concise `## Behavior` block, no other sections.
 - **Self-contained** (visual/improve style): the body carries the full
   instructions; a `## Where it runs` block names the agent to launch — rules
-  in `skills/CLAUDE.md` § Agent definitions.
+  in `skills/AGENTS.md` § Agent definitions.
 - **Runbook** (ship/merge/release style): numbered steps, each closing on a
   `Completion criterion:` line — an observable pass/fail condition, not "done
   when it looks right". Close with `## Review Checklist` restating the file's
@@ -63,13 +67,13 @@ argument-hint: "<question>"   # optional — shown after /name
 
 - ALWAYS use ALWAYS/NEVER for every directive, never the soft 'should' form — lint: skill-should (hard fail).
 - ALWAYS pair NEVER with ALWAYS: "NEVER X — ALWAYS Y instead."
-- ALWAYS keep under 200 lines; a body loads in full on every invocation. No exceptions — overflow goes to sibling files, never a longer SKILL.md. Lint: skill-length (warn; workflow/runbook skills up to 500).
+- ALWAYS keep the body within `skills/AGENTS.md` § Length cap; a body loads in full on every invocation. Lint: skill-length (warn).
 - NEVER add obvious code examples LLMs already know.
 - NEVER duplicate content between skills or with the global wisdom file — one rule lives in the skill that owns it; the others point.
 - ALWAYS push overflow (anything >50 lines — API docs, tables, deep dives) into adjacent sibling files linked from the SKILL.md, loaded on demand; SKILL.md stays workflow-only. The SKILL.md MAY tell the LLM to force-read a sibling when it's mandatory, not optional.
 - ALWAYS run `make skills-frontmatter` (repo root) after an edit; pre-commit runs the same lint.
 - For example/context-budget and subagent effort defaults, follow
-  `skills/CLAUDE.md`; keep this skill as the compact writing checklist.
+  `skills/AGENTS.md`; keep this skill as the compact writing checklist.
 
 ## The subtraction test — ALWAYS run it before writing or trimming
 
@@ -137,17 +141,18 @@ a linter that cannot flag, and a broken one look identical from a green run.
 
 ## Router skills
 
-What a router is, when to make one, its dispatch table, file layout and the `SKILL.md` naming trap: `skills/CLAUDE.md` § Flat skills vs router skills, § Router anatomy, § Router invariants and § Editing a router.
+What a router is, when to make one, its dispatch table, file layout and the `SKILL.md` naming trap: `skills/AGENTS.md` § Flat skills vs router skills, § Router anatomy, § Router invariants and § Editing a router.
 
 ## Installed copy vs source
 
 `~/.claude/` is an install of the bundle source repo (path in `LOCAL.md`): ALWAYS sync an edit there back to source (WISDOM § Environment).
 
-## CLAUDE.md (project)
+## AGENTS.md (project)
 
-- Project-specific only — skills carry general knowledge. Where each sits — one
-  per directory, `CLAUDE.md` or `AGENTS.md` plus the `@AGENTS.md` shim, subtree
-  rules in the subtree — is `readme` → `topology.md` § Instruction files.
+- ALWAYS follow `readme` → `topology.md` § Instruction files for a repo's
+  rules file. An ask to read, add or change a rule in a repo's `CLAUDE.md`
+  means its `AGENTS.md`.
+- Project-specific only — skills carry general knowledge.
 - NEVER repeat what README/ARCHITECTURE/docs say — architecture, state machines
   and external systems are ARCHITECTURE.md's. ALWAYS cut re-explanation to a
   one-line pointer; keep only the invariants, gotchas and syntax an editor must

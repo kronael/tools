@@ -1,6 +1,6 @@
 # qemubox architecture
 
-How a VM boots, where the boot time goes, and how `-K` signing reaches the
+How a VM boots, where the boot time goes, and how gpg signing reaches the
 guest. Usage, flags and settings: [README](README.md).
 
 ## Boot runs launcher, systemd units, QEMU, then guest-init
@@ -27,8 +27,12 @@ guest. Usage, flags and settings: [README](README.md).
 - `initrd-init` mounts the base image read-only over virtiofs, overlays the
   persistent ext4 disk on it, and runs `tini`, which runs `guest-init`.
   The guest has no systemd.
-- `guest-init` sets up the user, swap, `/tmp` and the shares, starts Docker and
-  sshd, then writes `/run/qemubox/ready`.
+- `guest-init` sets up the user, swap, `/tmp` and the shares, writes the agent
+  guidance (`/etc/qemubox/AGENTS.md`, linked for a guest-only Pi, and the
+  Antigravity rule and settings), starts Docker and sshd, then writes
+  `/run/qemubox/ready`. Pi history is JSONL and rides the shared `~/.pi`;
+  Antigravity keeps conversation SQLite files on the guest overlay because
+  sharing their write-ahead logs across host and VM is unsafe.
 - The launcher polls that file over SSH, asks QMP for the rest of the RAM,
   sends the session variables over SSH, then opens the session over SSH.
   The RAM split is in [README § Memory](README.md#memory).
@@ -95,7 +99,7 @@ By the 2026-10-25 phases, largest first:
 - Before Linux: launcher, virtiofsd start, QEMU start and firmware are not
   timed apart.
 
-## `-K` forwards a restricted gpg-agent socket
+## Trusted sessions forward a restricted gpg-agent socket
 
 ```
 host                                       guest

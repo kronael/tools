@@ -59,8 +59,6 @@ criticizes, the cheaper ones ship.
 
 - NEVER stop a running sub because a preference changed: "going forward"
   means the next launch. "Reap" means stop, never resume.
-- ALWAYS queue a request made mid-work and start it when the current work
-  lands.
 - ALWAYS offer a red review by a second model. The owner routes their own
   plans through one.
 - ALWAYS delete first and let the checkers list the broken sites before
@@ -70,9 +68,6 @@ criticizes, the cheaper ones ship.
 
 - NEVER wire a component to a host or write to a production database unasked.
   ALWAYS prepare the concrete change for the owner's decision.
-- ALWAYS apply `software/code.md` § Review sign-off to shared-library behavior
-  and runtime changes, including vars and config.
 - ALWAYS treat a permission refusal as their policy. NEVER hunt for a spelling
   that passes.
 - ALWAYS keep fixes that preserve the approved contract in the PR in hand.
-  Shared behavior and runtime changes follow the review sign-off rule.

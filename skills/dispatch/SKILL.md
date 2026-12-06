@@ -1,7 +1,7 @@
 ---
 name: dispatch
 description: Delegate work by task, with an explicit model and effort, and take a second opinion. NOT for end-to-end delivery (use ship).
-when_to_use: "dispatch, do this in a sub, background agent, delegate a task, pick a model, model override, coding worker, planning worker, review worker, audit worker, spec worker, documentation worker, docs worker, algorithm worker, sweep, find every call site, effort, second opinion, oracle, sanity check, plan critique, code critique, red team critique"
+when_to_use: "dispatch, do this in a sub, background agent, delegate a task, pick a model, model override, coding worker, planning worker, review worker, audit worker, spec worker, documentation worker, docs worker, algorithm worker, sweep, find every call site, effort, second opinion, sanity check, plan critique, code critique, red team critique"
 user-invocable: true
 ---
 
@@ -24,25 +24,26 @@ artifacts.
 | Sweep | List every call site, reference or match, or collect text that only feeds another agent; no conclusion of its own | Haiku / medium, or Sonnet / low for a wide tree | `gpt-6-luna` / medium | Lightweight |
 | Mechanical | Named-file inventories, searches, one-file summaries, bounded exact edits outside docs, or merges and rebases with stated conflict rules; no unresolved judgment | Haiku / medium | `gpt-6-luna` / medium | Lightweight |
 | Coding | Implement settled code or test changes beyond Mechanical, resolve semantic conflicts, investigate a bug or gather nontrivial facts | Sonnet / medium | `gpt-6.1-terra` / medium | Implementation |
-| Algorithm | Find or solve an algorithm — a search, an optimization, a numeric or concurrency design — even when the output is code | Opus / high | `gpt-6.1-sol` / high | Judgment |
-| Documentation | Write, restructure or sync docs — README, ARCHITECTURE, CHANGELOG, CLAUDE.md, skill text, docs pages, diagrams, a shipped spec folded into docs | Opus / high | `gpt-6.1-sol` / high | Judgment |
-| Planning | Inspect current code; name files, symbols, code excerpts, edits, dependencies and verification gates; write or complete the spec's module map (`plan.md` § Module map) | Opus / high | `gpt-6.1-sol` / high | Judgment |
-| Review | Judge code, specs or detailed plans for correctness and consistency; verify claims against the implementation; systemic risks use Audit | Opus / high | `gpt-6.1-sol` / high | Judgment |
-| Rules review | Check changed paths against the instruction files that govern them (`CLAUDE.md`, skills), quoting each broken rule; compliance only, no judgment of behavior | Sonnet / high | `gpt-6.1-terra` / high | Implementation |
-| Audit | Challenge a whole change, release or plan; assess systemic assumptions, CEO/CTO concerns, security or red-team risks | Fable / high | `gpt-6-astra` / high | Judgment |
-| Spec | Define high-level product purpose, users, behavior, contracts, scope and acceptance; leave code edits to planning | Opus / high | `gpt-6.1-sol` / high | Judgment |
+| Algorithm | Find or solve an algorithm — a search, an optimization, a numeric or concurrency design — even when the output is code | Opus / high | `gpt-6.2-sol` / high | Judgment |
+| Documentation | Write, restructure or sync docs — README, ARCHITECTURE, CHANGELOG, AGENTS.md, skill text, docs pages, diagrams, a shipped spec folded into docs | Opus / high | `gpt-6.2-sol` / high | Judgment |
+| Planning | Inspect current code; name files, symbols, code excerpts, edits, dependencies and verification gates; write or complete the spec's module map (`plan.md` § Module map) | Opus / high | `gpt-6.2-sol` / high | Judgment |
+| Review | Judge code, specs or detailed plans for correctness and consistency; verify claims against the implementation; systemic risks use Audit | Opus / high | `gpt-6.2-sol` / high | Judgment |
+| Rules review | Check changed paths against the instruction files that govern them (`AGENTS.md`, skills), quoting each broken rule; compliance only, no judgment of behavior | Sonnet / high | `gpt-6.1-terra` / high | Implementation |
+| Audit | Challenge a whole change, release or plan; assess systemic assumptions, CEO/CTO concerns, security or red-team risks | Fable / high | `gpt-6.2-astra` / high | Judgment |
+| Spec | Define high-level product purpose, users, behavior, contracts, scope and acceptance; leave code edits to planning | Opus / high | `gpt-6.2-sol` / high | Judgment |
 
-A Judgment task ALWAYS runs one effort level above Coding: high while Coding
-is medium. ALWAYS move every Judgment row with a change to Coding's effort.
-A Rules review is the one Implementation row at high: it quotes rules against
-paths and judges no behavior, so Sonnet or Terra suffice.
-On Claude, Fable runs ONLY Audit, the task whose judgment rests on a whole
-change's context; every other Judgment task runs on Opus. When the owner
-names Fable for implementation, Fable ALWAYS plans and hands each step to a
-Sonnet Coding worker; NEVER let Fable make the edits. Every Fable launch
-goes through an Opus lead (`claude` § 1). ONLY a Sonnet sweep
-runs at low, because its list is input that the next agent checks; a sweep
-errs toward including more.
+- A Judgment task ALWAYS runs one effort level above Coding: high while Coding
+  is medium. ALWAYS move every Judgment row with a change to Coding's effort.
+- A Rules review is the one Implementation row at high: it quotes rules
+  against paths and judges no behavior, so Sonnet or Terra suffice.
+- On Claude, Fable runs ONLY Audit, the task whose judgment rests on a whole
+  change's context; every other Judgment task runs on Opus.
+- When the owner names Fable for implementation, Fable ALWAYS plans and hands
+  each step to a Sonnet Coding worker; NEVER let Fable make the edits.
+- When the owner asks for xhigh on research or analysis, the worker is ALWAYS
+  Fable at xhigh.
+- ONLY a Sonnet sweep runs at low, because its list is input that the next
+  agent checks; a sweep errs toward including more.
 
 ALWAYS keep Luna within Sweep or Mechanical and doc edits within Documentation.
 ALWAYS reclassify when the requested output changes, before continuing.
@@ -60,7 +61,10 @@ When a model override belongs to the other provider, ALWAYS use that provider's
 runbook. If explicit provider and model choices conflict, ALWAYS report the
 conflict before launching. If any requested choice is unsupported or unavailable,
 ALWAYS report the exact limitation; NEVER silently substitute a model or effort.
-An owner-approved alternative applies only within its stated scope.
+An owner-approved alternative applies only within its stated scope. One is
+standing: when a model is over its usage limit, ALWAYS run the task on the other
+provider's model of the same row at the same effort, name both in one line and
+continue.
 
 An isolated worker remains isolated even when it uses the parent's model.
 For a request spanning several tasks, ALWAYS use the execution flow below;
@@ -106,7 +110,7 @@ built, a change before it merges, a claim before it is reported, or an approach
 that stalls. NEVER use it for a lookup or a fact the parent can verify itself.
 
 - ALWAYS run it as an Audit on the other provider than the author's: from
-  Claude, `gpt-6-astra` / high through `codex`; from Codex, Fable / high. An
+  Claude, `gpt-6.2-astra` / high through `codex`; from Codex, Fable / high. An
   owner-named model or effort overrides this. NEVER use the author's own model:
   it is not independent.
 - ALWAYS ask what breaks or what is missing, NEVER "is this correct?". Give the

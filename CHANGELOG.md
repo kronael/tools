@@ -1,5 +1,441 @@
 # Changelog
 
+## [v0.5.33] — 20261205
+
+> kronael v0.5.33 — run tables are Parquet
+>
+> A research run saves its tables as Parquet beside its record, and solve triages without a think-tag wrapper.
+>
+> • Research — run tables saved as `.pqt`; a page's CSV link is an export, never a saved output
+> • Solve — triage reasoning needs no `<think>` wrapper
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+## [v0.5.32] — 20261205
+
+> kronael v0.5.32 — research pages carry no lineage section
+>
+> A research report page has no Lineage section; a run that continues another may add one "See also" link inside About.
+>
+> • Report pages — NEVER a Lineage or history section; one optional "See also" line in About
+> • Refine — the research page review flags a run-page section the page order bans
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+## [v0.5.31] — 20261205
+
+> kronael v0.5.31 — data stays local, qemubox runs pi and agy
+>
+> Sync now turns off vendor telemetry, feedback uploads, update checks and unprompted runs in Claude Code, Codex and pi, and qemubox boxes run pi and agy.
+>
+> • Privacy — telemetry, error and feedback uploads, update checks and transcript sync stay off
+> • Autonomy — no cron or wakeup tasks, goal check-ins, idle suggestions or Codex goals and daemon
+> • Defaults — Claude starts on Opus and Codex on gpt-6.2-sol, both at high effort
+> • qemubox — `pi` and `agy` entry points; gpg signing works in every trusted session
+> • Breaking — qemubox drops `-K` (now default) and `-D` (host Docker socket); remove them from rc files
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+## [v0.5.30] — 20261204
+
+> kronael v0.5.30 — each skill owns its refine lens
+>
+> Refine reads its review hunts from the skill that owns the rules, and a research run gets its own lens.
+>
+> • Lenses — refine reads the lens of every skill it loaded for the change
+> • Research — a refine pass checks a run's record, its place, its scores and its report page
+> • Routing — refine maps a document to `readme` and a run record or report page to `research`
+> • Sync — the moved lens files leave an installed bundle without a question
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+## [v0.5.29] — 20261204
+
+> kronael v0.5.29 — the caveman lines are short plain words
+>
+> The denial reads "Too long: 61 words, limit 60. To override, start with: override <key>", and the next-prompt note reads "Last reply too long: 317 words, limit 60."
+>
+> • caveman hook — both lines name the count and the limit in words, nothing else
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+## [v0.5.28] — 20261204
+
+> kronael v0.5.28 — the caveman denial reads as plain words
+>
+> A reply over the ceiling is denied with "Reply too long: 61 words, limit 60. Shorten it. To override, start with: override <key>".
+>
+> • caveman hook — the denial names the count and the limit in words, and says how to override
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+## [v0.5.27] — 20261204
+
+> kronael v0.5.27 — mutation checks no longer pass on unkilled mutants
+>
+> `mut_changed.py` fails a changed line whose mutant ends suspicious, timeout or segfault, and maps an `@overload` function to its real definition.
+>
+> • Mutation status — every changed-line status but killed, skipped and caught by type check fails the run
+> • Overloads — mutants map to the last definition of a name, the one Python binds
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+## [v0.5.25] — 20261203
+
+> kronael v0.5.25 — the arizuko package installs again
+>
+> The install step deleted `AGENTS.md`, which arizuko never copies into the package, so every install since 4151213b failed.
+>
+> • arizuko package — the install step removes only the copied `CLAUDE.md`
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+## [v0.5.24] — 20261203
+
+> kronael v0.5.24 — a granted arizuko agent can merge
+>
+> An arizuko agent whose folder holds `gh:write` merges and approves without a prompt it cannot answer.
+>
+> • Merge gate — `pretool_nudge.py` skips the approval ask when `ARIZUKO_GH_WRITE=1`
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+## [v0.5.23] — 20261202
+
+> kronael v0.5.23 — refine closes on any host
+>
+> The arizuko package ships the shared skills again, and refine's close steps now work inside an arizuko agent.
+>
+> • arizuko package — copies refine, fin and the other shared skills again
+> • Verdict — submitted with a plain gh api call outside the owner's host
+> • PR head push — plain git push outside the owner's host; an agent's instruction file signs off
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+## [v0.5.22] — 20261202
+
+> kronael v0.5.22 — refine runs until converged
+>
+> Refine now repeats audit, fix and a fresh audit until a round needs no fix, then ends in a review verdict.
+>
+> • Rounds — after a fix, a fresh worker audits again, blind to earlier rounds; three rounds at most
+> • Verdict — APPROVE when converged, else REQUEST_CHANGES with each open finding
+> • Tests — a new lens names, for each changed behaviour, the test that fails without it
+> • arizuko package — no longer replaces the skills arizuko adapts, such as refine and fin
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+## [v0.5.21] — 20261202
+
+> kronael v0.5.21 — newer models, shorter rules
+>
+> Workers move to the newest Codex and Claude models, caveman's TL;DR follows the DISTILL phase, and repeated rules are cut.
+>
+> • Models — Astra and Sol on gpt-6.2, Fable 5.2, Haiku 5.5
+> • TL;DR — written by the DISTILL phase in the global rules
+> • Push prompts — `git push origin HEAD:main` and `HEAD:master` now ask too
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+## [v0.5.20] — 20261202
+
+> kronael v0.5.20 — prompts only for master and main
+>
+> Pushes to a branch no longer stop for approval; a push to master or main still asks.
+>
+> • Branch pushes — allowed without a prompt (`git push`, `rip`)
+> • master and main — a push naming refs/heads/master or main, or the plain branch word, asks
+> • dispatch — a stopped worker relaunches as an Opus lead running Fable
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- `dispatch`: Requested xhigh research uses Fable; a stopped Claude worker relaunches on Fable.
+
+### Operator note
+
+A sync adds the new `ask` rules but does not remove old ones. Delete `Bash(git push *)`, `Bash(rip *)`, `Bash(rig push *)` and `Bash(rig p *)` from `permissions.ask` in `~/.claude/settings.json` by hand.
+
+## [v0.5.18] — 20261201
+
+> kronael v0.5.18 — repo rules follow you
+>
+> When a session starts working in another repository, its AGENTS.md now reaches the agent, Bash work included.
+>
+> • Repo rules — the first tool call in a new repository injects its AGENTS.md once per session
+> • AGENTS.md — skills name it as the rules file; CLAUDE.md is only its symlink
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- `pretool_nudge.py`: a tool call that works in a repository the session has not loaded (a `cd` or `git -C` target, a file path, a Codex workdir) injects that repository's `AGENTS.md`, else `CLAUDE.md`, once per session.
+
+## [v0.5.17] — 20261201
+
+> kronael v0.5.17 — /ship is ours again
+>
+> The recommended settings turn off Claude Code's built-in /ship, so /ship runs the kronael delivery skill.
+>
+> • /ship — loads the ship skill instead of the built-in pull request command
+> • /steward — the built-in command is off too; the same setting covers both
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- `settings-recommended.json`: `CLAUDE_CODE_DISABLE_SHIP` is `1`; it turns off the built-in `/ship` and `/steward`.
+- Restart Claude Code after the sync merges the setting.
+
+## [v0.5.16] — 20261130
+
+> kronael v0.5.16 — a 50-word reply ceiling
+>
+> Chat replies now stop at 50 words instead of 80, and the body holds only what the TL;DR cannot.
+>
+> • Caveman — the word budget is 50, simple answers 20, and the hook's character cap is 400.
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Changed
+
+- caveman: the reply ceiling is 50 words and 400 characters, simple answers 20 words, at most 2 bullets; a body line must add a fact the last-line TL;DR cannot hold, and the TL;DR alone is the reply when it answers. The hook denies above 60 words or 480 characters with one short line, `caveman: <size>, limit <cap>`, its fix and the override key; the next-prompt reminder is as short. `check.py` counts against 50.
+
+## [v0.5.15] — 20261129
+
+> kronael v0.5.15 — an 80-word reply ceiling
+>
+> Chat replies now stop at 80 words instead of 100.
+>
+> • Caveman — the word budget is 80 and the hook's character cap is 640.
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Changed
+
+- caveman: the reply ceiling is 80 words and 640 characters; the hook denies above 96 words or 768 characters, and `check.py` counts against 80.
+
+## [v0.5.14] — 20261129
+
+> kronael v0.5.14 — caveman names its own faults
+>
+> The caveman hook tells the model how its last reply broke the budget, and rejects tables too wide for the terminal.
+>
+> • Caveman — the next prompt names each fault of the previous reply with its fix.
+> • Tables — a chat table drawn wider than 80 columns is denied; rows become term-explanation bullets.
+> • Skills — show-me and distill are retired.
+> • Dispatch — Fable refusals count per launch and reset on an answer.
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Added
+
+- caveman: the prompt hook reports the last reply's faults (words, characters, wide table) in the next reminder.
+- caveman: the hook denies a table drawn wider than 80 columns; the skill asks for bullets (`- **term** — explanation`).
+
+### Changed
+
+- dispatch: three Fable refusals in a row stop a launch; an answered launch resets the count.
+- hooks: the `oracle` prompt alias is gone; second opinions route to `dispatch`.
+- caveman: `check.py` skips harness error messages.
+
+### Removed
+
+- skills: `show-me` and `distill`; `show-me` leaves `NOTICE` with it, and both names join the sync retired list.
+
+## [v0.5.13] — 20261129
+
+> kronael v0.5.13 — squash owns history rework
+>
+> Squash, reorder and rebase go through one skill, and a force push happens only when you ask for one.
+>
+> • Squash — rebases and reorders run through `/squash`; asking to squash a pushed head allows its force push, with a lease.
+> • Instructions — rules live in `AGENTS.md`, `CLAUDE.md` links to it, and Codex gets the wisdom in its block.
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Changed
+
+- squash: owns squash, reorder and rebase; rewrites a pushed head only on the user's ask, then pushes by SHA with `--force-with-lease`, never to the default head. No rule requires a squash before a push.
+- squash: the floor stops at the newest unpushed merge and binds after a fetch; recovery is a plain `git reset "$OLD"`, which the hook allows.
+- CLAUDE.md: `--force` only on the user's ask; history rework goes through `/squash`.
+- merge: a rebased pushed branch is not pushed unless the user asks.
+- instructions: repo rules live in `AGENTS.md`; `CLAUDE.md` is a link to it.
+- sync: writes the wisdom into the Codex block and raises the Codex project instruction budget to 64 KiB.
+- hooks: pre-commit scans every commit for secrets with gitleaks, and CI scans the whole tree.
+- research: one `summary.yml` per study opens with its plan; a report moves to the report root once a pull request carries its result.
+
+## [v0.5.12] — 20261129
+
+> kronael v0.5.12 — longer replies, fewer skills
+>
+> Chat replies get a 100-word ceiling, eight rarely used skills fold into their routers, and contradictions between skills and WISDOM are gone.
+>
+> • Caveman — replies cap at 100 words; the hook denies past 120 words with a one-time key.
+> • Sessions — messages from other sessions arrive at once; sending one still needs your ask.
+> • Skills — eight rarely used skills move under software, go, bugs and wisdom.
+> • Workflows — fin and refine remove only their own worktrees and commit only their work.
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Changed
+
+- caveman: 100-word ceiling (simple tier 25); the hook counts words and characters with 20% slack.
+- caveman: the skill reads as budget, override, shape and language.
+- settings: `crossSessionInbound` is `accept`; WISDOM bans an unasked message to another session.
+- skills: cli, service, data, serena, codemap, port-to-go, sweep and scavenge fold into routers.
+- py and ts: async, testing and refactor rules move to topic files; rs gains fast dev builds.
+- CLAUDE.md: finished work lands on master right after refine and release.
+
+### Fixed
+
+- fin and refine remove only their own worktrees; continue leaves a survivor's stop to the owner.
+- go, observe, ci, cli and data agree with golangci-lint, mk and code.md; Python floors read 3.13.
+
+## [v0.5.11] — 20261126
+
+> kronael v0.5.11 — research findings carry their proof
+>
+> Knob searches step on mean gain, findings register only with a report and code, and pages say how to rerun.
+>
+> • Search — a step is kept on its mean gain; noise is judged once, on the final point.
+> • Registered results — a finding needs a report page, a run-tag branch and a cross-check.
+> • Report pages — an About section closes the page: branch, commit, command, data and window.
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- research: a search step is kept on mean gain; one noise check on the final point (search.md).
+- research: a finding registers only with a report page, run-tag branch and cross-check (layout.md).
+- research: report pages end with an About section on how to rerun them (report.md).
+
+## [v0.5.10] — 20261124
+
+> kronael v0.5.10 — a mutation run cannot empty pyproject.toml
+>
+> mut_changed.py replaces pyproject.toml atomically, so a failed write leaves the file whole.
+>
+> • Software — mut_changed.py writes pyproject.toml through a temporary file and os.replace.
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Changed
+
+- research: a knob search rule, started from a 3-point grid with coordinate Newton steps (search.md).
+
+### Fixed
+
+- software: mut_changed.py writes the scoped and the restored pyproject.toml atomically.
+
+## [v0.5.9] — 20261123
+
+> kronael v0.5.9 — agents act on orders
+>
+> Agents no longer ask for approval of a push, merge, redesign or model fallback that the user already ordered.
+>
+> • Dispatch — a model over its limit falls back to the other provider's model at the same effort.
+> • Redesign — a change the user asked for is built, not parked in BUGS.md.
+> • Refine, review — the user's own instruction to push or merge is the sign-off.
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Changed
+
+- dispatch: a standing fallback to the other provider's model of the same row and effort.
+- global: only an unasked redesign goes to BUGS.md first.
+- refine, software: the user's own push, merge or deploy instruction is the sign-off.
+
+## [v0.5.8] — 20261123
+
+> kronael v0.5.8 — shorter caveman, brief mode on
+>
+> The reply rules are a fifth shorter, replies go through brief mode, and a user's ask lifts the limit in two steps.
+>
+> • Caveman — the skill is 19% shorter in words and keeps every rule.
+> • Override — a first ask for a longer reply gives 3× the tier; a second ask removes the limit.
+> • Brief mode — `CLAUDE_CODE_BRIEF` in the settings turns SendUserMessage on for replies.
+> • Hook — the first override key passes up to 60 lines; a second key passes any length.
+> • Workers — a `claude --print` worker starts with brief mode off.
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Changed
+
+- caveman: the skill is 783 words, down from 965, with every rule kept.
+- caveman: the user's first ask for a longer reply gives 3× the tier; a second ask removes the budget.
+- caveman: the reply goes through `SendUserMessage` when that tool exists.
+- settings: `CLAUDE_CODE_BRIEF` is `1` in `env`, which turns brief mode on.
+- hooks: the first `override` key passes up to 60 lines; a second key passes any length.
+- hooks: a denial names the messages the skill keeps complete, and stale key lines are removed.
+- claude: a `--print` worker passes `--settings` to turn brief mode off.
+
+### Operator note
+
+- `claude --brief` alone adds no `SendUserMessage` on an account without Claude Code's gate.
+- A headless `claude -p` run reads the same setting. Pass
+  `--settings '{"env":{"CLAUDE_CODE_BRIEF":"0"}}'` to a run whose `result` a script reads.
+
+## [v0.5.7] — 20261123
+
+> kronael v0.5.7 — the TL;DR closes the reply
+>
+> A chat reply now opens with the substance and ends with a short TL;DR of what happened and what to do.
+>
+> • Replies — a `TL;DR:` of one or two lines is the last part; no reply opens with a summary.
+> • Short answers — a reply of one to three sentences ends on the answer and carries no label.
+> • Reports — input is preprocessed one task per key in a process pool, with a disposable spool.
+> • Tables — a cell tint is one colormap hue mixed into the page colour, and cells stay compact.
+> • Python — vectorised numeric data sits in frozen dataclasses of named numpy arrays.
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- caveman: a reply opens with the substance and ends with a `TL;DR:` of one or two lines.
+- caveman: a simple-tier reply ends on its answer sentence and carries no label.
+- research: a report preprocesses one task per key in a process pool and keeps a disposable spool.
+- research: a table cell tint is one colormap hue; cells are compact; a category is one letter.
+- py: vectorised numeric data sits in frozen, slotted dataclasses of typed numpy arrays.
+
+## [v0.5.6] — 20261122
+
+> kronael v0.5.6 — a checklist that stays current
+>
+> Agents now add a checklist item when work is requested and before each run, and tidy the list at every result.
+>
+> • Requests — a mid-work request becomes an item and a plan step, and interrupts only on demand.
+> • Runs — an item before each step, subagent or background run starts.
+> • Results — statuses corrected at each result and at the harness's task reminder.
+> • Done items — only the two newest stay listed.
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- global: an item before each step and run; a mid-work request is queued unless asked for now.
+- global: statuses are fixed at each result and at each harness task reminder.
+- global: completed checklist items beyond the newest two are deleted.
+
+## [v0.5.5] — 20261122
+
+> kronael v0.5.5 — report tables that read at a glance
+>
+> Report pages now colour the columns readers compare and show a verdict as one letter, and a refused Fable run is retried by its lead.
+>
+> • Tables — a bar or tint per compared column, scaled to that column alone.
+> • Binned plot — the mean of y per bin of x, one line per group, instead of a dense scatter.
+> • Selection pages — current members, new passes and the rest apart, each verdict one letter.
+> • Fable — the Opus lead relaunches a refused run, stopping after three tries.
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- research: column scales in tables, the binned mean plot, the selection page and one-letter verdicts.
+- dispatch: the Opus lead relaunches a Fable refused for safety, at most three times.
+- This repo pushes finished changes straight to master.
+
+## [v0.5.4] — 20261122
+
+> kronael v0.5.4 — an Ansible rule in ops
+>
+> The ops skill now tells agents to write a service's config before its first start and to restart it through notify.
+>
+> • Ansible — config before the first start, restart through `notify`.
+> • Handlers — `meta: flush_handlers` only when a later task needs the restarted service.
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- ops adds an Ansible rule: config before the first start, restart through `notify`, flush only when needed.
+
 ## [v0.5.3] — 20261119
 
 > kronael v0.5.3 — a Rules review task in dispatch

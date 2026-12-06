@@ -1,7 +1,7 @@
 ---
 name: bugs
 description: The `BUGS.md` open-issues queue — record-don't-fix policy, entry format, pruning. NOT for resolved-bug history (git and /diary) or a feature backlog (use TODO.md/specs).
-when_to_use: "log this bug, open issues, what's broken, prune BUGS.md, audit-record-only, debugging but not fixing now, deliberate limit, decision the owner owes, ruled not a defect, long-term technical debt"
+when_to_use: "log this bug, open issues, what's broken, prune BUGS.md, audit-record-only, debugging but not fixing now, deliberate limit, decision the owner owes, ruled not a defect, long-term technical debt, find more like this across the codebase, other instances of this bug class, audit the repo for a pattern"
 ---
 
 # Bugs
@@ -24,7 +24,7 @@ did.
 ## Where it lives
 
 - ALWAYS record an entry in the `BUGS.md` of the component that owns the
-  code — beside that directory's `CLAUDE.md` and `README.md`, the hierarchy
+  code — beside that directory's `AGENTS.md` and `README.md`, the hierarchy
   `readme` → `topology.md` § Instruction files sets. NEVER a component's entry
   in the repository root.
 - ALWAYS keep cross-cutting entries in the root `BUGS.md`, and ALWAYS name
@@ -50,8 +50,8 @@ and fixed only when the user asks.
 - NEVER record what you did. An entry describes the defect, not the pass that
   found it. Provenance is at most one clause inside the entry (`CONFIRMED at
   HEAD <date>`), never a section.
-- NEVER footnote a different repo's defect here — fix it, or file it
-  (`/gh-issue`), at the repo that owns it
+- NEVER footnote a different repo's defect here — file it (`/gh-issue`) at
+  the repo that owns it
 
 ## Structure
 
@@ -162,6 +162,9 @@ claims. Deferred entries stay as-is. Not-a-defect lines stay forever.
 Invoke with `prune` to sweep entries whose defect no longer holds. ALWAYS
 re-verify against the current code before deleting — an entry's own status
 line is a claim, not evidence.
+
+Invoke with `sweep [<class>]` to hunt one bug class across the repo and
+record every instance (no class: the class of the latest fix): read `sweep.md`.
 
 ## Aggregation (optional)
 

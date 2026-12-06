@@ -24,7 +24,7 @@ page's craft: `page.md`. Prose: `writing`.
 | `<dir>/README.md` | What does this directory implement, and how is it used? |
 | `test/research/README.md`, `test/research/<project>.md` | What else does this job, and how does this differ? |
 | `test/research/verified.md` | Where does each number in these documents come from? |
-| `CLAUDE.md`, `<dir>/CLAUDE.md` or `AGENTS.md` | What must an editor not break? |
+| `AGENTS.md`, `<dir>/AGENTS.md` | What must an editor not break? |
 | `LICENSE`, `NOTICE` | Under what terms? Copyright in `LICENSE`; provenance and third-party terms in `NOTICE`. |
 
 - ALWAYS put a fact or a section in the one file whose question it answers —
@@ -122,8 +122,8 @@ second copy of the site:
   toolchain. The docs quote it.
 - ALWAYS change a value only by re-running its command — a stale number is
   worse than none.
-- ALWAYS name, in the CLAUDE.md of the directory whose change moves a number,
-  which ledger section that change re-runs (`test/CLAUDE.md`: a new test
+- ALWAYS name, in the AGENTS.md of the directory whose change moves a number,
+  which ledger section that change re-runs (`test/AGENTS.md`: a new test
   re-runs the test count).
 - A performance number is labelled and caveated per `release` → `library.md` § 3b–3c.
 - With a docs build, ALWAYS generate counts and measured tables from the
@@ -176,9 +176,12 @@ required before promoting a rule to lint.
 
 ## Instruction files
 
-- ONE per directory, under 200 lines: `CLAUDE.md`, or where a repo keeps
-  `AGENTS.md` canonical, `AGENTS.md` plus `CLAUDE.md` as the single line
-  `@AGENTS.md`; NEVER rules in both. Content: `wisdom` § CLAUDE.md (project).
+- ONE per directory, under 200 lines: `AGENTS.md`, which Codex and Claude Code
+  both read. Beside it `CLAUDE.md` is a symlink to it (`ln -s AGENTS.md
+  CLAUDE.md`), NEVER a file with content and NEVER an `@AGENTS.md` import:
+  Claude Code loads a nested `AGENTS.md` only on Read, and skips a parent
+  directory's import when it starts below it. Content: `wisdom` § AGENTS.md
+  (project).
 - A rule that holds only in a subtree lives in that subtree's file, NEVER the
   parent; the parent names its subtree files in one line. NEVER a reading order
   or which-file index in one — the README's "How to read this" holds it.

@@ -1,7 +1,10 @@
+import errno
+import io
 import os
 import subprocess
 import sys
 
+import mut_changed
 import pytest
 
 GIT_ENV = {
@@ -155,6 +158,69 @@ def test_an_unknown_base_fails_the_check(pytestconfig, project):
     assert result.stderr.startswith('Failed: CheckError: git rev-parse')
 
 
+@pytest.mark.parametrize(
+    ('status', 'failed'),
+    [
+        ('suspicious', True),
+        ('timeout', True),
+        ('segfault', True),
+        ('skipped', False),
+        ('caught by type check', False),
+    ],
+)
+@pytest.mark.parametrize('project', [''], indirect=True, ids=['no_section'])
+def test_a_changed_line_mutant_fails_the_gate_unless_its_status_clears_it(
+    project, status, failed, monkeypatch, capsys
+):
+    # Both tests kill the two mutants of the changed line 4; relabelled, every
+    # status but a kill, a skip or a type-check catch is listed and fails the run.
+    change_fee(project)
+    monkeypatch.chdir(project)
+    read_statuses = mut_changed.read_statuses
+
+    def relabel():
+        statuses = read_statuses()
+        return statuses | {n: status for n, s in statuses.items() if s == 'killed'}
+
+    monkeypatch.setattr(mut_changed, 'read_statuses', relabel)
+    assert mut_changed.check('HEAD', '4G', 2, 8) == int(failed)
+    stdout = capsys.readouterr().out
+    listed = [line for line in stdout.splitlines() if line.startswith('src/fees.py:')]
+    assert len(listed) == (2 if failed else 0), stdout
+    assert all(line.startswith('src/fees.py:4: fees.x_fee__mutmut_') for line in listed)
+    assert all(line.endswith(f' {status}') for line in listed)
+    assert f'{len(listed)} survivors on changed lines of 1 files' in stdout
+    assert '3 survivors on unchanged lines not counted' in stdout
+
+
+OVERLOADED_FEES = """\
+from typing import overload
+
+
+@overload
+def fee(amount: int) -> int: ...
+@overload
+def fee(amount: float) -> float: ...
+def fee(amount):
+    if amount < 0:
+        return 0
+    return amount * 2
+"""
+
+
+@pytest.mark.parametrize('project', [''], indirect=True, ids=['no_section'])
+def test_an_overloaded_function_maps_its_mutants_to_the_implementation(pytestconfig, project):
+    # mutmut mutates only the undecorated implementation; its mutants map to
+    # the changed line 11 of that definition, never to an @overload stub.
+    (project / 'src' / 'fees.py').write_text(OVERLOADED_FEES)
+    subprocess.run(['git', 'commit', '-q', '-am', 'overloads'], cwd=project, check=True)
+    change_fee(project)
+    result = run_mut_changed(pytestconfig, project)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert '0 survivors on changed lines of 1 files: 2 of 5 mutants' in result.stdout
+    assert '3 survivors on unchanged lines not counted' in result.stdout
+
+
 def add_rates(project):
     (project / 'src' / 'rates.py').write_text('def rate(x):\n    return x + 1\n')
     (project / 'tests' / 'test_rates.py').write_text(
@@ -209,3 +275,22 @@ def test_a_missing_import_path_fails_with_the_import_error_and_the_hint(pytestco
     assert "ModuleNotFoundError: No module named 'no_such_dependency'" in result.stderr
     assert 'set the PYTHONPATH the project needs' in result.stderr
     assert (project / 'pyproject.toml').read_bytes() == pyproject
+
+
+def test_a_failed_write_leaves_pyproject_intact(tmp_path, monkeypatch):
+    pyproject = tmp_path / 'pyproject.toml'
+    pyproject.write_text(PROJECT)
+    real_open = io.open
+
+    def full_disk(file, mode='r', *args, **kwargs):
+        handle = real_open(file, mode, *args, **kwargs)
+        if 'w' in mode:
+            handle.close()
+            raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
+        return handle
+
+    monkeypatch.setattr(io, 'open', full_disk)
+    with pytest.raises(OSError, match='No space left'):
+        mut_changed.write_pyproject(pyproject, b'[project]\n')
+    monkeypatch.undo()
+    assert pyproject.read_text() == PROJECT

@@ -6,12 +6,13 @@ import sys
 import time
 
 from caveman import caveman_selected
+from caveman import feedback
 from lib.state import hook_event
 from lib.state import session_state
 
 SOLVE_NUDGE = (
     'New task (first prompt this session): run /solve before acting — it '
-    'loads diary + memory context and routes to the right skill. Skip only '
+    'reads the diary and routes to the right skill. Skip only '
     'if this prompt is a direct continuation of work already in context.'
 )
 
@@ -28,7 +29,7 @@ SUBAGENT_NUDGE = (
 )
 
 CAVEMAN_NUDGE = (
-    'caveman: reply by the caveman skill; load the skill when its rules are not in context.'
+    'caveman skill: follow it; load it if absent.'
 )
 
 HARNESS_AGENTS = frozenset({'Explore', 'Plan', 'claude-code-guide', 'statusline-setup'})
@@ -46,7 +47,6 @@ SKILL_KEYWORDS = {
     'diagram': '/diagrams',
     'diary': '/diary',
     'dispatch': '/dispatch',
-    'distill': '/distill',
     'eval': '/eval',
     'fin': '/fin',
     'flowchart': '/diagrams',
@@ -56,7 +56,6 @@ SKILL_KEYWORDS = {
     'merge': '/merge',
     'microcopy': '/writing',
     'novice': '/eval',
-    'oracle': '/dispatch',
     'pentest': '/eval',
     'readme': '/readme',
     'recall': '/recall-memories',
@@ -64,7 +63,7 @@ SKILL_KEYWORDS = {
     'release': '/release',
     'review': '/review',
     'roi': '/eval',
-    'scavenge': '/scavenge',
+    'scavenge': '/wisdom',
     'ship': '/ship',
     'spec': '/specs',
     'specs': '/specs',
@@ -122,7 +121,7 @@ def route_with_trigger(prompt):
             return None, None
     for pattern, route in [
         (r'\bdispatch\b', '/dispatch'),
-        (r'\boracle\b|\bsecond\s+opinion\b', '/dispatch'),
+        (r'\bsecond\s+opinion\b', '/dispatch'),
         *MODEL_PATTERNS,
     ]:
         found = re.search(pattern, lower)
@@ -210,12 +209,15 @@ def main():
 
     if data.get('harness') == 'codex':
         caveman = os.path.isfile(os.path.expanduser('~/.claude/output-styles/caveman.md'))
+        last = None
     else:
         caveman = caveman_selected(os.path.expanduser('~'))
+        last = feedback(data.get('transcript_path')) if caveman else None
+    caveman_line = CAVEMAN_NUDGE if last is None else f'{CAVEMAN_NUDGE}\n{last}'
 
     if any(re.search(p, prompt, re.IGNORECASE) for p in META_PATTERNS):
         if caveman:
-            emit('UserPromptSubmit', CAVEMAN_NUDGE)
+            emit('UserPromptSubmit', caveman_line)
         sys.exit(0)
 
     parts = []
@@ -235,7 +237,7 @@ def main():
         parts.append(f'info: Invoke {matched} (the prompt says "{trigger}").')
 
     if caveman:
-        parts.append(CAVEMAN_NUDGE)
+        parts.append(caveman_line)
 
     if parts:
         emit('UserPromptSubmit', '\n\n'.join(parts))
