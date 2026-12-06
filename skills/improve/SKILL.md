@@ -1,7 +1,7 @@
 ---
 name: improve
-description: /improve — targeted fix via subagent. NOT for full cleanup (use refine), UI fixes (use visual), or explaining code (just answer).
-when_to_use: "improve this function, clean up this file, refactor without changing behavior, reduce complexity in this file"
+description: /improve — targeted fix via subagent, or find the one change in a repo that pays most in one aspect. NOT for finishing an existing change (use refine), UI fixes (use visual), or explaining code (just answer).
+when_to_use: "improve this function, clean up this file, refactor without changing behavior, reduce complexity in this file, improve find, find a simplification, find a speedup, find untested code, propose one improvement to this repo, daily improvement patch"
 user-invocable: true
 ---
 
@@ -23,6 +23,13 @@ with `Intent:` (the user's words), `Primary:` (files to modify) and
 `Context:` (read-only reference). NEVER summarize the owner's request —
 ALWAYS quote it. Claude workers load `improve` and `software` through the Skill tool.
 A subagent that loaded this skill does the work itself.
+
+## Find mode
+
+`improve find <aspect>` starts from a whole repo, not a named target: it picks
+the one change that pays most in `simplify`, `speed` or `tests`, then runs the
+protocol below on it. ALWAYS read `find.md` and the aspect file
+(`simplify.md`, `speed.md`, `tests.md`) before the survey.
 
 ## Protocol
 
