@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.5.35] — 20261206
+
+> kronael v0.5.35 — PR bodies carry a size table
+>
+> Every PR description shows the lines each feature adds and removes, so a reviewer sees what each part costs.
+>
+> • PR drafts — a size table, one row per feature: Source, Tests, Docs, and Data for golden files
+> • PR drafts — a feature larger than expected gets one sentence under the table saying why
+> • Breaking — gh_text_lint refuses a PR body without the `| Feature | Source | Tests | Docs |` header
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.34] — 20261206
 
 > kronael v0.5.34 — shorter caveman override line
