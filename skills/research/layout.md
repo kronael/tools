@@ -53,9 +53,11 @@ the one requested, universe, seed, cost assumptions, and the caveats copied in
 at write time — a caveat joined live rewrites what every archived record was
 said to mean.
 
-ALWAYS save a run's tables beside its record as `.pqt`; `summary.yml` is the
-small machine-readable copy of the page and its charts. NEVER CSV — a page's
-CSV link is an export written from the `.pqt`, not a saved output.
+ALWAYS save a run's data tables as `.pqt` files beside `summary.yml`
+(`software` → `data.md` § Pipeline); `.pqt` holds data only. ALWAYS keep
+`summary.yml` YAML — NEVER write it as Parquet or convert it to Parquet. A
+page's CSV link is an export written from the `.pqt` data tables, NEVER a
+saved output.
 
 ## The run log
 

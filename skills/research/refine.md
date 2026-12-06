@@ -13,8 +13,8 @@ the agent type.
 - ALWAYS tick `<run>/summary.yml` against each item `layout.md` § The run
   record requires of a record, and read its top-level keys in order (`rg -n
   '^\w+:' <run>/summary.yml`): an absent item, a plan below a result, or a
-  second record file holding the plan or the results (`ls <run>`; a page's
-  CSV download is not one) is a finding.
+  second record file holding the plan or the results (`ls <run>`; the run's
+  `.pqt` data tables and a page's CSV export are not one) is a finding.
 - ALWAYS load the run's config through `<code>`'s own loader with one key
   misspelled: a load that succeeds is a finding (§ The run record). ALWAYS
   list the defaults the parameter classes carry (`rg -n '^\s+\w+: [^=]+= '
