@@ -172,11 +172,18 @@ the wiring being right and the tool running are different claims.
 - ALWAYS bump `plugins/kronael/.codex-plugin/plugin.json` `version` too. Codex
   caches plugins by version, so a stale version keeps serving the old bridge
   skill.
-- ALWAYS run the leak scan before tagging; a hit on an ADDED line (`^+` in
-  `git diff <last tag>..HEAD`) or in `git log <last tag>..HEAD --format=%B`
-  blocks the tag — a removed line is the fix, not a leak. Grep both for each
-  name in `~/.claude/LOCAL.md` § Private names, then read both for specifics no
-  list predicts: a host, domain, metric, palette, incident or person.
+- ALWAYS run the leak scan before ANY push to `master` and before tagging,
+  over every commit the push or tag publishes: `origin/master..HEAD` after a
+  fetch, `<last tag>..HEAD` for a tag. ALWAYS read each commit's added lines,
+  `git log -p --cc <range>`, and the bodies, `git log <range> --format=%B` —
+  NEVER only `git diff <range>`: a line one commit adds and a later commit or
+  a merge drops is absent from the net diff and still published. A hit on an
+  ADDED line (`^+`) or in a body blocks the push; in an unpushed commit, fix
+  it with `squash`, NEVER with a commit that drops it. Grep both for each
+  private name `~/.claude/LOCAL.md` and the project memory hold — hosts,
+  domains, instances, tenants, local paths, people — and name that list in
+  the reply. Then read both for specifics no list predicts: a host, domain,
+  metric, palette, incident or person.
 - ALWAYS list every approach extracted or distilled from private work — a
   design, an incident, a measured number — in the release ask; tag only after
   the owner vets each one explicitly. A leak on origin stays public (forks and

@@ -375,7 +375,7 @@
   fetched mints a version another host already published: a session tagged
   `v0.4.42` locally while `origin` carried `v0.4.42` through `v0.4.48` on 56
   commits past the shared `v0.4.41`. The AGENTS.md § Release leak scan runs
-  over `git diff <last tag>..HEAD`, which the same stale view misreads.
+  over `<last tag>..HEAD`, which the same stale view misreads.
   **Fix:** step 1 fetches `origin` (SSH, else `rif -g
   '+refs/heads/*:refs/remotes/origin/*'`, whose default tag auto-follow also
   brings the remote's tags) and checks `git ls-remote --tags` for the version
