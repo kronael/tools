@@ -36,7 +36,6 @@ def measure(message):
 
 
 def table_widths(message):
-    """The drawn width of each pipe table: widest cell per column plus borders."""
     tables, rows = [], []
     text = LINK.sub(r'\1', FENCE.sub('', message)).strip()
     for line in [*text.split('\n'), '']:
@@ -59,7 +58,6 @@ def caps(lift):
 
 
 def faults(message):
-    """Each broken limit of a message with the cut that fixes it."""
     words, chars = measure(message)
     word_cap, char_cap = caps(1)
     wide = max(table_widths(message), default=0)

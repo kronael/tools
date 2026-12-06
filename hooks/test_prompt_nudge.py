@@ -463,7 +463,7 @@ def run_after_reply(monkeypatch, capsys, tmp_path, reply, prompt):
 
 
 @pytest.mark.parametrize('prompt', ['fix the stop hook', 'now wire it into main'])
-def test_an_overlong_last_reply_adds_its_fixes_after_the_caveman_line(
+def test_an_overlong_last_reply_adds_its_faults_after_the_caveman_line(
     monkeypatch, capsys, tmp_path, prompt
 ) -> None:
     select_caveman(tmp_path)

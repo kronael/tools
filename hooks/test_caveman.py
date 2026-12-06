@@ -6,6 +6,7 @@ import sys
 import pytest
 from caveman import CAP_WORDS
 from caveman import LIFT
+from caveman import OVERRIDE
 from caveman import check
 from caveman import feedback
 from caveman import measure
@@ -59,6 +60,7 @@ def test_cap_matches_the_skill(pytestconfig) -> None:
     assert f'→ ≤{CAP_WORDS} words, hard ceiling' in skill
     assert f'gives that reply {LIFT}\u00d7 its tier' in skill
     assert 'A second ask in the same thread removes the budget' in skill
+    assert f'`{OVERRIDE} <key>`' in skill
 
 
 def test_measure_counts_words_and_characters() -> None:
@@ -121,7 +123,7 @@ def test_a_table_is_measured_by_its_widest_cells_not_its_source_lines() -> None:
     assert table_widths(f'```\n{wide}\n```') == []
 
 
-def test_a_table_wider_than_the_terminal_is_denied_with_its_fix(home) -> None:
+def test_a_table_wider_than_the_terminal_is_denied(home) -> None:
     narrow = '| Name | Value |\n|---|---|\n| **retries** | 3 |'
     wide = f'| a | b |\n|---|---|\n| {"x" * 40} | y |\n| z | {"w" * 34} |'
     assert check(payload(narrow), home) is None
@@ -167,7 +169,7 @@ def test_feedback_is_silent_after_a_reply_within_budget(tmp_path) -> None:
     assert feedback(None) is None
 
 
-def test_feedback_names_a_wide_table_with_its_fix(tmp_path) -> None:
+def test_feedback_names_a_wide_table(tmp_path) -> None:
     wide = f'| a | b |\n|---|---|\n| {"x" * 40} | y |\n| z | {"w" * 34} |'
 
     text = feedback(write_transcript(tmp_path / 't.jl', said(wide)))
@@ -223,7 +225,9 @@ def test_a_second_key_line_set_above_the_first_delivers_neither(home) -> None:
     assert out['hookSpecificOutput']['updatedInput']['message'] == long
 
 
-@pytest.mark.parametrize('body', ['override the default in settings.', 'override deadbeef now'])
+@pytest.mark.parametrize(
+    'body', ['override the default in settings.', 'override with deadbeef now']
+)
 def test_a_line_that_is_not_a_key_line_stays_in_the_message(home, body) -> None:
     key = denied_key(check(payload(OVER), home))
 
@@ -283,8 +287,8 @@ def test_a_delivered_message_spends_the_issued_key(home) -> None:
 
 
 def test_an_override_line_with_no_key_issued_is_denied(home) -> None:
-    assert decision(check(payload(f'override None\n{OVER}'), home)) == 'deny'
-    assert check(payload(f'override None\n{SHORT}'), home) is None
+    assert check(payload(f'override with None\n{SHORT}'), home) is None
+    assert decision(check(payload(f'override with None\n{OVER}'), home)) == 'deny'
 
 
 def test_the_key_must_be_the_whole_first_line(home) -> None:
