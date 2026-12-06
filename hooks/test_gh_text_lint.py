@@ -90,6 +90,10 @@ LINT_CASES = [
     (Kind.PR, GOOD_PR.replace(SIZE, ''), 'no size table'),
     (Kind.PR, GOOD_PR.replace('|---|---|---|---|\n', ''), 'no size table'),
     (Kind.PR, GOOD_PR.replace('| Docs |', '| Notes |'), 'no size table'),
+    (Kind.PR, GOOD_PR.replace('| collector | +12 -30 | +8 | +2 |\n', ''), 'no size table'),
+    (Kind.PR, GOOD_PR.replace('Docs |\n|---|', 'Docs | Total |\n|---|---|'), 'no size table'),
+    (Kind.PR, GOOD_PR.replace('\n', '\r\n'), None),
+    (Kind.PR, GOOD_PR.replace(SIZE, SIZE.replace('|', '  |', 1).replace('\n|', '\n  |')), None),
     (
         Kind.PR,
         GOOD_PR.replace('Docs |\n|---|', 'Docs | Data |\n|---|---|').replace('+2 |', '+2 | +240 |'),
@@ -293,6 +297,7 @@ REFUSED = [
         'pass a literal path',
     ),
     (f'gh pr create --title "{"x" * 80}" --body-file tmp/pr-body.md', 'title 80 chars'),
+    (f'gh pr edit 5 --body "{ROBOT} **TL;DR:** Stuff."', 'no size table'),
     ('gh pr edit 5 --body "no robot here"', f'must start with "{ROBOT} "'),
     ('gh api -X PATCH repos/o/r/pulls/176 -F body=@tmp/end-robot.md', 'belongs at the start only'),
     (

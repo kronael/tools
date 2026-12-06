@@ -50,9 +50,10 @@ TL;DR, then only the context a reviewer needs to assess the change.
    ```
    and fix every line it names until it prints `ok:`. It checks the part of
    § Format a program can check: the `**TL;DR:**` opening paragraph and the
-   body under their caps; the size table's header; no "This PR", marketing
-   word or shortened hash; the title's length and a second "and"; `🤖 ` opening the
-   body, the robot nowhere else, and none of the harness footer.
+   body under their caps; the size table's header and a first row; no "This
+   PR", marketing word or shortened hash; the title's length and a second
+   "and"; `🤖 ` opening the body, the robot nowhere else, and none of the
+   harness footer.
    Completion criterion: the `ok:` line, which carries the size and the cut
    ratio for information only.
 4. REVIEW-ON-WISDOM — the checks no program runs, over `tmp/pr-body.md`: every
@@ -114,10 +115,11 @@ a one-line fix is the lead and a one-row size table):
   deliberately leaves out, a verified-but-unfixed issue. A simple change fits
   entirely in the lead; otherwise short paragraphs or bullets.
 - **Size**: ALWAYS a table of the lines each feature — each logical change —
-  adds and removes, from `git diff --numstat $BASE..HEAD`, split into source,
-  tests and docs, with a `Data` column after `Docs` when the diff carries
-  generated or pinned data (golden files, fixtures). A feature larger than a
-  reviewer would expect gets one sentence under the table saying why:
+  adds and removes, from `git diff --numstat $BASE..HEAD`, split into source
+  (config and build files included), tests and docs, with a `Data` column
+  after `Docs` when the diff carries generated or pinned data (golden files,
+  fixtures), posted unfenced. ALWAYS give a feature larger than a reviewer
+  would expect one sentence under the table saying why:
   ```
   | Feature | Source | Tests | Docs |
   |---|---|---|---|

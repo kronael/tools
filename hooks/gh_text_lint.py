@@ -67,8 +67,9 @@ MARKETING = re.compile(
 THIS_PR = re.compile(r'\bthis (?:pr|pull request)\b', re.IGNORECASE)
 SIZE_HEAD = '| Feature | Source | Tests | Docs |'
 SIZE_TABLE = re.compile(
-    r'^\| *Feature *\| *Source *\| *Tests *\| *Docs *(?:\| *Data *)?\|[ \t]*\n'
-    r'\|(?: *:?-+:? *\|){4,5}[ \t]*$',
+    r'^ {0,3}\| *Feature *\| *Source *\| *Tests *\| *Docs *(?:\| *Data *)?\|[ \t]*\r?\n'
+    r' {0,3}\|(?: *:?-+:? *\|){4,5}[ \t]*\r?\n'
+    r' {0,3}\|.*\|[ \t\r]*$',
     re.MULTILINE,
 )
 SHORTENED = re.compile(r'\w{4,}\.\.\.\w{2,}')

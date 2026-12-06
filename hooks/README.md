@@ -112,7 +112,7 @@ hand. Posting the review without `event` stays PENDING and raises no prompt.
 The lint is WISDOM § Git
 made checkable: `🤖 ` before the first word and the robot nowhere else, none
 of the harness footer, the `**TL;DR:**` opening paragraph capped at 400 chars
-and the PR body at 1,000 in all, with the per-feature size table's header.
+and the PR body at 1,000 in all, with the per-feature size table's header and a first row.
 Supporting Markdown is allowed; `pr-draft`
 owns the judgment about useful context. Comments have a 240-char cap; issues
 have a 3,000-char cap. Marketing words and shortened hashes fail. By hand: `python3
