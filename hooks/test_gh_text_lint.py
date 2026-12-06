@@ -14,9 +14,10 @@ from gh_text_lint import lint
 ROBOT = '\U0001f916'
 FOOTER = f'{ROBOT} Generated with [Claude Code](https://claude.com/claude-code)'
 CLOSE = 'Closes #12'
+SIZE = '| Feature | Source | Tests | Docs |\n|---|---|---|---|\n| collector | +12 -30 | +8 | +2 |\n'
 GOOD_PR = (
     f'{ROBOT} **TL;DR:** Deploys the collector on web1 through the `service:` list, so the playbook goes.\n\n'
-    f'{CLOSE}\n'
+    f'{SIZE}\n{CLOSE}\n'
 )
 PR_PAD_AT_CAP = 400 - len(GOOD_PR.split('\n\n', maxsplit=1)[0]) + len('the playbook goes.')
 CONTEXT_PR = (
@@ -28,7 +29,8 @@ CONTEXT_PR = (
     'through the same path. Jobs without a cache keep their existing behavior. '
     'Worker wiring and changes to image rendering remain separate work.\n\n'
     'Validation covers construction with and without a cache. A restart test '
-    'needs the worker wiring and does not run for this field-only change.\n'
+    'needs the worker wiring and does not run for this field-only change.\n\n'
+    f'{SIZE}'
 )
 GOOD_ISSUE = f'{ROBOT} `gh pr edit` fails with 403 on a token without read:org.\n\nRepro: `gh pr edit 1 --body x`.\n'
 GOOD_COMMENT = (
@@ -85,6 +87,14 @@ LINT_CASES = [
     ),
     (Kind.PR, GOOD_PR.replace('Deploys', 'Deploys [the log](https://example.test/x.png)'), None),
     (Kind.PR, GOOD_PR.replace(CLOSE, ''), None),
+    (Kind.PR, GOOD_PR.replace(SIZE, ''), 'no size table'),
+    (Kind.PR, GOOD_PR.replace('|---|---|---|---|\n', ''), 'no size table'),
+    (Kind.PR, GOOD_PR.replace('| Docs |', '| Notes |'), 'no size table'),
+    (
+        Kind.PR,
+        GOOD_PR.replace('Docs |\n|---|', 'Docs | Data |\n|---|---|').replace('+2 |', '+2 | +240 |'),
+        None,
+    ),
     (Kind.PR, GOOD_PR.replace(CLOSE, 'Fixes #12\n\nCloses #13'), None),
     (Kind.PR, GOOD_PR.replace(CLOSE, 'Closes #12.'), None),
     (Kind.PR, GOOD_PR.replace('the `service:` list', 'the\n`service:` list'), None),
@@ -233,8 +243,8 @@ ALLOWED = [
     'gh pr create --title "feat: Supply the thumbnail cache" --body-file tmp/context.md',
     'gh pr edit 5 --body-file tmp/context.md',
     'gh api -X PATCH repos/o/r/pulls/5 -F body=@tmp/context.md',
-    f'gh pr create --title "fix: X" --body "{ROBOT} **TL;DR:** Stuff.\n\n## Context\n\nMore."',
-    f'gh pr create --title "fix: X" --body "{ROBOT} **TL;DR:** Stuff.\n\n- [ ] Test."',
+    f'gh pr create --title "fix: X" --body "{ROBOT} **TL;DR:** Stuff.\n\n## Context\n\nMore.\n\n{SIZE}"',
+    f'gh pr create --title "fix: X" --body "{ROBOT} **TL;DR:** Stuff.\n\n- [ ] Test.\n\n{SIZE}"',
     'timeout 180 gh pr create --repo o/r --head h --base master --title "fix: X" --body-file tmp/pr-body.md 2>&1 | tail -3',
     'timeout -k 5 180 gh pr create --title "fix: X" --body-file tmp/pr-body.md',
     'GH_PAGER=cat gh pr create --title "fix: X" --body-file tmp/pr-body.md',
@@ -244,7 +254,7 @@ ALLOWED = [
     '/usr/bin/gh pr create --title t --body-file tmp/pr-body.md',
     'gh pr create --title t --body-file "tmp/pr body.md"',
     'gh pr create --title "$(cat tmp/title.txt)" --body-file tmp/pr-body.md',
-    f'gh pr create --title t --body "{ROBOT} **TL;DR:** Says \\"done\\"."',
+    f'gh pr create --title t --body "{ROBOT} **TL;DR:** Says \\"done\\".\n\n{SIZE}"',
     'gh api -X PATCH repos/o/r/pulls/176 -f body="$(cat tmp/pr-body.md)" --jq ".body | length"',
     'python3 gen.py --input tmp/review.json; gh pr create --title "fix: X" --body-file tmp/pr-body.md',
     'gh pr edit 5 --add-label bug',

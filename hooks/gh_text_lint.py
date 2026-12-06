@@ -65,6 +65,12 @@ MARKETING = re.compile(
     re.IGNORECASE,
 )
 THIS_PR = re.compile(r'\bthis (?:pr|pull request)\b', re.IGNORECASE)
+SIZE_HEAD = '| Feature | Source | Tests | Docs |'
+SIZE_TABLE = re.compile(
+    r'^\| *Feature *\| *Source *\| *Tests *\| *Docs *(?:\| *Data *)?\|[ \t]*\n'
+    r'\|(?: *:?-+:? *\|){4,5}[ \t]*$',
+    re.MULTILINE,
+)
 SHORTENED = re.compile(r'\w{4,}\.\.\.\w{2,}')
 ELLIPSIS = '…'
 
@@ -157,6 +163,8 @@ def lint_pr(lines: list[str]) -> list[Problem]:
     for n, line in enumerate(lines, 1):
         if THIS_PR.search(line):
             problems.append(Problem(n, '"this PR": name what the change does instead'))
+    if not SIZE_TABLE.search('\n'.join(lines)):
+        problems.append(Problem(0, f'no size table: add "{SIZE_HEAD}", one row per feature'))
     return problems
 
 

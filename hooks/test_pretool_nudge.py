@@ -301,7 +301,10 @@ def test_process_allows_an_https_remote_removal_or_read(command: str) -> None:
 
 
 ROBOT = '\U0001f916'
-GOOD_PR = f'{ROBOT} **TL;DR:** Deploys the collector through the service list.\n'
+GOOD_PR = (
+    f'{ROBOT} **TL;DR:** Deploys the collector through the service list.\n\n'
+    '| Feature | Source | Tests | Docs |\n|---|---|---|---|\n| collector | +12 -30 | +8 | +2 |\n'
+)
 
 
 def test_process_refuses_a_pr_body_that_fails_the_github_text_lint(tmp_path) -> None:

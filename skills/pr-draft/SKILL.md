@@ -50,8 +50,8 @@ TL;DR, then only the context a reviewer needs to assess the change.
    ```
    and fix every line it names until it prints `ok:`. It checks the part of
    § Format a program can check: the `**TL;DR:**` opening paragraph and the
-   body under their caps; no "This PR", marketing word or
-   shortened hash; the title's length and a second "and"; `🤖 ` opening the
+   body under their caps; the size table's header; no "This PR", marketing
+   word or shortened hash; the title's length and a second "and"; `🤖 ` opening the
    body, the robot nowhere else, and none of the harness footer.
    Completion criterion: the `ok:` line, which carries the size and the cut
    ratio for information only.
@@ -104,7 +104,7 @@ when the branch or commits carry one; default `type(scope): outcome` with
 comma list of changes — needing "and" twice means name the outcome above them.
 
 **Body**, under 1,000 chars in all (the lint's cap; a ceiling, not a target —
-a one-line fix is the lead alone):
+a one-line fix is the lead and a one-row size table):
 
 - **Lead**: ALWAYS open with `🤖 **TL;DR:**` and one to three sentences naming
   the outcome. ALWAYS keep this paragraph at most 400 chars, including the
@@ -113,10 +113,24 @@ a one-line fix is the lead alone):
   would not guess from the diff — why it fits the existing mechanism, what it
   deliberately leaves out, a verified-but-unfixed issue. A simple change fits
   entirely in the lead; otherwise short paragraphs or bullets.
+- **Size**: ALWAYS a table of the lines each feature — each logical change —
+  adds and removes, from `git diff --numstat $BASE..HEAD`, split into source,
+  tests and docs, with a `Data` column after `Docs` when the diff carries
+  generated or pinned data (golden files, fixtures). A feature larger than a
+  reviewer would expect gets one sentence under the table saying why:
+  ```
+  | Feature | Source | Tests | Docs |
+  |---|---|---|---|
+  | retry on 429 | +42 -8 | +61 | +4 -1 |
+  | `max_wait` config key | +12 -3 | +18 | +6 |
+
+  Retry outgrows the fix: the backoff clock moved into the client.
+  ```
 - **Closers**: ALWAYS use `Closes #N` or `Fixes #N` only for real linked issues.
 
-NEVER in a body: what the diff already shows (a file list, a rename, a value,
-a code tour); a test, lint, CI, audit or review result; history (what was
-tried, earlier commits, reviews, pushes); a checklist or runbook; "This PR".
+NEVER in a body: what the diff already shows outside the size table (a file
+list, a rename, a value, a code tour); a test, lint, CI, audit or review
+result; history (what was tried, earlier commits, reviews, pushes); a
+checklist or runbook; "This PR".
 ALWAYS follow the `writing` skill's copy rules. NEVER hard-wrap — GitHub
 renders the line.
