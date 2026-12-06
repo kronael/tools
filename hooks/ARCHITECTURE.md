@@ -243,9 +243,10 @@ PreToolUse denial stops the call before delivery, and the model writes the
 shorter message itself. A Stop hook sees a reply after the terminal shows it,
 so a block there adds a second copy. A `MessageDisplay` hook can replace the
 lines on screen, but the model does not learn which lines the user read.
-`faults(message)` and `feedback(transcript_path)`, the faults of the last
-main-thread model reply in a transcript, live in `caveman.py` too;
-`prompt_nudge.py` imports `feedback`.
+`faults(message, lift)` lists each size over its cap, the word or character
+count before the table width; the deny reason names the first, and
+`feedback(transcript_path)` lists all of them for the last main-thread model
+reply in a transcript. `prompt_nudge.py` imports `feedback`.
 
 `CAP_WORDS` is the hard ceiling of `../skills/caveman/SKILL.md` § Budget and
 `LIFT` the factor of its Override rule; `test_caveman.py` asserts the skill

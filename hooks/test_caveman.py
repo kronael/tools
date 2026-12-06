@@ -134,6 +134,14 @@ def test_a_table_wider_than_the_terminal_is_denied(home) -> None:
     assert reason_text(out).startswith('Too long: a table 81 columns wide, limit 80.')
 
 
+def test_the_denial_names_the_word_count_before_the_characters_and_the_table(home) -> None:
+    wide = f'| a | b |\n|---|---|\n| {"x" * 400} | y |'
+
+    out = check(payload(f'{words(70)}\n\n{wide}'), home)
+
+    assert reason_text(out).startswith('Too long: 81 words, limit 60. override with ')
+
+
 def write_transcript(path, *records):
     path.write_text(''.join(json.dumps(r) + '\n' for r in records))
     return str(path)

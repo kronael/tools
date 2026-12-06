@@ -57,10 +57,10 @@ def caps(lift):
     return round(CAP_WORDS * SLACK * lift), round(CAP_CHARS * SLACK * lift)
 
 
-def faults(message):
+def faults(message, lift=1):
     words, chars = measure(message)
-    word_cap, char_cap = caps(1)
-    wide = max(table_widths(message), default=0)
+    word_cap, char_cap = caps(lift)
+    wide = max(table_widths(message), default=0) if lift == 1 else 0
     found = []
     if words > word_cap:
         found.append(f'{words} words, limit {word_cap}')
@@ -123,10 +123,6 @@ def issue_key(stamp, lift):
     return key
 
 
-def reason(size, key):
-    return f'Too long: {size}. {OVERRIDE} {key}'
-
-
 def check(data, home):
     if data.get('tool_name') != TOOL or not caveman_selected(home):
         return None
@@ -153,26 +149,17 @@ def check(data, home):
         lift = 1
     if not lift:
         return passed
-    words, chars = measure(message)
-    word_cap, char_cap = caps(lift)
-    wide = max(table_widths(message), default=0) if lift == 1 else 0
-    if words <= word_cap and chars <= char_cap and wide <= COLUMNS:
+    found = faults(message, lift)
+    if not found:
         return passed
-    next_lift = 0 if passed else LIFT
-    key = issue_key(stamp, next_lift)
+    key = issue_key(stamp, 0 if passed else LIFT)
     if not key:
         return passed
-    if words > word_cap:
-        size = f'{words} words, limit {word_cap}'
-    elif chars > char_cap:
-        size = f'{chars} characters, limit {char_cap}'
-    else:
-        size = f'a table {wide} columns wide, limit {COLUMNS}'
     return {
         'hookSpecificOutput': {
             'hookEventName': 'PreToolUse',
             'permissionDecision': 'deny',
-            'permissionDecisionReason': reason(size, key),
+            'permissionDecisionReason': f'Too long: {found[0]}. {OVERRIDE} {key}',
         }
     }
 
