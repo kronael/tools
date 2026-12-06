@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.5.34] — 20261206
+
+> kronael v0.5.34 — shorter caveman override line
+>
+> The caveman hook denies an over-long reply in one short line, and a lifted reply resends with `override with <key>`.
+>
+> • Caveman — the deny line reads `Too long: <size>, limit <cap>. override with <key>`
+> • Breaking — the key line is `override with <key>`; a bare `override <key>` line is denied
+> • Research — a run's data tables are `.pqt`; `summary.yml` stays the YAML record, never Parquet
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.33] — 20261205
 
 > kronael v0.5.33 — run data tables are Parquet
