@@ -2,22 +2,22 @@
 
 ## [v0.5.33] — 20261205
 
-> kronael v0.5.33 — run tables are Parquet
+> kronael v0.5.33 — run data tables are Parquet
 >
-> A research run saves its tables as Parquet beside its record, and solve triages without a think-tag wrapper.
+> A research run saves its data tables as Parquet beside its YAML record, and solve triages without a think-tag wrapper.
 >
-> • Research — run tables saved as `.pqt`; a page's CSV link is an export, never a saved output
+> • Research — run data tables saved as `.pqt`; `summary.yml` stays YAML; a page's CSV link is an export, never a saved output
 > • Solve — triage reasoning needs no `<think>` wrapper
 >
 > Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
 
 ## [v0.5.32] — 20261205
 
-> kronael v0.5.32 — research pages carry no lineage section
+> kronael v0.5.32 — See also moves into About
 >
-> A research report page has no Lineage section; a run that continues another may add one "See also" link inside About.
+> A research run page puts its "See also" link inside About, and the page review flags a section the page order bans.
 >
-> • Report pages — NEVER a Lineage or history section; one optional "See also" line in About
+> • Report pages — a run that continues another may add one "See also" line inside About
 > • Refine — the research page review flags a run-page section the page order bans
 >
 > Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
