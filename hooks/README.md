@@ -46,11 +46,12 @@ must invoke the skill.
 While `~/.claude/settings.json` selects the caveman style, every prompt also
 gets one line, `CAVEMAN_NUDGE`: reply by the `caveman` skill, and load the
 skill when its rules are not in context. The line holds no rule; the skill
-does. Under Claude Code, a second line names the faults of the previous reply
-(over the word or character cap, a table wider than 80 columns) with their
-fixes. It runs before the reply, so nothing is sent twice. Codex gets the same
-line while the bridged style file exists, independent of Claude's selected
-style. A project's own `outputStyle` setting is not read.
+does. Under Claude Code, a second line lists the faults of the previous reply.
+Each fault is a measured size and its limit: the word count, the character
+count, or the width of a table wider than 80 columns. It runs before the
+reply, so nothing is sent twice. Codex gets the same line while the bridged
+style file exists, independent of Claude's selected style. A project's own
+`outputStyle` setting is not read.
 
 It also nudges `/solve` at the three points where a new task starts that a
 hook can see. The first non-empty prompt of a session (triage + diary/memory
@@ -163,8 +164,9 @@ Silent unless `~/.claude/settings.json` selects `caveman`; a project's own
 calls in one turn each get the ceiling. A session without the
 `SendUserMessage` tool never runs the hook; outside brief mode the output
 style and `CAVEMAN_NUDGE` are the only pointers at the skill.
-`test_caveman.py` pins the cap to the skill. Codex does
-not wire it.
+`test_caveman.py` pins the skill's budget and override rules to the hook
+([caveman flow](ARCHITECTURE.md#cavemanpy-pretooluse-on-sendusermessage)).
+Codex does not wire it.
 
 ### post_tool_nudge.sh (PostToolUse)
 

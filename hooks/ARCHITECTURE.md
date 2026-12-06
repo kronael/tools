@@ -101,8 +101,9 @@ model; `systemMessage` reaches only the user.
    It names the `caveman` skill and tells the model to load it when its rules
    are not in context; the rules stay in the skill. Under Claude Code, when
    `caveman.feedback` finds faults in the previous reply in `transcript_path`,
-   a second line follows it and names each fault with its fix. A prompt with no
-   nudge, no route and another style gets no output.
+   a second line follows it: `Last reply too long:` and each fault with its
+   measured size and its cap. A prompt with no nudge, no route and another
+   style gets no output.
 
 **State:** the session-keyed stamp `solve-nudge-{session_id}` in
 `~/.claude/state` (`lib/state.py`): its presence marks that a session's first
@@ -233,9 +234,11 @@ run by hand from `pr-draft` (with `--draft` and `--title`), `gh-issue` and
 
 **Input:** JSON with `tool_name`, `tool_input.message` and `session_id`;
 `~/.claude/settings.json` `outputStyle`.
-**Output:** `hookSpecificOutput.permissionDecision` `deny` with the measured
-line count and a one-time key, `hookSpecificOutput.updatedInput` with the key
-line removed from `message`, or silent.
+**Output:** `hookSpecificOutput.permissionDecision` `deny`,
+`hookSpecificOutput.updatedInput` with the key line removed from `message`, or
+silent. The deny reason names the first measured size over its cap, with the
+cap and a one-time key. The size is a word count, a character count or the
+column width of a table.
 
 `SendUserMessage` is the brief-mode reply tool: with `CLAUDE_CODE_BRIEF` `1`
 in the settings `env`, its `message` is the only text the user reads. A
@@ -249,9 +252,12 @@ count before the table width; the deny reason names the first, and
 reply in a transcript. `prompt_nudge.py` imports `feedback`.
 
 `CAP_WORDS` is the hard ceiling of `../skills/caveman/SKILL.md` § Budget and
-`LIFT` the factor of its Override rule; `test_caveman.py` asserts the skill
-still states both. `CAP_CHARS` holds long words to the same size, and `SLACK`
-adds 20% to both caps for the agent's own miscount. `caveman_selected(home)`, whether `~/.claude/settings.json` selects the
+`LIFT` the factor of its Override rule. `test_cap_matches_the_skill` in
+`test_caveman.py` asserts that the skill states `CAP_WORDS`, `LIFT`, the rule
+that a second ask removes the budget, and the resend line `override with
+<key>` that `OVERRIDE` builds. `CAP_CHARS` holds long words to the same size,
+and `SLACK` adds 20% to both caps for the agent's own miscount.
+`caveman_selected(home)`, whether `~/.claude/settings.json` selects the
 caveman output style, lives here too; `prompt_nudge.py` imports it.
 
 **Flow:**
@@ -271,9 +277,9 @@ caveman output style, lives here too; `prompt_nudge.py` imports it.
 4. Over a cap or `COLUMNS`: write a new key (`secrets.token_hex(4)`) and its lift to the
    stamp and deny. The first key lifts both caps `LIFT` times; a message over
    that under the first key gets a second key with no ceiling. The reason is
-   one line: the measured size, the cap, the fix (cut it; or, for a wide
-   table, one bullet per row), and the `override with <key>` line the
-   caveman Override rule allows. A key that cannot be stored means no denial.
+   one line, `Too long: <size>, limit <cap>. override with <key>`: the
+   measured size, the cap, and the key line the caveman Override rule allows.
+   A key that cannot be stored means no denial.
 
 The hook cannot tell the fact, action and explanation tiers apart, so it holds
 only the ceiling; the other tiers stay with the skill. It measures one call:
