@@ -1,5 +1,16 @@
 # Changelog
 
+## [v0.5.37] — 20261207
+
+> kronael v0.5.37 — caveman also counts lines
+>
+> A caveman reply over 6 lines is held like one over the word limit, and the same key lets it through.
+>
+> • Caveman hook — checks non-empty lines outside code fences, limit 6, after the word count
+> • Caveman skill — the ceiling is 50 words and 6 lines; a reply somewhat over either may use the key
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.36] — 20261207
 
 > kronael v0.5.36 — caveman counts words and lets a near miss through
