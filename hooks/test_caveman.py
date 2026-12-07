@@ -4,10 +4,12 @@ import subprocess
 import sys
 
 import pytest
+from caveman import CAP_LINES
 from caveman import CAP_WORDS
 from caveman import LIFT
 from caveman import OVERRIDE
 from caveman import check
+from caveman import count_lines
 from caveman import measure
 from caveman import table_widths
 
@@ -56,8 +58,8 @@ def denied_key(out):
 def test_cap_matches_the_skill(pytestconfig) -> None:
     skill = (pytestconfig.rootpath / '..' / 'skills' / 'caveman' / 'SKILL.md').read_text()
 
-    assert f'→ ≤{CAP_WORDS} words, the ceiling.' in skill
-    assert 'is somewhat over the word ceiling' in skill
+    assert f'→ ≤{CAP_WORDS} words and ≤{CAP_LINES} lines, the ceiling.' in skill
+    assert 'is somewhat over the word or line ceiling' in skill
     assert f'gives that reply {LIFT}\u00d7 its tier' in skill
     assert 'A second ask in the same thread removes the budget' in skill
     assert f'`{OVERRIDE} <key>`' in skill
@@ -88,6 +90,11 @@ def test_long_fences_require_a_matching_closer(marker) -> None:
         assert measure(f'{opening}\n{closing}\n{OVER}\n{opening}\nDone.') == 1
 
 
+def test_count_lines_skips_blank_lines_and_code_fences() -> None:
+    assert count_lines('a\n\n  \nb\n- c') == 3
+    assert count_lines('Run it.\n```\nx\ny\nz\n```\nDone.') == 2
+
+
 def test_measure_counts_a_link_by_its_text() -> None:
     assert measure('[see this](https://example.com/' + 'x' * 200 + ')') == 2
     assert measure('[x]()') == 1
@@ -106,6 +113,24 @@ def test_a_message_over_the_word_ceiling_is_denied_with_the_count(home) -> None:
     assert reason_text(out).startswith(
         'Too long: 61 words, limit 60. Cut it, or resend with this first line: override with '
     )
+
+
+def test_a_message_over_the_line_ceiling_is_denied_with_the_count(home) -> None:
+    assert check(payload('\n\n'.join(['line'] * 6)), home) is None
+
+    out = check(payload('\n'.join(['line'] * 7)), home)
+
+    assert reason_text(out).startswith('Too long: 7 lines, limit 6. Cut it')
+
+
+def test_the_first_key_lifts_the_line_ceiling_three_times(home) -> None:
+    key = denied_key(check(payload('\n'.join(['line'] * 7)), home))
+    out = check(payload(f'override with {key}\n' + '\n'.join(['line'] * 18)), home)
+    assert 'updatedInput' in out['hookSpecificOutput']
+
+    key = denied_key(check(payload('\n'.join(['line'] * 7)), home))
+    out = check(payload(f'override with {key}\n' + '\n'.join(['line'] * 19)), home)
+    assert reason_text(out).startswith('Too long: 19 lines, limit 18.')
 
 
 def test_characters_do_not_count(home) -> None:

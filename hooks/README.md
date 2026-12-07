@@ -141,10 +141,11 @@ brief mode the user reads only `SendUserMessage` calls; plain assistant text
 stays in the detail view. `"CLAUDE_CODE_BRIEF": "1"` in the `env` of
 `~/.claude/settings.json` turns brief mode on, and `settings-recommended.json`
 sets it. `claude --brief` and `"defaultView": "chat"` work only on an account
-that has Claude Code's `tengu_kairos_brief` gate. The hook counts the words of the call's
-`message` outside code fences, a link by its text. The ceiling is the
-ceiling of `../skills/caveman/SKILL.md` § Budget, 50 words, plus 20% slack
-for the agent's own miscount. A longer message is denied with one line,
+that has Claude Code's `tengu_kairos_brief` gate. The hook counts the words and non-empty lines
+of the call's `message` outside code fences, a link by its text. The ceiling
+is the ceiling of `../skills/caveman/SKILL.md` § Budget, 50 words plus 20%
+slack for the agent's own miscount, and 6 lines. A longer message is denied
+with one line,
 `Too long: 61 words, limit 60. Cut it, or resend with this first line:
 override with <key>`, and Claude Code does not deliver a denied message, so
 the user reads one copy. The ceiling is soft: the skill lets the agent resend

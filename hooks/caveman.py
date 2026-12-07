@@ -9,6 +9,7 @@ from lib.state import session_state
 
 TOOL = 'SendUserMessage'
 CAP_WORDS = 50
+CAP_LINES = 6
 SLACK = 1.2
 COLUMNS = 80
 LIFT = 3
@@ -29,8 +30,16 @@ def caveman_selected(home):
         return False
 
 
+def prose(message):
+    return LINK.sub(r'\1', FENCE.sub('', message))
+
+
 def measure(message):
-    return len(LINK.sub(r'\1', FENCE.sub('', message)).split())
+    return len(prose(message).split())
+
+
+def count_lines(message):
+    return sum(1 for line in prose(message).split('\n') if line.strip())
 
 
 def table_widths(message):
@@ -56,6 +65,9 @@ def fault(message, lift=1):
     word_cap = round(CAP_WORDS * SLACK * lift)
     if words > word_cap:
         return f'{words} words, limit {word_cap}'
+    lines = count_lines(message)
+    if lines > CAP_LINES * lift:
+        return f'{lines} lines, limit {CAP_LINES * lift}'
     wide = max(table_widths(message), default=0) if lift == 1 else 0
     if wide > COLUMNS:
         return f'a table {wide} columns wide, limit {COLUMNS}'

@@ -234,8 +234,8 @@ run by hand from `pr-draft` (with `--draft` and `--title`), `gh-issue` and
 **Output:** `hookSpecificOutput.permissionDecision` `deny`,
 `hookSpecificOutput.updatedInput` with the key line removed from `message`, or
 silent. The deny reason names the first measured size over its cap, with the
-cap and a one-time key. The size is a word count or the column width of a
-table.
+cap and a one-time key. The size is a word count, a non-empty line count or
+the column width of a table.
 
 `SendUserMessage` is the brief-mode reply tool: with `CLAUDE_CODE_BRIEF` `1`
 in the settings `env`, its `message` is the only text the user reads. A
@@ -244,15 +244,16 @@ shorter message itself. A Stop hook sees a reply after the terminal shows it,
 so a block there adds a second copy. A `MessageDisplay` hook can replace the
 lines on screen, but the model does not learn which lines the user read.
 `fault(message, lift)` names the first size over its cap, the word count
-before the table width; the deny reason quotes it.
+before the line count before the table width; the deny reason quotes it.
 
-`CAP_WORDS` is the ceiling of `../skills/caveman/SKILL.md` § Budget and
-`LIFT` the factor of its Override rule. `test_cap_matches_the_skill` in
-`test_caveman.py` asserts that the skill states `CAP_WORDS`, `LIFT`, the rule
+`CAP_WORDS` and `CAP_LINES` are the ceiling of `../skills/caveman/SKILL.md`
+§ Budget and `LIFT` the factor of its Override rule.
+`test_cap_matches_the_skill` in `test_caveman.py` asserts that the skill
+states `CAP_WORDS`, `CAP_LINES`, `LIFT`, the rule
 that a second ask removes the budget, and the resend line `override with
 <key>` that `OVERRIDE` builds, and that the agent may resend a reply
 somewhat over the ceiling under the key. `SLACK` adds 20% to the cap for the
-agent's own miscount.
+agent's own word miscount; the line cap has none.
 `caveman_selected(home)`, whether `~/.claude/settings.json` selects the
 caveman output style, lives here too; `prompt_nudge.py` imports it.
 
@@ -266,7 +267,8 @@ caveman output style, lives here too; `prompt_nudge.py` imports it.
    input with that line, any key line of an earlier denial under it and the
    blank lines after them removed from `message`, and the key's lift
    multiplies the cap.
-3. Drop fenced code and link targets, then count words and measure each pipe
+3. Drop fenced code and link targets, then count words and non-empty lines
+   and measure each pipe
    table by its drawn width, the widest cell of each column plus borders. At
    or under the cap and `COLUMNS` (80), or under a key with no ceiling: pass.
    A key lifts the cap and also the table width.
