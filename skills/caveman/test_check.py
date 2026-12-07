@@ -9,9 +9,7 @@ LOAD = {'type': 'tool_use', 'name': 'Skill', 'input': {'skill': 'caveman'}}
 HOOK_LINE = {
     'type': 'hook_additional_context',
     'hookEvent': 'UserPromptSubmit',
-    'content': [
-        'caveman skill: follow it; load it if absent.'
-    ],
+    'content': ['caveman skill: follow it; load it if absent.'],
 }
 COMPACTION = {'type': 'system', 'subtype': 'compact_boundary'}
 
@@ -141,4 +139,4 @@ def test_a_harness_error_before_the_load_is_not_a_reply(check):
 
 def test_the_check_counts_in_the_unit_and_ceiling_the_skill_states(pytestconfig):
     skill = (pytestconfig.rootpath / 'skills' / 'caveman' / 'SKILL.md').read_text()
-    assert f'→ ≤{CEILING} words, hard ceiling' in skill
+    assert f'→ ≤{CEILING} words.' in skill

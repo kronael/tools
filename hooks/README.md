@@ -46,11 +46,7 @@ must invoke the skill.
 While `~/.claude/settings.json` selects the caveman style, every prompt also
 gets one line, `CAVEMAN_NUDGE`: reply by the `caveman` skill, and load the
 skill when its rules are not in context. The line holds no rule; the skill
-does. Under Claude Code, a second line lists the faults of the previous reply.
-Each fault is a measured size and its limit: the word count, the character
-count, or the width of a table wider than 80 columns. It runs before the
-reply, so nothing is sent twice. Codex gets the same line while the bridged
-style file exists, independent of Claude's selected style. A project's own
+does. Codex gets the same line while the bridged style file exists, independent of Claude's selected style. A project's own
 `outputStyle` setting is not read.
 
 It also nudges `/solve` at the three points where a new task starts that a
@@ -144,13 +140,14 @@ brief mode the user reads only `SendUserMessage` calls; plain assistant text
 stays in the detail view. `"CLAUDE_CODE_BRIEF": "1"` in the `env` of
 `~/.claude/settings.json` turns brief mode on, and `settings-recommended.json`
 sets it. `claude --brief` and `"defaultView": "chat"` work only on an account
-that has Claude Code's `tengu_kairos_brief` gate. The hook counts the words and characters of the call's
-`message` outside code fences, a link by its text. The ceiling is the hard
-ceiling of `../skills/caveman/SKILL.md` § Budget, 50 words, and the hook's
-own 400 characters, plus 20% slack for the agent's own miscount. A longer
-message is denied with one line, `Too long: 61 words, limit 60. override
-with <key>`, and Claude Code does not deliver a denied message, so the user
-reads one copy.
+that has Claude Code's `tengu_kairos_brief` gate. The hook counts the words of the call's
+`message` outside code fences, a link by its text. The ceiling is the
+ceiling of `../skills/caveman/SKILL.md` § Budget, 50 words, plus 20% slack
+for the agent's own miscount. A longer message is denied with one line,
+`Too long: 61 words, limit 60. Cut it, or resend with this first line:
+override with <key>`, and Claude Code does not deliver a denied message, so
+the user reads one copy. The ceiling is soft: the skill lets the agent resend
+a reply somewhat over it under the key.
 
 Each denial names a random one-time key. A resend whose first line is
 `override with <key>` passes up to three times the ceiling, and the hook removes

@@ -463,22 +463,12 @@ def run_after_reply(monkeypatch, capsys, tmp_path, reply, prompt):
 
 
 @pytest.mark.parametrize('prompt', ['fix the stop hook', 'now wire it into main'])
-def test_an_overlong_last_reply_adds_its_faults_after_the_caveman_line(
+def test_the_last_reply_length_adds_nothing_to_the_caveman_line(
     monkeypatch, capsys, tmp_path, prompt
 ) -> None:
     select_caveman(tmp_path)
     run(monkeypatch, capsys, 'add a health endpoint')
     text = run_after_reply(monkeypatch, capsys, tmp_path, ' '.join(['word'] * 201), prompt)
-
-    lines = text.split('\n')
-    assert lines[-2] == prompt_nudge.CAVEMAN_NUDGE
-    assert lines[-1].startswith('Last reply too long: 201 words, limit 60.')
-
-
-def test_a_last_reply_within_budget_adds_nothing(monkeypatch, capsys, tmp_path) -> None:
-    select_caveman(tmp_path)
-    run(monkeypatch, capsys, 'add a health endpoint')
-    text = run_after_reply(monkeypatch, capsys, tmp_path, 'Done.', 'now wire it into main')
     assert text == prompt_nudge.CAVEMAN_NUDGE
 
 

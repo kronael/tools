@@ -603,7 +603,7 @@
 
 - **CAVEMAN-HOOK-NOT-RUN-IN-A-LIVE-SESSION** (MED, hooks) — needs the owner's
   trial. `hooks/caveman.py` denies a brief-mode `SendUserMessage` over
-  the caveman hard ceiling, and `test_caveman.py` covers the script. No
+  the caveman ceiling, and `test_caveman.py` covers the script. No
   brief-mode session has run it. Measured on Claude Code 2.1.330 from the
   `init` tool list of `claude -p --output-format stream-json`: 33 tools and no
   `SendUserMessage` with nothing set and with `--brief`; 34 tools with

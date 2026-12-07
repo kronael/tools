@@ -9,7 +9,6 @@ from lib.state import session_state
 
 TOOL = 'SendUserMessage'
 CAP_WORDS = 50
-CAP_CHARS = 400
 SLACK = 1.2
 COLUMNS = 80
 LIFT = 3
@@ -31,8 +30,7 @@ def caveman_selected(home):
 
 
 def measure(message):
-    text = LINK.sub(r'\1', FENCE.sub('', message)).strip()
-    return len(text.split()), len(text)
+    return len(LINK.sub(r'\1', FENCE.sub('', message)).split())
 
 
 def table_widths(message):
@@ -53,54 +51,16 @@ def table_widths(message):
     return tables
 
 
-def caps(lift):
-    return round(CAP_WORDS * SLACK * lift), round(CAP_CHARS * SLACK * lift)
-
-
 def faults(message, lift=1):
-    words, chars = measure(message)
-    word_cap, char_cap = caps(lift)
+    words = measure(message)
+    word_cap = round(CAP_WORDS * SLACK * lift)
     wide = max(table_widths(message), default=0) if lift == 1 else 0
     found = []
     if words > word_cap:
         found.append(f'{words} words, limit {word_cap}')
-    elif chars > char_cap:
-        found.append(f'{chars} characters, limit {char_cap}')
     if wide > COLUMNS:
         found.append(f'a table {wide} columns wide, limit {COLUMNS}')
     return found
-
-
-def last_reply(transcript_path):
-    reply = None
-    try:
-        with open(transcript_path, errors='replace') as f:
-            for line in f:
-                if '"assistant"' not in line:
-                    continue
-                try:
-                    record = json.loads(line)
-                except ValueError:
-                    continue
-                is_model_reply = record.get('type') == 'assistant' and not (
-                    record.get('isSidechain') or record.get('isApiErrorMessage')
-                )
-                if not is_model_reply:
-                    continue
-                for block in record.get('message', {}).get('content') or []:
-                    if block.get('type') == 'text' and block.get('text', '').strip():
-                        reply = block['text']
-    except (OSError, TypeError):
-        return None
-    return reply
-
-
-def feedback(transcript_path):
-    reply = last_reply(transcript_path)
-    found = faults(reply) if reply else []
-    if not found:
-        return None
-    return 'Last reply too long: ' + '; '.join(found) + '.'
 
 
 def take_key(stamp):
@@ -159,7 +119,7 @@ def check(data, home):
         'hookSpecificOutput': {
             'hookEventName': 'PreToolUse',
             'permissionDecision': 'deny',
-            'permissionDecisionReason': f'Too long: {found[0]}. {OVERRIDE} {key}',
+            'permissionDecisionReason': f'Too long: {found[0]}. Cut it, or resend with this first line: {OVERRIDE} {key}',
         }
     }
 

@@ -6,7 +6,6 @@ import sys
 import time
 
 from caveman import caveman_selected
-from caveman import feedback
 from lib.state import hook_event
 from lib.state import session_state
 
@@ -28,9 +27,7 @@ SUBAGENT_NUDGE = (
     'brief to the skill that owns it.'
 )
 
-CAVEMAN_NUDGE = (
-    'caveman skill: follow it; load it if absent.'
-)
+CAVEMAN_NUDGE = 'caveman skill: follow it; load it if absent.'
 
 HARNESS_AGENTS = frozenset({'Explore', 'Plan', 'claude-code-guide', 'statusline-setup'})
 
@@ -209,15 +206,12 @@ def main():
 
     if data.get('harness') == 'codex':
         caveman = os.path.isfile(os.path.expanduser('~/.claude/output-styles/caveman.md'))
-        last = None
     else:
         caveman = caveman_selected(os.path.expanduser('~'))
-        last = feedback(data.get('transcript_path')) if caveman else None
-    caveman_line = CAVEMAN_NUDGE if last is None else f'{CAVEMAN_NUDGE}\n{last}'
 
     if any(re.search(p, prompt, re.IGNORECASE) for p in META_PATTERNS):
         if caveman:
-            emit('UserPromptSubmit', caveman_line)
+            emit('UserPromptSubmit', CAVEMAN_NUDGE)
         sys.exit(0)
 
     parts = []
@@ -237,7 +231,7 @@ def main():
         parts.append(f'info: Invoke {matched} (the prompt says "{trigger}").')
 
     if caveman:
-        parts.append(caveman_line)
+        parts.append(CAVEMAN_NUDGE)
 
     if parts:
         emit('UserPromptSubmit', '\n\n'.join(parts))

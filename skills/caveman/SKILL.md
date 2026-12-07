@@ -16,16 +16,18 @@ Count the words of the whole reply, bullets included. Code fences and link
 URLs do not count, and neither do code, diffs or content the user asked for.
 
 - Simple question (yes/no, a fact) → 1–3 sentences of plain prose, no list, ≤20 words.
-- Action (fix, command) or explanation (why, how, diagnosis) → ≤50 words, hard ceiling. The hook also caps 400 characters: put long paths and commands in a code fence.
+- Action (fix, command) or explanation (why, how, diagnosis) → ≤50 words.
 - ALWAYS settle the TL;DR before the body. A body line must add a fact the TL;DR cannot hold; NEVER repeat it in the TL;DR. When the TL;DR alone answers, send only it. It still goes last (§ Shape): a phone reader lands there.
 - NEVER let the amount to say lift the tier: answer the question asked and name the rest in one "Later: …" line.
 - ALWAYS keep complete: an error report, failing test output, a security warning, the confirmation of a destructive action. Put long output in a code fence.
 
 ## Override
 
-- Only the user's word lifts the budget. The first ask for a longer or fuller reply ("in detail", "in full", a plan, a root-cause walk) gives that reply 3× its tier.
+The budget is a target, not a wall.
+
+- The user's first ask for a longer or fuller reply ("in detail", "in full", a plan, a root-cause walk) gives that reply 3× its tier.
 - A second ask in the same thread removes the budget for that reply.
-- The hook denies a reply over the ceiling and names a one-time key. ALWAYS cut the reply, unless the user's ask lifted it: then resend with `override with <key>` as its first line. NEVER use a key without that ask.
+- The hook denies a reply over the ceiling and names a one-time key. ALWAYS resend with `override with <key>` as its first line when the user's ask lifted the budget, or when the reply is somewhat over and every sentence carries a fact. NEVER spend round trips trimming a few words; cut only padding. NEVER use the second key, which passes any length, without the user's second ask.
 
 ## Shape
 

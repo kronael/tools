@@ -8,7 +8,6 @@ from caveman import CAP_WORDS
 from caveman import LIFT
 from caveman import OVERRIDE
 from caveman import check
-from caveman import feedback
 from caveman import measure
 from caveman import table_widths
 
@@ -57,24 +56,25 @@ def denied_key(out):
 def test_cap_matches_the_skill(pytestconfig) -> None:
     skill = (pytestconfig.rootpath / '..' / 'skills' / 'caveman' / 'SKILL.md').read_text()
 
-    assert f'→ ≤{CAP_WORDS} words, hard ceiling' in skill
+    assert f'→ ≤{CAP_WORDS} words.' in skill
+    assert 'the reply is somewhat over' in skill
     assert f'gives that reply {LIFT}\u00d7 its tier' in skill
     assert 'A second ask in the same thread removes the budget' in skill
     assert f'`{OVERRIDE} <key>`' in skill
 
 
-def test_measure_counts_words_and_characters() -> None:
-    assert measure('a bc\n\nd') == (3, 7)
-    assert measure('  padded  ') == (1, 6)
+def test_measure_counts_words() -> None:
+    assert measure('a bc\n\nd') == 3
+    assert measure('  padded  ') == 1
 
 
 def test_measure_skips_code_fences() -> None:
     fenced = 'x ' * 500
-    assert measure(f'Run it.\n```sh\n{fenced}\n```\nDone.') == (3, 14)
-    assert measure(f'Run it.\n```sh\n{fenced}\n```') == (2, 7)
-    assert measure(f'Run it.\n~~~\n{fenced}\n~~~') == (2, 7)
-    assert measure(f'Run it.\n  ```\n{fenced}\n  ```') == (2, 7)
-    assert measure('a\n```\nx\n```\nb\n```\ny\n```\nc') == (3, 7)
+    assert measure(f'Run it.\n```sh\n{fenced}\n```\nDone.') == 3
+    assert measure(f'Run it.\n```sh\n{fenced}\n```') == 2
+    assert measure(f'Run it.\n~~~\n{fenced}\n~~~') == 2
+    assert measure(f'Run it.\n  ```\n{fenced}\n  ```') == 2
+    assert measure('a\n```\nx\n```\nb\n```\ny\n```\nc') == 3
 
 
 @pytest.mark.parametrize('marker', ['`', '~'])
@@ -82,15 +82,15 @@ def test_long_fences_require_a_matching_closer(marker) -> None:
     opening = marker * 4
     other = '~' if marker == '`' else '`'
     for closing in opening, marker * 5:
-        assert measure(f'{opening}\n{OVER}\n{closing}') == (0, 0)
+        assert measure(f'{opening}\n{OVER}\n{closing}') == 0
     for closing in marker * 3, other * 4:
-        assert measure(f'{opening}\n{OVER}\n{closing}')[0] == 63
-        assert measure(f'{opening}\n{closing}\n{OVER}\n{opening}\nDone.') == (1, 5)
+        assert measure(f'{opening}\n{OVER}\n{closing}') == 63
+        assert measure(f'{opening}\n{closing}\n{OVER}\n{opening}\nDone.') == 1
 
 
 def test_measure_counts_a_link_by_its_text() -> None:
-    assert measure('[see this](https://example.com/' + 'x' * 200 + ')') == (2, 8)
-    assert measure('[x]()') == (1, 1)
+    assert measure('[see this](https://example.com/' + 'x' * 200 + ')') == 2
+    assert measure('[x]()') == 1
 
 
 def test_a_message_within_the_ceiling_passes(home) -> None:
@@ -103,15 +103,13 @@ def test_a_message_over_the_word_ceiling_is_denied_with_the_count(home) -> None:
 
     assert decision(out) == 'deny'
     assert out['hookSpecificOutput']['hookEventName'] == 'PreToolUse'
-    assert reason_text(out).startswith('Too long: 61 words, limit 60. override with ')
+    assert reason_text(out).startswith(
+        'Too long: 61 words, limit 60. Cut it, or resend with this first line: override with '
+    )
 
 
-def test_the_character_ceiling_holds_for_long_words(home) -> None:
-    assert check(payload('x' * 480), home) is None
-
-    out = check(payload('x' * 481), home)
-
-    assert reason_text(out).startswith('Too long: 481 characters, limit 480.')
+def test_characters_do_not_count(home) -> None:
+    assert check(payload(f'{words(59)} {"x" * 5000}'), home) is None
 
 
 def test_a_table_is_measured_by_its_widest_cells_not_its_source_lines() -> None:
@@ -134,55 +132,12 @@ def test_a_table_wider_than_the_terminal_is_denied(home) -> None:
     assert reason_text(out).startswith('Too long: a table 81 columns wide, limit 80.')
 
 
-def test_the_denial_names_the_word_count_before_the_characters_and_the_table(home) -> None:
+def test_the_denial_names_the_word_count_before_the_table(home) -> None:
     wide = f'| a | b |\n|---|---|\n| {"x" * 400} | y |'
 
     out = check(payload(f'{words(70)}\n\n{wide}'), home)
 
-    assert reason_text(out).startswith('Too long: 81 words, limit 60. override with ')
-
-
-def write_transcript(path, *records):
-    path.write_text(''.join(json.dumps(r) + '\n' for r in records))
-    return str(path)
-
-
-def said(text, **extra):
-    return {'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': text}]}, **extra}
-
-
-def test_feedback_measures_the_last_main_thread_reply(tmp_path) -> None:
-    tool = {'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'name': 'Bash'}]}}
-    prompt = {'type': 'user', 'message': {'content': 'next'}}
-    transcript = write_transcript(
-        tmp_path / 't.jl',
-        said(SHORT),
-        said(OVER),
-        tool,
-        said(SHORT, isSidechain=True),
-        said(SHORT, isApiErrorMessage=True),
-        prompt,
-    )
-
-    text = feedback(transcript)
-
-    assert text.startswith('Last reply too long: 61 words, limit 60.')
-    assert '\n' not in text
-
-
-def test_feedback_is_silent_after_a_reply_within_budget(tmp_path) -> None:
-    assert feedback(write_transcript(tmp_path / 't.jl', said(OVER), said(SHORT))) is None
-    assert feedback(write_transcript(tmp_path / 'e.jl')) is None
-    assert feedback(str(tmp_path / 'missing.jl')) is None
-    assert feedback(None) is None
-
-
-def test_feedback_names_a_wide_table(tmp_path) -> None:
-    wide = f'| a | b |\n|---|---|\n| {"x" * 40} | y |\n| z | {"w" * 34} |'
-
-    text = feedback(write_transcript(tmp_path / 't.jl', said(wide)))
-
-    assert 'a table 81 columns wide, limit 80' in text
+    assert reason_text(out).startswith('Too long: 81 words, limit 60. Cut it')
 
 
 def test_the_denial_names_a_key_that_passes_the_next_message_once(home) -> None:
