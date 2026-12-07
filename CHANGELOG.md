@@ -1,5 +1,18 @@
 # Changelog
 
+## [v0.5.36] — 20261207
+
+> kronael v0.5.36 — caveman counts words and lets a near miss through
+>
+> The caveman reply limit counts words only, and the agent may send a reply a few words over it.
+>
+> • Caveman hook — the 400-character cap is gone; it checks the word count and table width
+> • Caveman skill — a reply somewhat over the word ceiling resends under the hook's key unasked
+> • Caveman hook — the deny line also says `Cut it, or resend with this first line:`
+> • Removed — the prompt hook no longer reports "Last reply too long" about the last plain reply
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.35] — 20261206
 
 > kronael v0.5.35 — PR bodies carry a size table
