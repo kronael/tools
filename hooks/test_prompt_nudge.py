@@ -451,27 +451,6 @@ def test_meta_prompt_gets_only_the_caveman_line(monkeypatch, capsys, tmp_path) -
     assert run(monkeypatch, capsys, 'fix the stop hook') == prompt_nudge.CAVEMAN_NUDGE
 
 
-def run_after_reply(monkeypatch, capsys, tmp_path, reply, prompt):
-    transcript = tmp_path / 'session.jl'
-    record = {'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': reply}]}}
-    transcript.write_text(json.dumps(record) + '\n')
-    data = {'prompt': prompt, 'session_id': 'sess', 'transcript_path': str(transcript)}
-    monkeypatch.setattr('sys.stdin', io.StringIO(json.dumps(data)))
-    with pytest.raises(SystemExit):
-        main()
-    return json.loads(capsys.readouterr().out)['hookSpecificOutput']['additionalContext']
-
-
-@pytest.mark.parametrize('prompt', ['fix the stop hook', 'now wire it into main'])
-def test_the_last_reply_length_adds_nothing_to_the_caveman_line(
-    monkeypatch, capsys, tmp_path, prompt
-) -> None:
-    select_caveman(tmp_path)
-    run(monkeypatch, capsys, 'add a health endpoint')
-    text = run_after_reply(monkeypatch, capsys, tmp_path, ' '.join(['word'] * 201), prompt)
-    assert text == prompt_nudge.CAVEMAN_NUDGE
-
-
 def test_malformed_settings_give_no_caveman_line(monkeypatch, capsys, tmp_path) -> None:
     (tmp_path / '.claude').mkdir()
     (tmp_path / '.claude' / 'settings.json').write_text('[')

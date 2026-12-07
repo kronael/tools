@@ -243,8 +243,8 @@ PreToolUse denial stops the call before delivery, and the model writes the
 shorter message itself. A Stop hook sees a reply after the terminal shows it,
 so a block there adds a second copy. A `MessageDisplay` hook can replace the
 lines on screen, but the model does not learn which lines the user read.
-`faults(message, lift)` lists each size over its cap, the word count before
-the table width; the deny reason names the first.
+`fault(message, lift)` names the first size over its cap, the word count
+before the table width; the deny reason quotes it.
 
 `CAP_WORDS` is the ceiling of `../skills/caveman/SKILL.md` § Budget and
 `LIFT` the factor of its Override rule. `test_cap_matches_the_skill` in
@@ -270,7 +270,7 @@ caveman output style, lives here too; `prompt_nudge.py` imports it.
    table by its drawn width, the widest cell of each column plus borders. At
    or under the cap and `COLUMNS` (80), or under a key with no ceiling: pass.
    A key lifts the cap and also the table width.
-4. Over a cap or `COLUMNS`: write a new key (`secrets.token_hex(4)`) and its lift to the
+4. Over the cap or `COLUMNS`: write a new key (`secrets.token_hex(4)`) and its lift to the
    stamp and deny. The first key lifts the cap `LIFT` times; a message over
    that under the first key gets a second key with no ceiling. The reason is
    one line, `Too long: <size>, limit <cap>. Cut it, or resend with this first

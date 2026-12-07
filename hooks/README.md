@@ -46,8 +46,9 @@ must invoke the skill.
 While `~/.claude/settings.json` selects the caveman style, every prompt also
 gets one line, `CAVEMAN_NUDGE`: reply by the `caveman` skill, and load the
 skill when its rules are not in context. The line holds no rule; the skill
-does. Codex gets the same line while the bridged style file exists, independent of Claude's selected style. A project's own
-`outputStyle` setting is not read.
+does. Codex gets the same line while the bridged style file exists,
+independent of Claude's selected style. A project's own `outputStyle` setting
+is not read.
 
 It also nudges `/solve` at the three points where a new task starts that a
 hook can see. The first non-empty prompt of a session (triage + diary/memory

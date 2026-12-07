@@ -56,8 +56,8 @@ def denied_key(out):
 def test_cap_matches_the_skill(pytestconfig) -> None:
     skill = (pytestconfig.rootpath / '..' / 'skills' / 'caveman' / 'SKILL.md').read_text()
 
-    assert f'→ ≤{CAP_WORDS} words.' in skill
-    assert 'the reply is somewhat over' in skill
+    assert f'→ ≤{CAP_WORDS} words, the ceiling.' in skill
+    assert 'is somewhat over the word ceiling' in skill
     assert f'gives that reply {LIFT}\u00d7 its tier' in skill
     assert 'A second ask in the same thread removes the budget' in skill
     assert f'`{OVERRIDE} <key>`' in skill

@@ -51,16 +51,15 @@ def table_widths(message):
     return tables
 
 
-def faults(message, lift=1):
+def fault(message, lift=1):
     words = measure(message)
     word_cap = round(CAP_WORDS * SLACK * lift)
-    wide = max(table_widths(message), default=0) if lift == 1 else 0
-    found = []
     if words > word_cap:
-        found.append(f'{words} words, limit {word_cap}')
+        return f'{words} words, limit {word_cap}'
+    wide = max(table_widths(message), default=0) if lift == 1 else 0
     if wide > COLUMNS:
-        found.append(f'a table {wide} columns wide, limit {COLUMNS}')
-    return found
+        return f'a table {wide} columns wide, limit {COLUMNS}'
+    return None
 
 
 def take_key(stamp):
@@ -109,7 +108,7 @@ def check(data, home):
         lift = 1
     if not lift:
         return passed
-    found = faults(message, lift)
+    found = fault(message, lift)
     if not found:
         return passed
     key = issue_key(stamp, 0 if passed else LIFT)
@@ -119,7 +118,9 @@ def check(data, home):
         'hookSpecificOutput': {
             'hookEventName': 'PreToolUse',
             'permissionDecision': 'deny',
-            'permissionDecisionReason': f'Too long: {found[0]}. Cut it, or resend with this first line: {OVERRIDE} {key}',
+            'permissionDecisionReason': (
+                f'Too long: {found}. Cut it, or resend with this first line: {OVERRIDE} {key}'
+            ),
         }
     }
 
