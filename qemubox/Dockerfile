@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
      > /etc/apt/sources.list.d/github-cli.list \
   && apt-get update && apt-get install -y --no-install-recommends \
   xz-utils make \
-  less git procps sudo fzf zsh man-db unzip zip gh \
+  less git procps sudo fzf zsh zsh-autosuggestions man-db unzip zip gh \
   iptables ipset iproute2 dnsutils aggregate \
   qemu-system-x86 qemu-utils cloud-image-utils openssh-client \
   jq yq bc nano vim docker.io clang libclang-dev libudev-dev libssl-dev libpq-dev postgresql-client pkg-config protobuf-compiler \
@@ -137,9 +137,7 @@ RUN mkdir -p /etc/zsh && printf '%s\n' \
   'export HISTFILE="$HOME/.zsh_history"' \
   'HISTSIZE=1000000 SAVEHIST=1000000' \
   'setopt INC_APPEND_HISTORY HIST_IGNORE_SPACE HIST_IGNORE_DUPS' \
-  "PROMPT='%F{green}%n@%m%f %F{blue}%1~ %#%f '" \
-  'setopt AUTO_CD && bindkey -e' \
-  "alias l='ls -lh' la='ls -lah' g=git gs='git status -sb' gd='git diff' gl='git log --oneline -15' c=claude cx=codex" \
+  "PROMPT='%F{blue}%1~%f %# '" \
   > /etc/zsh/zshrc \
   && echo 'zsh-newuser-install() { :; }' >> /etc/zsh/zshenv \
   && printf '%s\n' '' \
@@ -253,6 +251,7 @@ RUN printf '%s\n' 'PasswordAuthentication no' 'KbdInteractiveAuthentication no' 
 COPY codex/AGENTS.md /opt/qemubox/codex-AGENTS.md
 COPY qemubox/qemubox-codex-bridge /usr/local/bin/qemubox-codex-bridge
 COPY qemubox/guest-init /usr/local/bin/qemubox-init
+COPY qemubox/mzshrc /etc/zsh/mobile/.zshrc
 RUN chmod 755 /usr/local/bin/qemubox-init /usr/local/bin/qemubox-codex-bridge \
     && touch /opt/qemubox/memory-hotplug
 RUN uv cache clean \

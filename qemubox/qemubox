@@ -120,6 +120,7 @@ Tools (first positional arg -- no leading dash):
     pi              Pi, its own default model (resume: pi --continue)
     agy             Antigravity CLI, its own default model (resume: agy --continue)
     zsh|sh|bash     Interactive login shell (sh is an alias for zsh)
+    mzsh            zsh for a phone: history search, suggestions, menu completion
     exec <cmd>      Run <cmd> in the box, every later arg passed through
     <any cmd>       Any binary installed in the VM
     A --model/-m after the tool replaces the alias's model and effort.
@@ -1544,6 +1545,7 @@ tool_cmd() {
         spark) cmd=(codex); opts=(-m gpt-5.3-codex-spark) ;;
         bash) cmd=(bash -l) ;;
         sh|zsh) cmd=(zsh -l) ;;
+        mzsh) cmd=(env ZDOTDIR=/etc/zsh/mobile zsh -l) ;;
         *) cmd=("$1") ;;
     esac
     for arg in "${args[@]}"; do

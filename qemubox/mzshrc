@@ -1,0 +1,11 @@
+# zsh for a phone: qemubox mzsh. /etc/zsh/zshrc has already run.
+setopt AUTO_CD
+bindkey -e
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+bindkey '^[[A' up-line-or-beginning-search '^[OA' up-line-or-beginning-search
+bindkey '^[[B' down-line-or-beginning-search '^[OB' down-line-or-beginning-search
+source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh

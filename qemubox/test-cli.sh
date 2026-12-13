@@ -279,5 +279,7 @@ STUB
     (cd "$PROJ" && bash "$here/qemubox" -n cli pi --extension ./review.ts) \
         </dev/null > "$STUB/output" 2>&1
     grep -qE "cd [^ ]+ && exec pi --extension \\./review\\.ts$" "$STUB/command"
+    (cd "$PROJ" && bash "$here/qemubox" -n cli mzsh) </dev/null > "$STUB/output" 2>&1
+    grep -qE "&& exec env ZDOTDIR=/etc/zsh/mobile zsh -l$" "$STUB/command"
 ) > "$fixture/cli.log" 2>&1
 [ "$?" -eq 0 ] && ok || { cat "$fixture/cli.log"; bad "CLI rc precedence, agent tokens, -U, exit, HUP, TERM and stdin"; }
