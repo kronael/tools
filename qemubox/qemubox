@@ -5,6 +5,7 @@ set -Eeuo pipefail
 # project .qemuboxrc, ~/.qemuboxrc. rc files hold KEY=value lines like .env.
 RC_PROJECT_KEYS=(QEMUBOX_CPUS QEMUBOX_MEM QEMUBOX_SWAP QEMUBOX_DISK)
 declare -A rc_vars=() env_set=() flag_res=()
+from_home_rc=""
 declare -A RES_KEY=([c]=QEMUBOX_CPUS [m]=QEMUBOX_MEM [z]=QEMUBOX_DISK)
 
 # read_rc FILE: KEY=value lines fill rc_vars (later lines win); every other
@@ -340,6 +341,16 @@ set_resource() {
         QEMUBOX_SWAP) SWAP="$2" ;;
         QEMUBOX_DISK) DISK="$2" ;;
     esac
+}
+
+# A size from ~/.qemuboxrc is a default under the environment and the project
+# rc; only a command-line size goes to flag_res, which overrides both.
+put_res() {
+    if [ -n "$from_home_rc" ]; then
+        [ -n "${env_set[$1]:-}" ] || set_resource "$1" "$2"
+    else
+        flag_res[$1]="$2"
+    fi
 }
 
 validate_cpus() {
@@ -802,7 +813,7 @@ start_box() {
     if [ "$(run_state "$name")" != stopped ]
     then
         [ "${#flag_res[@]}" -eq 0 ] ||
-            warnings+=("qemubox-$name is running; sizes apply after qemubox stop $name")
+            warnings+=("qemubox-$name is running; -c, -m and --swap apply after qemubox stop $name, --disk only to a new box")
         refuse_paused "$name"
         return
     fi
@@ -1453,7 +1464,7 @@ apply_flag() {
                 *:rw) extra_modes+=(rw) ;;
                 *) extra_modes+=(ro) ;;
             esac ;;
-        c|m|z) flag_res[${RES_KEY[$1]}]="$2" ;;
+        c|m|z) put_res "${RES_KEY[$1]}" "$2" ;;
         T) tmp_session=1 ;;
         N) new_session=1 ;;
         H) network="" ;;
@@ -1709,12 +1720,16 @@ esac
 
 validate_resume || exit 2
 read_rc "$HOME/.qemuboxrc"
+cli_n=$#
 set -- "${rc_tokens[@]}" "$@"
+
 
 # Launcher options, long and short, in one left-to-right pass; they end at the
 # first word that is not an option (the tool name, a path or exec), so a guest
 # argument is never consumed and the last spelling of a resource wins.
 while [ "$#" -gt 0 ]; do
+    from_home_rc=""
+    [ "$#" -le "$cli_n" ] || from_home_rc=1
     case "$1" in
         --) shift; break ;;
         --no-ephemeral) persist_builds=1 ;;
@@ -1723,7 +1738,7 @@ while [ "$#" -gt 0 ]; do
         --cpus|--mem|--swap|--disk)
             [ "$#" -ge 2 ] || { echo "qemubox: $1 needs a value" >&2; exit 2; }
             key="${1#--}"
-            flag_res["QEMUBOX_${key^^}"]="$2"
+            put_res "QEMUBOX_${key^^}" "$2"
             shift ;;
         -?*)
             cluster="${1#-}"

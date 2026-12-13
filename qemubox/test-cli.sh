@@ -267,6 +267,13 @@ STUB
     fi
     rm "$PROJ/.qemuboxrc"
     grep -q 'refusing to mount sensitive path /;' "$STUB/output"
+    printf '%s\n' '-m bad' > "$HOME/.qemuboxrc"
+    run_res env && exit 1
+    run_res env QEMUBOX_MEM=3072
+    printf '%s\n' 'QEMUBOX_MEM=2048' > "$PROJ/.qemuboxrc"
+    run_res env
+    rm "$PROJ/.qemuboxrc"
+    (cd "$PROJ" && bash "$here/qemubox" -m 2048 -n cli exec true) </dev/null > "$STUB/output" 2>&1
     : > "$HOME/.qemuboxrc"
     touch "$PROJ/review.ts"
     (cd "$PROJ" && bash "$here/qemubox" -n cli pi --extension ./review.ts) \
