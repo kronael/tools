@@ -44,7 +44,8 @@
       "Bash(ssh *)",
       "SendFeedback(*)"
     ],
-    "defaultMode": "default"
+    "defaultMode": "bypassPermissions",
+    "disableAutoMode": "disable"
   },
   "hooks": {
     "UserPromptSubmit": [
