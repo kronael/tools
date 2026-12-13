@@ -153,7 +153,7 @@ shape.
   the bun wrapper for older system nodes. That it is BRIDGED: check
   `~/.pi/agent/AGENTS.md` resolves to `~/.claude/CLAUDE.md`, or ask it for a
   rule from the wisdom file from a neutral directory. That its hooks RUN:
-  `pi list` names `pi-claude-hooks`, and `/claude-hooks` in a session lists
+  `pi list` names the bundle's `pi-claude-hooks` path and no npm source, and `/claude-hooks` in a session lists
   the `~/.claude/settings.json` hooks.
 - agy RUNS when `agy --version` succeeds. To prove it is BRIDGED, ALWAYS run
   the credential-free `/skills` and `/hooks` probes in

@@ -170,7 +170,7 @@ Later syncs skip the questionnaire and apply step 5's always-apply set. ALWAYS c
    ALWAYS apply the Codex model and privacy keys (backup into `RUN` first).
    ALWAYS bridge pi (`pi --version` ≥ 1.4, else a blocker) and agy once they
    run, with consent before any agy install. Done: each tool runs or has a
-   blocker; `pi list` names `pi-claude-hooks`; `agy hooks wired` or skipped.
+   blocker; `pi list` names the bundle's `pi-claude-hooks` path, no npm source; `agy hooks wired` or skipped.
 
 8. **CLI tools.** (Re)install per `reference.md` § CLI tools — rig, udfix, kvs,
    speclint, ship, diskclean and qemubox always, from their dirs at `SRC` (else point to

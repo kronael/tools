@@ -790,8 +790,10 @@ Once `pi` runs, ALWAYS bridge it in its agent directory
   package instead: upstream lets any opened checkout pick the hook shell and
   add hook commands. It needs pi 1.4 or newer: on 0.73.1 it fails with
   `pi.registerEntryRenderer is not a function`. ALWAYS check `pi --version`
-  ≥ 1.4 first and report a blocker otherwise, installing nothing.
-  Check: `pi list` names it.
+  ≥ 1.4 first and report a blocker otherwise, installing nothing. pi keys a
+  package by its source, so an earlier `npm:pi-claude-hooks` stays active
+  beside the copy: when `pi list` shows it, run `pi remove npm:pi-claude-hooks`
+  first. Check: `pi list` names the bundle path and no npm source.
 
 `pi` ships a `#!/usr/bin/env node` shebang and declares Node 22.19+. On an
 older system node an invocation fails, `--version` included. bun runs
