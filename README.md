@@ -54,11 +54,9 @@ Full rationale: [ARCHITECTURE.md](ARCHITECTURE.md#why-hybrid-plugin--sync-step).
 - **Agents** (`agents/`) — native model/effort bindings;
   [skills/AGENTS.md § Agent definitions](skills/AGENTS.md#agent-definitions)
   owns them.
-- **Hooks** (`hooks/`) — lifecycle scripts: keyword nudging, `LOCAL.md`
-  injection, a PreCompact rule print (discarded: BUGS.md
-  HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL), stop-time checks. Claude
-  wiring lives in `settings-recommended.json`; Codex wiring lives in
-  `codex-hooks.json`; see [hooks/README.md](hooks/README.md).
+- **Hooks** (`hooks/`) — lifecycle scripts for Claude Code, Codex, pi and
+  Google's Antigravity CLI, with shared shell ask and deny rules.
+  [Hook setup and limits](hooks/README.md).
 - **Settings** (`settings-recommended.json`) — hook wiring, permissions,
   sandbox, env, and session retention, merged into `~/.claude/settings.json`.
   The always-apply keys of

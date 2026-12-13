@@ -108,8 +108,8 @@ Critical sync rules (full table: `ARCHITECTURE.md#sync-strategies`):
 
 ## Conformance — mandatory, and checked
 
-The bundle is worthless if Claude Code, Codex or pi silently fail to load it.
-All three are verifiable; ALWAYS verify rather than assume.
+The bundle is worthless if Claude Code, Codex, pi or agy silently fail to load it.
+ALWAYS verify each one.
 
 **Skills match what Claude Code actually reads**
 (code.claude.com/docs/en/skills), not what looks reasonable:
@@ -142,7 +142,7 @@ under the skill shares — so a bare basename counts only while it is unique.
 tree, hidden and git-ignored directories aside, for an absolute home path or a credential
 shape.
 
-**Both bridges work, proven by running them**
+**Bridges work, proven by running them**
 
 - Codex: `codex exec --ephemeral "name one rule from the Kronael block in your
   global guidance, and one skill you can see"`. A correct bridge quotes the
@@ -152,9 +152,16 @@ shape.
   `#!/usr/bin/env node` shebang and needs Node 22.19+, and `reference.md` carries
   the bun wrapper for older system nodes. That it is BRIDGED: check
   `~/.pi/agent/AGENTS.md` resolves to `~/.claude/CLAUDE.md`, or ask it for a
-  rule from the wisdom file from a neutral directory.
+  rule from the wisdom file from a neutral directory. That its hooks RUN:
+  `pi list` names `pi-claude-hooks`, and `/claude-hooks` in a session lists
+  the `~/.claude/settings.json` hooks.
+- agy RUNS when `agy --version` succeeds. To prove it is BRIDGED, ALWAYS run
+  the credential-free `/skills` and `/hooks` probes in
+  `kronael/sync/reference.md` § External tool commands and verify that
+  a request's `systemInstruction` contains `# Development Wisdom` with
+  wisdom linked only through `~/.gemini/AGENTS.md`.
 
-NEVER report either bridge installed on the strength of a symlink existing —
+NEVER report a bridge installed on the strength of a symlink existing —
 the wiring being right and the tool running are different claims.
 
 ## Release

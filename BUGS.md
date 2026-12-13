@@ -587,6 +587,20 @@
 
 ## Hooks
 
+- **AGY-NO-COMPACTION-HOOK** (LOW, design) — open (record only), no test —
+  design. The Antigravity CLI 1.5.25 hook event list has no compaction
+  event. `hooks/agy_hook.py:143-155` calls `local.py` on the prompt path,
+  where the session stamp allows one injection. The bridge cannot refresh
+  `LOCAL.md` or inject `RECLAUDE.md` at compaction. **Fix:** wire a compaction
+  event if Antigravity exposes one.
+
+- **AGY-STARTUP-AGENTS-DUPLICATION** (LOW, duplication) — open (record only),
+  no test — duplication. `hooks/pretool_nudge.py:588-629` scans the starting
+  repository for agy so a `CLAUDE.md`-only repository gets its rules.
+  When agy loads a repository's `AGENTS.md` itself, the hook can inject
+  the same file once more. **Fix:** skip the startup file only if agy
+  already loaded it. The duplicate at runtime is unverified.
+
 - **RULES-LOADER-SHELL-PARSE-LIMITS** (LOW, deliberate limit) — `hooks/pretool_nudge.py`
   `shell_dirs` reads `cd` and `git -C` targets with a small tokenizer, not a shell parser. It
   misses `if cd /repo; then`, `{ cd /repo; }`, `sudo -n git -C /repo`, keeps a `cd` inside a
@@ -1156,22 +1170,6 @@
   the command line set. Test: `-e GH_TOKEN=cli -g` and `-g -e GH_TOKEN=cli`
   with a host token both leave only `cli`.
 
-- **TOOL-FILE-ARGS-READ-AS-DIRS** (LOW, qemubox) — found 2026-12-05. A direct
-  entry point treats every `./…`, `/…` or `~…` argument after the tool as a
-  project dir (`qemubox/qemubox` positional parse), so `qemubox pi --extension
-  ./review.ts` fails with `cd: ... Not a directory` before a VM starts. Any
-  tool hits it; `qemubox exec pi …` passes the argument through. **Fix:** treat
-  only existing directories as project dirs, or stop dir parsing at the first
-  option after the tool. Test: `qemubox pi --extension ./f.ts` reaches the
-  guest with the argument intact.
-
-- **AGY-RULE-WRITE-ON-RO-MOUNT-STOPS-BOOT** (LOW, qemubox) — found 2026-12-05.
-  guest-init writes `~/.gemini/config/rules/qemubox.md` under `set -e` before
-  it marks the guest ready. A `-v` mount of a host `~/.gemini/config/rules`
-  is read-only by default, so the write fails and no tool starts. **Fix:**
-  skip the rule when the directory is a read-only mount. Test: boot with that
-  path mounted ro reaches ready.
-
 - **GUEST-INIT-LINKS-OVER-A-MOUNTED-HOST-HOME** (HIGH, qemubox) — found
   2026-12-05. `qemubox/guest-init` runs `ln -sf /mnt/qemubox-home/$rel
   "$home_dir/$rel"` for `.gitconfig` and `.gnupg/pubring.kbx`. When the host
@@ -1308,6 +1306,21 @@
   the host wrote. Inert while memories are off: no `config.toml` key enables
   them and `~/.codex/memories` is empty. **Fix:** turn memories off for the
   guest Codex, or keep its memory files on the guest disk too.
+
+- **QEMUBOX-README-OVER-LINE-CAP** (LOW, docs) — `qemubox/README.md` is 437
+  lines against the 200-line cap for a `README.md` (`AGENTS.md` § Repo-specific
+  conventions), and each qemubox change has grown it. **Fix:** move reference
+  sections to linked sibling files, in the queued qemubox review. No test —
+  docs.
+
+- **QEMUBOX-GUEST-WRITES-HOST-CODE** (MED, design) — needs sign-off. A trusted
+  box mounts `~/.claude`, `~/.pi` and the project rw (`qemubox/qemubox`
+  `assemble_mounts`), and `-U` keeps the project rw. Guest code can write a
+  hook or a pi extension, and the host runs it at the next host agent start;
+  README § Security posture states the path. virtiofsd runs with
+  `--sandbox=none`. **Options:** share `~/.claude/hooks` and the pi
+  extensions read-only; test virtiofsd `--sandbox=namespace` with the uid
+  translation. Test: a guest write to `~/.claude/hooks/` fails.
 
 ## diskclean
 

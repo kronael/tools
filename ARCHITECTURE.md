@@ -56,6 +56,8 @@ is [`kronael/sync/reference.md` § Codex bridge](kronael/sync/reference.md#codex
 Its Kronael block lives in `~/.codex/AGENTS.md`, never in the wisdom file,
 because a sync merges live edits to the wisdom file into source.
 
+Sync also links guidance and skills for pi and Google's Antigravity CLI (`agy`).
+[External tool wiring](kronael/sync/reference.md#external-tool-commands-step-7) covers both bridges.
 The procedure is documented in
 [`kronael/sync/SKILL.md`](kronael/sync/SKILL.md) — the single source of
 truth for all paths.
@@ -142,7 +144,7 @@ which the OS clears on reboot.
 3. Loads ./CLAUDE.md, a link to ./AGENTS.md (project conventions)
 4. Hooks fire on SessionStart / UserPromptSubmit / SubagentStart / PreToolUse / PostToolUse / Stop / PreCompact
 5. Skills load on invocation (skills/AGENTS.md § Flat skills vs router skills)
-6. `dispatch` selects a task route; `claude` or `codex` launches the selected worker
+6. `dispatch` prefers native launches and defaults to Codex for documentation, review and audit
 ```
 
 ## Components
@@ -151,13 +153,14 @@ which the OS clears on reboot.
 ([`skills/AGENTS.md` § Flat skills vs router skills](skills/AGENTS.md#flat-skills-vs-router-skills))
 and provide workflow slash commands. The `global` skill becomes `~/.claude/CLAUDE.md`. Index,
 rationale, and workflow diagram: [`skills/README.md`](skills/README.md).
+[`recall-memories`](skills/recall-memories/agy.md) also reads Antigravity transcripts.
 
 **Agents** are native model/effort bindings;
 [`skills/AGENTS.md` § Agent definitions](skills/AGENTS.md#agent-definitions)
 owns them.
 
-**Hooks** wire the lifecycle events above; the wiring is defined in
-`settings-recommended.json`. Per-hook rationale and data flow:
+**Hooks** share script implementations across Claude Code, Codex, pi and
+Antigravity. Per-harness wiring and per-hook data flow:
 [`hooks/README.md`](hooks/README.md),
 [`hooks/ARCHITECTURE.md`](hooks/ARCHITECTURE.md).
 
