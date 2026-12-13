@@ -12,6 +12,7 @@ from dataclasses import field
 from datetime import datetime
 from datetime import timezone
 from pathlib import Path
+from urllib.parse import unquote
 
 NOTE_RE = re.compile(r'<task-notification>(.*?)</task-notification>', re.DOTALL)
 NOTE_FIELD_RE = re.compile(
@@ -24,10 +25,12 @@ CMD_ARGS_RE = re.compile(r'<command-args>(.*?)</command-args>', re.DOTALL)
 CD_RE = re.compile(r'(?:^|[;&|(]|\bthen|\bdo)\s*cd\s+([^\s;&|)]+)')
 GIT_C_RE = re.compile(r'\bgit\s+-C\s+([^\s;&|)]+)')
 RECALL_RE = re.compile(
-    r'(?<![\w.-])recall\.py\b|\.claude/projects/|(?<![\w-])\.diary/|/history\.jsonl|\.codex/sessions'
+    r'(?<![\w.-])recall\.py\b|\.claude/projects/|(?<![\w-])\.diary/|/history\.jsonl|\.codex/sessions|antigravity-cli/brain'
 )
 AGENT_ID_RE = re.compile(r'a[0-9a-f]{16}')
+USER_REQUEST_RE = re.compile(r'<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>', re.DOTALL)
 UUID_RE = re.compile(r'[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}')
+AGY_CALL_RE = re.compile(UUID_RE.pattern + r':\d+:\d+')
 LAUNCH_STUB = 'Async agent launched'
 NOTICE_HEADS = ('<task-notification>', '[SYSTEM NOTIFICATION')
 SKIP_PROMPTS = (
@@ -52,12 +55,23 @@ INPUT_KEYS = {
     'WebFetch': ['url'],
     'WebSearch': ['query'],
     'SendMessage': ['to', 'summary'],
+    'run_command': ['CommandLine'],
 }
 EDIT_TOOLS = {'Edit', 'Write', 'MultiEdit', 'NotebookEdit'}
+AGY_EDIT_TOOLS = {
+    'write_file',
+    'write_to_file',
+    'edit_file',
+    'replace_file_content',
+    'multi_replace_file_content',
+    'sed_file',
+    'notebook_edit',
+}
+AGY_PATH_KEYS = ('Path', 'TargetFile', 'AbsolutePath')
 CODEX_SHELL_TOOLS = {'exec', 'exec_command', 'shell', 'shell_command'}
 TOOL_GROUPS = {
-    'bash': {'bash', 'commandexecution'} | CODEX_SHELL_TOOLS,
-    'agent': {'agent', 'task', 'spawn_agent'},
+    'bash': {'bash', 'commandexecution', 'run_command'} | CODEX_SHELL_TOOLS,
+    'agent': {'agent', 'task', 'spawn_agent', 'invoke_subagent'},
 }
 SCOPED = {'sessions', 'results', 'prompts'}
 VIEWER_WORDS = (
@@ -140,6 +154,7 @@ class Transcript:
 class Homes:
     claude: Path
     codex: Path
+    agy: Path
 
 
 @dataclass
@@ -224,7 +239,11 @@ def is_run(c: Call) -> bool:
         return True
     if tool not in TOOL_GROUPS['bash']:
         return False
-    command = c.inp.get('command', '') if isinstance(c.inp, dict) else str(c.inp)
+    command = (
+        c.inp.get('command') or c.inp.get('CommandLine', '')
+        if isinstance(c.inp, dict)
+        else str(c.inp)
+    )
     bare = BRACED_VAR_RE.sub('X', QUOTED_RE.sub(' ', HEREDOC_RE.sub(' ', str(command))))
     for part in PART_RE.split(bare):
         words = [w for w in part.split() if not ASSIGN_RE.match(w)]
@@ -609,6 +628,109 @@ def codex_files(homes: Homes) -> list[Path]:
     return found
 
 
+def uri_path(uri: str) -> str:
+    return unquote(uri.removeprefix('file://'))
+
+
+def agy_files(homes: Homes) -> list[Path]:
+    return readable(homes.agy.glob('brain/*/.system_generated/logs/transcript_full.jsonl'))
+
+
+def agy_meta(homes: Homes) -> dict[str, tuple[str, list[str]]]:
+    db = homes.agy / 'conversation_summaries.db'
+    if not db.exists():
+        return {}
+    try:
+        con = sqlite3.connect(f'file:{db}?mode=ro', uri=True)
+        try:
+            rows = con.execute(
+                'select conversation_id, title, preview, workspace_uris from conversation_summaries'
+            ).fetchall()
+        finally:
+            con.close()
+    except sqlite3.Error as e:
+        print(f'skipped unreadable {db}: {e}', file=sys.stderr)
+        return {}
+    meta = {}
+    for session, title, preview, uris in rows:
+        try:
+            found = json.loads(uris)
+        except ValueError:
+            found = []
+        cwds = [uri_path(u) for u in found if isinstance(u, str)]
+        meta[session] = (title or preview, cwds)
+    return meta
+
+
+def agy_children(homes: Homes, session: str) -> list[str]:
+    """Conversation ids whose parent_conversation_id is session; none when the
+    database or the column is absent."""
+    db = homes.agy / 'conversation_summaries.db'
+    if not db.exists():
+        return []
+    try:
+        con = sqlite3.connect(f'file:{db}?mode=ro', uri=True)
+        try:
+            columns = [row[1] for row in con.execute('pragma table_info(conversation_summaries)')]
+            if 'parent_conversation_id' not in columns:
+                return []
+            rows = con.execute(
+                'select conversation_id from conversation_summaries where parent_conversation_id = ?',
+                (session,),
+            ).fetchall()
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return []
+    return [row[0] for row in rows]
+
+
+def parse_agy(path: Path, meta: dict[str, tuple[str, list[str]]]) -> Transcript:
+    t = Transcript('agy', str(path), session=path.parents[2].name)
+    t.title, cwds = meta.get(t.session, ('', []))
+    t.cwds.update(cwds)
+    home = cwds[0] if cwds else ''
+    pending: list[Call] = []
+    for n, r in read_records(path, t):
+        ts = r.get('created_at', '')
+        mark_time(t, ts)
+        kind = r.get('type')
+        content = str(r.get('content') or '')
+        if kind == 'USER_INPUT':
+            pending.clear()
+            m = USER_REQUEST_RE.search(content)
+            add_prompt(t, ts, (m.group(1) if m else content).strip())
+        elif kind == 'PLANNER_RESPONSE':
+            add_reply(t, ts, content)
+            for i, call in enumerate(r.get('tool_calls') or []):
+                c = Call(
+                    'agy',
+                    t.session,
+                    '',
+                    ts,
+                    call.get('name', ''),
+                    f'{t.session}:{r.get("step_index")}:{i}',
+                    call.get('args', {}),
+                    t.path,
+                    n,
+                    cwd=home,
+                    status='pending',
+                )
+                pending.append(c)
+                t.calls.append(c)
+        elif kind == 'GENERIC' and pending:
+            c = pending.pop(0)
+            c.output = content
+            c.status = str(r.get('status') or '')
+            c.error = c.status != 'DONE'
+            args = c.inp if isinstance(c.inp, dict) else {}
+            target = next((args[k] for k in AGY_PATH_KEYS if args.get(k)), '')
+            if not c.error and c.tool in AGY_EDIT_TOOLS and isinstance(target, str) and target:
+                t.edited[target] = None
+    t.title = t.title or (t.turns[0].prompt if t.turns else '')
+    return t
+
+
 def load_all(homes: Homes, roots: list[str] | None) -> list[Transcript]:
     loaded = []
     for path, session, agent in claude_files(homes):
@@ -617,6 +739,11 @@ def load_all(homes: Homes, roots: list[str] | None) -> list[Transcript]:
             loaded.append(t)
     for path in codex_files(homes):
         t = parse_codex(path)
+        if in_scope(t.cwds, roots):
+            loaded.append(t)
+    meta = agy_meta(homes)
+    for path in agy_files(homes):
+        t = parse_agy(path, meta)
         if in_scope(t.cwds, roots):
             loaded.append(t)
     share_notes(loaded)
@@ -705,6 +832,7 @@ def cmd_sessions(args: argparse.Namespace, homes: Homes) -> int:
 def find_transcripts(homes: Homes, key: str) -> list[tuple[Path, str]]:
     found = [(p, 'claude') for p, s, a in claude_files(homes) if not a and s.startswith(key)]
     found += [(p, 'codex') for p in codex_files(homes) if p.stem[-36:].startswith(key)]
+    found += [(p, 'agy') for p in agy_files(homes) if p.parents[2].name.startswith(key)]
     return found
 
 
@@ -734,9 +862,14 @@ def print_agents(t: Transcript, homes: Homes) -> None:
             text = agent_report(c) or c.note or '(no report recorded)'
             print(f'      {squash(text, 200)}')
         return
-    children = [
-        child for child in map(parse_codex, codex_files(homes)) if child.parent == t.session
-    ]
+    if t.source == 'agy':
+        meta = agy_meta(homes)
+        ids = agy_children(homes, t.session)
+        children = [parse_agy(p, meta) for p in agy_files(homes) if p.parents[2].name in ids]
+    else:
+        children = [
+            child for child in map(parse_codex, codex_files(homes)) if child.parent == t.session
+        ]
     print(f'agents ({len(children)}):')
     for child in children:
         final = child.turns[-1].replies[-1:] if child.turns else []
@@ -756,7 +889,12 @@ def print_digest(homes: Homes, key: str, full: bool, tail: int) -> int:
         print(f'Failed: {why} {key}{listed}', file=sys.stderr)
         return 1
     path, source = found[0]
-    t = parse_claude(path, path.stem, '') if source == 'claude' else parse_codex(path)
+    if source == 'claude':
+        t = parse_claude(path, path.stem, '')
+    elif source == 'agy':
+        t = parse_agy(path, agy_meta(homes))
+    else:
+        t = parse_codex(path)
     if t.bad:
         print(f'skipped {t.bad} malformed lines', file=sys.stderr)
     print(f'{t.source} session {t.session}  {stamp(t.first)} .. {stamp(t.last)}')
@@ -919,7 +1057,11 @@ def git(tree: str, *argv: str) -> subprocess.CompletedProcess:
 
 
 def tree_of(c: Call) -> tuple[str, str]:
-    text = c.inp.get('command', '') if isinstance(c.inp, dict) else str(c.inp)
+    text = (
+        c.inp.get('command') or c.inp.get('CommandLine', '')
+        if isinstance(c.inp, dict)
+        else str(c.inp)
+    )
     for regex, how in (CD_RE, "the command's cd"), (GIT_C_RE, "the command's git -C"):
         m = regex.search(str(text))
         if m is None:
@@ -931,7 +1073,7 @@ def tree_of(c: Call) -> tuple[str, str]:
         if not os.path.isabs(path):
             path = os.path.normpath(os.path.join(c.cwd or '/', path))
         return path, how
-    return c.cwd, 'the recorded cwd' if c.source == 'codex' else 'the session cwd'
+    return c.cwd, 'the recorded cwd' if c.source in ('codex', 'agy') else 'the session cwd'
 
 
 def describe_tree(c: Call) -> list[str]:
@@ -1012,6 +1154,11 @@ def cmd_show(args: argparse.Namespace, homes: Homes) -> int:
     if not found:
         for path in find_raw(codex_files(homes), key):
             found += [c for c in parse_codex(path).calls if c.id == key]
+    if not found and AGY_CALL_RE.fullmatch(key):
+        meta = agy_meta(homes)
+        for path in agy_files(homes):
+            if path.parents[2].name == key[:36]:
+                found += [c for c in parse_agy(path, meta).calls if c.id == key]
     if not found:
         print(f'Failed: no tool call with id {key}', file=sys.stderr)
         return 1
@@ -1040,6 +1187,13 @@ def codex_cwds(homes: Homes) -> dict[str, str]:
     return cwds
 
 
+def parse_iso(ts: str) -> float:
+    try:
+        return datetime.fromisoformat(ts.replace('Z', '+00:00')).timestamp()
+    except ValueError:
+        return 0.0
+
+
 def cmd_prompts(args: argparse.Namespace, homes: Homes) -> int:
     rows = []
     claude_sessions = {s for _, s, a in claude_files(homes) if not a}
@@ -1063,6 +1217,16 @@ def cmd_prompts(args: argparse.Namespace, homes: Homes) -> int:
             if in_scope({cwd}, args.roots) and matches(text, args.query):
                 gone = '' if session in cwds else ' [no transcript]'
                 rows.append((r.get('ts', 0), 'codex', session, cwd, text, gone))
+    meta = agy_meta(homes)
+    for path in agy_files(homes):
+        t = parse_agy(path, meta)
+        if in_scope(t.cwds, args.roots):
+            cwd = min(t.cwds, default='')
+            rows.extend(
+                (parse_iso(turn.ts), 'agy', t.session, cwd, turn.prompt, '')
+                for turn in t.turns
+                if matches(turn.prompt, args.query)
+            )
     rows.sort(key=lambda row: row[0], reverse=True)
     for ts, source, session, cwd, text, gone in rows[: args.n]:
         when = datetime.fromtimestamp(ts, tz=timezone.utc).strftime('%Y-%m-%d %H:%M')
@@ -1086,10 +1250,12 @@ def find_roots(path: str) -> list[str]:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog='recall.py', description='Search Claude Code and Codex session records.'
+        prog='recall.py',
+        description='Search Claude Code, Codex and Antigravity CLI session records.',
     )
     parser.add_argument('--claude-dir', default=os.environ.get('CLAUDE_CONFIG_DIR', '~/.claude'))
     parser.add_argument('--codex-dir', default=os.environ.get('CODEX_HOME', '~/.codex'))
+    parser.add_argument('--agy-dir', default='~/.gemini/antigravity-cli')
     sub = parser.add_subparsers(dest='cmd', required=True)
 
     def scoped(name: str, text: str) -> argparse.ArgumentParser:
@@ -1109,14 +1275,14 @@ def build_parser() -> argparse.ArgumentParser:
         '--tool',
         action='append',
         default=[],
-        help='tool name, repeatable; bash and agent cover Claude and Codex',
+        help='tool name, repeatable; bash and agent cover Claude, Codex and agy',
     )
     results.add_argument('-I', '--input', action='store_true', help='match the call input only')
     results.add_argument('--since', default='', help='YYYY-MM-DD')
     results.add_argument(
         '-r', '--runs', action='store_true', help='only agents and commands that ran a program'
     )
-    scoped('prompts', 'user prompts from the global prompt history')
+    scoped('prompts', 'user prompts from the Claude and Codex histories and agy transcripts')
     digest = sub.add_parser('digest', help='decision trail of one session')
     digest.add_argument('session', help='session id or a unique prefix')
     digest.add_argument('--full', action='store_true', help='no truncation')
@@ -1130,7 +1296,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    homes = Homes(Path(args.claude_dir).expanduser(), Path(args.codex_dir).expanduser())
+    homes = Homes(
+        Path(args.claude_dir).expanduser(),
+        Path(args.codex_dir).expanduser(),
+        Path(args.agy_dir).expanduser(),
+    )
     if args.cmd in SCOPED:
         args.terms = [t.lower() for t in args.terms]
         input_only = args.cmd == 'results' and args.input

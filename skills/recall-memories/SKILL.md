@@ -1,7 +1,7 @@
 ---
 name: recall-memories
 description: Look up what prior sessions decided, tried, left open or already ran — transcripts, tool and agent results, diary, memory, Codex history. NOT for writing entries (use diary).
-when_to_use: "what did we decide, why did we choose, did we already try this, did we already run this, do not rerun, earlier output, what did the agent find, subagent report, prior session, last session, last time, recall, what did codex say"
+when_to_use: "what did we decide, why did we choose, did we already try this, did we already run this, do not rerun, earlier output, what did the agent find, subagent report, prior session, last session, last time, recall, what did codex say, what did agy say"
 user-invocable: true
 argument-hint: "<question>"
 ---
@@ -77,7 +77,8 @@ Codex reaches the same file as `~/.agents/skills/recall-memories/recall.py`.
 - `digest --tail N` keeps the last N turns, `--full` prints every reply;
   `show --max 0` prints a body uncut, `show <agent> -n 0` lists every call.
 - File layout, record shapes and raw-grep fallback: `layout.md`. Codex
-  stores and what this skill takes from Codex: `codex.md`.
+  stores and what this skill takes from Codex: `codex.md`; from the
+  Antigravity CLI (`agy`, `--agy-dir`): `agy.md`.
 
 Search traps. Terms are case-insensitive substrings and ALL must match
 somewhere in one call or message.

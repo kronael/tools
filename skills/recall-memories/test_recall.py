@@ -339,8 +339,89 @@ def make_codex(home):
     write_goal(home, 'goals_2.sqlite', 'complete')
 
 
-def invoker(capsys, claude, codex):
-    dirs = ['--claude-dir', str(claude), '--codex-dir', str(codex)]
+AGY_ID = '0a1b2c3d-1111-4222-8333-444455556666'
+AGY_SPACED_ID = '9f8e7d6c-7777-4888-8999-aaaabbbbcccc'
+AGY_CWD = '/work/demo'
+AGY_SPACED_CWD = '/work/my demo'
+
+
+def make_agy(home):
+    logs = home / 'brain' / AGY_ID / '.system_generated' / 'logs'
+    logs.mkdir(parents=True)
+    step = {'source': 'MODEL', 'status': 'DONE', 'created_at': '2030-01-02T03:04:05Z'}
+    call = {'name': 'run_command', 'args': {'CommandLine': 'touch /work/demo/PROOF'}}
+    write_jl(
+        logs / 'transcript_full.jsonl',
+        [
+            {
+                **step,
+                'step_index': 0,
+                'type': 'USER_INPUT',
+                'source': 'USER_EXPLICIT',
+                'content': '<USER_REQUEST>\ncreate the proof file\n</USER_REQUEST>\n<ADDITIONAL_METADATA>x</ADDITIONAL_METADATA>',
+            },
+            {**step, 'step_index': 1, 'type': 'PLANNER_RESPONSE', 'tool_calls': [call]},
+            {
+                **step,
+                'step_index': 2,
+                'type': 'GENERIC',
+                'content': 'Command exited with code 0.\n\nNo output from the command.',
+            },
+            {**step, 'step_index': 3, 'type': 'PLANNER_RESPONSE', 'content': 'proof file created'},
+            {
+                **step,
+                'step_index': 4,
+                'type': 'PLANNER_RESPONSE',
+                'tool_calls': [
+                    {
+                        'name': 'write_file',
+                        'args': {'Path': '/work/demo/notes.txt', 'Content': 'x'},
+                    },
+                    {'name': 'edit_file', 'args': {'Path': '/work/demo/failed.txt'}},
+                ],
+            },
+            {**step, 'step_index': 5, 'type': 'GENERIC', 'content': 'Wrote the file.'},
+            {
+                **step,
+                'step_index': 6,
+                'type': 'GENERIC',
+                'status': 'ERROR',
+                'content': 'No such file.',
+            },
+            {
+                **step,
+                'step_index': 7,
+                'type': 'PLANNER_RESPONSE',
+                'tool_calls': [{'name': 'run_command', 'args': {'CommandLine': 'make deploy'}}],
+            },
+        ],
+    )
+    spaced = home / 'brain' / AGY_SPACED_ID / '.system_generated' / 'logs'
+    spaced.mkdir(parents=True)
+    prompt = '<USER_REQUEST>\nspaced work\n</USER_REQUEST>'
+    write_jl(
+        spaced / 'transcript_full.jsonl',
+        [{**step, 'step_index': 0, 'type': 'USER_INPUT', 'content': prompt}],
+    )
+    con = sqlite3.connect(home / 'conversation_summaries.db')
+    con.execute(
+        'create table conversation_summaries (conversation_id text, title text, preview text,'
+        ' workspace_uris text)'
+    )
+    con.execute(
+        'insert into conversation_summaries values (?, ?, ?, ?)',
+        (AGY_ID, '', 'create the proof file', json.dumps([f'file://{AGY_CWD}'])),
+    )
+    con.execute(
+        'insert into conversation_summaries values (?, ?, ?, ?)',
+        (AGY_SPACED_ID, '', 'spaced work', json.dumps(['file:///work/my%20demo'])),
+    )
+    con.commit()
+    con.close()
+
+
+def invoker(capsys, claude, codex, agy):
+    dirs = ['--claude-dir', str(claude), '--codex-dir', str(codex), '--agy-dir', str(agy)]
 
     def invoke(*argv):
         code = recall.main([*dirs, *argv])
@@ -355,7 +436,8 @@ def run(tmp_path, capsys, monkeypatch):
     monkeypatch.delenv('CLAUDE_CODE_SESSION_ID', raising=False)
     make_claude(tmp_path / 'claude')
     make_codex(tmp_path / 'codex')
-    return invoker(capsys, tmp_path / 'claude', tmp_path / 'codex')
+    make_agy(tmp_path / 'agy')
+    return invoker(capsys, tmp_path / 'claude', tmp_path / 'codex', tmp_path / 'agy')
 
 
 def test_results_scopes_to_the_project(run):
@@ -701,7 +783,7 @@ def test_show_anchors_the_tree_the_command_ran_in(tmp_path, capsys):
             *bash('2025-06-01T11:00:00.000Z', 'toolu_early', f'cd {repo} && make test', '5 passed'),
         ],
     )
-    run = invoker(capsys, claude, tmp_path / 'codex')
+    run = invoker(capsys, claude, tmp_path / 'codex', tmp_path / 'agy')
     _, out, _ = run('show', 'toolu_here')
     assert f"ran in: {repo} (from the command's cd)" in out
     assert f'HEAD then: {then} (reflog)  HEAD now: {now}' in out
@@ -710,3 +792,157 @@ def test_show_anchors_the_tree_the_command_ran_in(tmp_path, capsys):
     assert 'tree is gone' in away
     _, early, _ = run('show', 'toolu_early')
     assert 'HEAD then: unknown (the reflog starts after the run)' in early
+
+
+def test_sessions_list_an_agy_conversation_with_its_workspace(run):
+    code, out, _ = run('sessions', '-p', AGY_CWD)
+    assert code == 0
+    assert f'agy    {AGY_ID}' in out
+    assert 'create the proof file' in out
+
+
+def test_results_find_the_agy_run_command_with_its_output(run):
+    code, out, _ = run('results', '-p', AGY_CWD, 'touch', '-t', 'bash')
+    assert code == 0
+    assert 'touch /work/demo/PROOF' in out
+    assert 'No output from the command' in out
+    assert '1 calls matched' in out
+
+
+def test_show_reads_an_agy_call_and_digest_its_turns(run):
+    code, out, _ = run('show', f'{AGY_ID}:1:0')
+    assert code == 0
+    assert 'CommandLine' in out
+    assert 'Command exited with code 0' in out
+    code, out, _ = run('digest', AGY_ID[:8])
+    assert code == 0
+    assert 'proof file created' in out
+
+
+def test_agy_call_without_a_result_is_pending_not_ok(run):
+    code, out, _ = run('show', f'{AGY_ID}:7:0')
+    assert code == 0
+    assert 'pending' in out
+    assert '[ok]' not in out
+
+
+def test_agy_workspace_uri_is_percent_decoded(run):
+    code, out, _ = run('sessions', '-p', AGY_SPACED_CWD)
+    assert code == 0
+    assert f'agy    {AGY_SPACED_ID}' in out
+
+
+def test_digest_counts_successful_agy_edits_only(run):
+    code, out, _ = run('digest', AGY_ID[:8])
+    assert code == 0
+    assert 'edited (1):' in out
+    assert '/work/demo/notes.txt' in out
+    assert 'failed.txt' not in out
+
+
+def test_agy_interrupted_call_stays_pending_across_a_new_turn(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv('CLAUDE_CODE_SESSION_ID', raising=False)
+    conv = '5e5e5e5e-1111-4222-8333-999900001111'
+    logs = tmp_path / 'agy' / 'brain' / conv / '.system_generated' / 'logs'
+    logs.mkdir(parents=True)
+    step = {'source': 'MODEL', 'status': 'DONE', 'created_at': '2030-01-02T03:04:05Z'}
+
+    def planner(index, name, args):
+        calls = [{'name': name, 'args': args}]
+        return {**step, 'step_index': index, 'type': 'PLANNER_RESPONSE', 'tool_calls': calls}
+
+    def user(index, text):
+        content = f'<USER_REQUEST>\n{text}\n</USER_REQUEST>'
+        return {**step, 'step_index': index, 'type': 'USER_INPUT', 'content': content}
+
+    write_jl(
+        logs / 'transcript_full.jsonl',
+        [
+            user(0, 'first turn'),
+            planner(1, 'run_command', {'CommandLine': 'sleep 99'}),
+            user(2, 'second turn'),
+            planner(3, 'read_file', {'Path': '/work/doc.txt'}),
+            {**step, 'step_index': 4, 'type': 'GENERIC', 'content': 'text from doc.txt'},
+        ],
+    )
+    run = invoker(capsys, tmp_path / 'claude', tmp_path / 'codex', tmp_path / 'agy')
+    _, interrupted, _ = run('show', f'{conv}:1:0')
+    assert 'pending' in interrupted
+    assert 'text from doc.txt' not in interrupted
+    _, later, _ = run('show', f'{conv}:3:0')
+    assert 'text from doc.txt' in later
+
+
+def test_prompts_include_agy_prompts(run):
+    code, out, _ = run('prompts', '-p', AGY_CWD, 'proof file')
+    assert code == 0
+    assert f'agy    {AGY_ID}' in out
+    assert 'create the proof file' in out
+    assert '1 prompts matched' in out
+
+
+def test_results_agent_tool_group_includes_agy_invoke_subagent(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv('CLAUDE_CODE_SESSION_ID', raising=False)
+    conv = '6f6f6f6f-1111-4222-8333-999900002222'
+    logs = tmp_path / 'agy' / 'brain' / conv / '.system_generated' / 'logs'
+    logs.mkdir(parents=True)
+    step = {'source': 'MODEL', 'status': 'DONE', 'created_at': '2030-01-02T03:04:05Z'}
+    call = {'name': 'invoke_subagent', 'args': {'Prompt': 'audit marker'}}
+    write_jl(
+        logs / 'transcript_full.jsonl',
+        [{**step, 'step_index': 1, 'type': 'PLANNER_RESPONSE', 'tool_calls': [call]}],
+    )
+    run = invoker(capsys, tmp_path / 'claude', tmp_path / 'codex', tmp_path / 'agy')
+    code, out, _ = run('results', '-a', 'marker', '-t', 'agent')
+    assert code == 0
+    assert 'invoke_subagent' in out
+
+
+def test_tree_of_reads_the_agy_command_line_cd():
+    call = recall.Call(
+        'agy', 's', '', '', 'run_command', 'id', {'CommandLine': 'cd /work/second && pwd'}, '', 0
+    )
+    call.cwd = '/work/first'
+    assert recall.tree_of(call) == ('/work/second', "the command's cd")
+
+
+def test_agy_digest_lists_children_by_parent_conversation_id(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv('CLAUDE_CODE_SESSION_ID', raising=False)
+    home = tmp_path / 'agy'
+    parent, child = '7a7a7a7a-1111-4222-8333-000000000001', '7a7a7a7a-1111-4222-8333-000000000002'
+    step = {'source': 'MODEL', 'status': 'DONE', 'created_at': '2030-01-02T03:04:05Z'}
+    for conv, text in ((parent, 'parent task'), (child, 'child task')):
+        logs = home / 'brain' / conv / '.system_generated' / 'logs'
+        logs.mkdir(parents=True)
+        write_jl(
+            logs / 'transcript_full.jsonl',
+            [
+                {
+                    **step,
+                    'step_index': 0,
+                    'type': 'USER_INPUT',
+                    'source': 'USER_EXPLICIT',
+                    'content': f'<USER_REQUEST>\n{text}\n</USER_REQUEST>',
+                }
+            ],
+        )
+    con = sqlite3.connect(home / 'conversation_summaries.db')
+    con.execute(
+        'create table conversation_summaries (conversation_id text, title text, preview text,'
+        ' workspace_uris text, parent_conversation_id text)'
+    )
+    con.execute(
+        'insert into conversation_summaries values (?, ?, ?, ?, ?)',
+        (parent, '', 'parent task', '[]', ''),
+    )
+    con.execute(
+        'insert into conversation_summaries values (?, ?, ?, ?, ?)',
+        (child, '', 'child task', '[]', parent),
+    )
+    con.commit()
+    con.close()
+    run = invoker(capsys, tmp_path / 'claude', tmp_path / 'codex', home)
+    code, out, err = run('digest', parent, '--full')
+    assert code == 0, err
+    assert 'agents (1):' in out
+    assert child in out
