@@ -1,5 +1,16 @@
 # Changelog
 
+## [v0.5.39] — 20261213
+
+> kronael v0.5.39 — a phone-friendly box shell
+>
+> The qemubox zsh gets short aliases, and a recipe shows a trusted ssh key that loads your agent tokens.
+>
+> • qemubox zsh — auto-cd, emacs keys, and `l`, `gs`, `gd`, `gl`, `c` and `cx` aliases
+> • Cookbook — a trusted key runs `bash -ic` so the box gets the tokens your `~/.bashrc` exports
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.38] — 20261213
 
 > kronael v0.5.38 — the bundle runs in pi and Antigravity
