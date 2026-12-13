@@ -2,6 +2,17 @@
 
 ## Bundle
 
+- **RECALL-NO-PI-SESSIONS** (LOW, coverage) — found 2026-12-13, release
+  audit. `skills/recall-memories/recall.py` reads Claude, Codex and agy stores,
+  not pi's JSONL sessions, so recall under pi cannot find a prior pi session.
+  **Fix:** add a pi reader beside the agy one.
+
+- **RECALL-AGY-SEARCH-FLATTENS-SUBAGENTS** (LOW, correctness) — found
+  2026-12-13, release audit. `recall.py` `digest` lists an agy subagent under
+  its parent, while `sessions` search returns the child as a main session and
+  omits the parent. **Fix:** load `parent_conversation_id` once with the
+  metadata and use it in both.
+
 - **STRICT-TYPING-STATES-A-DEFAULT** (LOW, docs) — CONFIRMED 2026-11-10.
   `skills/software/strict-typing.md` § basedpyright lists
   `enableTypeIgnoreComments = false` among "only the non-default lines" with
@@ -587,6 +598,20 @@
 
 ## Hooks
 
+- **AGY-HOOK-USES-EVENT-CWD** (LOW, correctness) — found 2026-12-13, release
+  audit. `hooks/agy_hook.py` `normalize` takes the event's directory, and
+  `skills/recall-memories/recall.py` gives every agy call the first workspace
+  URI. agy sends `run_command.args.Cwd`, so a command in a second checkout gets
+  the first checkout's project context and is recalled under it. **Fix:** use
+  the command's `Cwd` in both. Test: two checkouts, one command in each.
+
+- **BRIDGES-MISS-MEMORY-NUDGE** (LOW, coverage) — found 2026-12-13, release
+  audit. agy's first prompt runs only `local` and `prompt_nudge`
+  (`hooks/agy_hook.py` `pre_invocation`), and pi emits `PostCompact` where the
+  bundle wires `memory_nudge.py` to `SessionStart` with source `compact`. Under
+  both, the memory reminder never fires. **Fix:** add `memory_nudge` to agy's
+  first prompt; map pi's compaction to the compact `SessionStart`.
+
 - **AGY-NO-COMPACTION-HOOK** (LOW, design) — open (record only), no test —
   design. The Antigravity CLI 1.5.25 hook event list has no compaction
   event. `hooks/agy_hook.py:143-155` calls `local.py` on the prompt path,
@@ -1160,6 +1185,12 @@
 
 ## qemubox
 
+- **QEMUBOX-ZSWAP-CHECK-NOT-IN-SUITE** (LOW, coverage) — found 2026-12-13,
+  release audit. `qemubox/test.sh` sources `test-kernel.sh`, whose
+  effective-config check runs only when the file runs directly with a config
+  path, and the image build accepts any non-empty `kernel.config`. **Fix:** run
+  that check on the exported config before the build accepts a kernel.
+
 - **ENV-ORDER-LETS-HOST-VALUE-WIN** (MED, qemubox) — found 2026-12-05. `-g`
   appends the host `GH_TOKEN`/`GITHUB_TOKEN` after an earlier `-e
   GH_TOKEN=value`, and a project `.qemuboxrc` `-e NAME` (host value) parses
@@ -1307,8 +1338,8 @@
   them and `~/.codex/memories` is empty. **Fix:** turn memories off for the
   guest Codex, or keep its memory files on the guest disk too.
 
-- **QEMUBOX-README-OVER-LINE-CAP** (LOW, docs) — `qemubox/README.md` is 437
-  lines against the 200-line cap for a `README.md` (`AGENTS.md` § Repo-specific
+- **QEMUBOX-README-OVER-LINE-CAP** (LOW, docs) — `qemubox/README.md` is more
+  than twice the 200-line cap for a `README.md` (`AGENTS.md` § Repo-specific
   conventions), and each qemubox change has grown it. **Fix:** move reference
   sections to linked sibling files, in the queued qemubox review. No test —
   docs.
