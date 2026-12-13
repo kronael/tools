@@ -116,10 +116,11 @@ ALWAYS use an ephemeral context for delegated tasks, fresh plans/reviews,
 second opinions, independent batch items, and every call from a Codex parent.
 NEVER resume a thread from a Codex worker.
 
-For a continued Astra opinion from Claude, ALWAYS use `resume --last` only
-when the current directory's latest thread belongs to that same opinion and
-selected model. Verify that context before resuming; otherwise use the fresh
-invocation. `--last` filters by cwd; NEVER add `--all`, which removes the filter.
+For a continued Astra opinion from a non-Codex harness, ALWAYS use
+`resume --last` only when the current directory's latest thread belongs to
+that same opinion and selected model. Verify that context before resuming;
+otherwise use the fresh invocation. `--last` filters by cwd; NEVER add
+`--all`, which removes the filter.
 With no prior thread, resume starts a new one.
 
 ```bash

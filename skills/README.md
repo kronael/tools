@@ -88,7 +88,7 @@ the authoritative entry. The categories:
 - **Workflow** (e.g. `solve`, `commit`, `diary`, `refine`, `review`, `ship`,
   `release`, `specs`, `merge`, `squash`, `bugs`, `recall-memories`, `wisdom`) — triage, multi-pass refinement, git flow,
   memory, scaffolding, codifying public best practice.
-- **Delegation** (`dispatch`, `claude`, `codex`, `pi`) — `dispatch` owns task
+- **Delegation** (`dispatch`, `claude`, `codex`, `agy`, `pi`) — `dispatch` owns task
   definitions, model/effort choices and capacity. Provider skills own native
   and CLI launches. See [dispatch](dispatch/SKILL.md) for the single routing
   matrix and [`AGENTS.md` § Agent definitions](AGENTS.md#agent-definitions)
@@ -139,7 +139,7 @@ Side-channels (escalation, communication) fire at any stage.
                │
 ┌─ coding ─────▼──────────────┐         ┌─ delegation ────────┐
 │ go rs py ts tsx sh sql      ├────────►│ dispatch            │
-└──────────────┬──────────────┘         │ claude codex        │
+└──────────────┬──────────────┘         │ claude codex agy    │
                │                        │ fin                 │
                │                        └─────────────────────┘
 ┌─ quality ────▼──────────────┐

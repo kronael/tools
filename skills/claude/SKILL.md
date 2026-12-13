@@ -36,10 +36,10 @@ binding that matches the exact selection. If native controls cannot express
 it, ALWAYS use the CLI route when available. NEVER silently keep a binding's
 default effort or create a provider alias for a different model.
 
-From Codex, ALWAYS use the CLI route unless an exposed native tool explicitly
-supports the selected Claude model and effort. A Codex `spawn_agent` model
-parameter does not establish Claude support. ALWAYS preserve a fresh context
-for delegated work; NEVER fork the author's conversation into a reviewer.
+Outside Claude Code, ALWAYS use the CLI route unless an exposed native tool
+explicitly supports the selected Claude model and effort. A native tool's
+model parameter does not establish Claude support. ALWAYS preserve a fresh
+context for delegated work; NEVER fork the author's conversation into a reviewer.
 
 ALWAYS resolve and report the actual model argument, including whether it is
 a provider alias. An alias is not proof of the resolved model version. ALWAYS

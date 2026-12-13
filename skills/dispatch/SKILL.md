@@ -9,7 +9,7 @@ user-invocable: true
 
 ALWAYS select the task below before launching a worker. This file owns task
 definitions, model choices, effort and concurrency. Workflow skills name a
-task and its scope; `claude` and `codex` own provider launch mechanics.
+task and its scope. The `claude`, `codex` and `agy` runbooks own their launch mechanics.
 
 ## Task routing
 
@@ -50,21 +50,39 @@ ALWAYS reclassify when the requested output changes, before continuing.
 Unresolved product contracts return to Spec; unresolved implementation designs
 return to Planning. Algorithm work uses Algorithm.
 
-ALWAYS use the current harness's provider unless the owner selects another.
-A provider-only request keeps the task's model and effort from that column.
+Unless the owner names another provider or model, ALWAYS use the Codex column
+and launch through `codex` for Documentation, Review and Audit from every
+harness. For every other task, ALWAYS use the running harness's column:
+Claude Code → Claude, Codex → Codex, agy → Codex until the owner's signed-in
+`agy models` names models for its rows (then agy's own models, launched through
+`agy`), pi → the column of its current provider. ALWAYS take the task's model and effort from
+an explicitly named provider's column.
+
+On pi, ALWAYS use the current provider (`PI_PROVIDER` / `PI_MODEL` in
+pi-claude-hooks' hook environment) to pick the column: `anthropic` → Claude,
+`openai` → Codex, any other → Codex. For a pi-native
+launch, ALWAYS check the selected provider and ID with `pi --list-models`,
+then run:
+
+```bash
+pi -p --no-session --model '<provider>/<id>' --thinking '<effort>' '<brief>' </dev/null
+```
+
+NEVER infer Gemini IDs from the API-key catalog; ALWAYS use the owner's
+signed-in `agy models` output.
+
 ALWAYS apply an explicit model or effort override to the named field. An
 override does not change the task or its concurrency group. ALWAYS report
 the task, provider, exact selected model and effort before the launch, then
 the returned worker or process handle. NEVER claim a launch without its handle.
 
-When a model override belongs to the other provider, ALWAYS use that provider's
+When a model override selects a different provider, ALWAYS use that provider's
 runbook. If explicit provider and model choices conflict, ALWAYS report the
 conflict before launching. If any requested choice is unsupported or unavailable,
 ALWAYS report the exact limitation; NEVER silently substitute a model or effort.
-An owner-approved alternative applies only within its stated scope. One is
-standing: when a model is over its usage limit, ALWAYS run the task on the other
-provider's model of the same row at the same effort, name both in one line and
-continue.
+An owner-approved alternative applies only within its stated scope. For a
+usage limit on the Claude or Codex column, ALWAYS use the other of those
+columns for the same row at the same effort, name both in one line and continue.
 
 An isolated worker remains isolated even when it uses the parent's model.
 For a request spanning several tasks, ALWAYS use the execution flow below;
@@ -109,16 +127,17 @@ Use it when an independent check can change a decision: a plan before it is
 built, a change before it merges, a claim before it is reported, or an approach
 that stalls. NEVER use it for a lookup or a fact the parent can verify itself.
 
-- ALWAYS run it as an Audit on the other provider than the author's: from
-  Claude, `gpt-6.2-astra` / high through `codex`; from Codex, Fable / high. An
-  owner-named model or effort overrides this. NEVER use the author's own model:
-  it is not independent.
+- ALWAYS run it as an independent Audit on a model family other than the
+  artifact author's: for an artifact a Codex model wrote, Documentation
+  included, ALWAYS Fable / high through `claude`; for any other,
+  `gpt-6.2-astra` / high through `codex`. ALWAYS honor an owner-named
+  provider, model or effort. NEVER use the author's own model.
 - ALWAYS ask what breaks or what is missing, NEVER "is this correct?". Give the
   artifacts and the goal, NEVER your suspected flaw or reasoning.
 - ALWAYS require findings with `file:line` or a command and its output. Verify
   each against the source before acting; cite the evidence when applying one,
   give a one-line reason when discarding it.
-- `pi` runs only on an explicit Pi request.
+- ALWAYS use `pi` for a second opinion only on an explicit Pi request.
 
 ## Brief
 

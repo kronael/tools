@@ -49,8 +49,8 @@ unrelated processes (and your own shell). Kill by numeric PID
 - Discover with `pi --list-models`; it prints the providers/models the current
   auth can reach.
 - ALWAYS inherit pi's configured default (`defaultProvider`/`defaultModel` in
-  `~/.pi/agent/settings.json`) unless you have a reason to switch — it pins the
-  strongest configured model. ALWAYS set `--thinking` explicitly:
+  `~/.pi/agent/settings.json`) unless you have a reason to switch: it is the
+  owner's choice, not proof of the strongest model. ALWAYS set `--thinking` explicitly:
   `high` for an explicit Pi opinion unless the owner selects another effort.
 - To force a specific tier: `--model sonnet:high`, or `--provider openai --model
   <id>`. `--model <provider>/<id>` and `--model <id>:<effort>` shorthands work.
