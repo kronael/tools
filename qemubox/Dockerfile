@@ -138,6 +138,8 @@ RUN mkdir -p /etc/zsh && printf '%s\n' \
   'HISTSIZE=1000000 SAVEHIST=1000000' \
   'setopt INC_APPEND_HISTORY HIST_IGNORE_SPACE HIST_IGNORE_DUPS' \
   "PROMPT='%F{green}%n@%m%f %F{blue}%1~ %#%f '" \
+  'setopt AUTO_CD && bindkey -e' \
+  "alias l='ls -lh' la='ls -lah' g=git gs='git status -sb' gd='git diff' gl='git log --oneline -15' c=claude cx=codex" \
   > /etc/zsh/zshrc \
   && echo 'zsh-newuser-install() { :; }' >> /etc/zsh/zshenv \
   && printf '%s\n' '' \

@@ -189,7 +189,8 @@ command="qemubox -U -n jail bash",restrict,pty ssh-ed25519 AAAA... jail-key
 mounts from the account's `~/.qemuboxrc` still apply under `-U`, writable ones
 included: give the jail account an rc file with none. An
 idle VM costs almost no CPU; it holds its RAM until it powers off after the
-last session.
+last session. A trusted key uses `command="bash -ic 'cd ~/src && exec qemubox zsh'"`:
+`-i` loads the agent tokens an interactive `~/.bashrc` exports.
 
 ## See also
 
