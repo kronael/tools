@@ -3,13 +3,13 @@ trust_modes() {
     ensure_box trusted
     [ "$(cat "$ROOT/trusted/trust")" = trusted ]
     untrusted=1
-    if ensure_box trusted 2> "$fixture/trust-error"; then exit 1; fi
+    if check_trust trusted 2> "$fixture/trust-error"; then exit 1; fi
     grep -q -- '-n.*qemubox rm' "$fixture/trust-error"
     ensure_box untrusted
     untrusted=""
-    if ensure_box untrusted; then exit 1; fi
+    if check_trust untrusted; then exit 1; fi
     rm "$ROOT/trusted/trust"
-    if ensure_box trusted; then exit 1; fi
+    if check_trust trusted; then exit 1; fi
 }
 trust_test() { regression_setup; trust_modes; }
 regression "disk trust refuses both mode changes and unmarked disks" trust_test
@@ -27,11 +27,9 @@ regression "resume handles every nonalphanumeric path character" resume_test
 base_test() {
     regression_setup
     mkdir -p "$ROOT/kept"
-    local used stale legacy_used legacy_stale kernel_current kernel_stale
+    local used stale kernel_current kernel_stale
     printf -v used '%064d' 1
     printf -v stale '%064d' 2
-    printf -v legacy_used '%064d' 7
-    printf -v legacy_stale '%064d' 8
     printf -v kernel_current '%064d' 4
     printf -v kernel_stale '%064d' 5
     echo "$used" > "$ROOT/kept/image-id"
@@ -45,15 +43,6 @@ base_test() {
     echo keep > "$fixture/foreign-rootfs/file"
     ln -s "$fixture/foreign-rootfs" "$ROOT/base/$(printf '%064d' 3)"
     mkdir -p "$ROOT/base/not-an-image"
-    mkdir -p "$ROOT/legacy"
-    echo "$legacy_used" > "$ROOT/legacy/image-id"
-    for id in "$legacy_used" "$legacy_stale"
-    do
-        for suffix in qcow2 vmlinuz initrd
-        do
-            echo data > "$ROOT/base/$id.$suffix"
-        done
-    done
     for id in "$kernel_current" "$kernel_stale"
     do
         mkdir -p "$ROOT/base/kernel/$id"
@@ -71,11 +60,6 @@ base_test() {
     [ -f "$ROOT/base/kernel/fixture/bzImage" ]
     [ -f "$ROOT/base/kernel/$kernel_current/bzImage" ]
     [ ! -e "$ROOT/base/kernel/$kernel_stale" ]
-    for suffix in qcow2 vmlinuz initrd
-    do
-        [ -f "$ROOT/base/$legacy_used.$suffix" ]
-        [ ! -e "$ROOT/base/$legacy_stale.$suffix" ]
-    done
 }
 regression "prune removes only unused noncurrent base sets" base_test
 

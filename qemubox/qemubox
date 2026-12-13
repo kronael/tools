@@ -1,6 +1,57 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+# Resource settings come from, highest first: a flag, an exported variable, the
+# project .qemuboxrc, ~/.qemuboxrc. rc files hold KEY=value lines like .env.
+RC_PROJECT_KEYS=(QEMUBOX_CPUS QEMUBOX_MEM QEMUBOX_SWAP QEMUBOX_DISK)
+declare -A rc_vars=() env_set=() flag_res=()
+declare -A RES_KEY=([c]=QEMUBOX_CPUS [m]=QEMUBOX_MEM [z]=QEMUBOX_DISK)
+
+# read_rc FILE: KEY=value lines fill rc_vars (later lines win); every other
+# line is split into whitespace-separated flag tokens in rc_tokens.
+read_rc() {
+    local line key value
+    rc_tokens=()
+    rc_vars=()
+    [[ -f "$1" ]] || return 0
+    while IFS= read -r line || [ -n "$line" ]
+    do
+        line="${line#"${line%%[![:space:]]*}"}"
+        line="${line%"${line##*[![:space:]]}"}"
+        [[ -z "$line" || "$line" == \#* ]] && continue
+        key="${line%%=*}"
+        if [[ "$line" == *=* && "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]
+        then
+            value="${line#*=}"
+            value="${value#"${value%%[![:space:]]*}"}"
+            if [[ "$value" =~ ^\"(.*)\"$ || "$value" =~ ^\'(.*)\'$ ]]
+            then
+                value="${BASH_REMATCH[1]}"
+            fi
+            rc_vars[$key]="$value"
+            continue
+        fi
+        read -ra words <<< "$line"
+        rc_tokens+=("${words[@]}")
+    done < "$1"
+}
+
+for key in "${RC_PROJECT_KEYS[@]}"
+do
+    [ -z "${!key+x}" ] || env_set[$key]=1
+done
+read_rc "$HOME/.qemuboxrc"
+for key in "${!rc_vars[@]}"
+do
+    if [[ "$key" != QEMUBOX_* ]]
+    then
+        echo "qemubox: ignoring $key in ~/.qemuboxrc (only QEMUBOX_ variables)" >&2
+    elif [ -z "${!key+x}" ]
+    then
+        export "$key=${rc_vars[$key]}"
+    fi
+done
+
 ROOT="${QEMUBOX_HOME:-$HOME/.local/share/qemubox}"
 PATH="$PATH:/usr/sbin:/sbin"
 MEM="${QEMUBOX_MEM:-24576}"
@@ -67,7 +118,7 @@ Tools (first positional arg -- no leading dash):
     spark           Codex -m gpt-5.3-codex-spark
     pi              Pi, its own default model (resume: pi --continue)
     agy             Antigravity CLI, its own default model (resume: agy --continue)
-    bash|zsh|sh     Interactive login shell (sh is an alias for bash)
+    zsh|sh|bash     Interactive login shell (sh is an alias for zsh)
     exec <cmd>      Run <cmd> in the box, every later arg passed through
     <any cmd>       Any binary installed in the VM
     A --model/-m after the tool replaces the alias's model and effort.
@@ -75,7 +126,6 @@ Tools (first positional arg -- no leading dash):
 Options:
     -n name    Override VM name (default: qemubox-<project>)
     -d tool    Explicit tool (same as first-arg tool, useful in scripts)
-    -x tool    Alias for -d
     -e NAME[=value]  Forward an exported variable or a literal value
     -v path    Extra virtiofs mount at same path ro; path:rw for read-write
     -T         Temporary session: mount no project dir, start in $TMP_WORKDIR
@@ -86,13 +136,17 @@ Options:
                ancestor of \$HOME or a hidden dir in \$HOME. Without it, such
                a path is an error, and a run from one with no dir acts as -T
     -N         New Claude session: skip the resume picker
+    -c, --cpus N   vCPUs (QEMUBOX_CPUS)
+    -m, --mem SIZE RAM ceiling: MiB, or 16G / 16GiB (QEMUBOX_MEM)
+    --swap MiB     guest swap, 0 disables (QEMUBOX_SWAP)
+    -z, --disk SIZE
+               Disk size, applied when a box is created (QEMUBOX_DISK)
     -H         Egress kill-switch: disable the guest's outbound network
     -U         Untrusted: inject NO host config/credentials, force network off,
                but still mount the project dir(s). --untrusted also works.
                The agent cannot authenticate here -- use it for bash/build/test.
     -A         Forward SSH agent
                The gpg-agent extra socket is forwarded in every trusted session (not under -U)
-    -S         Accepted; guest user already has sudo
     -g         Forward GH_TOKEN / GITHUB_TOKEN into the session
     -G         Mount ~/.config/gcloud ro
     -P         Keep project build dirs on the host (--no-ephemeral)
@@ -121,10 +175,14 @@ list or message each other's Claude sessions.
 Sandbox note: /etc/claude-code/CLAUDE.md (written at boot) tells the agent it
 is boxed and what survives; CLAUDE_SANDBOX=qemubox is set.
 
+Resources: --cpus (-c), --mem (-m), --swap and --disk (-z) override the variables below, which
+           override the project .qemuboxrc, which overrides ~/.qemuboxrc.
+           Both rc files take KEY=value lines (the project file only the four
+           resource variables).
 Environment: QEMUBOX_MEM=24576 QEMUBOX_CPUS=4 QEMUBOX_DISK=40G
              QEMUBOX_SWAP=16384 MiB on guest ext4; 0 disables
              QEMUBOX_QEMU=qemu-system-x86_64 (the qemu binary)
-Memory: QEMUBOX_MEM sets the RAM ceiling in positive decimal MiB.
+Memory: QEMUBOX_MEM sets the RAM ceiling in MiB, or with M, MiB, G or GiB.
         The VM boots near 1 GiB and requests the remaining RAM after SSH starts.
         The host backs guest RAM as the guest touches it. Free-page reporting
         can return freed pages, subject to QEMU and virtiofs support.
@@ -137,7 +195,7 @@ Build: QEMUBOX_SOURCE=<tools repo> QEMUBOX_DOCKER="docker"
 Readiness: QEMUBOX_READY_TIMEOUT=180 (seconds)
 Resume: QEMUBOX_RESUME_FREE=2048 MiB free before io-error resume; 0 disables
 Config: ~/.qemuboxrc defaults; project .qemuboxrc safe flags only.
-        Project files cannot set -A/-S/-T/-n/-d/-x.
+        Project files cannot set -A/-T/-n/-d.
 Lifecycle: each VM is the systemd user unit qemubox@<name>; it stops after
            QEMUBOX_LINGER=1200 seconds with no session; disk survives until rm.
 Stop: qemubox stop powers the guest off (systemd kills qemu after 10s);
@@ -265,12 +323,6 @@ ensure_base() {
 check_trust() {
     local dir mode saved=unknown
     dir="$(box_dir "$1")"
-    if [[ -f "$dir/disk.qcow2" ]]
-    then
-        echo "qemubox-$1: qcow2 disk needs recreation;" \
-            "run qemubox rm $1, then launch again" >&2
-        return 1
-    fi
     [ -f "$dir/upper.raw" ] || return 0
     mode=trusted
     [ -z "$untrusted" ] || mode=untrusted
@@ -279,6 +331,41 @@ check_trust() {
         echo "qemubox-$1: disk trust is $saved, requested $mode; use -n for a new box or qemubox rm $1" >&2
         return 1
     }
+}
+
+set_resource() {
+    case "$1" in
+        QEMUBOX_CPUS) CPUS="$2" ;;
+        QEMUBOX_MEM) MEM="$2" ;;
+        QEMUBOX_SWAP) SWAP="$2" ;;
+        QEMUBOX_DISK) DISK="$2" ;;
+    esac
+}
+
+validate_cpus() {
+    [[ "$CPUS" =~ ^[0-9]{1,4}$ ]] && ((10#$CPUS > 0)) || {
+        echo 'QEMUBOX_CPUS must be a positive whole number' >&2
+        return 2
+    }
+    CPUS=$((10#$CPUS))
+}
+
+validate_disk() {
+    [[ "$DISK" =~ ^[1-9][0-9]{0,8}[KMGT]?$ ]] || {
+        echo 'QEMUBOX_DISK must be a positive size like 40G (K, M, G or T suffix)' >&2
+        return 2
+    }
+}
+
+resolve_resources() {
+    local key
+    for key in "${!flag_res[@]}"; do
+        set_resource "$key" "${flag_res[$key]}"
+    done
+    validate_cpus || exit 2
+    validate_memory || exit 2
+    validate_swap || exit 2
+    validate_disk || exit 2
 }
 
 validate_swap() {
@@ -290,22 +377,20 @@ validate_swap() {
 }
 
 validate_memory() {
-    [[ "$MEM" =~ ^[0-9]{1,9}$ ]] && ((10#$MEM > 0)) || {
-        echo 'QEMUBOX_MEM must be positive MiB as 1 to 9 decimal digits' >&2
+    [[ "$MEM" =~ ^0*([1-9][0-9]{0,8})(([MG])(iB)?)?$ ]] || {
+        echo 'QEMUBOX_MEM must be a positive size in MiB, or with a suffix like 64G or 64GiB' >&2
         return 2
     }
-    MEM=$((10#$MEM))
+    MEM=${BASH_REMATCH[1]}
+    [ "${BASH_REMATCH[3]}" != G ] || MEM=$((MEM * 1024))
 }
 
 ensure_box() {
     local extra=0
-    validate_memory || return
-    validate_swap || return
     name="$(box_name "$1")"
     dir="$(box_dir "$name")"
     mkdir -p "$dir"
     chmod 700 "$dir"
-    check_trust "$name" || return 1
     [ -f "$dir/image-id" ] || ensure_base >/dev/null || return
     exec 8>"$ROOT/base/.lock"
     flock -s 8
@@ -411,25 +496,11 @@ print(reply["return"].get("status", ""))
 EOF
 }
 
-# A VM started before systemd units has no unit; its QEMU pid is in $dir/pid.
-legacy_pid() {
-    local pid
-    pid=$(cat "$(box_dir "$1")/pid" 2>/dev/null) || return 1
-    [[ "$pid" =~ ^[0-9]+$ ]] || return 1
-    [[ "$(cat "/proc/$pid/comm" 2>/dev/null)" == qemu-system* ]] || return 1
-    echo "$pid"
-}
-
 run_state() {
     local state
     case "$(unit_state "$1")" in
         inactive|failed)
-            if legacy_pid "$1" >/dev/null
-            then
-                echo legacy
-            else
-                echo stopped
-            fi
+            echo stopped
             return 0 ;;
     esac
     state=$(qmp_box "$1" query-status) || state="?"
@@ -722,7 +793,6 @@ session_tty() {
 
 start_box() {
     local virtiofsd fs_units=() access=()
-    validate_memory || return
     name="$(box_name "$1")"
     missing_deps
     dir="$(box_dir "$name")"
@@ -731,6 +801,8 @@ start_box() {
     check_trust "$name" || return 1
     if [ "$(run_state "$name")" != stopped ]
     then
+        [ "${#flag_res[@]}" -eq 0 ] ||
+            warnings+=("qemubox-$name is running; sizes apply after qemubox stop $name")
         refuse_paused "$name"
         return
     fi
@@ -785,9 +857,10 @@ start_box() {
         if ! systemd-run --user --collect --quiet --service-type=exec \
             --expand-environment=no \
             --unit="${fs_units[-1]}" -p "PartOf=$(box_unit "$name")" \
+            -p LimitNOFILE=infinity \
             -p "ExecStopPost=:/usr/bin/rm -f \"$dir/$tag.sock\" \"$dir/$tag.sock.pid\"" \
             "$virtiofsd" --socket-path="$dir/$tag.sock" \
-            --shared-dir="${mount_srcs[$i]}" --sandbox=none "${access[@]}"
+            --shared-dir="${mount_srcs[$i]}" --sandbox=none --rlimit-nofile=0 "${access[@]}"
         then
             systemctl --user stop "${fs_units[@]}" || return 1
             return 1
@@ -879,6 +952,7 @@ run_qemu() {
     append+=' memhp_default_state=online'
     cd "$dir"
     exec "$QEMU" "${accel[@]}" -nodefaults \
+        -sandbox on,obsolete=deny,elevateprivileges=deny,spawn=deny,resourcecontrol=deny \
         -cpu "$cpu" -machine q35 -rtc base=utc,clock=host -m "$memory" -smp "$CPUS" \
         -object "memory-backend-memfd,id=mem,size=${boot}M,share=on" \
         -numa node,memdev=mem \
@@ -947,12 +1021,6 @@ shutdown_box() {
 }
 
 stop_box() {
-    local pid
-    if pid=$(legacy_pid "$1")
-    then
-        echo "qemubox-$1 runs without a systemd unit; stop it with: kill $pid" >&2
-        return 1
-    fi
     if [ "${2:-}" = force ]
     then
         systemctl --user kill --kill-who=main -s SIGTERM \
@@ -977,7 +1045,7 @@ remove_box() {
     then
         rmdir "$dir/config"
     fi
-    rm -f "$dir/disk.qcow2" "$dir/upper.raw" "$dir/upper.raw.tmp"
+    rm -f "$dir/upper.raw" "$dir/upper.raw.tmp"
     rm -f "$dir/serial.log" "$dir/pid" "$dir/known_hosts" "$dir/key" "$dir/key.pub" "$dir/.lock" "$dir/port" "$dir/qmp"
     rm -f "$dir/idle" "$dir/idle.log" "$dir"/qbx*.sock "$dir/cfg.sock" \
         "$dir/root.sock" "$dir/capture.sock" "$dir"/*.sock.pid
@@ -1277,14 +1345,8 @@ prune_bases() (
     current=$(cat "$ROOT/base/current") || exit 1
     for base in "$ROOT/base/"*
     do
-        [ ! -L "$base" ] || continue
+        [ -d "$base" ] && [ ! -L "$base" ] || continue
         image_id=${base##*/}
-        case "$base" in
-            *.qcow2|*.vmlinuz|*.initrd)
-                [ -f "$base" ] || continue
-                image_id=${image_id%.*} ;;
-            *) [ -d "$base" ] || continue ;;
-        esac
         [[ "$image_id" =~ ^[a-f0-9]{64}$ ]] || continue
         [ "$image_id" != "$current" ] || continue
         for ref in "$ROOT"/*/image-id
@@ -1293,14 +1355,7 @@ prune_bases() (
             ref_id=$(cat "$ref") || exit 1
             [ "$ref_id" != "$image_id" ] || continue 2
         done
-        if [ -d "$base" ]
-        then
-            rm -rf -- "$base" || exit 1
-        else
-            rm -f -- "$ROOT/base/$image_id.qcow2" \
-                "$ROOT/base/$image_id.vmlinuz" \
-                "$ROOT/base/$image_id.initrd" || exit 1
-        fi
+        rm -rf -- "$base" || exit 1
         note "removed unused base $image_id"
     done
     [ -s "$ROOT/base/kernel/current" ] || exit 0
@@ -1377,7 +1432,7 @@ copy_arg() {
         *:ro) path="${path%:ro}" ;;
     esac
     case "$path" in
-        /*|./*|.|~*) printf '%s' "$path" ;;
+        /*|./*|.) printf '%s' "$path" ;;
         *) echo "Invalid -v path: $1" >&2; exit 2 ;;
     esac
 }
@@ -1390,7 +1445,7 @@ apply_flag() {
                     echo "qemubox: invalid -n name: '$2'" >&2; exit 2 ;;
             esac
             name_override="$2" ;;
-        d|x) entrypoint="$2"; entrypoint_explicit=1 ;;
+        d) entrypoint="$2"; entrypoint_explicit=1 ;;
         e) add_env "$2" ;;
         v)
             extra_dirs+=("$(copy_arg "$2")")
@@ -1398,12 +1453,12 @@ apply_flag() {
                 *:rw) extra_modes+=(rw) ;;
                 *) extra_modes+=(ro) ;;
             esac ;;
+        c|m|z) flag_res[${RES_KEY[$1]}]="$2" ;;
         T) tmp_session=1 ;;
         N) new_session=1 ;;
         H) network="" ;;
         U) untrusted=1; network="" ;;
         A) ssh_agent=1 ;;
-        S) warnings+=("-S ignored: qemubox guest user already has passwordless sudo") ;;
         P) persist_builds=1 ;;
         B) eph_no_tmpfs=1 ;;
         g)
@@ -1421,30 +1476,31 @@ apply_flag() {
     esac
 }
 
-read_rc() {
-    rc_tokens=()
-    [[ -f "$1" ]] || return 0
-    while IFS= read -r line || [ -n "$line" ]
-    do
-        [[ -z "$line" || "$line" == \#* ]] && continue
-        read -ra words <<< "$line"
-        rc_tokens+=("${words[@]}")
-    done < "$1"
-}
-
 project_rc() {
-    local i
+    local i key
     [ ! "$1/.qemuboxrc" -ef "$HOME/.qemuboxrc" ] || return 0
     read_rc "$1/.qemuboxrc"
+    for key in "${!rc_vars[@]}"
+    do
+        case " ${RC_PROJECT_KEYS[*]} " in
+            *" $key "*)
+                [ -n "${env_set[$key]:-}" ] || set_resource "$key" "${rc_vars[$key]}" ;;
+            *) echo "qemubox: ignoring $key in project .qemuboxrc" \
+                "(only ${RC_PROJECT_KEYS[*]})" >&2 ;;
+        esac
+    done
     for i in "${!rc_tokens[@]}"
     do
         [[ "${rc_tokens[$i]}" != --no-ephemeral ]] || rc_tokens[$i]=-P
     done
     OPTIND=1
-    while getopts ":n:d:x:e:v:HUAgGPBTSN" opt "${rc_tokens[@]}"
+    while getopts ":n:d:e:v:c:m:z:HUAgGPBTN" opt "${rc_tokens[@]}"
     do
         case "$opt" in
-            A|S|T|n|d|x)
+            c|m|z)
+                key="${RES_KEY[$opt]}"
+                [ -n "${env_set[$key]:-}" ] || set_resource "$key" "$OPTARG" ;;
+            A|T|n|d)
                 echo "qemubox: ignoring -$opt in project .qemuboxrc" \
                     "(use ~/.qemuboxrc)" >&2 ;;
             *) apply_flag "$opt" "${OPTARG:-}" ;;
@@ -1475,8 +1531,8 @@ tool_cmd() {
         gpt) cmd=(codex); opts=(-m gpt-6.2-astra -c model_reasoning_effort=high) ;;
         mini) cmd=(codex); opts=(-m gpt-6-luna) ;;
         spark) cmd=(codex); opts=(-m gpt-5.3-codex-spark) ;;
-        sh|bash) cmd=(bash -l) ;;
-        zsh) cmd=(zsh -l) ;;
+        bash) cmd=(bash -l) ;;
+        sh|zsh) cmd=(zsh -l) ;;
         *) cmd=("$1") ;;
     esac
     for arg in "${args[@]}"; do
@@ -1651,31 +1707,50 @@ case "${1:-}" in
     -h|--help|help) usage; exit 0 ;;
 esac
 
-validate_memory || exit 2
-validate_swap || exit 2
 validate_resume || exit 2
 read_rc "$HOME/.qemuboxrc"
 set -- "${rc_tokens[@]}" "$@"
 
-_args=()
-for a in "$@"; do
-    case "$a" in
+# Launcher options, long and short, in one left-to-right pass; they end at the
+# first word that is not an option (the tool name, a path or exec), so a guest
+# argument is never consumed and the last spelling of a resource wins.
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --) shift; break ;;
         --no-ephemeral) persist_builds=1 ;;
         --untrusted) untrusted=1; network="" ;;
         --mount-sensitive) mount_sensitive=1 ;;
-        *) _args+=("$a") ;;
+        --cpus|--mem|--swap|--disk)
+            [ "$#" -ge 2 ] || { echo "qemubox: $1 needs a value" >&2; exit 2; }
+            key="${1#--}"
+            flag_res["QEMUBOX_${key^^}"]="$2"
+            shift ;;
+        -?*)
+            cluster="${1#-}"
+            while [ -n "$cluster" ]; do
+                opt="${cluster:0:1}"
+                cluster="${cluster:1}"
+                case "$opt" in
+                    [ndevcmz])
+                        if [ -z "$cluster" ]; then
+                            [ "$#" -ge 2 ] || apply_flag : "$opt"
+                            cluster="$2"
+                            shift
+                        fi
+                        apply_flag "$opt" "$cluster"
+                        cluster="" ;;
+                    [HUAgGPBTN]) apply_flag "$opt" "" ;;
+                    *) apply_flag '?' "$opt" ;;
+                esac
+            done ;;
+        *) break ;;
     esac
+    shift
 done
-set -- "${_args[@]}"
-
-while getopts ":n:d:x:e:v:HUAgGPBTSN" opt; do
-    apply_flag "$opt" "${OPTARG:-}"
-done
-shift $((OPTIND - 1))
 
 if [ -z "$entrypoint_explicit" ] && [ "$#" -gt 0 ]; then
     case "$1" in
-        /*|./*|.|~*) : ;;
+        /*|./*|.) : ;;
         *) entrypoint="$1"; shift ;;
     esac
 fi
@@ -1690,7 +1765,8 @@ fi
 
 for arg in "$@"; do
     case "$arg" in
-        /*|./*|.|~*)
+        /*|./*|.)
+            [ -d "$arg" ] || { args+=("$arg"); continue; }
             validate_mount_paths "$arg" || exit 2
             IFS= read -r -d '' path < <(cd "$arg" && printf '%s\0' "$PWD") || exit 1
             dirs+=("$path") ;;
@@ -1714,6 +1790,7 @@ then
         exit 2
     }
     primary="$TMP_WORKDIR"
+    resolve_resources
     name_override="${name_override:-$(random_name)}"
     new_session=1
 else
@@ -1721,6 +1798,7 @@ else
     validate_mount_paths "${dirs[@]}" || exit 2
     primary="${dirs[-1]}"
     project_rc "$primary"
+    resolve_resources
 fi
 if [ -z "$mount_sensitive" ]
 then

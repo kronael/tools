@@ -58,7 +58,7 @@ eq "missing rc is empty" "${#rc_tokens[@]}" 0
     name_override=original; entrypoint=claude
     ssh_agent=""; warnings=()
     persist_builds=""; eph_no_tmpfs=""; tmp_session=""; new_session=""
-    printf '%s\n' '-A -S -T -n attacker -d bash -x codex -P -B -N' > "$PROJ/.qemuboxrc"
+    printf '%s\n' '-A -T -n attacker -d bash -P -B -N' > "$PROJ/.qemuboxrc"
     project_rc "$PROJ"
     [ "$name_override" = original ]
     [ "$entrypoint" = claude ]

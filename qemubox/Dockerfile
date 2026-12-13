@@ -131,10 +131,22 @@ RUN curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main
 RUN bunx puppeteer browsers install chrome
 
 RUN mkdir -p /etc/zsh && printf '%s\n' \
+  'autoload -Uz compinit && compinit' \
   '[ -r /usr/share/doc/fzf/examples/key-bindings.zsh ] && source /usr/share/doc/fzf/examples/key-bindings.zsh' \
   '[ -r /usr/share/doc/fzf/examples/completion.zsh ] && source /usr/share/doc/fzf/examples/completion.zsh' \
   'export HISTFILE="$HOME/.zsh_history"' \
-  > /etc/zsh/zshrc
+  'HISTSIZE=1000000 SAVEHIST=1000000' \
+  'setopt INC_APPEND_HISTORY HIST_IGNORE_SPACE HIST_IGNORE_DUPS' \
+  "PROMPT='%F{green}%n@%m%f %F{blue}%1~ %#%f '" \
+  > /etc/zsh/zshrc \
+  && echo 'zsh-newuser-install() { :; }' >> /etc/zsh/zshenv \
+  && printf '%s\n' '' \
+  'HISTCONTROL=ignoreboth HISTSIZE=-1 HISTFILESIZE=-1' \
+  'shopt -s histappend' \
+  'PROMPT_COMMAND="history -a${PROMPT_COMMAND:+; $PROMPT_COMMAND}"' \
+  '[ -r /usr/share/doc/fzf/examples/key-bindings.bash ] && . /usr/share/doc/fzf/examples/key-bindings.bash' \
+  '[ -r /usr/share/doc/fzf/examples/completion.bash ] && . /usr/share/doc/fzf/examples/completion.bash' \
+  >> /etc/bash.bashrc
 
 RUN printf '#!/bin/sh\n\
 [ -f /tmp/host-claude.json ] && { jq "del(.installMethod,.autoUpdates,.autoUpdatesProtectedForNative) + {diffSidebarOpen:false}" /tmp/host-claude.json > "$HOME/.claude.json" 2>/dev/null || cp /tmp/host-claude.json "$HOME/.claude.json"; }\n\
@@ -247,6 +259,3 @@ RUN uv cache clean \
     && cd "$BUN_INSTALL/install/global" && bun pm cache rm
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/qemubox-init"]
 WORKDIR /
-
-RUN uv cache clean && go clean -cache \
-    && bun pm cache rm && npm cache clean --force

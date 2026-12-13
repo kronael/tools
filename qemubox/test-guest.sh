@@ -82,6 +82,10 @@ guest_home_test() {
     printf 'wisdom\n' > "$dir/mnt/qemubox-home/.claude/CLAUDE.md"
     printf '{"model":"m"}\n' \
         > "$dir/mnt/qemubox-home/.gemini/antigravity-cli/settings.json"
+    mkdir -p "$dir/home/.claude/hooks" "$dir/home/.gemini/config"
+    printf '{"kronael":{"Stop":[]}}\n' \
+        > "$dir/home/.claude/hooks/agy-hooks.json"
+    printf '{"other":{"Stop":[]}}\n' > "$dir/home/.gemini/config/hooks.json"
     touch "$dir/mnt/qemubox-history/history"
     awk '/^mkdir -p .*home_dir.*ssh/ {emit=1}
         /ssh_host_ed25519_key/ {exit} emit {print}' "$here/guest-init" |
@@ -132,14 +136,21 @@ guest_home_test() {
     grep -Fxq 'trigger: always_on' "$dir/home/.gemini/config/rules/qemubox.md"
     [[ "$(stat -c %a "$dir/home/.gemini/antigravity-cli/settings.json")" = 600 ]]
     [[ "$(jq -c . "$dir/home/.gemini/antigravity-cli/settings.json")" = \
-        '{"modelProvider":"gemini"}' ]]
+        '{"modelProvider":"gemini","showFeedbackSurvey":false}' ]]
+    [[ "$(jq -c '[.kronael, .other]' \
+        "$dir/home/.gemini/config/hooks.json")" = \
+        '[{"Stop":[]},{"Stop":[]}]' ]]
+    [[ -z "$(ls "$dir/home/.gemini/config" | grep -v '^hooks.json$\|^rules$')" ]]
     grep -Fxq 'guest - memlock unlimited' \
         "$dir/etc/security/limits.d/90-qemubox.conf"
     : > "$dir/mounts"
     rm "$dir/mounts.bridge"
+    mkdir -p "$dir/untrusted/.claude/hooks"
+    cp "$dir/home/.claude/hooks/agy-hooks.json" "$dir/untrusted/.claude/hooks/"
     username=guest user_uid=$(id -u) user_gid=$(id -g) \
         home_dir="$dir/untrusted" mode=untrusted bash -e "$dir/home-init"
     [[ ! -e "$dir/untrusted/.claude/sessions" ]]
+    [[ ! -e "$dir/untrusted/.gemini/config/hooks.json" ]]
     [[ ! -e "$dir/untrusted/.gitconfig" ]]
     [[ ! -s "$dir/mounts" ]]
     [[ ! -e "$dir/mounts.bridge" ]]
@@ -149,6 +160,26 @@ guest_home_test() {
         "$dir/untrusted/.gemini/antigravity-cli/settings.json")" = none ]]
     [[ "$(jq -r .modelProvider \
         "$dir/untrusted/.gemini/antigravity-cli/settings.json")" = gemini ]]
+    mkdir -p "$dir/rohome/.gemini/config"
+    chmod 555 "$dir/rohome/.gemini/config"
+    local warned
+    warned=$(username=guest user_uid=$(id -u) user_gid=$(id -g) \
+        home_dir="$dir/rohome" mode=untrusted bash -e "$dir/home-init" 2>&1)
+    chmod 755 "$dir/rohome/.gemini/config"
+    grep -Fq 'qemubox-init: agy rule not written' <<< "$warned"
+    [[ -f "$dir/rohome/.gemini/antigravity-cli/settings.json" ]]
+    mkdir -p "$dir/linkhome/.claude/hooks" "$dir/linkhome/.gemini/config" \
+        "$dir/managed"
+    cp "$dir/home/.claude/hooks/agy-hooks.json" "$dir/linkhome/.claude/hooks/"
+    printf '{"other":{"Stop":[]}}\n' > "$dir/managed/hooks.json"
+    ln -s "$dir/managed/hooks.json" "$dir/linkhome/.gemini/config/hooks.json"
+    username=guest user_uid=$(id -u) user_gid=$(id -g) \
+        home_dir="$dir/linkhome" mode=trusted bash -e "$dir/home-init"
+    [[ "$(readlink "$dir/linkhome/.gemini/config/hooks.json")" = \
+        "$dir/managed/hooks.json" ]]
+    [[ "$(jq -c '[.kronael, .other]' "$dir/managed/hooks.json")" = \
+        '[{"Stop":[]},{"Stop":[]}]' ]]
+    [[ -z "$(ls "$dir/managed" | grep -v '^hooks.json$')" ]]
 }
 regression 'guest home shares guidance and history, with private sessions' \
     guest_home_test

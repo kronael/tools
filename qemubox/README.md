@@ -55,6 +55,20 @@ once with `loginctl enable-linger $(id -un)`.
 The launcher finds `virtiofsd` in PATH, `/usr/lib/virtiofsd`, or
 `/usr/libexec/virtiofsd`. The daemon must support `--readonly` and
 `--translate-uid`/`--translate-gid` with `map:` mappings.
+`virtiofsd` holds one open file for each share file the guest caches, so a
+share with millions of files needs a high open-file limit. The systemd
+default of 524288 fails in the guest with "Too many open files". As root,
+raise the limit of your systemd user manager, then log in again:
+
+```sh
+mkdir -p /etc/systemd/system/user@.service.d
+printf '[Service]\nLimitNOFILE=16777216\n' \
+    > /etc/systemd/system/user@.service.d/nofile.conf
+```
+
+Each `virtiofsd` unit asks for the manager's full limit; login shells keep
+theirs. A running share takes the limit with
+`prlimit --pid <virtiofsd pid> --nofile=16777216:16777216`.
 
 ## Usage
 
@@ -66,11 +80,12 @@ qemubox codex ~/src/repo   # run Codex instead
 qemubox pi ~/src/repo      # run Pi (qemubox pi --continue resumes)
 qemubox agy ~/src/repo     # run Antigravity (qemubox agy --continue resumes)
 qemubox cargo test .       # run any command in the mounted dir
-qemubox bash               # shell into the project's VM (-n name for a separate box)
+qemubox zsh                # shell into the project's VM (-n name for a separate box)
 qemubox exec make test     # run a command in the project's VM
 qemubox -v ~/src/lib .     # extra read-only mount (:rw for read-write)
-qemubox -T bash            # new scratch VM: no project mount, works in /tmp/work
+qemubox -T zsh             # new scratch VM: no project mount, works in /tmp/work
 qemubox -N                 # new Claude session, no resume picker
+qemubox -c 8 -m 16G -z 80G .    # size the VM: --cpus, --mem, --disk (--swap MiB too)
 ```
 
 `qemubox [tool] [dirs] [args]`. The first bare (non-path) argument is the tool:
@@ -228,8 +243,12 @@ Default host access includes:
    `~/.gemini` is never mounted: Antigravity keeps its history and login on the guest
    disk, so `qemubox agy --continue` resumes in the same box only. Boot writes the box note
    plus the Kronael guidance as the Antigravity rule `~/.gemini/config/rules/qemubox.md`
-   and, once, a guest `settings.json` holding `{"modelProvider": "gemini"}`. The host's
-   Antigravity settings are never copied: that file can hold a proxy password.
+   and, once, a guest `settings.json` holding `{"modelProvider": "gemini",
+   "showFeedbackSurvey": false}`. A read-only rules mount skips the rule with a warning
+   instead of stopping boot. In trusted mode, boot also merges the bundle's `kronael` group
+   from `~/.claude/hooks/agy-hooks.json` into `~/.gemini/config/hooks.json`, keeping other
+   groups. The host's Antigravity settings are never copied: that file can hold a proxy
+   password. Antigravity shows its first-run consent box at its first run in a box.
 3. **Your agent tokens** — `CLAUDE_CODE_OAUTH_TOKEN`, `OPENAI_API_KEY` and `CODEX_API_KEY`,
    when set on the host, reach each session's environment. Automatic forwarding sends
    `GEMINI_API_KEY` to `pi` and `agy` sessions only and `ANTHROPIC_API_KEY` to `pi` sessions
@@ -290,6 +309,8 @@ What qemubox gives you:
   Host paths outside the shares stay inaccessible unless explicitly forwarded.
 - **Persistent guest storage.** The ext4 upper keeps installs and guest
   files across boots. `qemubox rm` deletes it.
+- **A seccomp filter on qemu.** `-sandbox on` blocks exec, setuid and other
+  calls qemu does not need, as libvirt does for every VM.
 
 What it does **not** give you — do **not** run genuinely hostile code here:
 
@@ -297,6 +318,11 @@ What it does **not** give you — do **not** run genuinely hostile code here:
   shares your live `~/.claude` / `~/.codex` / `~/.pi` (tokens included) and the agent
   token variables.
   Guest code can read, change and exfiltrate those tokens and config files.
+- **Writable shares reach host code.** The project dir is shared read-write,
+  also under `-U`. Guest code can change `.git/hooks`, a `Makefile` or a
+  package script there, or a hook in `~/.claude` or `~/.pi`; the host runs
+  that change at your next host `git`, `make` or agent start. For hostile
+  code use `-T -v <dir>`: a scratch VM with the project read-only.
 - **Outbound network is on by default.** Pass `-H` (egress kill-switch) to
   disable it, or `-U` for a credential-free, network-off inspection mode.
   Without either, the path for exfiltration is open.
@@ -310,9 +336,31 @@ What it does **not** give you — do **not** run genuinely hostile code here:
 `~/.qemuboxrc` supplies default flags, one per line, with blank lines and
 `#` comments ignored. Command-line flags override these defaults.
 The project `.qemuboxrc` applies its safe flags after command-line parsing.
-It ignores `-A`, `-S`, `-T`, `-n`, `-d` and `-x`.
-Files contain whitespace-separated tokens, never shell code. Project rc files
-are masked read-only inside the guest.
+It ignores `-A`, `-T`, `-n` and `-d`.
+A line of the form `KEY=value`, as in an `.env` file, sets a variable instead.
+One assignment per line; a pair of matching quotes around the value is
+removed, and nothing is expanded or executed. `~/.qemuboxrc` may set any
+`QEMUBOX_*` variable. A project file may set only `QEMUBOX_CPUS`,
+`QEMUBOX_MEM`, `QEMUBOX_SWAP` and `QEMUBOX_DISK`; qemubox ignores any other key
+there and warns naming it. Any other line holds whitespace-separated flag
+tokens, never shell code. Project rc files are masked read-only inside the guest.
+
+```sh
+# ~/.qemuboxrc or a project .qemuboxrc
+QEMUBOX_CPUS=8
+QEMUBOX_MEM=16384
+QEMUBOX_DISK=80G
+```
+
+`--cpus N` (`-c`), `--mem SIZE` (`-m`, MiB, or `16G` / `16GiB`), `--swap MiB` and `--disk SIZE` (`-z`)
+set the same four values; `--swap` has no short form. The project
+`.qemuboxrc` may hold `-c`, `-m` and `-z` lines. Precedence, highest first: the flag, the exported environment variable,
+the project `.qemuboxrc`, `~/.qemuboxrc`. Each value is checked as its variable
+is (`QEMUBOX_DISK` is a positive size with an optional `K`, `M`, `G` or `T`
+suffix, `QEMUBOX_CPUS` a positive whole number). They take effect when a box boots;
+`QEMUBOX_DISK` only when a box is created. Launcher options, long and short, are read left to right and end at the tool
+name, a path or `exec`; later words go to the guest, and the last spelling of a
+resource wins (`-m invalid --mem 2048` sets 2048).
 
 Git worktrees also mount their common git directory at its host path.
 Claude opens its session selector when the project has JSONL history
@@ -360,6 +408,8 @@ to disable swap on the next boot. The launcher accepts one to nine decimal digit
 Boot settings apply when the box starts; joining a running box keeps its settings.
 
 The guest allocates `/.qemubox/swap` on direct ext4 storage with mode 0600.
+The guest kernel enables zswap by default (lz4, zsmalloc): pages bound for swap
+are compressed in RAM first.
 The guest formats the file once and reactivates the file on later boots.
 A different nonzero size fails boot with the stored and requested sizes.
 Choose a matching size or zero. A request at least as large as the filesystem

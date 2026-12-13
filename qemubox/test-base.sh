@@ -147,25 +147,14 @@ base_space_test() {
 }
 regression 'insufficient rootfs space refuses export without publishing' base_space_test
 
-legacy_disk_test() {
+image_pin_test() {
     regression_setup
-    mkdir -p "$ROOT/legacy"
-    echo disk > "$ROOT/legacy/disk.qcow2"
-    truncate() { touch "$fixture/legacy-opened"; return 1; }
-    if ensure_box legacy 2> "$fixture/legacy-error"
-    then
-        return 1
-    fi
-    [[ ! -e "$fixture/legacy-opened" && ! -e "$ROOT/legacy/upper.raw" ]]
-    grep -q 'qemubox rm legacy.*launch again' "$fixture/legacy-error"
-    unset -f truncate
     ensure_box pinned
     echo another > "$ROOT/base/current"
     ensure_box pinned
     [[ "$(cat "$ROOT/pinned/image-id")" = fixture ]]
 }
-regression 'qcow2 is refused before raw open and current changes preserve image pins' \
-    legacy_disk_test
+regression 'current changes preserve image pins' image_pin_test
 
 format_failure_test() {
     regression_setup

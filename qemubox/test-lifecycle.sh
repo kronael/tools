@@ -8,7 +8,7 @@ exits 2 'remove_boxes --bad' "rm rejects unknown options"
     set -e
     ROOT="$fixture/removal"
     mkdir -p "$ROOT/one" "$ROOT/two" "$ROOT/keep"
-    echo disk > "$ROOT/one/disk.qcow2"
+    echo disk > "$ROOT/one/upper.raw"
     echo disk > "$ROOT/two/upper.raw"
     touch "$ROOT/one/root.sock.pid" "$ROOT/one/cfg.sock.pid" \
         "$ROOT/two/qbx0.sock.pid" "$ROOT/two/capture.sock.pid"
@@ -25,7 +25,7 @@ exits 2 'remove_boxes --bad' "rm rejects unknown options"
     set -e
     ROOT="$fixture/removal-hostcfg"
     mkdir -p "$ROOT/staged/hostcfg/.gnupg"
-    echo disk > "$ROOT/staged/disk.qcow2"
+    echo disk > "$ROOT/staged/upper.raw"
     touch "$ROOT/staged/hostcfg/.claude.json" "$ROOT/staged/hostcfg/.gitconfig" \
         "$ROOT/staged/hostcfg/.gnupg/pubring.kbx" "$ROOT/staged/hostcfg/.gnupg/pubring.gpg"
     remove_box staged
@@ -67,23 +67,6 @@ run_state_test() {
     [ "$(run_state vm)" = "?" ]
 }
 regression "state: inactive or failed unit is stopped, else QMP decides" run_state_test
-
-legacy_vm_test() {
-    ROOT="$fixture/legacy"
-    mkdir -p "$ROOT/old"
-    echo disk > "$ROOT/old/disk.qcow2"
-    systemctl() { echo inactive; }
-    cp "$(command -v sleep)" "$fixture/qemu-system-x86_64"
-    "$fixture/qemu-system-x86_64" 30 &
-    echo "$!" > "$ROOT/old/pid"
-    trap 'kill "$(cat "$ROOT/old/pid")"' EXIT
-    [ "$(run_state old)" = legacy ]
-    if remove_box old 2> "$fixture/legacy-err"; then exit 1; fi
-    grep -q "stop it with: kill $(cat "$ROOT/old/pid")" "$fixture/legacy-err"
-    [ -f "$ROOT/old/disk.qcow2" ]
-    [ -z "$(stopped_boxes 0)" ]
-}
-regression "state: a running pre-systemd VM is never removed as stopped" legacy_vm_test
 
 service_commands_test() {
     regression_setup
@@ -382,11 +365,12 @@ for n, (tag, source, readonly) in enumerate([
     assert "--service-type=exec" in args
     assert "--expand-environment=no" in args
     assert "PartOf=qemubox@shares.service" in args
+    assert "LimitNOFILE=infinity" in args
     cleanup = f'ExecStopPost=:/usr/bin/rm -f "{box}/{tag}.sock"'
     assert f'{cleanup} "{box}/{tag}.sock.pid"' in args
     command = args[args.index("/fake/virtiofsd"):]
     expected = ["/fake/virtiofsd", f"--socket-path={box}/{tag}.sock",
-                f"--shared-dir={source}", "--sandbox=none"]
+                f"--shared-dir={source}", "--sandbox=none", "--rlimit-nofile=0"]
     if readonly:
         expected.append("--readonly")
     if tag == "root":

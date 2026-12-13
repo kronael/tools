@@ -3,24 +3,15 @@ eq 'default guest swap MiB' "$SWAP" 16384
 memory_config_test() {
     regression_setup
     local value
-    for value in '' 0 0000 -1 1G 1.5 ' 16' 1000000000 '1+1'
+    for value in '' 0 0000 -1 0G 1T 1Gi 1gib 1.5 ' 16' 1000000000 '1+1'
     do
-        MEM="$value"
-        if ensure_box invalidmem 2> "$fixture/mem-error"
+        if (flag_res=([QEMUBOX_MEM]="$value"); resolve_resources) 2> "$fixture/mem-error"
         then
             return 1
         else
             [[ "$?" = 2 ]]
         fi
-        [[ ! -e "$ROOT/invalidmem" ]]
         grep -q QEMUBOX_MEM "$fixture/mem-error"
-        if start_box invalidmem 2> "$fixture/mem-error"
-        then
-            return 1
-        else
-            [[ "$?" = 2 ]]
-        fi
-        [[ ! -e "$ROOT/invalidmem" ]]
     done
     if QEMUBOX_MEM=bad QEMUBOX_HOME="$ROOT/invalid-cli" \
         bash "$here/qemubox" -T exec true 2> "$fixture/mem-error"
@@ -32,12 +23,18 @@ memory_config_test() {
     [[ ! -e "$ROOT/invalid-cli" ]]
     MEM=24576 untrusted="" ensure_box memdefault
     [[ "$(cat "$ROOT/memdefault/config/memory")" = $'24576\n23552' ]]
-    MEM=0008 untrusted="" ensure_box memdecimal
+    MEM=0008; validate_memory; untrusted="" ensure_box memdecimal
     [[ "$(cat "$ROOT/memdecimal/config/memory")" = $'8\n0' ]]
     MEM=1153 untrusted="" ensure_box memodd
     [[ "$(cat "$ROOT/memodd/config/memory")" = $'1153\n128' ]]
+    MEM=2G; validate_memory; untrusted="" ensure_box memgib
+    [[ "$(cat "$ROOT/memgib/config/memory")" = $'2048\n1024' ]]
+    MEM=3GiB; validate_memory; untrusted="" ensure_box memgibi
+    [[ "$(cat "$ROOT/memgibi/config/memory")" = $'3072\n2048' ]]
+    MEM=1536MiB; validate_memory; untrusted="" ensure_box memmib
+    [[ "$(cat "$ROOT/memmib/config/memory")" = $'1536\n512' ]]
 }
-regression 'memory validates before box files and serializes positive decimal MiB' \
+regression 'memory validates before box files and serializes MiB from MiB or G' \
     memory_config_test
 
 swap_config_test() {
@@ -45,14 +42,12 @@ swap_config_test() {
     local value
     for value in '' -1 1G 1.5 ' 16' 1000000000
     do
-        SWAP="$value"
-        if ensure_box invalidswap 2> "$fixture/swap-error"
+        if (flag_res=([QEMUBOX_SWAP]="$value"); resolve_resources) 2> "$fixture/swap-error"
         then
             return 1
         else
             [[ "$?" = 2 ]]
         fi
-        [[ ! -e "$ROOT/invalidswap" ]]
         grep -q QEMUBOX_SWAP "$fixture/swap-error"
     done
     if QEMUBOX_SWAP=bad QEMUBOX_HOME="$ROOT/invalid-cli" \
@@ -65,7 +60,7 @@ swap_config_test() {
     [[ ! -e "$ROOT/invalid-cli" ]]
     SWAP=16384 untrusted="" ensure_box swapdefault
     [[ "$(cat "$ROOT/swapdefault/config/swap")" = 16384 ]]
-    SWAP=0008 untrusted="" ensure_box swapdecimal
+    SWAP=0008; validate_swap; untrusted="" ensure_box swapdecimal
     [[ "$(cat "$ROOT/swapdecimal/config/swap")" = 8 ]]
     SWAP=0 untrusted="" ensure_box swapdisabled
     [[ "$(cat "$ROOT/swapdisabled/config/swap")" = 0 ]]

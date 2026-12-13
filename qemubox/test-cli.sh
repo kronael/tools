@@ -87,24 +87,24 @@ STUB
     grep -q 'use -v' "$STUB/output"
     mkdir -p "$HOME/.claude/projects/-tmp-work"
     touch "$HOME/.claude/projects/-tmp-work/session.jsonl"
-    bash "$here/qemubox" -T -n cli -x claude </dev/null > "$STUB/output" 2>&1
+    bash "$here/qemubox" -T -n cli -d claude </dev/null > "$STUB/output" 2>&1
     grep -qE '&& cd /tmp/work && exec claude --model ' "$STUB/command"
     rm "$HOME/.claude/projects/-tmp-work/session.jsonl"
     rmdir "$HOME/.claude/projects/-tmp-work"
     grep -qxF 'export CLAUDE_CODE_OAUTH_TOKEN=zzsecret-oat\ \$x' "$STUB/env"
     if grep -qE 'ANTHROPIC_API_KEY|GEMINI_API_KEY' "$STUB/env"; then exit 1; fi
-    bash "$here/qemubox" -T -n cli -x pi </dev/null > "$STUB/output" 2>&1
+    bash "$here/qemubox" -T -n cli -d pi </dev/null > "$STUB/output" 2>&1
     grep -qE '&& cd /tmp/work && exec pi$' "$STUB/command"
     grep -qxF 'export ANTHROPIC_API_KEY=zzsecret-anthropic\ \$x' "$STUB/env"
     grep -qxF 'export GEMINI_API_KEY=zzsecret-gemini\ \$x' "$STUB/env"
-    bash "$here/qemubox" -T -n cli -x agy </dev/null > "$STUB/output" 2>&1
+    bash "$here/qemubox" -T -n cli -d agy </dev/null > "$STUB/output" 2>&1
     grep -qE '&& cd /tmp/work && exec agy$' "$STUB/command"
     grep -qxF 'export GEMINI_API_KEY=zzsecret-gemini\ \$x' "$STUB/env"
     if grep -q ANTHROPIC_API_KEY "$STUB/env"; then exit 1; fi
-    bash "$here/qemubox" -T -n cli -x agy -e GEMINI_API_KEY=session </dev/null > "$STUB/output" 2>&1
+    bash "$here/qemubox" -T -n cli -d agy -e GEMINI_API_KEY=session </dev/null > "$STUB/output" 2>&1
     [ "$(grep -c '^export GEMINI_API_KEY=' "$STUB/env")" = 1 ]
     grep -qxF 'export GEMINI_API_KEY=session' "$STUB/env"
-    bash "$here/qemubox" -T -U -n cli -x pi -e GEMINI_API_KEY </dev/null > "$STUB/output" 2>&1
+    bash "$here/qemubox" -T -U -n cli -d pi -e GEMINI_API_KEY </dev/null > "$STUB/output" 2>&1
     if grep -qE 'ANTHROPIC_API_KEY|GEMINI_API_KEY' "$STUB/env"; then exit 1; fi
     printf '%s\n' '-e CLAUDE_CODE_OAUTH_TOKEN' '-e RCPROBE' > "$PROJ/.qemuboxrc"
     (cd "$PROJ" && bash "$here/qemubox" -U -g -n cli exec true) </dev/null > "$STUB/output" 2>&1
@@ -158,7 +158,7 @@ STUB
     cmp "$STUB/input" "$STUB/stdout"
     bash "$here/qemubox" -T -n cli codex --model gpt-6.2-astra </dev/null > "$STUB/output" 2>&1
     grep -qE '&& exec codex --model gpt-6.2-astra$' "$STUB/command"
-    bash "$here/qemubox" -T -n cli -x gpt </dev/null > "$STUB/output" 2>&1
+    bash "$here/qemubox" -T -n cli -d gpt </dev/null > "$STUB/output" 2>&1
     grep -qE '&& exec codex -m gpt-6.2-astra -c model_reasoning_effort=high$' "$STUB/command"
     bash "$here/qemubox" -T -n cli opus --effort xhigh </dev/null > "$STUB/output" 2>&1
     grep -qE '&& exec claude --model claude-opus-5-5 --effort high --effort xhigh$' "$STUB/command"
@@ -166,6 +166,98 @@ STUB
     grep -qE '&& exec codex -m gpt-6.2-sol -c model_reasoning_effort=high -c model_reasoning_effort=xhigh$' "$STUB/command"
     bash "$here/qemubox" -T -n cli codex --model gpt-6.1-terra -c model_reasoning_effort=high </dev/null > "$STUB/output" 2>&1
     grep -qE '&& exec codex --model gpt-6.1-terra -c model_reasoning_effort=high$' "$STUB/command"
+    # Resource flags and .qemuboxrc KEY=value lines. Validity is the oracle:
+    # a bad value that loses on precedence must not fail the run.
+    run_res() { (cd "$PROJ" && "$@" bash "$here/qemubox" -n cli exec true) </dev/null > "$STUB/output" 2>&1; }
+    run_res env
+    for flag in cpus mem swap disk
+    do
+        bad=bad
+        [ "$flag" != disk ] || bad=0G
+        if (cd "$PROJ" && bash "$here/qemubox" --"$flag" "$bad" -n cli exec true) \
+            </dev/null > "$STUB/output" 2>&1
+        then
+            exit 1
+        else
+            [ "$?" = 2 ]
+        fi
+        grep -q "QEMUBOX_${flag^^} must" "$STUB/output"
+    done
+    (cd "$PROJ" && bash "$here/qemubox" --cpus 2 --mem 2048 --swap 0 --disk 10G -n cli exec true) \
+        </dev/null > "$STUB/output" 2>&1
+    if (cd "$PROJ" && bash "$here/qemubox" --cpus) </dev/null > "$STUB/output" 2>&1
+    then exit 1; fi
+    grep -q 'needs a value' "$STUB/output"
+    # Launcher options end at the tool name or exec: the guest keeps --mem and the
+    # last spelling of a resource wins, in either order.
+    (cd "$PROJ" && bash "$here/qemubox" -n cli exec printf --mem) </dev/null > "$STUB/output" 2>&1
+    if grep -q 'needs a value' "$STUB/output"; then exit 1; fi
+    (cd "$PROJ" && bash "$here/qemubox" -m invalid --mem 2048 -n cli exec true) \
+        </dev/null > "$STUB/output" 2>&1
+    (cd "$PROJ" && bash "$here/qemubox" --mem invalid -m 2048 -n cli exec true) \
+        </dev/null > "$STUB/output" 2>&1
+    printf '%s\n' '# comment' 'QEMUBOX_MEM=bad' > "$PROJ/.qemuboxrc"
+    run_res env && exit 1
+    grep -q 'QEMUBOX_MEM must' "$STUB/output"
+    printf '%s\n' 'QEMUBOX_MEM="2048"' "QEMUBOX_DISK='10G'" 'QEMUBOX_SWAP=0' > "$PROJ/.qemuboxrc"
+    run_res env
+    printf '%s\n' 'QEMUBOX_MEM=bad' 'QEMUBOX_QEMU=/bin/evil' 'FOO=bar' > "$PROJ/.qemuboxrc"
+    run_res env QEMUBOX_MEM=2048
+    grep -q 'ignoring QEMUBOX_QEMU in project .qemuboxrc' "$STUB/output"
+    grep -q 'ignoring FOO in project .qemuboxrc' "$STUB/output"
+    printf '%s\n' 'QEMUBOX_MEM=bad' > "$PROJ/.qemuboxrc"
+    (cd "$PROJ" && bash "$here/qemubox" --mem 2048 -n cli exec true) </dev/null > "$STUB/output" 2>&1
+    run_res env QEMUBOX_MEM=2048
+    printf '%s\n' 'QEMUBOX_MEM=2048' > "$PROJ/.qemuboxrc"
+    run_res env QEMUBOX_MEM=bad && exit 1
+    (cd "$PROJ" && QEMUBOX_MEM=bad bash "$here/qemubox" --mem 2048 -n cli exec true) </dev/null > "$STUB/output" 2>&1
+    if (cd "$PROJ" && bash "$here/qemubox" --mem bad -n cli exec true) </dev/null > "$STUB/output" 2>&1
+    then exit 1; fi
+    rm "$PROJ/.qemuboxrc"
+    printf '%s\n' 'QEMUBOX_MEM=bad' > "$HOME/.qemuboxrc"
+    run_res env && exit 1
+    printf '%s\n' 'QEMUBOX_MEM=2048' > "$PROJ/.qemuboxrc"
+    run_res env
+    rm "$PROJ/.qemuboxrc"
+    run_res env QEMUBOX_MEM=2048
+    printf '%s\n' 'QEMUBOX_MEM=2048' 'QEMUBOX_QEMU=/bin/true' 'FOO=bar' '-n global' > "$HOME/.qemuboxrc"
+    run_res env > /dev/null
+    grep -q 'ignoring FOO in ~/.qemuboxrc' "$STUB/output"
+    rm "$HOME/.qemuboxrc"
+    # Short forms set the same four values as the long ones.
+    for pair in c:cpus m:mem z:disk
+    do
+        short=${pair%%:*}; long=${pair#*:}
+        bad=bad
+        [ "$long" != disk ] || bad=0G
+        for f in -"$short" --"$long"
+        do
+            if (cd "$PROJ" && bash "$here/qemubox" "$f" "$bad" -n cli exec true) \
+                </dev/null > "$STUB/output" 2>&1
+            then
+                exit 1
+            else
+                [ "$?" = 2 ]
+            fi
+            grep -q "QEMUBOX_${long^^} must" "$STUB/output"
+        done
+        printf '%s\n' "-$short $bad" > "$PROJ/.qemuboxrc"
+        run_res env && exit 1
+        grep -q "QEMUBOX_${long^^} must" "$STUB/output"
+        if [ "$long" != disk ]
+        then
+            run_res env "QEMUBOX_${long^^}=2"
+        else
+            run_res env QEMUBOX_DISK=10G
+        fi
+        rm "$PROJ/.qemuboxrc"
+    done
+    (cd "$PROJ" && bash "$here/qemubox" -c 2 -m 2048 --swap 0 -z 10G -n cli exec true) \
+        </dev/null > "$STUB/output" 2>&1
+    printf '%s\n' '-m bad' > "$PROJ/.qemuboxrc"
+    (cd "$PROJ" && bash "$here/qemubox" -m 2048 -n cli exec true) </dev/null > "$STUB/output" 2>&1
+    (cd "$PROJ" && QEMUBOX_MEM=2048 bash "$here/qemubox" -n cli exec true) </dev/null > "$STUB/output" 2>&1
+    rm "$PROJ/.qemuboxrc"
     printf '%s\n' '-v /:rw' > "$PROJ/.qemuboxrc"
     if (cd "$PROJ" && bash "$here/qemubox" -n cli exec true) </dev/null > "$STUB/output" 2>&1
     then
@@ -175,5 +267,10 @@ STUB
     fi
     rm "$PROJ/.qemuboxrc"
     grep -q 'refusing to mount sensitive path /;' "$STUB/output"
+    : > "$HOME/.qemuboxrc"
+    touch "$PROJ/review.ts"
+    (cd "$PROJ" && bash "$here/qemubox" -n cli pi --extension ./review.ts) \
+        </dev/null > "$STUB/output" 2>&1
+    grep -qE "cd [^ ]+ && exec pi --extension \\./review\\.ts$" "$STUB/command"
 ) > "$fixture/cli.log" 2>&1
 [ "$?" -eq 0 ] && ok || { cat "$fixture/cli.log"; bad "CLI rc precedence, agent tokens, -U, exit, HUP, TERM and stdin"; }

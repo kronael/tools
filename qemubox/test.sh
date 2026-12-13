@@ -10,6 +10,7 @@ printf '#!/bin/sh\n[ "$1" = --help ] || exit 1\necho --readonly\n' > "$fixture/u
 chmod +x "$fixture/unit-bin/virtiofsd"
 export PATH="$fixture/unit-bin:$PATH"
 
+unset QEMUBOX_CPUS QEMUBOX_MEM QEMUBOX_SWAP QEMUBOX_DISK
 export HOME="$fixture/home"
 export GNUPGHOME="$fixture/gnupg"
 export QEMUBOX_HOME="$fixture/state"
@@ -230,6 +231,7 @@ eq "guest home matches passwd" "$GUEST_HOME" "$(getent passwd "$(id -u)" | cut -
     (QEMU="$fake_qemu" QEMU_ARGS="$fixture/qemu.args" run_qemu identitybox)
     grep -Fx -- '-kernel' "$fixture/qemu.args"
     grep -Fx -- '-nodefaults' "$fixture/qemu.args"
+    grep -Fx -- 'on,obsolete=deny,elevateprivileges=deny,spawn=deny,resourcecontrol=deny' "$fixture/qemu.args"
     grep -Fx -- '-initrd' "$fixture/qemu.args"
     grep -Fx -- 'console=ttyS0 reboot=t panic=-1 loglevel=5 pci=lastbus=0 ip=10.0.2.15::10.0.2.2:255.255.255.0:qemubox:eth0:off memhp_default_state=online' "$fixture/qemu.args"
     grep -Fx -- 'file=upper.raw,if=virtio,format=raw,discard=unmap,detect-zeroes=unmap' "$fixture/qemu.args"
