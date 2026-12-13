@@ -1,21 +1,22 @@
 # Kronael Hooks
 
 Lifecycle hooks: keyword routing, language-skill nudges, LOCAL.md injection,
-unsafe-command blocks, a GitHub text gate, a message length check for brief
+shell permission checks, a GitHub text gate, a message length check for brief
 mode, Markdown formatting, commit/diary stop checks and a session memory nudge.
 Scripts install to `~/.claude/hooks/`.
 
-Claude wiring (events, matchers, timeouts) is `../settings-recommended.json`;
-its `hooks` block is merged into `~/.claude/settings.json` by the install
-step. Codex wiring is `../codex-hooks.json`; it installs to
-`~/.codex/hooks.json` and calls `codex_hook.py` before delegating to the same
-hook scripts.
+| Harness | Wiring | Check |
+|---|---|---|
+| Claude Code | Sync merges [recommended settings](../settings-recommended.json) into `~/.claude/settings.json`. | Inspect `/hooks`. |
+| Codex | Sync installs [codex-hooks.json](../codex-hooks.json) as `~/.codex/hooks.json`. | Trust new or changed commands in `/hooks`. Codex silently skips untrusted hooks. |
+| pi | Sync installs the bundled, patched `pi-claude-hooks/`, which reads only `~/.claude/settings.json`. | `pi list` shows the extension. `/claude-hooks` lists its hooks. |
+| Antigravity CLI | Sync merges [agy-hooks.json](agy-hooks.json) into `~/.gemini/config/hooks.json`. | `/hooks` lists the `kronael` group. |
 
-Codex 0.163 fires `UserPromptSubmit` and `SubagentStart` the way Claude Code does,
-so `prompt_nudge.py` serves both harnesses and a Codex worker, native or
-`codex exec`, receives the `/solve` nudge. A new or changed command hook in
-`hooks.json` runs only after the owner trusts it in `/hooks`; until then Codex
-skips it without a message.
+Host sync installs agy only after the user confirms that account data
+collection is off. Sync bridges an agy that runs without asking to install it.
+A trusted qemubox guest merges the agy hook group at boot if the bundle
+supplies it. [Host sync steps](../kronael/sync/reference.md#external-tool-commands-step-7)
+· [Guest setup](../qemubox/README.md#what-crosses-into-the-vm).
 
 `statusline.py` is the status-line command `settings-recommended.json` sets:
 model, context use, and the 5-hour and weekly limits in whole percent.
@@ -30,109 +31,42 @@ installation and consumer pre-commit integration; the lifecycle is in
 
 ### prompt_nudge.py (UserPromptSubmit + SubagentStart)
 
-Exact-matches prompt keywords and emits `hookSpecificOutput.additionalContext`
-telling Claude to invoke the matching skill. That field is the one
-UserPromptSubmit output the model reads; `systemMessage` renders in the
-transcript for the user and never reaches the model. Routes are `SKILL_KEYWORDS` in
-the source. A leading workflow command keeps its workflow. Explicit dispatch
-and model requests and `second opinion` reach `/dispatch`. Provider
-requests reach `/codex` or `/claude`. Both harnesses use
-the same routes. Codex translates installed skill names to `@name`; it never
-replaces a requested fresh worker with the current session. The original prompt
-retains model and effort overrides for the selected skill. The word `learn`
-has no keyword route. `memory_nudge.py` requests its memory pass; the model
-must invoke the skill.
+Matches prompt keywords to skills. Model and second-opinion requests reach
+`/dispatch`. Provider requests reach `/codex`, `/claude` or `/agy`. Explicit
+model and effort overrides stay in the prompt. Codex uses `@skill` in nudges.
 
-While `~/.claude/settings.json` selects the caveman style, every prompt also
-gets one line, `CAVEMAN_NUDGE`: reply by the `caveman` skill, and load the
-skill when its rules are not in context. The line holds no rule; the skill
-does. Codex gets the same line while the bridged style file exists,
-independent of Claude's selected style. A project's own `outputStyle` setting
-is not read.
-
-It also nudges `/solve` at the three points where a new task starts that a
-hook can see. The first non-empty prompt of a session (triage + diary/memory
-load before acting); a prompt that already invokes `/solve` suppresses it. A
-prompt after `IDLE_MINUTES` (30) without one, unless it is already routed — a
-keyword route, `commit`, a slash command, or the summary a resumed session
-opens with: measured over twelve sessions, a prompt after that pause was a new
-task twice as often as a continuation, while no opener word or length
-separates the two, so there is deliberately no per-prompt nudge. Both read the
-session-keyed stamp `solve-nudge-{session_id}` in `~/.claude/state`
-(`lib/state.py`): its presence marks the first prompt, its mtime the previous
-one. And `SubagentStart`, where the brief is a new task by construction: the
-nudge lands before the subagent's first prompt, except for the harness's own
-agents (`HARNESS_AGENTS`: `Explore`, `Plan`, …), which follow no skill.
-
-Apart from the caveman line, a prompt with no nudge and no route gets no
-output: the wisdom file and the output style reach the model without this
-hook, and `SKILL_KEYWORDS` holds skill
-names and words that mean one skill only, never a plain verb such as `fix` or
-`test`. Meta prompts (hook/agent debugging) get only the caveman line, so the hook does not
-interfere with its own maintenance.
+The hook nudges `/solve` on a first prompt, an unrouted prompt after the idle
+threshold, or a supported subagent event. Pi's extension does not map
+`SubagentStart`. The output style controls the caveman reminder. On Codex
+and agy, the presence of the bridged style file controls it.
+[Prompt nudge flow](flows.md#prompt_nudgepy-userpromptsubmit--subagentstart).
 
 ### pretool_nudge.py (PreToolUse)
 
-Maps the touched file to a language skill by extension/filename
-(`EXT_SKILLS` and `skill_for` in the source: `.rs` → `/rs`,
-`Dockerfile` → `/ops`, ...) and emits a "follow X conventions" context
-nudge, once per session+file; for a code skill (`CODE_SKILLS`) the nudge
-adds "Read ~/.claude/skills/software/code.md first." An instruction file —
-`SKILL.md`, `CLAUDE.md`, `AGENTS.md`, a `.md` under a `skills/` directory —
-maps to `/wisdom`, and a shell command that names one gets that nudge once per
-session. It also blocks the
-unsafe shell commands `UNSAFE_COMMAND_PATTERNS` in `pretool_nudge.py` names,
-and Codex `resume` commands inside Codex. Independent workers, auth checks and
-help commands are permitted. A push to `master` or `main`, a PR merge, an
-approving review or `gh release create` is NEVER blocked here. Approval
-policy: WISDOM § Git. Command patterns: `settings-recommended.json`. This hook
-asks for an approving review or merge in any other `gh` form (REST, GraphQL),
-except in an arizuko guest whose folder holds `gh:write` (`ARIZUKO_GH_WRITE=1`).
+Suggests a language skill once per session and file. Instruction files map
+to `/wisdom`. The hook also runs shell guards and checks GitHub text and
+actions. An unreadable, missing or invalid required post body blocks the
+command. The GitHub action gate asks for approval on review approval, review
+submission or a PR merge. A draft review without a submit event can stay
+pending. [GitHub text and action checks](flows.md#gh_text_lintpy-library--cli).
 
-It also refuses a `gh` command that posts GitHub text whose body fails
-`gh_text_lint.py`: `gh pr create`/`edit`, `gh issue create`/`edit`, `gh pr
-comment`, `gh issue comment`, `gh pr review`, and a `gh api` call on
-`pulls/<N>` or `issues/<N>` that carries a body or on `/reviews`, `/comments`
-or `/replies`. Each gh invocation in a call is checked, with its `cd` applied
-and its backslash-newline continuations joined, and a heredoc's content is
-never read as a command. The body comes from
-`--body-file`, `-F <file>`, `-F body=@<file>`, `--input` JSON, a heredoc, or
-the inline `--body` (literal or `$(cat <path>)`); a path it cannot read (a
-shell variable, a missing or undecodable file), stdin, unparsable JSON and a
-required body that is absent (`--fill`, `--web`) are refused too, and an
-exception inside the lint refuses rather than allows. A review submit — `gh pr
-review`, `gh api` on `/reviews/<id>/events`, a `/reviews` POST whose `--input`
-JSON or `-f`/`-F` field carries `event`, or the `submitPullRequestReview`
-mutation — passes the body lint, then raises the permission prompt like an
-approving review or a PR merge; on Codex it is denied, so the user submits by
-hand. Posting the review without `event` stays PENDING and raises no prompt.
-The lint is WISDOM § Git
-made checkable: `🤖 ` before the first word and the robot nowhere else, none
-of the harness footer, the `**TL;DR:**` opening paragraph capped at 400 chars
-and the PR body at 1,000 in all, with the per-feature size table's header and a first row.
-Supporting Markdown is allowed; `pr-draft`
-owns the judgment about useful context. Comments have a 240-char cap; issues
-have a 3,000-char cap. Marketing words and shortened hashes fail. By hand: `python3
-~/.claude/hooks/gh_text_lint.py pr|issue|comment <file>`, with `--draft` and
-`--title` for a PR; `pr-draft`, `gh-issue` and `gh-comment` run it as their
-completion criterion.
+To check a body by hand, run
+`python3 ~/.claude/hooks/gh_text_lint.py pr|issue|comment <file>` with one kind.
+For a PR, the CLI also accepts `--draft` and `--title`. The PR opening has a
+400-character cap and the whole body a 1,000-character cap. A comment has
+a 240-character cap and an issue a 3,000-character cap.
 
-Claude wiring includes file tools and `Bash`. Codex wiring includes file tools,
-`apply_patch`, and `exec_command`.
+Every wired shell call uses the `Bash(<glob>)` ask and deny rules in
+`~/.claude/settings.json`. A deny blocks the call. An ask goes to Claude
+Code's permission prompt or pi's confirmation UI. Pi blocks if it has no UI.
+Codex cannot request approval from this hook, so it blocks and names the
+command. Antigravity requests confirmation with `force_ask` or denies the
+call if the adapter detects a prompt-skipping mode.
+[Command check order](ARCHITECTURE.md#pretool_nudgepy-pretooluse-posttooluse-via-post_tool_nudgesh).
 
-On a PostToolUse payload (fed by `post_tool_nudge.sh`) it instead reflows the
-Markdown file a `Write`, `Edit` or `MultiEdit` touched: when the file's
-repository — the nearest `.git`, a worktree's `.git` file included — has a root
-`.rumdl.toml`, it runs the repository's `node_modules/.bin/rumdl`, else `rumdl`
-on PATH, as `rumdl fmt` from that root, so the config's `exclude` patterns
-apply. Silent when rumdl ran: Claude Code itself tells the agent a hook changed
-the file, and an Edit whose `old_string` spans a reflowed line fails instead of
-applying to stale text. One line when rumdl is missing, exits non-zero or
-times out, and a timed-out run leaves the file as the tool wrote it. A
-repository without `.rumdl.toml`, a file outside any repository and a clone
-nested in an opted-in tree are never touched; Codex's `apply_patch` is not a
-write it formats. `software/code.md` § Layout and formatting owns the rule a
-repository adopts.
+On PostToolUse, the hook runs `rumdl fmt` after a Markdown write or edit in a
+repository with a root `.rumdl.toml`. A nested repository needs its own
+config. Codex's `apply_patch` is not a write it formats.
 
 ### caveman.py (PreToolUse)
 
@@ -141,15 +75,13 @@ brief mode the user reads only `SendUserMessage` calls; plain assistant text
 stays in the detail view. `"CLAUDE_CODE_BRIEF": "1"` in the `env` of
 `~/.claude/settings.json` turns brief mode on, and `settings-recommended.json`
 sets it. `claude --brief` and `"defaultView": "chat"` work only on an account
-that has Claude Code's `tengu_kairos_brief` gate. The hook counts the words and non-empty lines
-of the call's `message` outside code fences, a link by its text. The ceiling
-is the ceiling of `../skills/caveman/SKILL.md` § Budget, 50 words plus 20%
-slack for the agent's own miscount, and 6 lines. A longer message is denied
-with one line,
-`Too long: 61 words, limit 60. Cut it, or resend with this first line:
-override with <key>`, and Claude Code does not deliver a denied message, so
-the user reads one copy. The ceiling is soft: the skill lets the agent resend
-a reply somewhat over it under the key.
+that has Claude Code's `tengu_kairos_brief` gate. The hook counts the words and characters of the call's
+`message` outside code fences, a link by its text. The ceiling is the hard
+ceiling of `../skills/caveman/SKILL.md` § Budget, 50 words, and the hook's
+own 400 characters, plus 20% slack for the agent's own miscount. A longer
+message is denied with one line, `Too long: 61 words, limit 60. override
+with <key>`, and Claude Code does not deliver a denied message, so the user
+reads one copy.
 
 Each denial names a random one-time key. A resend whose first line is
 `override with <key>` passes up to three times the ceiling, and the hook removes
@@ -164,9 +96,8 @@ Silent unless `~/.claude/settings.json` selects `caveman`; a project's own
 calls in one turn each get the ceiling. A session without the
 `SendUserMessage` tool never runs the hook; outside brief mode the output
 style and `CAVEMAN_NUDGE` are the only pointers at the skill.
-`test_caveman.py` pins the skill's budget and override rules to the hook
-([caveman flow](ARCHITECTURE.md#cavemanpy-pretooluse-on-sendusermessage)).
-Codex does not wire it.
+`test_caveman.py` pins the cap to the skill. Codex does
+not wire it.
 
 ### post_tool_nudge.sh (PostToolUse)
 
@@ -178,18 +109,16 @@ payload. Non-blocking, always exits 0.
 
 ### codex_hook.py (Codex adapter)
 
-Normalizes Codex hook payloads into the Claude-style fields the existing hooks
-expect (`cwd`, `session_id`, `hook_event`, `prompt`, `tool_name`,
-`tool_input`) and delegates to the target hook. Codex should call this wrapper;
-do not wire Codex directly to the Claude scripts unless their payload contract
-is intentionally changed.
+Translates Codex events and hook replies. The adapter rewrites nudge skill
+names to `@skill` and drops context-only PreCompact output.
+[Codex adapter flow](flows.md#codex_hookpy-codex-adapter).
 
-The adapter also translates Claude hook output for Codex: it strips Claude-only
-`ok`, promotes `systemMessage` into `hookSpecificOutput.additionalContext` for
-prompt/tool hooks, and rewrites Kronael nudge references from `/skill` to
-`@skill`. Codex `PreCompact` does not accept context injection JSON, so the
-adapter suppresses context-only `systemMessage` output for that event and only
-forwards explicit `decision: block` responses.
+### agy_hook.py (Antigravity adapter)
+
+Runs prompt nudges, file and shell checks, and stop checks through the
+shared scripts. File nudges reach the model at the next invocation.
+The adapter wires no compaction event.
+[Antigravity adapter flow](ARCHITECTURE.md#agy_hookpy-antigravity-adapter).
 
 ### local.py (UserPromptSubmit + PreCompact)
 
@@ -259,4 +188,4 @@ Runs the Makefile's `TEST_FILES` through `uvx --with pyyaml pytest` when
 through the first `pytest` on PATH (else `~/.local/bin/pytest`), which needs
 PyYAML for that file. TEST.md has the manual smoke tests.
 
-See ARCHITECTURE.md for each hook's input, output and flow.
+See [hook architecture](ARCHITECTURE.md) for each hook's input, output and flow.

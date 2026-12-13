@@ -244,6 +244,7 @@ def test_command_path_runs_hook_and_preserves_decision(
     monkeypatch, capsys, tmp_path, pytestconfig, tool, key, command, decision
 ):
     hook = pytestconfig.rootpath / 'pretool_nudge.py'
+    monkeypatch.setenv('HOME', str(tmp_path))
     monkeypatch.setitem(TARGETS, 'pretool_nudge', [sys.executable, str(hook)])
     monkeypatch.setattr(sys, 'argv', ['codex_hook.py', 'PreToolUse', 'pretool_nudge'])
     payload = {

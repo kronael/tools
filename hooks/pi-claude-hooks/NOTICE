@@ -1,0 +1,9 @@
+pi-claude-hooks 0.1.2 (https://github.com/jordyvanvorselen/pi-claude-hooks,
+commit 3f56b76c121e2abdb6a4f44a443930451d60683b), MIT License, Copyright (c)
+2026 Jordy van Vorselen; see LICENSE.
+
+Change in this copy: it loads only the user's ~/.claude/settings.json hooks
+and ~/.pi/agent/claude-hooks.json options, never a project's .claude/ hooks or
+.pi/claude-hooks.json. Pi treats a folder whose .pi holds no protected resource
+as trusted without asking, so upstream lets any checkout pick the hook shell or
+add hook commands that run on open.

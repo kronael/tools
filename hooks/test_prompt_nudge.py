@@ -41,6 +41,11 @@ def test_code_does_not_route_to_codex() -> None:
         ('ask Sol for a second opinion', '/dispatch'),
         ('ask codex about this design', '/codex'),
         ('use claude for this task', '/claude'),
+        ('ask agy about this design', '/agy'),
+        ('use Antigravity for this task', '/agy'),
+        ('run agy for this task', '/agy'),
+        ('invoke Antigravity for this task', '/agy'),
+        ('ask agy for a second opinion', '/dispatch'),
         ('ask astra about this design', '/dispatch'),
         ('use Terra for this implementation', '/dispatch'),
         ('ask Terra for a second opinion', '/dispatch'),
@@ -58,6 +63,8 @@ def test_code_does_not_route_to_codex() -> None:
         ('@review this with Sol', '/review'),
         ('/review this with Terra', '/review'),
         ('/codex implement this', '/codex'),
+        ('/agy implement this', '/agy'),
+        ('@agy implement this', '/agy'),
         ('/custom2/data ask codex about this', '/codex'),
         ('@2custom.md use Terra for this', '/dispatch'),
     ],
@@ -75,6 +82,7 @@ def test_learn_in_prose_routes_to_learn() -> None:
     'prompt',
     [
         '/ans ask codex to explain this',
+        '/ans ask agy to explain this',
         '@ans ask claude to explain this',
         '/fix use Sol for this bug',
         '@fix use Terra for this bug',
@@ -130,6 +138,7 @@ def test_every_route_names_a_bundled_skill(pytestconfig) -> None:
         *(route for _, route in prompt_nudge.MODEL_PATTERNS),
         explicit_route('ask codex about this design'),
         explicit_route('ask claude about this design'),
+        explicit_route('ask agy about this design'),
     }
     missing = [
         target
@@ -148,6 +157,7 @@ def test_every_route_names_a_bundled_skill(pytestconfig) -> None:
         'cd /astra',
         '/astra/data contains vectors',
         '/codex/data contains files',
+        '/agy/data contains files',
         'cd /claude',
         '/terra/data contains files',
         'sol configuration',
@@ -461,3 +471,17 @@ def test_malformed_settings_give_no_caveman_line(monkeypatch, capsys, tmp_path) 
 def test_caveman_line_is_one_short_pointer() -> None:
     assert '\n' not in prompt_nudge.CAVEMAN_NUDGE
     assert len(prompt_nudge.CAVEMAN_NUDGE) <= 120
+
+
+def test_adapter_harness_takes_style_file_caveman_branch(monkeypatch, capsys, tmp_path) -> None:
+    styles = tmp_path / '.claude' / 'output-styles'
+    styles.mkdir(parents=True)
+    (styles / 'caveman.md').write_text('')
+    monkeypatch.setenv('HOME', str(tmp_path))
+    monkeypatch.setenv('KRONAEL_HOOK_STATE', str(tmp_path / 'state'))
+    payload = {'prompt': '/ans explain this', 'harness': 'agy', 'session_id': 's'}
+    monkeypatch.setattr('sys.stdin', io.StringIO(json.dumps(payload)))
+    with pytest.raises(SystemExit):
+        main()
+    context = json.loads(capsys.readouterr().out)['hookSpecificOutput']['additionalContext']
+    assert prompt_nudge.CAVEMAN_NUDGE in context

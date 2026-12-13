@@ -110,7 +110,7 @@ def route_with_trigger(prompt):
     if command:
         name = command.group(1)
         said = command.group(0).strip()
-        if name in {'codex', 'claude'}:
+        if name in {'codex', 'claude', 'agy'}:
             return f'/{name}', said
         if name in SKILL_KEYWORDS:
             return SKILL_KEYWORDS[name], said
@@ -124,9 +124,10 @@ def route_with_trigger(prompt):
         found = re.search(pattern, lower)
         if found:
             return route, found.group(0).strip()
-    provider = re.search(r'\b(?:ask|use|run|invoke)\s+(codex|claude)\b', lower)
+    provider = re.search(r'\b(?:ask|use|run|invoke)\s+(codex|claude|agy|antigravity)\b', lower)
     if provider:
-        return f'/{provider.group(1)}', provider.group(0)
+        name = provider.group(1)
+        return ('/agy' if name == 'antigravity' else f'/{name}'), provider.group(0)
     words = re.findall(r'\b[a-zA-Z]{2,}\b', prompt)
     for word in words:
         matched = exact_match(word, SKILL_KEYWORDS)
@@ -204,7 +205,7 @@ def main():
     if not isinstance(prompt, str):
         sys.exit(0)
 
-    if data.get('harness') == 'codex':
+    if data.get('harness'):
         caveman = os.path.isfile(os.path.expanduser('~/.claude/output-styles/caveman.md'))
     else:
         caveman = caveman_selected(os.path.expanduser('~'))

@@ -1,0 +1,10 @@
+{
+  "kronael": {
+    "PreInvocation": [{"type": "command", "command": "python3 ~/.claude/hooks/agy_hook.py", "timeout": 30}],
+    "PreToolUse": [{"matcher": "run_command|read_file|write_file|edit_file|view_file|write_to_file|replace_file_content|multi_replace_file_content|sed_file|notebook_edit",
+                    "hooks": [{"type": "command", "command": "python3 ~/.claude/hooks/agy_hook.py", "timeout": 30}]}],
+    "PostToolUse": [{"matcher": "run_command|read_file|write_file|edit_file|view_file|write_to_file|replace_file_content|multi_replace_file_content|sed_file|notebook_edit",
+                     "hooks": [{"type": "command", "command": "python3 ~/.claude/hooks/agy_hook.py", "timeout": 30}]}],
+    "Stop": [{"type": "command", "command": "python3 ~/.claude/hooks/agy_hook.py", "timeout": 30}]
+  }
+}

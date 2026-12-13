@@ -9,6 +9,7 @@ import time
 from fnmatch import fnmatchcase
 from pathlib import Path
 
+import pretool_nudge as pn
 import pytest
 from codex_hook import normalize
 from pretool_nudge import extract_path
@@ -17,6 +18,8 @@ from pretool_nudge import load_repo_rules
 from pretool_nudge import main
 from pretool_nudge import process
 from pretool_nudge import read_rules
+from pretool_nudge import run
+from pretool_nudge import settings_decision
 from pretool_nudge import skill_for
 from pretool_nudge import work_dirs
 from test_gh_text_lint import GOOD_COMMENT
@@ -962,3 +965,515 @@ def test_rules_loader_injects_codex_first_command_repo(tmp_path: Path) -> None:
     text = load_repo_rules(data, cache)
     assert text is not None
     assert 'rules of b' in text
+
+
+@pytest.fixture
+def rules(tmp_path, monkeypatch):
+    path = tmp_path / 'settings.json'
+    path.write_text(
+        json.dumps(
+            {
+                'permissions': {
+                    'ask': ['Bash(git push * master*)', 'Read(x)'],
+                    'deny': ['Bash(RM*)'],
+                }
+            }
+        ),
+        encoding='utf-8',
+    )
+    monkeypatch.setattr('pretool_nudge.SETTINGS_PATH', str(path))
+
+
+def bash_payload(command: str, harness: str | None = 'agy') -> dict:
+    data = {'tool_name': 'Bash', 'tool_input': {'command': command}}
+    if harness:
+        data['harness'] = harness
+    return data
+
+
+@pytest.mark.usefixtures('rules')
+def test_process_asks_on_a_settings_ask_rule() -> None:
+    result = process(bash_payload('git push origin master'))
+    assert result is not None
+    output = result['hookSpecificOutput']
+    assert output['permissionDecision'] == 'ask'
+    assert 'git push * master*' in output['permissionDecisionReason']
+
+
+@pytest.mark.usefixtures('rules')
+def test_process_leaves_settings_rules_to_claude_code_itself(monkeypatch) -> None:
+    monkeypatch.delenv('PI_CLAUDE_HOOKS', raising=False)
+    assert process(bash_payload('git push origin master', None)) is None
+
+
+@pytest.mark.usefixtures('rules')
+def test_process_asks_on_a_settings_ask_rule_under_pi(monkeypatch) -> None:
+    monkeypatch.setenv('PI_CLAUDE_HOOKS', '1')
+    result = process(bash_payload('git push origin master', None))
+    assert result is not None
+    assert result['hookSpecificOutput']['permissionDecision'] == 'ask'
+
+
+@pytest.mark.usefixtures('rules')
+def test_process_denies_a_settings_ask_rule_on_codex_and_names_the_command() -> None:
+    result = process(bash_payload('git push origin master', 'codex'))
+    assert result is not None
+    output = result['hookSpecificOutput']
+    assert output['permissionDecision'] == 'deny'
+    assert 'Pending command: git push origin master' in output['permissionDecisionReason']
+
+
+@pytest.mark.usefixtures('rules')
+def test_process_blocks_a_settings_deny_rule_in_a_later_segment() -> None:
+    result = process(bash_payload('cd x && RMX y'))
+    assert result is not None
+    assert result['decision'] == 'block'
+    assert 'RM*' in result['reason']
+
+
+@pytest.mark.usefixtures('rules')
+def test_process_matches_a_settings_rule_per_segment_outside_quotes() -> None:
+    assert process(bash_payload('echo "a; git push o master"')) is None
+    assert process(bash_payload('git status')) is None
+    assert process(bash_payload('git status\ngit push o master')) is not None
+
+
+def settings_with(tmp_path, monkeypatch, ask=(), deny=()) -> None:
+    path = tmp_path / 'settings.json'
+    path.write_text(
+        json.dumps({'permissions': {'ask': list(ask), 'deny': list(deny)}}), encoding='utf-8'
+    )
+    monkeypatch.setattr('pretool_nudge.SETTINGS_PATH', str(path))
+
+
+def test_settings_trailing_wildcard_also_matches_the_bare_command(tmp_path, monkeypatch) -> None:
+    settings_with(tmp_path, monkeypatch, ask=['Bash(git pull *)'])
+    assert settings_decision('git pull') == ('ask', 'git pull *')
+    assert settings_decision('git pull origin') == ('ask', 'git pull *')
+    assert settings_decision('git pullx') is None
+
+
+def test_settings_colon_star_is_a_trailing_wildcard(tmp_path, monkeypatch) -> None:
+    settings_with(tmp_path, monkeypatch, ask=['Bash(git pull:*)'])
+    assert settings_decision('git pull') is not None
+    assert settings_decision('git pull origin') is not None
+    assert settings_decision('git pullx') is None
+
+
+def test_settings_bare_trailing_wildcard_needs_to_be_the_only_one(tmp_path, monkeypatch) -> None:
+    settings_with(tmp_path, monkeypatch, ask=['Bash(git * main *)'])
+    assert settings_decision('git push main') is None
+    assert settings_decision('git push main x') is not None
+
+
+@pytest.mark.parametrize('rule', ['Bash', 'Bash(*)'])
+def test_settings_bare_bash_rule_matches_every_command(tmp_path, monkeypatch, rule) -> None:
+    settings_with(tmp_path, monkeypatch, ask=[rule])
+    assert settings_decision('ls') == ('ask', '*')
+    assert settings_decision('git push origin main') == ('ask', '*')
+
+
+def test_settings_comments_are_not_commands(tmp_path, monkeypatch) -> None:
+    settings_with(tmp_path, monkeypatch, ask=['Bash(date *)'])
+    assert settings_decision('printf ok # x; date') is None
+    assert settings_decision('printf ok\n# date\ntrue') is None
+    assert settings_decision('# date') is None
+    assert settings_decision('printf ok; # x\ndate') == ('ask', 'date *')
+    assert settings_decision('printf "a # b"; date') == ('ask', 'date *')
+    assert settings_decision('printf a#b; date') == ('ask', 'date *')
+    assert settings_decision("echo '#'; date") == ('ask', 'date *')
+
+
+def test_settings_strips_wrappers_before_matching(tmp_path, monkeypatch) -> None:
+    settings_with(tmp_path, monkeypatch, deny=['Bash(git clean *)'])
+    for cmd in (
+        'timeout 30 git clean -f',
+        'timeout -s KILL 30 git clean -f',
+        'nice -n 5 git clean -f',
+        'nohup git clean -f',
+        'time command git clean -f',
+        'stdbuf -oL git clean -f',
+        'echo x | xargs git clean -f',
+    ):
+        assert settings_decision(cmd) == ('deny', 'git clean *'), cmd
+    assert settings_decision('xargs -n1 git clean') is None
+
+
+def test_settings_strips_leading_assignments(tmp_path, monkeypatch) -> None:
+    settings_with(tmp_path, monkeypatch, deny=['Bash(git clean *)'])
+    assert settings_decision('A=1 B="x y" git clean -f') is not None
+    assert settings_decision('A=1 timeout 5 git clean -f') is not None
+
+
+def test_settings_applies_to_nested_commands(tmp_path, monkeypatch) -> None:
+    settings_with(tmp_path, monkeypatch, ask=['Bash(git clean *)'])
+    for cmd in (
+        'echo "$(git clean -f)"',
+        'echo `git clean -f`',
+        '(git clean -f)',
+        'echo $(ls && git clean -f)',
+        'ls & git clean -f',
+        'ls |& git clean -f',
+    ):
+        assert settings_decision(cmd) == ('ask', 'git clean *'), cmd
+    assert settings_decision("echo '$(git clean -f)'") is None
+
+
+def test_settings_matches_substitutions_in_unquoted_heredocs_only(tmp_path, monkeypatch) -> None:
+    settings_with(tmp_path, monkeypatch, ask=['Bash(git push *)'])
+    expected = ('ask', 'git push *')
+    assert settings_decision('cat <<EOF\n$(git push origin master)\nEOF') == expected
+    assert settings_decision('cat <<EOF\n`git push origin master`\nEOF') == expected
+    assert settings_decision("cat <<'EOF'\n$(git push origin master)\nEOF") is None
+    assert settings_decision('cat <<EOF\ngit push origin master\nEOF') is None
+
+
+def test_process_ignores_a_missing_or_invalid_settings_file(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr('pretool_nudge.SETTINGS_PATH', str(tmp_path / 'none.json'))
+    assert process(bash_payload('git push origin master')) is None
+    bad = tmp_path / 'bad.json'
+    bad.write_text('{', encoding='utf-8')
+    monkeypatch.setattr('pretool_nudge.SETTINGS_PATH', str(bad))
+    assert process(bash_payload('git push origin master')) is None
+
+
+def test_process_blocks_the_shell_guard_before_a_settings_rule(tmp_path, monkeypatch) -> None:
+    path = tmp_path / 'settings.json'
+    path.write_text('{"permissions": {"ask": ["Bash(git reset *)"]}}', encoding='utf-8')
+    monkeypatch.setattr('pretool_nudge.SETTINGS_PATH', str(path))
+    result = process(bash_payload('git reset --hard'))
+    assert result is not None
+    assert result['decision'] == 'block'
+    assert 'git reset --hard' in result['reason']
+
+
+def test_rules_loader_injects_the_start_repo_only_for_a_non_native_harness(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    start = make_repo(tmp_path / 'start')
+    for harness in (None, 'agy'):
+        monkeypatch.setenv('HOME', str(tmp_path / f'home-{harness}'))
+        payload = bash('ls', start)
+        if harness:
+            payload['harness'] = harness
+        out = run_main(monkeypatch, capsys, payload)
+        assert ('Never push a branch.' in out) is (harness == 'agy')
+
+
+def test_internal_error_exits_non_zero_with_a_stderr_line(monkeypatch, capsys) -> None:
+    def boom() -> None:
+        raise RuntimeError('boom')
+
+    monkeypatch.setattr('pretool_nudge.main', boom)
+    assert run() == 1
+    assert 'internal error' in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ('command', 'segments'),
+    [
+        ('', []),
+        ('a', ['a']),
+        ('  a  ', ['a']),
+        ('a && b || c; d | e |& f & g\nh', list('abcdefgh')),
+        ('a;', ['a']),
+        (' ; ;a', ['a']),
+        ('a&&b', ['a', 'b']),
+        ('a|b', ['a', 'b']),
+        ('a\nb', ['a', 'b']),
+        ('echo \'a;b\' "c|d" e', ['echo \'a;b\' "c|d" e']),
+        ("echo 'a|b' && c", ["echo 'a|b'", 'c']),
+        ('echo "a & b" | c', ['echo "a & b"', 'c']),
+        ('echo "a\\"b;c" x', ['echo "a\\"b;c" x']),
+        ('echo "a\\"b" ; c', ['echo "a\\"b"', 'c']),
+        ('echo e\\;f', ['echo e\\;f']),
+        ('echo a\\\nb', ['echo a\\\nb']),
+        ("echo 'a\\' b;c", ["echo 'a\\' b", 'c']),
+        ('a # c; d\nb', ['a', 'b']),
+        ('echo a#b;c', ['echo a#b', 'c']),
+        ('a;b # c', ['a', 'b']),
+        ('a\\', ['a\\']),
+        ('echo "x\\', ['echo "x\\']),
+    ],
+)
+def test_command_segments_split_outside_quotes(command, segments) -> None:
+    assert pn.command_segments(command) == segments
+
+
+@pytest.mark.parametrize(
+    ('command', 'nested'),
+    [
+        ('echo $(a; b)', ['a', 'b']),
+        ('x `y z`; w', ['y z']),
+        ('echo "$(a b)" c', ['a b']),
+        ('echo $(a $(b))', ['b', 'a $(b)']),
+        ('(a; b)', ['a', 'b']),
+        ('(a)', ['a']),
+        ('echo "it\'s" $(a b)', ['a b']),
+        ('x && (y | z)', ['y', 'z']),
+        ('echo $(a # note\nb)', ['a', 'b']),
+        ('cat <<EOF\n$(foo bar)\nEOF', ['foo bar']),
+        ('cat <<EOF\n`foo bar`\nEOF', ['foo bar']),
+    ],
+)
+def test_command_segments_include_nested_commands(command, nested) -> None:
+    segments = pn.command_segments(command)
+    assert all(seg in segments for seg in nested)
+    assert all(seg.strip() == seg and seg for seg in segments)
+
+
+@pytest.mark.parametrize(
+    'command',
+    [
+        "echo '$(a b)'",
+        'echo "(a b)"',
+        "cat <<'EOF'\n$(foo bar)\nEOF",
+        'cat <<"EOF"\n$(foo bar)\nEOF',
+        'cat <<\\EOF\n$(foo bar)\nEOF',
+        'echo \\`a b\\`',
+    ],
+)
+def test_command_segments_skip_quoted_and_literal_substitutions(command) -> None:
+    assert not any(seg in ('a b', 'foo bar') for seg in pn.command_segments(command))
+
+
+def test_command_segments_split_a_heredoc_command_line_not_its_body() -> None:
+    segments = pn.command_segments('cat <<EOF && rm x\nbody; text\nEOF\nnext')
+    assert 'rm x' in segments
+    assert 'next' in segments
+    assert not any('body' in seg for seg in segments)
+
+
+@pytest.mark.parametrize(
+    ('code', 'stripped'),
+    [
+        ('a # b', 'a '),
+        ('a#b', 'a#b'),
+        ('#x', ''),
+        ('#x\ny', '\ny'),
+        ('a\n#x\nb', 'a\n\nb'),
+        ('a ;# b\nc', 'a ;\nc'),
+        ('a|#x', 'a|'),
+        ('a&#x', 'a&'),
+        ('(#x\nb', '(\nb'),
+        ('a\t# b', 'a\t'),
+        ("'#x' y", "'#x' y"),
+        ('"a # b" c # d', '"a # b" c '),
+        ('a \\# b', 'a \\# b'),
+        ("'a\\' # c", "'a\\' "),
+        ('"a \\" # b" c', '"a \\" # b" c'),
+        ('a)#b', 'a)#b'),
+        ('a\\', 'a\\'),
+        ("x 'q' # \"", "x 'q' "),
+    ],
+)
+def test_strip_comments(code, stripped) -> None:
+    assert pn.strip_comments(code) == stripped
+
+
+@pytest.mark.parametrize(
+    ('code', 'bodies'),
+    [
+        ('$(a) b', ['a']),
+        ('`a` `b`', ['a', 'b']),
+        ('(a)(b)', ['a', 'b']),
+        ("'$(a)'", []),
+        ('"$(a)" x', ['a']),
+        ('"(b)"', []),
+        ('"a $(b $(c))"', ['c', 'b $(c)']),
+        ('$(a $(b))', ['b', 'a $(b)']),
+        ('a `b $(c)` d', ['c', 'b $(c)']),
+        ('"`y`"', ['y']),
+        ("'x`y`'", []),
+        ('$(a', []),
+        ('a)', []),
+        ('"\\"$(a)"', ['a']),
+        ('\\`a b\\`', []),
+        ('echo \\(a)', []),
+        ("it's `a` 'b'", []),
+        ('"it\'s" `a`', ['a']),
+    ],
+)
+def test_substitutions(code, bodies) -> None:
+    assert pn.substitutions(code) == bodies
+
+
+@pytest.mark.parametrize(
+    ('words', 'rest'),
+    [
+        ('xargs rm x', ['rm', 'x']),
+        ('xargs -n1 rm', None),
+        ('xargs', None),
+        ('rm x', None),
+        ('env cmd', None),
+        ('timeout 5 cmd a', ['cmd', 'a']),
+        ('timeout -s KILL 5 cmd', ['cmd']),
+        ('timeout -k 1 -s TERM 5 cmd', ['cmd']),
+        ('timeout --signal KILL 5 cmd', ['cmd']),
+        ('timeout --kill-after 1 5 cmd', ['cmd']),
+        ('timeout --foreground 5 cmd', ['cmd']),
+        ('timeout 5', []),
+        ('timeout', []),
+        ('time -p cmd', ['cmd']),
+        ('time cmd', ['cmd']),
+        ('time', []),
+        ('nice -n 5 cmd', ['cmd']),
+        ('nice -5 cmd', ['cmd']),
+        ('nice -n', []),
+        ('nice cmd', ['cmd']),
+        ('nohup cmd x', ['cmd', 'x']),
+        ('stdbuf -o L cmd', ['cmd']),
+        ('stdbuf -i 0 -e 0 cmd', ['cmd']),
+        ('stdbuf -oL cmd', ['cmd']),
+        ('command -v x', ['x']),
+        ('builtin cd', ['cd']),
+        ('noglob ls', ['ls']),
+        ('nohup -- cmd', ['cmd']),
+        ('nice -n 1 -- cmd', ['cmd']),
+        ('time -p -- cmd', ['cmd']),
+        ('nohup -s cmd', ['cmd']),
+        ('time -o x cmd', ['x', 'cmd']),
+        ('nice -s 1 cmd', ['1', 'cmd']),
+        ('timeout -n 5 x', ['x']),
+    ],
+)
+def test_strip_wrapper(words, rest) -> None:
+    assert pn.strip_wrapper(words.split()) == rest
+
+
+@pytest.mark.parametrize(
+    ('segment', 'variants'),
+    [
+        ('cmd', ['cmd']),
+        ("A=1 B='x y' cmd a", ["A=1 B='x y' cmd a", "B='x y' cmd a", 'cmd a']),
+        ('a="x y" b', ['a="x y" b', 'b']),
+        ('x=\\  y z', ['x=\\  y z', 'y z']),
+        ('A=1', ['A=1']),
+        ('A=1 ', ['A=1 ']),
+        ('1A=2 cmd', ['1A=2 cmd']),
+        ('A= cmd', ['A= cmd', 'cmd']),
+        ('time', ['time']),
+        ('timeout 5', ['timeout 5']),
+        ('A=1 time cmd', ['A=1 time cmd', 'time cmd', 'cmd']),
+        (
+            'timeout 5 nohup nice -n 3 A=1 rm x',
+            [
+                'timeout 5 nohup nice -n 3 A=1 rm x',
+                'nohup nice -n 3 A=1 rm x',
+                'nice -n 3 A=1 rm x',
+                'A=1 rm x',
+                'rm x',
+            ],
+        ),
+        ('xargs rm -f', ['xargs rm -f', 'rm -f']),
+        ('', ['']),
+    ],
+)
+def test_segment_variants(segment, variants) -> None:
+    assert pn.segment_variants(segment) == variants
+
+
+@pytest.mark.parametrize(
+    ('rule', 'segment', 'matched'),
+    [
+        ('git status', 'git status', True),
+        ('git status', 'git status x', False),
+        ('git status', 'xgit status', False),
+        ('git *', 'git', True),
+        ('git *', 'git status', True),
+        ('git *', 'gitx', False),
+        ('git *', 'xgit status', False),
+        ('git:*', 'git', True),
+        ('git:*', 'git x', True),
+        ('git:*', 'gitx', False),
+        ('a:*', 'a:b', False),
+        ('git *', 'git\nx', False),
+        ('*', 'anything', True),
+        ('*', '', True),
+        ('git * x', 'git a x', True),
+        ('git * x', 'git a y', False),
+        ('git * x', 'git x', False),
+        ('a*b*', 'ab', True),
+        ('a*b*', 'a1b2', True),
+        ('a*', 'a\nb', True),
+        ('* *', 'a', False),
+        ('* *', 'a b', True),
+        ('rm *.py', 'rm a.py', True),
+        ('rm *.py', 'rm a_py', False),
+        ('x.y', 'x.y', True),
+        ('x.y', 'xzy', False),
+        ('a (b)', 'a (b)', True),
+        ('a+', 'aa', False),
+        ('ab :*', 'ab', False),
+        ('ab *', 'ab ', True),
+        ('a *', 'a  b', True),
+    ],
+)
+def test_rule_matches_grammar(rule, segment, matched) -> None:
+    assert pn.rule_matches(rule, segment) is matched
+
+
+@pytest.mark.parametrize(
+    ('permissions', 'ask'),
+    [
+        ({'ask': ['Bash', 'Bash(*)']}, ['*', '*']),
+        ({'ask': ['Bash(git push:*)', 'Read(x)', 'Bash(rm *)']}, ['git push:*', 'rm *']),
+        ({'ask': ['Bash(open', 'Bash)', 'bash(x)', 'Bashx', 'Bash()']}, ['']),
+        ({'ask': ['Bash(a)', 5, None, {'x': 1}]}, ['a']),
+        ({'ask': 'Bash(a)'}, []),
+        ({'ask': {'Bash(a)': 1}}, []),
+        ({'deny': ['Bash(a)']}, []),
+        ({}, []),
+    ],
+)
+def test_settings_rules_reads_the_bash_ask_rules(tmp_path, monkeypatch, permissions, ask) -> None:
+    path = tmp_path / 's.json'
+    path.write_text(json.dumps({'permissions': permissions}), encoding='utf-8')
+    monkeypatch.setattr('pretool_nudge.SETTINGS_PATH', str(path))
+    assert pn.settings_rules('ask') == ask
+
+
+@pytest.mark.parametrize('body', ['not json', '[]', '{"permissions": []}', '{"permissions": 3}'])
+def test_settings_rules_is_empty_for_an_unusable_file(tmp_path, monkeypatch, body) -> None:
+    path = tmp_path / 's.json'
+    path.write_text(body, encoding='utf-8')
+    monkeypatch.setattr('pretool_nudge.SETTINGS_PATH', str(path))
+    assert pn.settings_rules('ask') == []
+    monkeypatch.setattr('pretool_nudge.SETTINGS_PATH', str(tmp_path / 'missing.json'))
+    assert pn.settings_rules('ask') == []
+
+
+def test_settings_rules_expands_the_home_directory(tmp_path, monkeypatch) -> None:
+    (tmp_path / 's.json').write_text('{"permissions": {"ask": ["Bash(x)"]}}', encoding='utf-8')
+    monkeypatch.setenv('HOME', str(tmp_path))
+    monkeypatch.setattr('pretool_nudge.SETTINGS_PATH', '~/s.json')
+    assert pn.settings_rules('ask') == ['x']
+
+
+def test_ask_output_asks_a_native_harness_to_approve() -> None:
+    assert pn.ask_output({}, 'PR merge', 'gh pr merge 1') == {
+        'hookSpecificOutput': {
+            'hookEventName': 'PreToolUse',
+            'permissionDecision': 'ask',
+            'permissionDecisionReason': 'Approve this PR merge command.',
+        }
+    }
+    assert (
+        pn.ask_output({'harness': 'agy'}, 'x', 'c')['hookSpecificOutput']['permissionDecision']
+        == 'ask'
+    )
+
+
+def test_ask_output_denies_codex_naming_the_command() -> None:
+    assert pn.ask_output({'harness': 'codex'}, 'PR merge', 'gh pr merge 1') == {
+        'hookSpecificOutput': {
+            'hookEventName': 'PreToolUse',
+            'permissionDecision': 'deny',
+            'permissionDecisionReason': (
+                'Codex PreToolUse hooks cannot request command approval; '
+                'this PR merge is blocked. A human can run it directly or '
+                'use a supported interactive Claude session. '
+                'Pending command: gh pr merge 1'
+            ),
+        }
+    }

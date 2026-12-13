@@ -16,16 +16,20 @@ import shutil
 import subprocess
 import sys
 
+from gh_text_lint import HEREDOC
+from gh_text_lint import MARKED
 from gh_text_lint import Action
 from gh_text_lint import command_action
 from gh_text_lint import command_reason
 from gh_text_lint import mark_heredocs
+from gh_text_lint import shell_substitutions
 from lib.state import hook_event
 
 MARKDOWN_TOOLS = frozenset({'Write', 'Edit', 'MultiEdit'})
 RUMDL_TIMEOUT_S = 5
 TOOLS_OF_INTEREST = frozenset({'Read', 'Edit', 'Write', 'NotebookEdit', 'MultiEdit', 'apply_patch'})
 COMMAND_TOOLS = frozenset({'Bash', 'exec_command'})
+SETTINGS_PATH = '~/.claude/settings.json'
 UNSAFE_COMMAND_PATTERNS = (
     (r'(?<!\S)git\s+reset\s+--hard\b', 'git reset --hard'),
     (r'(?<!\S)git\s+add\s+(?:-A|--all)\b', 'broad git add'),
@@ -249,6 +253,211 @@ def unsafe_command_reason(command: str, harness: str | None = None) -> str | Non
     return None
 
 
+def substitutions(code: str) -> list[str]:
+    """Bodies of $(...), `...` and (...) subshells outside single quotes."""
+    found: list[str] = []
+    stack: list[int] = []
+    quote = ''
+    tick = -1
+    i = 0
+    while i < len(code):
+        ch = code[i]
+        if ch == '\\' and quote != "'":
+            i += 2
+            continue
+        if quote == "'":
+            if ch == "'":
+                quote = ''
+        elif ch == "'" and quote != '"':
+            quote = ch
+        elif ch == '"':
+            quote = '' if quote == '"' else '"'
+        elif ch == '`':
+            if tick < 0:
+                tick = i + 1
+            else:
+                found.append(code[tick:i])
+                tick = -1
+        elif ch == '(' and (quote != '"' or code[i - 1 : i] == '$'):
+            stack.append(i + 1)
+        elif ch == ')' and stack:
+            found.append(code[stack.pop() : i])
+        i += 1
+    return found
+
+
+def strip_comments(code: str) -> str:
+    """Drop each unquoted # at word start and the rest of its line; keep the newline."""
+    out: list[str] = []
+    quote = ''
+    i = 0
+    while i < len(code):
+        ch = code[i]
+        if ch == '\\' and quote != "'" and i + 1 < len(code):
+            out.append(code[i : i + 2])
+            i += 2
+            continue
+        if quote:
+            if ch == quote:
+                quote = ''
+        elif ch in '\'"':
+            quote = ch
+        elif ch == '#' and (not out or out[-1].isspace() or out[-1] in ';|&('):
+            while i < len(code) and code[i] != '\n':
+                i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return ''.join(out)
+
+
+def heredoc_substitutions(code: str, docs: list[str]) -> list[str]:
+    """Bodies of $(...) and backticks in unquoted heredocs, which the shell runs."""
+    found: list[str] = []
+    for marker in MARKED.finditer(code):
+        line_start = code.rfind('\n', 0, marker.start() - 1) + 1
+        header = HEREDOC.search(code, line_start, marker.start())
+        if header and not any(c in header.group(1) for c in '\'"\\'):
+            doc = docs[int(marker.group(1))]
+            found.extend(body for _, body in shell_substitutions(doc, heredoc=True)[1])
+    return found
+
+
+def command_segments(command: str) -> list[str]:
+    """The simple commands: split on && || ; | |& & and newlines outside quotes,
+    plus those nested in $(...), backticks and subshells; comments are not commands."""
+    code, docs = mark_heredocs(command)
+    code = strip_comments(code)
+    segments: list[str] = []
+    current: list[str] = []
+    quote = ''
+    i = 0
+    while i < len(code):
+        ch = code[i]
+        if quote:
+            if ch == '\\' and quote == '"' and i + 1 < len(code):
+                current.append(code[i : i + 2])
+                i += 2
+                continue
+            if ch == quote:
+                quote = ''
+        elif ch in '\'"':
+            quote = ch
+        elif ch == '\\' and i + 1 < len(code):
+            current.append(code[i : i + 2])
+            i += 2
+            continue
+        elif ch in ';|&\n':
+            segments.append(''.join(current).strip())
+            current = []
+            i += 1
+            continue
+        current.append(ch)
+        i += 1
+    segments.append(''.join(current).strip())
+    out = [seg.lstrip('( ') for seg in segments if seg]
+    for inner in [*substitutions(code), *heredoc_substitutions(code, docs)]:
+        out.extend(command_segments(inner))
+    return [seg for seg in out if seg]
+
+
+ASSIGNMENT = re.compile(r"""[A-Za-z_]\w*=(?:'[^']*'|"[^"]*"|\\.|[^\s'"\\])*\s+""")
+WRAPPER_FLAG_ARGS = {'timeout': {'-s', '-k', '--signal', '--kill-after'}, 'nice': {'-n'}}
+
+
+def strip_wrapper(words: list[str]) -> list[str] | None:
+    """The words after a leading wrapper Claude Code strips before rule matching."""
+    name = words[0]
+    if name == 'xargs':
+        return words[1:] if len(words) > 1 and not words[1].startswith('-') else None
+    if name not in {'timeout', 'time', 'nice', 'nohup', 'stdbuf', 'command', 'builtin', 'noglob'}:
+        return None
+    rest = words[1:]
+    takes = WRAPPER_FLAG_ARGS.get(name, set()) | ({'-i', '-o', '-e'} if name == 'stdbuf' else set())
+    while rest and rest[0].startswith('-'):
+        rest = rest[2:] if rest[0] in takes else rest[1:]
+    if name == 'timeout' and rest:
+        rest = rest[1:]
+    return rest
+
+
+def segment_variants(segment: str) -> list[str]:
+    """The segment and each form left after stripping assignments and wrappers."""
+    variants = [segment]
+    current = segment
+    while True:
+        match = ASSIGNMENT.match(current)
+        if match:
+            current = current[match.end() :]
+        else:
+            words = current.split()
+            rest = strip_wrapper(words) if words else None
+            if rest is None:
+                return variants
+            current = ' '.join(rest)
+        if not current:
+            return variants
+        variants.append(current)
+
+
+def settings_rules(kind: str) -> list[str]:
+    try:
+        with open(os.path.expanduser(SETTINGS_PATH), encoding='utf-8') as fh:
+            rules = json.load(fh)['permissions'][kind]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    if not isinstance(rules, list):
+        return []
+    return [
+        '*' if rule in ('Bash', 'Bash(*)') else rule[len('Bash(') : -1]
+        for rule in rules
+        if isinstance(rule, str)
+        and (rule == 'Bash' or (rule.startswith('Bash(') and rule.endswith(')')))
+    ]
+
+
+def rule_matches(rule: str, segment: str) -> bool:
+    """Claude Code's Bash rule grammar: * is the only wildcard; a lone trailing
+    ' *' or ':*' also matches the bare command."""
+    if rule.count('*') == 1 and rule.endswith((' *', ':*')):
+        prefix = rule[:-2]
+        return segment == prefix or segment.startswith(prefix + ' ')
+    pattern = '.*'.join(re.escape(part) for part in rule.split('*'))
+    return re.fullmatch(pattern, segment, re.DOTALL) is not None
+
+
+def settings_decision(command: str) -> tuple[str, str] | None:
+    """The Claude settings Bash rule a command hits: ('deny'|'ask', rule), first deny wins."""
+    segments = [v for seg in command_segments(command) for v in segment_variants(seg)]
+    for kind in ('deny', 'ask'):
+        for rule in settings_rules(kind):
+            if any(rule_matches(rule, seg) for seg in segments):
+                return kind, rule
+    return None
+
+
+def ask_output(data: dict, label: str, command: str) -> dict:
+    """An ask for the harness; Codex PreToolUse cannot ask, so it gets a deny."""
+    if data.get('harness') == 'codex':
+        decision = 'deny'
+        reason = (
+            'Codex PreToolUse hooks cannot request command approval; '
+            f'this {label} is blocked. A human can run it directly or '
+            'use a supported interactive Claude session. '
+            f'Pending command: {command}'
+        )
+    else:
+        decision = 'ask'
+        reason = f'Approve this {label} command.'
+    return {
+        'hookSpecificOutput': {
+            'hookEventName': 'PreToolUse',
+            'permissionDecision': decision,
+            'permissionDecisionReason': reason,
+        }
+    }
+
+
 def process(data: object) -> dict | None:
     """Pure: parsed hook JSON → hookSpecificOutput dict, or None for silent."""
     if isinstance(data, dict) and data.get('tool_name') in COMMAND_TOOLS:
@@ -258,6 +467,13 @@ def process(data: object) -> dict | None:
             return {
                 'decision': 'block',
                 'reason': f'block: unsafe command blocked ({reason}).',
+            }
+        native = data.get('harness') is None and os.environ.get('PI_CLAUDE_HOOKS') != '1'
+        decided = None if native else settings_decision(command)
+        if decided and decided[0] == 'deny':
+            return {
+                'decision': 'block',
+                'reason': f'block: denied by settings rule {decided[1]}',
             }
         refused = command_reason(command, data.get('cwd'))
         if refused:
@@ -275,24 +491,9 @@ def process(data: object) -> dict | None:
                 Action.MERGE: 'PR merge',
                 Action.SUBMIT: 'review submit',
             }[action]
-            if data.get('harness') == 'codex':
-                decision = 'deny'
-                reason = (
-                    'Codex PreToolUse hooks cannot request command approval; '
-                    f'this {label} is blocked. A human can run it directly or '
-                    'use a supported interactive Claude session. '
-                    f'Pending command: {command}'
-                )
-            else:
-                decision = 'ask'
-                reason = f'Approve this {label} command.'
-            return {
-                'hookSpecificOutput': {
-                    'hookEventName': 'PreToolUse',
-                    'permissionDecision': decision,
-                    'permissionDecisionReason': reason,
-                }
-            }
+            return ask_output(data, label, command)
+        if decided:
+            return ask_output(data, f'settings-rule ({decided[1]})', command)
         words = re.split(r'[\s\'"`=<>|;&(){},:]+', command)
         if any(skill_for(word) == '/wisdom' for word in words):
             return {
@@ -517,7 +718,7 @@ def load_repo_rules(data: dict, cache_file: str) -> str | None:
         if not dirs:
             return None
         # Codex sends each command's own directory as cwd, not the launch directory.
-        if data.get('harness') != 'codex' and not has_seen(cache_file, 'start'):
+        if data.get('harness') is None and not has_seen(cache_file, 'start'):
             remember(cache_file, 'start')
             start_root = find_repo_root(os.path.join(dirs[0], 'x'))
             if start_root:
@@ -610,8 +811,16 @@ def main() -> None:
         print(json.dumps(out))
 
 
-if __name__ == '__main__':
-    # Hooks must never crash a tool call.
-    with contextlib.suppress(Exception):
+def run() -> int:
+    """Exit status of the hook: an internal error exits 1 with a stderr line, which
+    Claude Code reads as a non-blocking error and the agy adapter turns into a deny."""
+    try:
         main()
-    sys.exit(0)
+    except Exception as err:
+        print(f'pretool_nudge: internal error: {err!r}', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(run())
