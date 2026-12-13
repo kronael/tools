@@ -1,5 +1,20 @@
 # Changelog
 
+## [v0.5.38] — 20261213
+
+> kronael v0.5.38 — the bundle runs in pi and Antigravity
+>
+> Hooks, skills, sync and recall now work in pi and the Antigravity CLI, and qemubox boxes take size flags.
+>
+> • pi and agy — the bundle hooks run there, and settings ask and deny rules apply as in Claude Code
+> • Sync — bridges pi on every run; installs agy only after you confirm its telemetry is off
+> • Dispatch — native models first; documentation, review and audit go to Codex
+> • Recall — reads Antigravity CLI conversations and subagents
+> • qemubox — `-c`, `-m 64G`, `-z` and `--swap`, rc variables, zsh, zswap and qemu seccomp
+> • Removed — qemubox `-x` and `-S`; sessions start in bypass mode with auto mode off
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.37] — 20261207
 
 > kronael v0.5.37 — caveman also counts lines
