@@ -204,7 +204,12 @@ def main() -> None:
     event = data.get('hookEventName') if isinstance(data, dict) else None
     if event == 'PreInvocation':
         out = pre_invocation(data)
-    elif event in ('PreToolUse', 'PostToolUse'):
+    elif event == 'PreToolUse':
+        try:
+            out = tool_event(data, event)
+        except Exception as err:
+            out = {'decision': 'deny', 'reason': CHECK_FAILED.format(err)}
+    elif event == 'PostToolUse':
         out = tool_event(data, event)
     elif event == 'Stop':
         out = stop_event(data)

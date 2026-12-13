@@ -362,12 +362,15 @@ def command_segments(command: str) -> list[str]:
 
 
 ASSIGNMENT = re.compile(r"""[A-Za-z_]\w*=(?:'[^']*'|"[^"]*"|\\.|[^\s'"\\])*\s+""")
+SHELL_KEYWORDS = {'if', 'then', 'elif', 'else', 'do', 'while', 'until', '!', '{'}
 WRAPPER_FLAG_ARGS = {'timeout': {'-s', '-k', '--signal', '--kill-after'}, 'nice': {'-n'}}
 
 
 def strip_wrapper(words: list[str]) -> list[str] | None:
-    """The words after a leading wrapper Claude Code strips before rule matching."""
+    """The words after a leading wrapper or shell keyword, as Claude Code strips them."""
     name = words[0]
+    if name in SHELL_KEYWORDS:
+        return words[1:]
     if name == 'xargs':
         return words[1:] if len(words) > 1 and not words[1].startswith('-') else None
     if name not in {'timeout', 'time', 'nice', 'nohup', 'stdbuf', 'command', 'builtin', 'noglob'}:

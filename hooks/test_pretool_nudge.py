@@ -1099,6 +1099,20 @@ def test_settings_strips_wrappers_before_matching(tmp_path, monkeypatch) -> None
     assert settings_decision('xargs -n1 git clean') is None
 
 
+def test_settings_matches_commands_inside_control_flow(tmp_path, monkeypatch) -> None:
+    settings_with(tmp_path, monkeypatch, deny=['Bash(git clean *)'])
+    for cmd in (
+        'for f in a; do git clean -f; done',
+        'if true; then git clean -f; fi',
+        'if true; then :; else git clean -f; fi',
+        'while git clean -f; do :; done',
+        'until false; do git clean -f; done',
+        '! git clean -f',
+        '{ git clean -f; }',
+    ):
+        assert settings_decision(cmd) == ('deny', 'git clean *'), cmd
+
+
 def test_settings_strips_leading_assignments(tmp_path, monkeypatch) -> None:
     settings_with(tmp_path, monkeypatch, deny=['Bash(git clean *)'])
     assert settings_decision('A=1 B="x y" git clean -f') is not None

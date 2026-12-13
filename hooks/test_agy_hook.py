@@ -746,3 +746,15 @@ def test_agy_argv_reads_the_parent_past_a_comm_with_parentheses(
     fake_proc(tmp_path, monkeypatch, ['/x/agy', '-p', 'q'])
     (tmp_path / 'proc' / '20' / 'stat').write_text(f'20 ({comm}) S 10 0 0')
     assert agy_hook.agy_argv() == ['/x/agy', '-p', 'q']
+
+
+def test_main_denies_when_the_pre_tool_path_raises(monkeypatch, capsys) -> None:
+    def boom(_d, _e):
+        raise KeyError('cwd')
+
+    monkeypatch.setattr(agy_hook, 'tool_event', boom)
+    monkeypatch.setattr('sys.stdin', io.StringIO('{"hookEventName": "PreToolUse"}'))
+    main()
+    out = json.loads(capsys.readouterr().out)
+    assert out['decision'] == 'deny'
+    assert 'check failed' in out['reason']
