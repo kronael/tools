@@ -655,7 +655,9 @@ def agy_meta(homes: Homes) -> dict[str, tuple[str, list[str]]]:
     for session, title, preview, uris in rows:
         try:
             found = json.loads(uris)
-        except ValueError:
+        except (TypeError, ValueError):
+            found = []
+        if not isinstance(found, list):
             found = []
         cwds = [uri_path(u) for u in found if isinstance(u, str)]
         meta[session] = (title or preview, cwds)
