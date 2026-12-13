@@ -1,18 +1,15 @@
 ---
 name: sync
-description: Sync the Kronael toolkit between this repo and ~/.claude on this host, first setup included, and bridge it into Codex. NOT for bringing the git line up to date with origin (use merge), or pushing to origin (git push, gated).
-when_to_use: "sync kronael, sync kronael tools, sync (in this repo), /kronael:sync, install kronael, set up kronael, update kronael, ~/.claude out of date, stale or leftover skills in ~/.claude, bring ~/.claude edits back into the repo"
+description: Sync the Kronael toolkit between this repo and ~/.claude on this host, first setup included, and bridge it into Codex and Antigravity. NOT for bringing the git line up to date with origin (use merge), or pushing to origin (git push, gated).
+when_to_use: "sync kronael, sync kronael tools, sync (in this repo), /kronael:sync, install kronael, set up kronael, update kronael, ~/.claude out of date, stale or leftover skills in ~/.claude, bring ~/.claude edits back into the repo, agy skills missing, agy hooks missing"
 ---
 
 # Sync Kronael toolkit
 
-**Sync** is this repo ↔ `~/.claude/` on this host, and nothing else: work done
-in `~/.claude/` since the last sync merges into the repo, then `~/.claude/`
-gets the repo's bundle fresh plus the owner's keep-list, so a file the source
-dropped cannot linger. The old bundle moves to a run dir under `/tmp`; nothing
-is deleted. A first setup is a sync into an empty `~/.claude/`. NOT sync —
-NEVER run either as part of it: **push** (repo → `origin`, `git push` under
-WISDOM § Git) and **merge origin** (`origin` → the repo's git line, `merge`).
+**Sync** is this repo ↔ `~/.claude/` on this host: merge live edits into the repo,
+then install a fresh bundle plus the owner's keep-list so dropped files cannot linger.
+Move the old bundle to `RUN`; delete nothing. First setup syncs into an empty `~/.claude/`.
+NEVER **push** (WISDOM § Git) or **merge origin** (`merge`) as part of sync.
 
 ALWAYS run a sync on Opus in the session that holds the live edits' context;
 NEVER Sonnet or Haiku: merge-back resolves each conflict by the edit's intent.
@@ -57,9 +54,9 @@ ALWAYS apply those groups only when selected; tool installation runs separately.
 
 ALWAYS run steps 7-8 on every sync, first setup included: install missing
 external tools and refresh the listed repo CLI tools, including qemubox.
-NEVER ask for tool-install confirmation — a sync authorizes these installs.
-Every later sync skips the questionnaire and applies step 5's always-apply
-set. Other settings still confirm before applying.
+NEVER ask for tool-install confirmation except for `agy`: ALWAYS ask once per sync
+before installing it and require confirmation that Google account telemetry is off.
+Later syncs skip the questionnaire and apply step 5's always-apply set. ALWAYS confirm other settings first.
 
 ## Steps
 
@@ -170,8 +167,10 @@ set. Other settings still confirm before applying.
    **Security-audit**, **Video** and **ripwire** tools from `reference.md`
    § External tool commands and § ripwire, including their dependencies.
    ALWAYS verify each installed CLI runs; NEVER treat `which` alone as proof.
-   Then ALWAYS apply the Codex model and privacy keys (backup into `RUN` first) and pi's settings.
-   Completion criterion: each tool runs or has a reported installation blocker.
+   ALWAYS apply the Codex model and privacy keys (backup into `RUN` first).
+   ALWAYS bridge pi (`pi --version` ≥ 1.4, else a blocker) and agy once they
+   run, with consent before any agy install. Done: each tool runs or has a
+   blocker; `pi list` names `pi-claude-hooks`; `agy hooks wired` or skipped.
 
 8. **CLI tools.** (Re)install per `reference.md` § CLI tools — rig, udfix, kvs,
    speclint, ship, diskclean and qemubox always, from their dirs at `SRC` (else point to
@@ -186,8 +185,8 @@ set. Other settings still confirm before applying.
    and commits; push is separate) and hunks moved to `LOCAL.md`; kept paths;
    every path left in `RUN/old`, with "cleared on reboot — copy out what you
    want now"; settings applied or skipped, with every recommended key that
-   still differs and its live value; Codex bridge, tools and CLI tools
-   applied or skipped.
+   still differs and its live value; Codex bridge, tools and CLI tools applied
+   or skipped; agy install and bridge outcomes, including any skip reason.
    A `~/.claude/backup/` dir: sync writes nothing there — give its size and
    offer to `mv` it into `RUN`. Claude skills invoke bare (`/commit`), Codex
    ones as `@commit` after `/hooks` trust.

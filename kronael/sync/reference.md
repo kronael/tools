@@ -486,6 +486,7 @@ loosen-only rule and the diff-and-ask of `SKILL.md` step 5.
 | `env` privacy | `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`, `CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL=1` | no telemetry, error reports, `/feedback` or survey transcript uploads, auto-update or marketplace calls to Anthropic beyond the model API; it also turns off Remote Control and auto-update — `claude update` stays manual |
 | `env` autonomy | `CLAUDE_CODE_DISABLE_CRON=1`, `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=false`, `CLAUDE_CODE_ENABLE_AWAY_SUMMARY=0`, `CLAUDE_CODE_GOAL_CHECKIN_MINUTES=0` | no `/loop`, cron or wakeup tasks, no prompt suggestions, away recaps or goal check-ins; `idleCompaction` above still summarizes an idle session's own transcript |
 | `skipWebFetchPreflight`, `remoteControlAtStartup`, `disableArtifact` | `true`, `false`, `true` | WebFetch sends no hostname check to Anthropic, no session syncs its transcript at start, and no page publishes to Anthropic hosting |
+| `permissions.defaultMode`, `permissions.disableAutoMode` | `"bypassPermissions"`, `"disable"` | new sessions start in bypass mode; a resumed session restores its last mode, so one session that entered auto mode keeps every later `claude -c` in auto, prompting and refusing through the classifier — with auto mode off it starts in bypass again; a resumed session that ended in plan mode still resumes in plan mode (Claude's sessions docs), so the key covers new sessions and resumed ones except that case |
 | `permissions.deny` | `Bash(rm -r*)`, `Bash(rm -R*)`, `Bash(rm -fr*)`, `Bash(rm --recursive*)` added | the recursive-removal guard; NEVER put the glob outside the parens — `Bash(rm -rf /)*` matches nothing |
 
 No local key opts out of model training: the owner sets it once per account, at claude.ai/settings/data-privacy-controls and in ChatGPT Settings → Data Controls.
@@ -517,6 +518,8 @@ jq -s '(.[0].permissions.deny // []) as $d
   | .[0].skipWebFetchPreflight = .[1].skipWebFetchPreflight
   | .[0].remoteControlAtStartup = .[1].remoteControlAtStartup
   | .[0].disableArtifact = .[1].disableArtifact
+  | .[0].permissions.defaultMode = .[1].permissions.defaultMode
+  | .[0].permissions.disableAutoMode = .[1].permissions.disableAutoMode
   | .[0].permissions.deny = $d + ([.[1].permissions.deny[] | select(startswith("Bash(rm "))] - $d)
   | .[0]' "$S" "$SRC/settings-recommended.json" > "$S.new" && mv "$S.new" "$S"
 ```
@@ -724,8 +727,6 @@ project `.codex/` config and enabled plugins — Kronael writes
   `mkdir -p .agents && ln -s ../.claude/skills .agents/skills`, only when
   `.claude/skills` exists and `.agents/skills` does not; an existing
   `.agents/skills` → ask: leave it, add per-skill symlinks, or skip.
-- If pi is installed, symlink `~/.pi/agent/AGENTS.md` → `~/.claude/CLAUDE.md`
-  (skip if a real file exists).
 - Copy `codex-hooks.json` → `~/.codex/hooks.json`, after the Claude hook
   scripts are in place. It wires Codex's lifecycle events into
   `~/.claude/hooks/codex_hook.py`, which normalizes Codex payloads before
@@ -741,13 +742,26 @@ project `.codex/` config and enabled plugins — Kronael writes
 ALWAYS check each CLI runs; install it when missing or unusable.
 ALWAYS skip a working, recent external tool; the CLI tools below refresh every sync.
 
-**Core** — ALWAYS install the missing tools as a batch:
+**Core** — ALWAYS install the missing tools as a batch, except for `agy`.
+Before any `agy` install, ALWAYS ask once per sync:
+
+> agy sends your interactions to Google unless you turn off data collection.
+> Untick the consent box at first run, or turn off Enable Telemetry in
+> `/config` → Account (always off for business accounts).
+> Have you turned it off in your Google account?
+
+ALWAYS install `agy` only after an explicit yes. On no or no answer, report
+`agy skipped: no consent` and continue; a no skips agy on the host only, and
+the qemubox image (step 8) always carries agy for `qemubox agy`. ALWAYS bridge an `agy` that already
+runs without asking. The opt-out is an [account setting](https://antigravity.google/docs/settings/#ai-credits-and-feedback),
+not a key in `settings.json`.
 
 | Tool | Command | Skills |
 |------|---------|--------|
 | `agent-browser` | `bun install -g agent-browser` | /browse |
 | `codex` | `bun install -g @openai/codex` | /codex /dispatch |
-| `pi` | `bun install -g @earendil-works/pi-coding-agent` — then verify `pi --version` runs; see the note below | /pi |
+| `pi` | `bun install -g @earendil-works/pi-coding-agent` — then verify `pi --version` runs and prints 1.4 or newer; see the note below | /pi |
+| `agy` | `curl -fsSL https://antigravity.google/cli/install.sh \| bash -s -- --dir "$HOME/.local/bin"` — only after the confirmation above, then verify `"$HOME/.local/bin/agy" --version` (a fresh shell may lack that PATH entry) | /agy |
 | `pyright` | `bun install -g pyright` | /py /ts /tsx |
 | `typescript-language-server` | `bun install -g typescript typescript-language-server` | /ts /tsx |
 | `pre-commit` | `uv tool install pre-commit` | all (hooks) |
@@ -755,14 +769,29 @@ ALWAYS skip a working, recent external tool; the CLI tools below refresh every s
 | `ruff` | `uv tool install ruff` | /py |
 | `serena` | `uv tool install -p 3.13 serena-agent && serena init`, then the config below | /software |
 
-Once `pi` runs, ALWAYS merge `"enableAnalytics": false`, `"cacheWarming":
-"off"` and `"sessionShareDestination": "gist"` into
-`${PI_CODING_AGENT_DIR:-~/.pi/agent}/settings.json`, keeping every other key:
-no analytics opt-in, no idle model calls, and `/share` defaults to a gist, not
-the vendor's host; a project's own pi settings can override all three. Its
-version check and `/bug` upload stop under `PI_OFFLINE=1`, which § CLI tools'
-shell block exports for interactive shells; a process started outside one
-runs without it.
+Once `pi` runs, ALWAYS bridge it in its agent directory
+`P="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"`:
+
+- Merge `"enableAnalytics": false`, `"cacheWarming": "off"` and
+  `"sessionShareDestination": "gist"` into `$P/settings.json`, keeping every
+  other key: no analytics opt-in, no idle model calls, and `/share` defaults
+  to a gist, not the vendor's host. A project's pi settings can override the
+  first and the last; `cacheWarming` is global only. Its version check and
+  `/bug` upload stop under `PI_OFFLINE=1`, which § CLI tools' shell block
+  exports for interactive shells; a process started outside one runs without it.
+- Symlink `$P/AGENTS.md` → `~/.claude/CLAUDE.md`; a real file there is the
+  user's: report it and leave it.
+- Run § Codex bridge's `~/.agents/skills` script: pi reads that tree too, and
+  a sync not run from Codex skips the rest of the bridge.
+- `pi install ~/.claude/hooks/pi-claude-hooks` — the bundle's patched copy of
+  pi-claude-hooks 0.1.2 (`NOTICE` there). It runs the hooks in
+  `~/.claude/settings.json` on pi's events, so pi gets the same nudges and
+  blocks as Claude Code; it maps no `SubagentStart`. NEVER install the npm
+  package instead: upstream lets any opened checkout pick the hook shell and
+  add hook commands. It needs pi 1.4 or newer: on 0.73.1 it fails with
+  `pi.registerEntryRenderer is not a function`. ALWAYS check `pi --version`
+  ≥ 1.4 first and report a blocker otherwise, installing nothing.
+  Check: `pi list` names it.
 
 `pi` ships a `#!/usr/bin/env node` shebang and declares Node 22.19+. On an
 older system node an invocation fails, `--version` included. bun runs
@@ -777,6 +806,83 @@ exec "$HOME/.bun/bin/bun" "$HOME/.bun/install/global/node_modules/@earendil-work
 SH
 chmod +x ~/.local/bin/pi
 ```
+
+Once `agy` runs, ALWAYS bridge it:
+
+1. ALWAYS merge `"showFeedbackSurvey": false` into
+   `~/.gemini/antigravity-cli/settings.json`, keeping every other key. The
+   file can hold a proxy password: NEVER print it or its backup.
+
+   ```bash
+   (
+     set -Eeuo pipefail
+     umask 077
+     mkdir -p "$HOME/.gemini/antigravity-cli"
+     settings=$(readlink -f "$HOME/.gemini/antigravity-cli/settings.json")
+     chmod 700 "$RUN"
+     if [[ -e "$settings" ]]
+     then
+       cp -p "$settings" "$RUN/agy-settings.json.bak"
+       cat "$settings"
+     else
+       echo '{}'
+     fi | jq -es '
+       if length == 1 and (.[0] | type == "object")
+       then .[0] | .showFeedbackSurvey = false
+       else error("Expected one agy settings object")
+       end
+     ' > "$RUN/agy-settings.json"
+     tmp=$(mktemp "$settings.XXXXXX")
+     trap 'rm -f "$tmp"' EXIT
+     cat "$RUN/agy-settings.json" > "$tmp"
+     mv "$tmp" "$settings"
+   )
+   ```
+
+   A symlinked `settings.json` keeps its link: the write goes to the resolved
+   target, through a temp file in that directory and an atomic `mv`.
+
+2. ALWAYS symlink `~/.gemini/AGENTS.md` → `~/.claude/CLAUDE.md`; a real file
+   there is the user's: report it and leave it.
+
+   ```sh
+   guidance="$HOME/.gemini/AGENTS.md" wisdom="$HOME/.claude/CLAUDE.md"
+   mkdir -p "$HOME/.gemini" &&
+     if [ -L "$guidance" ] && [ "$(readlink -m "$guidance")" = "$(readlink -m "$wisdom")" ]; then
+       echo "linked $guidance -> $wisdom"
+     elif [ -e "$guidance" ] || [ -L "$guidance" ]; then
+       echo "conflict: $guidance exists; left unchanged"
+     else
+       ln -s "$wisdom" "$guidance" && echo "linked $guidance -> $wisdom"
+     fi
+   ```
+
+3. ALWAYS run § Codex bridge's `~/.agents/skills` script: agy reads that tree.
+4. ALWAYS merge the bundle's `kronael` hook group, keeping all other groups:
+
+   ```sh
+   mkdir -p "$HOME/.gemini/config"
+   H=$(readlink -f "$HOME/.gemini/config/hooks.json") W="$HOME/.claude/hooks/agy-hooks.json"
+   [ -e "$H" ] && cp -p "$H" "$RUN/agy-hooks.json.bak"
+   tmp=$(mktemp "$H.XXXXXX") &&
+     { if [ -s "$H" ]; then cat "$H"; else echo '{}'; fi; } |
+       jq -s --slurpfile w "$W" '
+         if length == 1 and (.[0] | type == "object")
+         then .[0] + $w[0]
+         else error("Expected one agy hooks object")
+         end' > "$tmp" &&
+     mv "$tmp" "$H" &&
+     jq -e --slurpfile w "$W" '.kronael == $w[0].kronael' "$H" >/dev/null && echo "agy hooks wired"
+   ```
+
+   An absent or empty file starts as `{}`; an unreadable or malformed one
+   stops the merge and stays untouched. A symlinked `hooks.json` keeps its
+   link: the merge writes the resolved target, atomically from a temp file
+   in that directory. Remove `$tmp` after a failure.
+
+5. ALWAYS check without credentials:
+   `GEMINI_API_KEY=probe agy --settings '{"modelProvider":"gemini"}' -p /skills`
+   lists `solve` and `dispatch`. With `-p /hooks` it prints four `kronael` lines.
 
 **Serena** — an MCP server over the installed language servers that also
 edits. `software` → `serena.md` runs it one-shot over stdio for a rename; NEVER
@@ -858,7 +964,7 @@ one toolchain is missing — report that tool skipped and continue.
 | `speclint` | `cd speclint && make install` | the `specs` skill's linter; uv manages Python 3.13+ |
 | `ship` | `cd ship && make install` | the `ship` skill's CLI executor; uv manages Python 3.14+ |
 | `diskclean` | `cd diskclean && make install` | frees disk space in two levels (`-1`, `-2`), each asks y/N; `-l` lists only; bash only |
-| shell block | the block below, in `~/.bashrc` | `cd <project>` from `~/app`, `~/wk`, `~/sandbox`, and `PI_OFFLINE=1`; always |
+| shell block | the block below, in `~/.bashrc` | `cd <project>` from `~/app`, `~/wk`, `~/sandbox`; `PI_OFFLINE=1` and `AGY_CLI_DISABLE_AUTO_UPDATE=true`; always |
 | `qemubox` | `cd qemubox && make install` | builds and exports a VM image — needs Docker and the host dependencies in `qemubox/README.md`; refresh every sync |
 
 The block's `CDPATH` is a plain shell variable, not exported: a
@@ -874,7 +980,8 @@ import os, re
 p = os.path.expanduser('~/.bashrc')
 BEGIN, END = '# >>> kronael shell >>>', '# <<< kronael shell <<<'
 OLD = ('# >>> kronael cdpath >>>', '# <<< kronael cdpath <<<')
-block = [BEGIN, 'CDPATH=:$HOME/app:$HOME/wk:$HOME/sandbox', 'export PI_OFFLINE=1', END]
+block = [BEGIN, 'CDPATH=:$HOME/app:$HOME/wk:$HOME/sandbox', 'export PI_OFFLINE=1',
+         'export AGY_CLI_DISABLE_AUTO_UPDATE=true', END]
 lines = open(p).read().splitlines() if os.path.exists(p) else []
 pair = next(((b, e) for b, e in ((BEGIN, END), OLD) if b in lines), None)
 if pair and pair[1] in lines[lines.index(pair[0]):]:
