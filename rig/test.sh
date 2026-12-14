@@ -362,6 +362,12 @@ false_ "clean removes rig"                          '[[ -e "$tmp/home/.local/bin
 true_  "clean leaves a link pointing elsewhere"     '[[ -L "$tmp/home/.local/bin/elsewhere" ]]'
 true_  "clean leaves a regular file"                '[[ -f "$tmp/home/.local/bin/gpx" ]]'
 
+true_  'rig --help prints the usage and exits 0' \
+    'bash "$rig" --help | grep -q "^rig - ripgit"'
+false_ 'rig without a command exits non-zero'        'bash "$rig" >/dev/null 2>&1'
+false_ 'an unknown command exits non-zero'           'bash "$rig" nope >/dev/null 2>&1'
+true_  'an unknown command prints nothing on stdout' '[[ -z $(bash "$rig" nope 2>/dev/null) ]]'
+
 mv "$tmp/offline" "$tmp/origin"
 source "$here/test-checkout.sh"
 

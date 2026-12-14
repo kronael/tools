@@ -354,7 +354,6 @@ Aliases (installed as symlinks):
 Flags: -z offline, -n dry-run, ? force fzf
 Checkout refuses -b/-B/-c/-C/--track/-t/--orphan; local refs detach.
 EOF
-    exit 1
 }
 
 dispatch(){
@@ -385,8 +384,9 @@ dispatch(){
         gw)   shift; git worktree "${@:-list}" ;;
         install)         cmd_install ;;
         aliases)         printf '%s\n' "${symlinks[@]}" ;;
-        -h|--help|help|"") usage ;;
-        *)  echo "error: unknown command: $1"; usage ;;
+        -h|--help|help) usage ;;
+        "") usage; exit 1 ;;
+        *)  echo "error: unknown command: $1" >&2; usage >&2; exit 1 ;;
     esac
 }
 
