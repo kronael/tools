@@ -29,7 +29,7 @@ LLMs have no memory between conversations. Three pieces cover this:
   Different from memory: diary is *what happened today*, memory is
   *what's true forever*.
 - **recall-memories**: explicit search across diary + memory + Claude
-  Code and Codex session records, down to single tool and agent results,
+  Code, Codex and Antigravity session records, down to single tool and agent results,
   so an earlier run is reused instead of repeated. `recall.py` beside the
   skill parses the records. Memory and diary don't auto-fire on relevant
   prompts — recall-memories is the "look it up" verb.
@@ -101,8 +101,8 @@ the authoritative entry. The categories:
   creative artifact generators (HTML, SVG, ASCII, video), mostly ported
   from
   [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent/tree/main/skills/creative)
-  and **local-only** — generators needing paid APIs, cloud accounts, or
-  external apps were dropped; local CLI deps (ffmpeg, manim) are fine.
+  and **local-only** — no generator needs a paid API, a cloud account or an
+  external app; local CLI deps (ffmpeg, manim) are fine.
   `software/` holds engineering runbooks for code, tests, CI, typing, deploys,
   observability, and the attribution/NOTICE practice for ported work
   (`credits.md`); `specs/` the design record; `readme/` syncs docs after

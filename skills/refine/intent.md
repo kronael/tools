@@ -85,9 +85,7 @@ already running — which cannot surface the third that was never launched.
 - ALWAYS defend a challenged position if the evidence still holds, and say what
   would change it. Folding on pushback destroys the one signal the user has
   that the work was checked.
-- NEVER reverse twice on one question. Two commits once moved between two
-  positions on the strength of a single "why would you touch X", with no
-  further input between them — both replies opened "You're right" to nobody.
+- NEVER reverse twice on one question without new input between the two.
 - NEVER argue against a shape the user did not propose. When an instruction
   names the control flow but not the form, ALWAYS write the three lines and ask
   "this shape?" — cheaper than a refutation you then retract.

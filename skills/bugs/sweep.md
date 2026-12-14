@@ -130,21 +130,3 @@ worktree sub's commits into main. NEVER `git cherry-pick` it.
 | Sub says "green", build actually broken | verify-the-artifact |
 | Parallel session's uncommitted edit captured by `git add -A` | explicit-file-list |
 | Audit finding accepted on its framing, direction was inverted | verify-a-finding-before-you-fix-it |
-
-Real incidents, one service project:
-- A dashboard auth guard was scaffolded but NEVER applied to routes — unwired
-  for weeks; only a full route audit caught it, not the original commit.
-- cherry-pick on worktree branches dropped reconciled bucket work off HEAD
-  twice in one session; required `git reflog` recovery both times.
-- Rebuilding an image without a required secret in `.env` crash-looped the
-  gateway; a "deployed successfully" sub report masked the actual state until
-  the 502s were noticed.
-
-Real incidents, one CLI project:
-- A commissioned CTO audit reported that a fix's ratio "reads backwards";
-  re-deriving which side of the pair was baseline showed the number was
-  right and only the prose sentence had the direction inverted — fixing the
-  claim as stated would have flipped a correct warning into an endorsement.
-- Two independent art-director subs disputed a font-fallback finding; settled
-  by measuring rendered ink-width in pixels against each candidate font's
-  known advance width, not by picking a side.

@@ -177,7 +177,7 @@ owns the final open-items pass within the accepted scope.
 Local commits are the default destination. A requested release uses
 `release`, and a requested PR uses `pr-draft`. A release the owner asked for
 happens once, after the last step — NEVER per step — and a pass they asked
-to release is not done at local commits. A push goes to the confirmed set as
+to release is not done at local commits. A push goes to the authorized refspec as
 the work needs it (WISDOM § Git). Push, PR creation and merge, publication
 and deployment follow WISDOM and their owning skills' gates. A ship brief
 cannot waive them.

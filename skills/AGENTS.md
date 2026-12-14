@@ -159,7 +159,4 @@ skills it replaces.
 2. Update the router dispatch table row.
 3. Add the mode's trigger keywords to router `when_to_use` if missing
    (keep trimmed — it preloads).
-4. If a dir or a file is removed or renamed, add its old path to `RETIRED` in
-   `../kronael/sync/reference.md` § Classify, so a sync moves the installed
-   copy aside without asking the owner about it.
-5. Per-skill edit notes live in that skill's own `AGENTS.md`.
+4. Per-skill edit notes live in that skill's own `AGENTS.md`.
