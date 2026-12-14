@@ -4,13 +4,14 @@ PREFIX ?= $(HOME)/.local/bin
 .PHONY: build test install clean
 
 build:
-	go build -o $(name) .
+	go build -o dist/$(name) .
 
 test:
-	go test .
+	go vet ./...
+	go test -race .
 
 install: build
-	install -m 755 $(name) $(PREFIX)/$(name)
+	install -m 755 dist/$(name) $(PREFIX)/$(name)
 
 clean:
-	rm -f $(name)
+	rm -rf dist

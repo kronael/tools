@@ -28,3 +28,5 @@ jobs:
             - run: make skills-frontmatter
             - run: make lints
             - run: python -m pytest -q skills/astgrep/test_check.py
+            - name: Scan the whole tree for secrets
+              run: pre-commit run gitleaks-tree --hook-stage manual --all-files

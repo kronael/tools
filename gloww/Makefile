@@ -1,11 +1,13 @@
-DEST = $(HOME)/.local/bin
+name = gloww
+PREFIX ?= $(HOME)/.local/bin
+
+.PHONY: test install clean
+
+test:
+	bash -n $(name)
 
 install:
-	mkdir -p $(DEST)
-	cp gloww $(DEST)/gloww
-	chmod +x $(DEST)/gloww
+	install -D -m 755 $(name) $(PREFIX)/$(name)
 
 clean:
-	rm -f $(DEST)/gloww
-
-.PHONY: install clean
+	rm -f $(PREFIX)/$(name)
