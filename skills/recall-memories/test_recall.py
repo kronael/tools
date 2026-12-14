@@ -969,3 +969,13 @@ def test_agy_meta_tolerates_null_or_odd_workspace_uris(tmp_path) -> None:
     con.close()
     homes = recall.Homes(claude=tmp_path / 'c', codex=tmp_path / 'x', agy=tmp_path)
     assert recall.agy_meta(homes) == {'a': ('t', [], ''), 'b': ('t', [], ''), 'c': ('t', [], '')}
+
+
+def test_agy_meta_reads_a_table_without_preview_or_title(tmp_path) -> None:
+    con = sqlite3.connect(tmp_path / 'conversation_summaries.db')
+    con.execute('create table conversation_summaries (conversation_id text, workspace_uris text)')
+    con.execute("insert into conversation_summaries values ('a', '[]')")
+    con.commit()
+    con.close()
+    homes = recall.Homes(claude=tmp_path / 'c', codex=tmp_path / 'x', agy=tmp_path)
+    assert recall.agy_meta(homes) == {'a': ('', [], '')}

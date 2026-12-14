@@ -656,14 +656,16 @@ def agy_meta(homes: Homes) -> dict[str, tuple[str, list[str], str]]:
     meta = {}
     for row in rows:
         try:
-            found = json.loads(row['workspace_uris'])
+            found = json.loads(row.get('workspace_uris'))
         except (TypeError, ValueError):
             found = []
         if not isinstance(found, list):
             found = []
         cwds = [uri_path(u) for u in found if isinstance(u, str)]
         parent = row.get('parent_conversation_id') or ''
-        meta[row['conversation_id']] = (row['title'] or row['preview'], cwds, parent)
+        if row.get('conversation_id'):
+            title = row.get('title') or row.get('preview') or ''
+            meta[row['conversation_id']] = (title, cwds, parent)
     return meta
 
 
@@ -789,11 +791,12 @@ def cmd_sessions(args: argparse.Namespace, homes: Homes) -> int:
         key = t.parent or t.session
         if t.agent:
             agents.setdefault(key, []).append(t)
+    mains = {t.session for t in loaded if not t.agent}
     rows = []
     for t in loaded:
-        if t.agent:
+        if t.agent and (t.parent or t.session) in mains:
             continue
-        subs = agents.get(t.session, [])
+        subs = [] if t.agent else agents.get(t.session, [])
         hits = count_hits(t, args.query)
         sub_hits = sum(count_hits(s, args.query) for s in subs)
         if args.terms and not hits + sub_hits:
