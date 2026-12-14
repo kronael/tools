@@ -98,11 +98,11 @@ Read-only. Prints a count per class and one line per path that needs a
 decision; exits 1 on a `BADKEEP`, `SYMLINK` or `UNRESOLVED` line. A live file
 identical to any committed version of its source path, including merge results, is an older install,
 not local work: it counts as `stale`. A `both` file whose three-way merge
-into the repo copy changes nothing is `merged`. A legacy nested
-`skills/<name>/<name>/` copy, or a path the source lacks whose live bytes
-are a committed version of that path, is `retired`: it moves aside with the
-old bundle and needs no answer. A live-edited file at such a path is
-`only-live`, which step 3 asks about. Caches and the `.claude/` scratch a session run inside a
+into the repo copy changes nothing is `merged`. A path the source lacks is
+`retired` when its live bytes equal the manifest's record of it, or, with no
+record, a committed version of that path: it moves aside with the old bundle
+and needs no answer. Any other file at such a path, an edited or a
+special one, is `only-live`, which step 3 asks about. Caches and the `.claude/` scratch a session run inside a
 bundle dir leaves are `junk`. A bundle dir the live tree lacks (a first sync,
 an older install) is skipped; a dir or file it cannot read, live or source,
 stops the run with one `Cannot read <path>` line and exit 1. A symlink is
@@ -175,11 +175,13 @@ def prefixes(rel):
     parts = rel.split('/')
     return ['/'.join(parts[:i]) for i in range(1, len(parts) + 1)]
 
-def retired(rel):  # committed bytes of a path the source lacks, or a legacy skills/<n>/<n>/ copy
-    parts = rel.split('/')
-    if len(parts) > 3 and parts[0] == 'skills' and parts[1] == parts[2]:
-        return True
-    return committed(rel, read(os.path.join(live, rel)))
+def retired(rel):  # a dropped path unedited since a sync installed it
+    p = os.path.join(live, rel)
+    if not os.path.isfile(p):  # a FIFO or socket is never read
+        return False
+    m = files.get('.claude/' + rel, {}).get('source_sha256')
+    data = read(p)
+    return sha(data) == m if m else committed(rel, data)
 
 def kept(rel):
     return any(p in keepset for p in prefixes(rel))
