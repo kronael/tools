@@ -10,7 +10,7 @@ status line.
 
 ```
 $ bhctl
-WH-1000XM5  connected  70%  hifi (LDAC)
+WH-1000XM5  connected  70%  hifi
 ```
 
 ## ELI13

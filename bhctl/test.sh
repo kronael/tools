@@ -25,6 +25,7 @@ mkstub pactl '#!/bin/sh
 exit 0'
 check "no headphones" "no paired headphones" "$(./bhctl 2>&1)"
 ./bhctl >/dev/null 2>&1; check "no headphones exits 1" "1" "$?"
+check "help needs no headphones" "bluetooth headphones control" "$(./bhctl -h)"
 
 mkstub bluetoothctl '#!/bin/bash
 case "$1 $2" in
@@ -41,7 +42,8 @@ case "$1 $2 $3" in
   "set-card-profile "*) echo "set $3" ;;
 esac'
 
-check "status connected"  "Cans  connected  70%  hifi (LDAC)" "$(./bhctl)"
+check "status connected"  "Cans  connected  70%  hifi" "$(./bhctl)"
+check "status names no codec" "0" "$(./bhctl | grep -c LDAC)"
 check "status mic mode"   "mic (narrowband)"      "$(PROF=headset-head-unit ./bhctl)"
 check "status off"        "Cans  off"             "$(CONN=no ./bhctl)"
 check "hifi sets a2dp"    "set a2dp-sink"         "$(./bhctl hifi)"

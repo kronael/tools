@@ -105,6 +105,7 @@ async def collect_group(client: TelegramClient, group: str) -> int:
             if not isinstance(m, Message):
                 continue
             f.write(json.dumps(msg_to_dict(m)) + '\n')
+            f.flush()
             fetched += 1
             if fetched % 200 == 0:
                 done = resume_id + fetched

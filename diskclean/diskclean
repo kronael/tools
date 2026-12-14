@@ -10,8 +10,7 @@ Lists ephemeral build and cache dirs, stalest first, and asks y/N before
 removing.
   -1        level 1: caches and build output inside projects under dir...
             (default)
-  -2        level 2: level 1, then global toolchains and tool caches
-            images
+  -2        level 2: level 1, then global toolchains, tool caches and images
   -k kinds  only these kinds (comma list); -k list prints the kinds table
   -o AGE    only candidates not used for AGE: 30d, 8w, 6m, 1y (bare number
             is days); default 30d at level 1, 0 at level 2

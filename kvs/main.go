@@ -4,7 +4,6 @@
 package main
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
 	"io"
@@ -119,7 +118,7 @@ func dispatch(store *Store, scope Scope, opts options, command string, args []st
 		}
 		value := args[1]
 		if value == "-" {
-			data, err := io.ReadAll(bufio.NewReader(os.Stdin))
+			data, err := io.ReadAll(os.Stdin)
 			if err != nil {
 				return exitError, err
 			}

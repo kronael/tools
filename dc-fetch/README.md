@@ -60,5 +60,5 @@ useful for picking a subset before committing to a full guild dump.
 
 Discord's per-route limit is 50/s for most endpoints; the default
 `--rate 2.0` (= 0.5s sleep between batches of 100 messages) stays well
-under. Crank it up if you're patient and want to be polite, down if
-you're impatient and willing to retry on 429.
+under. Lower it to be polite; raise it if you are impatient and willing to
+retry on 429.

@@ -21,7 +21,7 @@ when an app grabs the mic without triggering that, or leaves it stuck.
 The headphones are found automatically: the first paired device advertising
 an audio sink.
 
-  bhctl            WH-1000XM5  connected  70%  hifi (LDAC)
+  bhctl            WH-1000XM5  connected  70%  hifi
   bhctl mic        during a call the laptop does not switch by itself
   bhctl off        free them for your phone
 
@@ -29,6 +29,10 @@ If connecting fails with a page timeout, the headset has gone to standby -
 power-cycle it. Powering them on reconnects and picks hifi on its own.
 USAGE
 }
+
+case "$1" in
+    -h|--help|help) usage; exit 0 ;;
+esac
 
 MAC=$(for m in $(bluetoothctl devices Paired | cut -d' ' -f2); do
           bluetoothctl info "$m" | grep -q 'Audio Sink' && { echo "$m"; break; }
@@ -53,13 +57,12 @@ case "$1" in
     hifi) set_profile a2dp-sink ;;
     mic)  set_profile headset-head-unit ;;
     off)  bluetoothctl disconnect "$MAC" >/dev/null ;;
-    -h|--help|help) usage ;;
     "")   info=$(bluetoothctl info "$MAC")
           name=$(sed -n 's/\tName: //p' <<<"$info")
           if grep -q 'Connected: yes' <<<"$info"; then
               batt=$(sed -n 's/.*Battery Percentage: .*(\([0-9]*\))/\1/p' <<<"$info")
               prof=$(pactl list cards | grep -A200 "$CARD" | sed -n 's/.*Active Profile: //p' | head -1)
-              case $prof in a2dp*) mode="hifi (LDAC)" ;; headset*) mode="mic (narrowband)" ;; *) mode=$prof ;; esac
+              case $prof in a2dp*) mode="hifi" ;; headset*) mode="mic (narrowband)" ;; *) mode=$prof ;; esac
               echo "$name  connected  ${batt}%  $mode"
           else
               echo "$name  off  (laptop speakers)"

@@ -42,7 +42,8 @@ def dump_channel(bot, ch_id, ch_name, outdir, delay=0.5, limit=None):
         click.echo(f'{ch_name}: resuming after {after}', err=True)
     with open(path, 'a') as f:
         while limit is None or total < limit:
-            params = {'limit': 100, 'after': after}
+            batch = 100 if limit is None else min(100, limit - total)
+            params = {'limit': batch, 'after': after}
             url = f'https://discord.com/api/v9/channels/{ch_id}/messages'
             msgs = bot.s.get(url, params=params).json()
             if not isinstance(msgs, list) or not msgs:
@@ -53,7 +54,7 @@ def dump_channel(bot, ch_id, ch_name, outdir, delay=0.5, limit=None):
             total += len(msgs)
             after = msgs[-1]['id']
             click.echo(f'{ch_name}: {total} messages', err=True)
-            if len(msgs) < 100:
+            if len(msgs) < batch:
                 break
             time.sleep(delay)
     click.echo(f'{ch_name}: done ({total} new)', err=True)

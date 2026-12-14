@@ -231,7 +231,7 @@ func (s *Store) List(scope Scope, prefix string) ([]Entry, error) {
 }
 
 // Sessions returns the sessions of project with live keys, newest write first;
-// an empty project lists every project.
+// all lists every project.
 func (s *Store) Sessions(project string, all bool) ([]SessionRow, error) {
 	query := `SELECT project, session, count(*), max(updated) FROM kv
 		 WHERE session != '' AND (expires IS NULL OR expires > ?)`

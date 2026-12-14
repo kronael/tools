@@ -45,7 +45,7 @@ The proof uses the remote-tracking refs as they are, so fetch first. The last
 use of a worktree comes from file and git times only, because `git status`
 reads every file.
 
-## Level 2 removes global toolchains, caches, boxes and images
+## Level 2 removes global toolchains, caches and images
 
 Level 2 runs level 1, then lists the global dirs of kinds `rustup`,
 `platform-tools`, `pipenv` and `browsers` in the same table, with one y/N.
