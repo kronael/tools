@@ -80,7 +80,7 @@ Later syncs skip the questionnaire and apply step 5's always-apply set. ALWAYS c
    `M`: `same` (I = S), `stale` (I = M, or I is a committed source version: an
    older install), `edited` (S = M: only live changed), `both` (all three
    differ), `merged` (a `both` already in the repo), `no-base` (no `M`),
-   `kept`, `shadow`, `retired` (a dropped name, unedited), `only-live` (no
+   `kept`, `shadow`, `retired` (a dropped path, unedited), `only-live` (no
    source counterpart, not kept), `junk` (caches, a session's `.claude/`).
    Exit 1 = a `BADKEEP`, `SYMLINK` or `UNRESOLVED` line; step 3 settles each.
    Completion criterion: the class counts and every decision line printed.

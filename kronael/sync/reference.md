@@ -99,11 +99,10 @@ decision; exits 1 on a `BADKEEP`, `SYMLINK` or `UNRESOLVED` line. A live file
 identical to any committed version of its source path, including merge results, is an older install,
 not local work: it counts as `stale`. A `both` file whose three-way merge
 into the repo copy changes nothing is `merged`. A legacy nested
-`skills/<name>/<name>/` copy, or a path under a name the bundle shipped and
-dropped (`RETIRED`) whose live bytes are a committed version of that path, is
-`retired`: it moves aside with the old bundle and needs no answer. A
-live-edited file under a `RETIRED` name is `only-live`, which step 3 asks
-about. Caches and the `.claude/` scratch a session run inside a
+`skills/<name>/<name>/` copy, or a path the source lacks whose live bytes
+are a committed version of that path, is `retired`: it moves aside with the
+old bundle and needs no answer. A live-edited file at such a path is
+`only-live`, which step 3 asks about. Caches and the `.claude/` scratch a session run inside a
 bundle dir leaves are `junk`. A bundle dir the live tree lacks (a first sync,
 an older install) is skipped; a dir or file it cannot read, live or source,
 stops the run with one `Cannot read <path>` line and exit 1. A symlink is
@@ -115,7 +114,7 @@ go to `$RUN/classify/`. An empty or absent live bundle prints `no live bundle
 files`.
 
 ```sh
-PYTHONPATH="$RUN" python3 -B - <<'PY'
+python3 -B - <<'PY'
 import hashlib, json, os, re, subprocess, sys
 sys.path.insert(0, os.environ['RUN'])  # ahead of the CWD entry `python3 -` adds
 import keep
@@ -123,40 +122,6 @@ src, home, tmp = os.environ['SRC'], os.path.expanduser('~'), os.path.join(os.env
 live = os.path.join(home, '.claude')
 JUNK = {'__pycache__', '.pytest_cache', '.ruff_cache', '.claude'}
 WISDOM = 'skills/global/SKILL.md'
-RETIRED = {  # names the bundle shipped and dropped
-    *(f'skills/{n}' for n in (
-        'astra', 'fable', 'haiku', 'luna', 'opus', 'sonnet', 'terra',
-        '13yo-eval', 'agent-browser', 'assess', 'bash', 'ceo-eval', 'con',
-        'cont', 'create-architecture-diagram', 'create-ascii-art', 'credits',
-        'create-ascii-video', 'create-claude-design', 'create-code-presentation',
-        'create-design-md', 'create-eval', 'create-excalidraw', 'create-humanizer',
-        'create-manim-video', 'create-p5js', 'create-popular-web-designs', 'create-pretext',
-        'create-sketch', 'create-video-render', 'create-video-script', 'cto-eval',
-        'data-reports', 'design-eval', 'distill', 'doc-topology', 'docs-audit', 'eval-all', 'explore', 'eye-13yo',
-        'finalize-crate',
-        'gh-fix', 'gh-review', 'go-gl', 'hacker-eval', 'hiring-eval', 'later', 'markdown-converter',
-        'media-ingest', 'merge-trivial', 'onepager', 'oracle', 'red-eval',
-        'python', 'research-analysis', 'resolve', 'rust', 'settle', 'show-me', 'sol',
-        'software-engineering', 'speed-demo', 'sub', 'sync-tools-skills', 'testing',
-        'trader', 'typescript', 'useless', 'cli', 'data', 'service', 'serena',
-        'codemap', 'port-to-go', 'sweep', 'scavenge',
-    )),
-    'agents/distill.md', 'agents/improve.md', 'agents/learn.md', 'agents/readme.md',
-    'agents/refine.md', 'agents/visual.md',
-    'commands/caveman.md', 'commands/improve.md', 'commands/learn.md', 'commands/readme.md',
-    'commands/refine.md', 'commands/visual.md',
-    'hooks/context.py', 'hooks/extnudge.py', 'hooks/lib/toolchain.py', 'hooks/nudge.py',
-    'hooks/redirect.py', 'hooks/spec_lint.py', 'hooks/test_spec_lint.py',
-    'hooks/style_lint.py', 'hooks/test_style_lint.py',
-    'hooks/lib/caveman.py', 'hooks/reply_gate.py', 'hooks/test_reply_gate.py',
-    'output-styles/80-caveman.md',
-    'skills/CLAUDE.md',
-    'skills/create/CLAUDE.md',
-    'skills/software/CLAUDE.md',
-    'skills/refine/AGENTS.md', 'skills/refine/py.md', 'skills/refine/readme.md',
-    'skills/refine/software.md', 'skills/refine/sql.md', 'skills/refine/ts.md',
-    'skills/refine/tsx.md',
-}
 
 def read(p):
     try:
@@ -210,12 +175,11 @@ def prefixes(rel):
     parts = rel.split('/')
     return ['/'.join(parts[:i]) for i in range(1, len(parts) + 1)]
 
-def retired(rel):  # committed bytes under a dropped name, or a legacy skills/<n>/<n>/ copy
+def retired(rel):  # committed bytes of a path the source lacks, or a legacy skills/<n>/<n>/ copy
     parts = rel.split('/')
     if len(parts) > 3 and parts[0] == 'skills' and parts[1] == parts[2]:
         return True
-    return (any(p in RETIRED for p in prefixes(rel))
-            and committed(rel, read(os.path.join(live, rel))))
+    return committed(rel, read(os.path.join(live, rel)))
 
 def kept(rel):
     return any(p in keepset for p in prefixes(rel))
@@ -358,7 +322,7 @@ tar -C "$SRC" --exclude=__pycache__ --exclude=.pytest_cache --exclude=.ruff_cach
 awk 'n>=2 && (p || NF) {p=1; print} /^---$/{n++}' "$SRC/skills/global/SKILL.md" \
   > "$L/.kronael-sync-new/CLAUDE.md"
 trap - EXIT
-PYTHONPATH="$RUN" python3 -B - <<'PY' || { s=$?; [[ $s -ne 1 ]] || aside; exit "$s"; }
+python3 -B - <<'PY' || { s=$?; [[ $s -ne 1 ]] || aside; exit "$s"; }
 import ctypes, hashlib, json, os, re, shutil, signal, subprocess, sys, time
 sys.path.insert(0, os.environ['RUN'])  # ahead of the CWD entry `python3 -` adds
 import keep
@@ -525,7 +489,7 @@ jq -s '(.[0].permissions.deny // []) as $d
 ```
 
 After the merge, list every recommended key whose live value still differs
-(the step 5 completion criterion and the step 8 report read this list):
+(the step 5 completion criterion and the step 9 report read this list):
 
 ```sh
 jq -rn --slurpfile r "$SRC/settings-recommended.json" --slurpfile l ~/.claude/settings.json \
@@ -632,30 +596,6 @@ project `.codex/` config and enabled plugins — Kronael writes
   table once if absent. NEVER append a duplicate `[tui]` on repeat syncs.
   ALWAYS preserve unrelated keys and tables, including model settings,
   credentials, hooks and other TUI settings.
-  The shipped configuration:
-
-  ```toml
-  model = "gpt-6.2-sol"
-  model_reasoning_effort = "high"
-  check_for_update_on_startup = false
-
-  [analytics]
-  enabled = false
-
-  [feedback]
-  enabled = false
-
-  [features]
-  goals = false
-  daemon_auto_start = false
-
-  [tools.update_plan]
-  enabled = true
-
-  [tui]
-  status_line = ["model-name", "context-used", "five-hour-limit", "weekly-limit"]
-  ```
-
   The native footer shows context used and quota remaining; Claude's footer
   shows quota used. Codex omits quota windows when their data is unavailable.
   The native setting accepts an item array, not a command or custom format.
