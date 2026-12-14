@@ -121,6 +121,17 @@ def sibling(path: Path, rel: str, text: str = 'data\n') -> Path:
     return doc
 
 
+def test_hidden_and_ignored_siblings_are_not_orphans(tmp_path: Path) -> None:
+    """A pytest cache or ignored scratch inside a skill is state, not a sibling."""
+    subprocess.run(['git', 'init', '-q', str(tmp_path)], check=True)
+    (tmp_path / '.gitignore').write_text('tmp/\n')
+    path = make(tmp_path, VALID)
+    for name in '.pytest_cache', 'tmp':
+        (path.parent / name).mkdir()
+        (path.parent / name / 'README.md').write_text('# state\n')
+    assert findings(path) == []
+
+
 def test_unnamed_sibling_is_an_orphan(tmp_path: Path) -> None:
     path = make(tmp_path, VALID)
     sibling(path, 'lonely.md')
@@ -197,12 +208,12 @@ def test_absolute_home_path_fails(tmp_path: Path) -> None:
         assert 'skill-local-path' in rules(check_leaks(path), Severity.ERROR), leak
 
 
-def test_hooks_tree_ships_no_home_path() -> None:
+def test_hooks_tree_ships_no_home_path(pytestconfig: pytest.Config) -> None:
     """hooks/ runs on other machines, so a literal home path here is the leak."""
     home = str(Path.home())
     if not LOCAL_PATH.search(home):
         pytest.skip(f'{home} is a container HOME the lint exempts')
-    tree = Path(__file__).parent
+    tree = pytestconfig.rootpath
     leaking = [
         p.relative_to(tree).as_posix()
         for pattern in ('**/*.py', '**/*.md', '**/*.sh')
@@ -277,9 +288,11 @@ def test_every_doc_keeps_its_own_path_as_a_form() -> None:
 
 
 def run_lint(*paths: Path) -> subprocess.CompletedProcess[str]:
-    script = Path(__file__).with_name('skill_frontmatter_lint.py')
     return subprocess.run(
-        [sys.executable, str(script), *map(str, paths)], capture_output=True, text=True, check=False
+        [sys.executable, 'skill_frontmatter_lint.py', *map(str, paths)],
+        capture_output=True,
+        text=True,
+        check=False,
     )
 
 

@@ -72,7 +72,7 @@ PRELOADED = frozenset({'SKILL.md', 'CLAUDE.md', 'AGENTS.md'})
 # `ts.md`; it admits `/` so a path still starts after `../` or `~/`.
 PATH_TOKEN = re.compile(r'(?<![\w.-])[\w-][\w.-]*(?:/[\w.-]+)*\.md')
 LOCAL_PATH = re.compile(r'/(?:home|Users)/[A-Za-z0-9._-]{2,}')
-HISTORICAL_CHANGELOG = Path(__file__).resolve().parent.parent / 'CHANGELOG.md'
+HISTORICAL_CHANGELOG = Path('CHANGELOG.md').resolve()
 HISTORICAL_HOMES = frozenset({'/home/dockbox', '/home/claude'})
 SECRET = re.compile(
     r'sk-ant-[\w-]{8,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY'
@@ -363,7 +363,11 @@ def check_router(path: Path) -> list[Finding]:
 
 
 def sibling_docs(root: Path) -> set[str]:
-    return {p.relative_to(root).as_posix() for p in root.rglob('*.md') if p.name not in PRELOADED}
+    return {
+        p.relative_to(root).as_posix()
+        for p in visible_files(root, '*.md')
+        if p.name not in PRELOADED
+    }
 
 
 def suffixes(rel: str) -> list[str]:

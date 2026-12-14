@@ -3,9 +3,9 @@ import os
 import re
 import subprocess
 import sys
-from datetime import UTC
 from datetime import datetime
 from datetime import timedelta
+from datetime import timezone
 from pathlib import Path
 
 import pytest
@@ -14,12 +14,8 @@ from stop import emit
 from stop import project_slug
 from stop import rollups_due
 
-HOOK = Path(__file__).with_name('stop.py')
-ENV = {
-    k: v
-    for k, v in os.environ.items()
-    if k not in ('KRONAEL_HOOK_EVENT', 'KRONAEL_IN_CODEX', 'CLAUDE_EVAL', 'SHIP_ROLE')
-}
+HOOK = Path.cwd() / 'stop.py'
+ENV = {k: v for k, v in os.environ.items() if k not in ('CLAUDE_EVAL', 'SHIP_ROLE')}
 ENV.update(
     GIT_CONFIG_GLOBAL='/dev/null',
     GIT_AUTHOR_NAME='t',
@@ -40,7 +36,7 @@ def home(tmp_path_factory, monkeypatch) -> Path:
 def diary_path(home, tree):
     """~/.claude/projects/<slug of the main tree>/diary/YYYYMMDD.md."""
     slug = re.sub(r'[^A-Za-z0-9]', '-', str(Path(tree).resolve()))
-    day = datetime.now(tz=UTC).strftime('%Y%m%d')
+    day = datetime.now(tz=timezone.utc).strftime('%Y%m%d')
     return home / '.claude' / 'projects' / slug / 'diary' / f'{day}.md'
 
 
@@ -75,7 +71,7 @@ def git(repo, *args):
 def commit(repo, name, text, subject, age_hours=0):
     (repo / name).write_text(text)
     git(repo, 'add', name)
-    when = (datetime.now(tz=UTC) - timedelta(hours=age_hours)).isoformat()
+    when = (datetime.now(tz=timezone.utc) - timedelta(hours=age_hours)).isoformat()
     env = {**ENV, 'GIT_AUTHOR_DATE': when, 'GIT_COMMITTER_DATE': when}
     subprocess.run(
         ['git', 'commit', '-q', '-m', subject], cwd=repo, env=env, check=True, capture_output=True
@@ -133,13 +129,27 @@ def test_emit_post_tool_nudge_is_context(capsys) -> None:
     }
 
 
-def test_emit_post_tool_env_is_context(capsys, monkeypatch) -> None:
-    monkeypatch.setenv('KRONAEL_HOOK_EVENT', 'PostToolUse')
-    emit(['commit soon'], {})
+def test_periodic_post_tool_nudge_is_context(tmp_path, home) -> None:
+    repo = make_repo(tmp_path, home)
+    (repo / 'a.txt').write_text('one\ntwo\n')
+    (repo / '.git' / 'post_tool_nudge').write_text('0 0\n')
+    (home / '.claude' / 'hooks').symlink_to(Path.cwd())
+    payload = {'cwd': str(repo), 'hook_event_name': 'PostToolUse', 'session_id': 's1'}
 
-    output = json.loads(capsys.readouterr().out)
+    r = subprocess.run(
+        ['bash', str(HOOK.with_name('post_tool_nudge.sh'))],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        cwd=repo,
+        env=ENV,
+        check=True,
+    )
+
+    output = json.loads(r.stdout)
     assert 'decision' not in output
     assert output['hookSpecificOutput']['hookEventName'] == 'PostToolUse'
+    assert 'Uncommitted changes' in output['hookSpecificOutput']['additionalContext']
 
 
 def test_dirty_tree_blocks(tmp_path, home) -> None:
@@ -171,7 +181,7 @@ def test_ship_judging_role_is_silent(tmp_path, home) -> None:
     repo = make_repo(tmp_path, home)
     (repo / 'a.txt').write_text('one\ntwo\n')
     diary = diary_path(home, repo)
-    stale = (datetime.now(tz=UTC) - timedelta(hours=2)).timestamp()
+    stale = (datetime.now(tz=timezone.utc) - timedelta(hours=2)).timestamp()
     os.utime(diary, (stale, stale))
 
     assert run_hook(repo, env={'SHIP_ROLE': 'planner'}) is None
@@ -193,12 +203,12 @@ def test_outside_a_git_repo_is_silent(tmp_path) -> None:
 def test_clean_repo_with_a_fresh_diary_is_silent(tmp_path, home) -> None:
     repo = make_repo(tmp_path, home)
     assert run_hook(repo) is None
-    assert run_hook(repo, env={'KRONAEL_HOOK_EVENT': 'PostToolUse'}) is None
+    assert run_hook(repo, hook_event_name='PostToolUse') is None
 
 
 def last_week_days():
     """The seven YYYYMMDD of the last completed ISO week, and its label."""
-    today = datetime.now(tz=UTC).date()
+    today = datetime.now(tz=timezone.utc).date()
     monday = today - timedelta(days=today.weekday() + 7)
     return [(monday + timedelta(days=i)).strftime('%Y%m%d') for i in range(7)], monday.strftime(
         '%G-W%V'
@@ -226,7 +236,7 @@ def test_week_rollup_nudged_until_the_week_file_exists(tmp_path, home) -> None:
 def test_month_rollup_nudged_from_a_week_file_of_last_month(tmp_path, home) -> None:
     repo = make_repo(tmp_path, home)
     diary = diary_path(home, repo).parent
-    first = datetime.now(tz=UTC).date().replace(day=1)
+    first = datetime.now(tz=timezone.utc).date().replace(day=1)
     last_month = first - timedelta(days=1)
     mid = last_month.replace(day=15)
     week_of_mid = mid.strftime('%G-W%V')
@@ -238,7 +248,7 @@ def test_month_rollup_nudged_from_a_week_file_of_last_month(tmp_path, home) -> N
     out = run_hook(repo)
 
     final_monday = last_month - timedelta(days=last_month.weekday())
-    if datetime.now(tz=UTC).date() < final_monday + timedelta(days=7):
+    if datetime.now(tz=timezone.utc).date() < final_monday + timedelta(days=7):
         assert out is None
         return
 
@@ -256,7 +266,7 @@ def test_day_files_outside_automatic_periods_nudge_nothing(tmp_path, home) -> No
     diary = diary_path(home, repo).parent
     days, _ = last_week_days()
     before = (
-        datetime.strptime(days[0], '%Y%m%d').replace(tzinfo=UTC) - timedelta(days=70)
+        datetime.strptime(days[0], '%Y%m%d').replace(tzinfo=timezone.utc) - timedelta(days=70)
     ).strftime('%Y%m%d')
     (diary / f'{before}.md').write_text('---\nsummary: older\n---\n')
     (diary / '20260101-report.md').write_text('companion\n')
@@ -285,7 +295,9 @@ def test_day_files_outside_automatic_periods_nudge_nothing(tmp_path, home) -> No
 def test_month_requires_complete_monday_owned_weeks(tmp_path, date, files, expected):
     for name in files:
         (tmp_path / f'{name}.md').touch()
-    assert rollups_due(tmp_path, datetime.fromisoformat(date).replace(tzinfo=UTC)) == expected
+    assert (
+        rollups_due(tmp_path, datetime.fromisoformat(date).replace(tzinfo=timezone.utc)) == expected
+    )
 
 
 def test_missing_diary_warns_without_writing_a_file(tmp_path, home) -> None:
@@ -302,7 +314,7 @@ def test_missing_diary_warns_without_writing_a_file(tmp_path, home) -> None:
 def test_stale_diary_warns_without_touching_the_file(tmp_path, home) -> None:
     repo = make_repo(tmp_path, home)
     diary = diary_path(home, repo)
-    stale = (datetime.now(tz=UTC) - timedelta(hours=2)).timestamp()
+    stale = (datetime.now(tz=timezone.utc) - timedelta(hours=2)).timestamp()
     os.utime(diary, (stale, stale))
     before = diary.read_text()
 
@@ -315,15 +327,15 @@ def test_stale_diary_warns_without_touching_the_file(tmp_path, home) -> None:
 def test_diary_nudge_repeats_only_after_the_interval(tmp_path, home) -> None:
     repo = make_repo(tmp_path, home)
     diary = diary_path(home, repo)
-    stale = (datetime.now(tz=UTC) - timedelta(hours=2)).timestamp()
+    stale = (datetime.now(tz=timezone.utc) - timedelta(hours=2)).timestamp()
     os.utime(diary, (stale, stale))
 
     assert 'Diary not updated' in run_hook(repo)['reason']
     assert run_hook(repo) is None
-    assert run_hook(repo, env={'KRONAEL_HOOK_EVENT': 'PostToolUse'}) is None
+    assert run_hook(repo, hook_event_name='PostToolUse') is None
 
     stamp = repo / '.git' / 'claude-diary-nudge'
-    old = datetime.now(tz=UTC).timestamp() - NUDGE_INTERVAL
+    old = datetime.now(tz=timezone.utc).timestamp() - NUDGE_INTERVAL
     os.utime(stamp, (old, old))
 
     assert 'Diary not updated' in run_hook(repo)['reason']
@@ -333,7 +345,7 @@ def test_diary_in_the_repo_does_not_count(tmp_path) -> None:
     git(tmp_path, 'init', '-q')
     commit(tmp_path, 'a.txt', 'one\n', 'feat: first')
     (tmp_path / '.diary').mkdir()
-    (tmp_path / datetime.now(tz=UTC).strftime('.diary/%Y%m%d.md')).write_text('# today\n')
+    (tmp_path / datetime.now(tz=timezone.utc).strftime('.diary/%Y%m%d.md')).write_text('# today\n')
 
     out = run_hook(tmp_path)
 

@@ -147,8 +147,8 @@ The `proceed-in-sandbox` runtime behavior is unverified.
    `/wisdom`, `pyproject.toml` → `/py`, `Makefile` → `/mk`,
    `Dockerfile`/compose/workflows → `/ops`), then extension via
    `EXT_SKILLS` (`.rs` → `/rs`, `.html` → `/htmx`, ...).
-4. Dedupe per session+file via `~/.claude/tmp/extnudge/{sid}.txt` so
-   each nudge fires once.
+4. Dedupe per session+file via the stamp `extnudge-{session_id}` in
+   `~/.claude/state` (`lib/state.py`) so each nudge fires once.
 5. Emit "Editing/reading <file> — follow <skill> conventions.", plus
    " Read ~/.claude/skills/software/code.md first." when the skill is in
    `CODE_SKILLS`.

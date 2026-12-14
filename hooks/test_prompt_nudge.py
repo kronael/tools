@@ -6,7 +6,6 @@ import time
 import codex_hook
 import prompt_nudge
 import pytest
-from prompt_nudge import explicit_route
 from prompt_nudge import main
 from prompt_nudge import route_with_trigger
 
@@ -15,6 +14,10 @@ from prompt_nudge import route_with_trigger
 def state_root(tmp_path, monkeypatch):
     monkeypatch.setenv('KRONAEL_HOOK_STATE', str(tmp_path / 'state'))
     monkeypatch.setenv('HOME', str(tmp_path))
+
+
+def explicit_route(prompt):
+    return route_with_trigger(prompt)[0]
 
 
 def run(monkeypatch, capsys, prompt, session_id='sess'):

@@ -44,7 +44,7 @@ def count_lines(message):
 
 def table_widths(message):
     tables, rows = [], []
-    text = LINK.sub(r'\1', FENCE.sub('', message)).strip()
+    text = prose(message).strip()
     for line in [*text.split('\n'), '']:
         row = line.strip()
         if row.startswith('|'):

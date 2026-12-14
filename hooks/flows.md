@@ -9,15 +9,14 @@ Input, output and state for the shared hook scripts.
 `hook_event(data)`, which reads the event key across all three spellings.
 
 `local.py`, `memory_nudge.py`, `prompt_nudge.py`, `pretool_nudge.py`,
-`reclaude.py` and `caveman.py` import it as `lib.state`, resolved from the
-hook script's own directory (`sys.path[0]`), so an install that omits the
-directory tracebacks on every prompt and every tool call. `stop.py`
-imports nothing from it: it carries its own `hook_event`, which checks
-`KRONAEL_HOOK_EVENT` before the three payload keys.
+`reclaude.py`, `caveman.py`, `stop.py` and `agy_hook.py` import it as
+`lib.state`, resolved from the hook script's own directory (`sys.path[0]`), so
+an install that omits the directory tracebacks on every prompt, tool call and
+stop.
 
 ## codex_hook.py (Codex adapter)
 
-**Input:** Codex hook JSON, which may use Codex field names.
+**Input:** Codex hook JSON, which may use Codex field names; env `KRONAEL_CODEX_HOOK_DEBUG` forwards the target's stderr.
 **Output:** delegated hook stdout.
 
 **Flow:**
@@ -187,8 +186,8 @@ otherwise silent. Always exits 0 — never blocks a tool call.
    parse as none.
 2. Increment the call counter.
 3. At 100 calls or 600 s, reset state and pipe the original payload to
-   `stop.py` with `KRONAEL_HOOK_EVENT=PostToolUse`, so the commit/diary nudge
-   also fires mid-session as advisory context.
+   `stop.py`, which reads the `PostToolUse` event from it, so the commit/diary
+   nudge also fires mid-session as advisory context.
 
 ## local.py (UserPromptSubmit + PreCompact)
 
@@ -227,8 +226,9 @@ unwired.
 
 ## stop.py (Stop)
 
-**Input:** JSON with `cwd`, `session_id`, `stop_hook_active`; env
-`SHIP_ROLE`, `CLAUDE_EVAL`, `KRONAEL_HOOK_EVENT`.
+**Input:** JSON with `cwd`, `session_id`, `stop_hook_active` and hook event
+identity (`hook_event`/`hook_event_name`/`hookEventName`, read via
+`lib/state.py`); env `SHIP_ROLE`, `CLAUDE_EVAL`.
 **Output:** `{"decision": "block", "reason": "..."}` on real Stop,
 advisory `hookSpecificOutput.additionalContext` on PostToolUse, or silent.
 

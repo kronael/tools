@@ -136,10 +136,6 @@ def route_with_trigger(prompt):
     return None, None
 
 
-def explicit_route(prompt):
-    return route_with_trigger(prompt)[0]
-
-
 def first_prompt_of_session(session_id):
     """True the first time a session submits a prompt, recording a marker so
     later prompts stay silent. False when the marker exists or cannot be

@@ -24,6 +24,7 @@ from gh_text_lint import command_reason
 from gh_text_lint import mark_heredocs
 from gh_text_lint import shell_substitutions
 from lib.state import hook_event
+from lib.state import session_state
 
 MARKDOWN_TOOLS = frozenset({'Write', 'Edit', 'MultiEdit'})
 RUMDL_TIMEOUT_S = 5
@@ -786,11 +787,7 @@ def main() -> None:
             print(json.dumps(result))
         return
 
-    session = str(data.get('session_id') or 'default').replace('/', '_').replace('\\', '_')
-    cache_dir = os.path.expanduser('~/.claude/tmp/extnudge')
-    cache_file = os.path.join(cache_dir, f'{session}.txt')
-    with contextlib.suppress(OSError):
-        os.makedirs(cache_dir, exist_ok=True)
+    cache_file = session_state('extnudge', data.get('session_id')) or os.devnull
     texts = []
     if result:
         path = extract_path(data)

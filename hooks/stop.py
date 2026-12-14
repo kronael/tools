@@ -11,9 +11,11 @@ import os
 import re
 import subprocess
 import sys
-from datetime import UTC
 from datetime import datetime
 from datetime import timedelta
+from datetime import timezone
+
+from lib.state import hook_event
 
 NUDGE_INTERVAL = 600
 
@@ -114,17 +116,6 @@ def nudge_due(stamp, now):
     return now.timestamp() - os.path.getmtime(stamp) >= NUDGE_INTERVAL
 
 
-def hook_event(data):
-    env_event = os.environ.get('KRONAEL_HOOK_EVENT')
-    if env_event:
-        return env_event
-    for key in 'hook_event', 'hook_event_name', 'hookEventName':
-        value = data.get(key)
-        if isinstance(value, str) and value:
-            return value
-    return ''
-
-
 def emit(parts, data):
     reason = '\n'.join(parts)
     if hook_event(data) == 'PostToolUse':
@@ -215,7 +206,7 @@ def main():
         sys.exit(0)
 
     cwd = data.get('cwd', '.')
-    now = datetime.now(tz=UTC)
+    now = datetime.now(tz=timezone.utc)
     parts = [] if data.get('stop_hook_active') else nudges(cwd, now)
     if parts:
         emit(parts, data)

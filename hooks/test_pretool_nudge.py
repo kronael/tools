@@ -776,6 +776,13 @@ def bash(command: str, cwd: Path) -> dict:
     return {'tool_name': 'Bash', 'cwd': str(cwd), 'tool_input': {'command': command}}
 
 
+def test_main_keeps_its_cache_under_the_hook_state_root(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv('KRONAEL_HOOK_STATE', str(tmp_path / 'state'))
+    start = make_repo(tmp_path / 'start')
+    run_main(monkeypatch, capsys, bash('ls', start))
+    assert (tmp_path / 'state' / 'extnudge-s1').is_file()
+
+
 def test_rules_loader_injects_a_cd_target_repo_once(tmp_path, monkeypatch, capsys) -> None:
     monkeypatch.setenv('HOME', str(tmp_path / 'home'))
     start = make_repo(tmp_path / 'start', 'start rules\n')

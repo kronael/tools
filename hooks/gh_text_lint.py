@@ -80,13 +80,12 @@ PREFIX = (
     r'(?:(?:env|command|exec|timeout|sudo|nice|nohup)[ \t]+(?:\S+[ \t]+)*?)?'
     r'(?:\S*/)?'
 )
-GH_OPTIONS = r'(?:[ \t]+(?:--repo[ =]|-R[ \t]*)\S+)*\s+'
 REPO_OPTIONS = r'(?:[ \t]+(?:--repo[ =]|-R[ \t]*)\S+)*\s+'
 GH = (
     r'(?:^|[;&|({\n!]|\$\(|\b(?:if|then|else|elif|do|while|until)\s)\s*'
     + PREFIX
     + r'(?P<gh>gh'
-    + GH_OPTIONS
+    + REPO_OPTIONS
 )
 API = GH + r"""api\b(?:[^'"\n|;&]|'[^']*'|"(?:[^"\\]|\\.)*")*(?:['"][^\s'"]*)?"""
 GRAPHQL_ENDPOINT = r"""(?:https?://[^\s/'"]+)?/?graphql/?(?:\?[^\s'"]*)?"""
@@ -102,7 +101,7 @@ POSTS = (
     (re.compile(API + r'\bpulls/\d+(?![\w/]))'), Kind.PR, False),
     (re.compile(API + r'\bissues/\d+(?![\w/]))'), Kind.ISSUE, False),
 )
-CLI_REVIEW = re.compile(r'^gh' + GH_OPTIONS + r'pr' + REPO_OPTIONS + r'review\b')
+CLI_REVIEW = re.compile(r'^gh' + REPO_OPTIONS + r'pr' + REPO_OPTIONS + r'review\b')
 API_REVIEW = re.compile(r'/pulls/[^/\s]+/reviews(?:/[^/\s]+/events)?/?(?:\?\S*)?$')
 GRAPHQL_REVIEW = re.compile(r'\b(?:submit|add)PullRequestReview\s*\(')
 HEREDOC = re.compile(r"""(?<!<)<<(?!<)-?[ \t]*((?:\w+|'[^']*'|"[^"]*"|\\.)+)[^\n]*\n""")
@@ -379,7 +378,7 @@ def github_action(segment: str, docs: list[str], cwd: str) -> Action:
         for index, value in enumerate(values):
             word = word.replace(f'\x00q{index}\x00', value)
         tokens.append(word)
-    if re.match(r'^gh' + GH_OPTIONS + r'pr' + REPO_OPTIONS + r'merge\b', segment):
+    if re.match(r'^gh' + REPO_OPTIONS + r'pr' + REPO_OPTIONS + r'merge\b', segment):
         words = iter(tokens)
         for word in words:
             if word in {'--subject', '-t', '--body', '-b', '--author-email', '--repo', '-R'}:
@@ -413,7 +412,7 @@ def github_action(segment: str, docs: list[str], cwd: str) -> Action:
         if help_requested:
             return Action.NONE
         return Action.SUBMIT if findings and not approval else Action.APPROVE
-    if not re.match(r'^gh' + GH_OPTIONS + r'api\b', segment):
+    if not re.match(r'^gh' + REPO_OPTIONS + r'api\b', segment):
         return Action.NONE
     graphql = any(re.fullmatch(GRAPHQL_ENDPOINT, t) for t in tokens)
     endpoint = next((t for t in tokens if API_REVIEW.search(t)), '')

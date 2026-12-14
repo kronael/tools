@@ -16,7 +16,7 @@ Host sync installs agy only after the user confirms that account data
 collection is off. Sync bridges an agy that runs without asking to install it.
 A trusted qemubox guest merges the agy hook group at boot if the bundle
 supplies it. [Host sync steps](../kronael/sync/reference.md#external-tool-commands-step-7)
-· [Guest setup](../qemubox/README.md#what-crosses-into-the-vm).
+· [Guest setup](../qemubox/reference.md#what-crosses-into-the-vm).
 
 `statusline.py` is the status-line command `settings-recommended.json` sets:
 model, context use, and the 5-hour and weekly limits in whole percent.
@@ -75,13 +75,12 @@ brief mode the user reads only `SendUserMessage` calls; plain assistant text
 stays in the detail view. `"CLAUDE_CODE_BRIEF": "1"` in the `env` of
 `~/.claude/settings.json` turns brief mode on, and `settings-recommended.json`
 sets it. `claude --brief` and `"defaultView": "chat"` work only on an account
-that has Claude Code's `tengu_kairos_brief` gate. The hook counts the words and characters of the call's
-`message` outside code fences, a link by its text. The ceiling is the hard
-ceiling of `../skills/caveman/SKILL.md` § Budget, 50 words, and the hook's
-own 400 characters, plus 20% slack for the agent's own miscount. A longer
-message is denied with one line, `Too long: 61 words, limit 60. override
-with <key>`, and Claude Code does not deliver a denied message, so the user
-reads one copy.
+that has Claude Code's `tengu_kairos_brief` gate. The hook counts the words and non-empty lines of
+the call's `message` outside code fences, a link by its text, and measures each table's drawn width.
+The ceiling is the hard ceiling of `../skills/caveman/SKILL.md` § Budget, 50 words and 6 lines, with
+20% slack on the words for the agent's own miscount, and 80 columns for a table. A longer message is
+denied with one line, `Too long: 61 words, limit 60. Cut it, or resend with this first line:
+override with <key>`, and Claude Code does not deliver a denied message, so the user reads one copy.
 
 Each denial names a random one-time key. A resend whose first line is
 `override with <key>` passes up to three times the ceiling, and the hook removes
@@ -148,7 +147,7 @@ periodic `PostToolUse`, the same checks emit advisory
 Today's entry is `~/.claude/projects/<slug>/diary/YYYYMMDD.md` (UTC date),
 keyed on the repo's main worktree — the first entry of `git worktree list`,
 so every linked worktree reads the same file (rule: `../skills/diary/SKILL.md`
-§ Where it lives; detail: ARCHITECTURE.md). A diary inside the repo does not
+§ Where it lives; detail: `flows.md` § stop.py). A diary inside the repo does not
 count.
 
 A `git status` that fails inside a repo blocks with its stderr — the tree is
@@ -175,7 +174,7 @@ subagent's report included. The request asks for the pass before that turn's
 work and for the turn to end on the answer to the user. The request covers
 qualifying durable memory only. It does not authorize skill or lint edits or
 prove that learn ran. Codex does not wire this hook.
-Delivery, timing and state: [memory nudge flow](ARCHITECTURE.md#memory_nudgepy-sessionstart-compact--userpromptsubmit).
+Delivery, timing and state: [memory nudge flow](flows.md#memory_nudgepy-sessionstart-compact--userpromptsubmit).
 
 ## Tests
 
@@ -186,6 +185,7 @@ make test        # from hooks/; make test-all is the verbose run
 Runs the Makefile's `TEST_FILES` through `uvx --with pyyaml pytest` when
 `uvx` is on PATH, since the frontmatter-lint test imports `yaml`; otherwise
 through the first `pytest` on PATH (else `~/.local/bin/pytest`), which needs
-PyYAML for that file. TEST.md has the manual smoke tests.
+PyYAML for that file.
 
-See [hook architecture](ARCHITECTURE.md) for each hook's input, output and flow.
+See [hook architecture](ARCHITECTURE.md) for the wiring and the command checks, and
+[hook flows](flows.md) for each hook's input, output and state.
