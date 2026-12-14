@@ -11,7 +11,7 @@ test:
 	go test -race .
 
 install: build
-	install -m 755 dist/$(name) $(PREFIX)/$(name)
+	install -D -m 755 dist/$(name) $(PREFIX)/$(name)
 
 clean:
 	rm -rf dist
