@@ -30,7 +30,7 @@ make test          # PROJECTS plus the skill script tests in Makefile's test tar
 make test-<dir>    # one project, e.g. make test-udfix
 make workflows     # regenerate PROJECTS from */Makefile (test+clean targets)
 make gen-ci        # regenerate .github/workflows/ from .github/templates/
-make clean         # clean projects + sweep __pycache__
+make clean         # project cleans + __pycache__ sweep; uninstalls bhctl gloww qemubox rig socksium
 make lints         # prove co-located ast-grep lint rules against fixtures
 make skills-frontmatter-fix  # auto-fix loose SKILL.md YAML
 ```
@@ -75,7 +75,7 @@ Critical sync rules (full table: `ARCHITECTURE.md#sync-strategies`):
   `skills/AGENTS.md` § Agent definitions owns them.
 - **Hooks** (`hooks/*.py`, `hooks/*.sh`) wire lifecycle events. Wiring is
   defined in `settings-recommended.json`; per-hook data flow in
-  `hooks/ARCHITECTURE.md`.
+  `hooks/flows.md`.
 
 ## Repo-specific conventions
 

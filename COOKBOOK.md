@@ -195,5 +195,5 @@ last session. A trusted key uses `command="bash -ic 'cd ~/src && exec qemubox mz
 ## See also
 
 - [rig/README.md](rig/README.md) — full flag reference
-- [qemubox/README.md](qemubox/README.md) — VM config and mounts
+- [qemubox/reference.md](qemubox/reference.md) — VM config and mounts
 - [skills/README.md](skills/README.md) — skill rationale and workflow diagram

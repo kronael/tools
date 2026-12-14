@@ -15,6 +15,7 @@ settings-recommended.json   user-side settings to merge into ~/.claude/settings.
 codex-hooks.json            Codex hook wiring, copied to ~/.codex/hooks.json
 arizuko.yml                 arizuko package manifest (kronael-tools)
 codex/AGENTS.md             Kronael block merged into ~/.codex/AGENTS.md
+codex/config.toml           Codex keys a sync merges into ~/.codex/config.toml
 RECLAUDE.md                 installed as ~/.claude/RECLAUDE.md; reclaude.py reads it at PreCompact, whose output Claude discards (BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL)
 AGENTS.md                   repo conventions for Codex and Claude Code; CLAUDE.md links to it
 COOKBOOK.md                 daily git recipes (detached HEAD with rig)
@@ -86,8 +87,8 @@ agent's guest:
   a Stop on a host diary, `memory_nudge.py` requests a host memory pass, and
   `local.py` and `reclaude.py` read files the guest lacks.
 - `speclint`: built with uv into the package, at `/usr/local/bin/speclint`.
-- No manual: the root `AGENTS.md` and its `CLAUDE.md` link hold this repo's
-  conventions, so the step removes both from the package.
+- No manual: the root `CLAUDE.md` holds this repo's conventions, so the step
+  removes it from the package.
 
 ## Why hybrid (plugin + sync step)
 
@@ -160,9 +161,9 @@ rationale, and workflow diagram: [`skills/README.md`](skills/README.md).
 owns them.
 
 **Hooks** share script implementations across Claude Code, Codex, pi and
-Antigravity. Per-harness wiring and per-hook data flow:
-[`hooks/README.md`](hooks/README.md),
-[`hooks/ARCHITECTURE.md`](hooks/ARCHITECTURE.md).
+Antigravity. Per-harness wiring: [`hooks/README.md`](hooks/README.md),
+[`hooks/ARCHITECTURE.md`](hooks/ARCHITECTURE.md). Per-hook data flow:
+[`hooks/flows.md`](hooks/flows.md).
 
 ## Org overlays
 

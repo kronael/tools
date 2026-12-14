@@ -7,12 +7,6 @@
   not pi's JSONL sessions, so recall under pi cannot find a prior pi session.
   **Fix:** add a pi reader beside the agy one.
 
-- **RECALL-AGY-SEARCH-FLATTENS-SUBAGENTS** (LOW, correctness) — found
-  2026-12-13, release audit. `recall.py` `digest` lists an agy subagent under
-  its parent, while `sessions` search returns the child as a main session and
-  omits the parent. **Fix:** load `parent_conversation_id` once with the
-  metadata and use it in both.
-
 - **STRICT-TYPING-STATES-A-DEFAULT** (LOW, docs) — CONFIRMED 2026-11-10.
   `skills/software/strict-typing.md` § basedpyright lists
   `enableTypeIgnoreComments = false` among "only the non-default lines" with
@@ -33,15 +27,19 @@
   input loaded before the run; (b) keep. **Default if nothing is decided:**
   (b). No test — docs.
 
-- **TOOLS-PYTHON-LINT-DEBT** (LOW, config) — bundled checks report thirteen
-  existing violations outside lint fixtures: four predicate names in
-  `hooks/pretool_nudge.py:335` and `skills/recall-memories/recall.py:161,169,802`,
-  two exception names in `hooks/test_hooks.py:60` and
-  `skills/create/diagram/excalidraw/scripts/upload.py:121`, and seven tuple
-  assignments in `skills/create/video/render/examples/`. **Fix:** rename the
+- **TOOLS-PYTHON-LINT-DEBT** (LOW, config) — the bundled structural
+  checks report existing violations outside lint fixtures: five predicate
+  names (`hooks/agy_hook.py`, `hooks/pretool_nudge.py`, three in
+  `skills/recall-memories/recall.py`), one exception name
+  (`skills/create/diagram/excalidraw/scripts/upload.py`), six conditional
+  `None` returns (`hooks/agy_hook.py`, `hooks/pretool_nudge.py`,
+  `hooks/skill_frontmatter_lint.py` and three hook tests) and nine tuple
+  assignments (`hooks/caveman.py`, `skills/recall-memories/test_recall.py`,
+  seven in `skills/create/video/render/examples/`). **Fix:** rename the
   bindings and split independent assignments when those files are touched.
-  Reproduce with `python3 skills/astgrep/check.py --scan hooks/ skills/recall-memories/
-  skills/create/`; no test — config, the structural checks expose the debt.
+  Reproduce with `python3 skills/astgrep/check.py --scan hooks/
+  skills/recall-memories/ skills/create/`; no test — config, the structural
+  checks expose the debt.
 
 - **MK-REPO-MAKEFILES-KEEP-HELP-TARGETS** (LOW, docs) — owner decision.
   `skills/mk/SKILL.md` § No help target bans a `help` target,
@@ -51,13 +49,6 @@
   the one-line descriptions, or exempt the toolkit in the skill; no test — the
   skill text and the Makefiles.
 
-- **CONFIRMED-SET-POINTERS-DANGLE** (LOW, docs) — CONFIRMED at HEAD
-  2026-11-12. `skills/gh-comment/SKILL.md:173`, `skills/review/take.md:80`,
-  `skills/refine/SKILL.md:176` and `skills/ship/SKILL.md:175` send a push to
-  "the confirmed set (WISDOM § Git)"; `skills/global/SKILL.md` § Git has no
-  such term, its rule is "Push only the authorized refspec". **Fix:** name
-  the authorized refspec in the four files. No test — docs.
-
 - **FORM-SIZE-GUIDANCE-DIVERGES** (LOW, design) — needs sign-off.
   `skills/writing/page.md` asks reviewers for five font sizes at most;
   `skills/create/form.md` evaluates distinct rendered sizes against a limit
@@ -65,17 +56,6 @@
   **Options:** (a) one shared threshold; (b) document different scopes.
   **Default if nothing is decided:** retain each page's review criteria.
   No test — design.
-
-- **RECALL-UNREADABLE-TRANSCRIPT** (MED, correctness) — CONFIRMED 2026-10-06.
-  `skills/recall-memories/recall.py` `read_records` (~250) opens every
-  transcript under `~/.claude/projects/` and lets a `PermissionError` escape:
-  one unreadable file kills every `results` search, scoped or `-a`. Here it is
-  `~/.claude/projects/-/399a5e4c-d151-43d2-8aeb-292ba1c6b8a1.jsonl`, in a
-  root-owned dir a session run as root from `/` left.
-  Reproduce: `python3 ~/.claude/skills/recall-memories/recall.py results -t
-  Agent 'NEEDS TELLING'`. A dangling symlink to a subagent transcript in a
-  container home stops it the same way with `FileNotFoundError` (2026-10-21).
-  **Fix:** catch `OSError`, skip the file with one stderr line naming it.
 
 - **SYNC-CDPATH-NO-OPT-OUT** (LOW, design) — proposed. `kronael/sync`
   step 8 writes the CDPATH block on every sync (`SKILL.md` step 8,
@@ -421,9 +401,8 @@
 - **SYNC-COMMANDS-DIR-SHIPS-EMPTY** (LOW, design) — owner decision. The bundle
   ships no slash command, and `kronael/sync` owns `~/.claude/commands/` all the
   same: § Swap builds an empty `commands/` and copies the keep-list entries
-  into it, and `RETIRED` lists six `commands/*.md` names. **Options:** (a) drop
-  `commands` from `keep.DIRS` and the swap `PATHS`, and the six `RETIRED`
-  lines with it. `~/.claude/commands/` is then the user's own and sync never
+  into it. **Options:** (a) drop `commands` from `keep.DIRS` and the swap
+  `PATHS`. `~/.claude/commands/` is then the user's own and sync never
   reads it. Cost: a `.keep` line under `commands/` turns into `BADKEEP`, and an
   install that still has `commands/caveman.md` keeps that file (the `caveman`
   skill wins the `/caveman` name). (b) stay. **Default if nothing is
@@ -550,13 +529,28 @@
   (b) keep. **Default if nothing is decided:** (b). No test — duplication.
 
 - **SYNC-RETIRED-NEEDS-GIT-HISTORY** (LOW, sync) — CONFIRMED 2026-12-04.
-  `kronael/sync/reference.md` § Classify `retired()` counts a `RETIRED` path
-  as retired only when `git log --find-object` finds its live bytes, so a
-  source without `.git` (a `CLAUDE_PLUGIN_ROOT` snapshot) classifies every
-  unedited retired file `only-live` and step 3 asks about each. The manifest
-  already holds each file's install sha. **Fix:** also count a `RETIRED` path
+  `kronael/sync/reference.md` § Classify `retired()` counts a path the source
+  lacks as retired only when `git log --find-object` finds its live bytes, so
+  a source without `.git` (a `CLAUDE_PLUGIN_ROOT` snapshot) classifies every
+  unedited dropped file `only-live` and step 3 asks about each. The manifest
+  already holds each file's install sha. **Fix:** also count such a path
   whose live sha equals its manifest `source_sha256`. Reproduce by running
   § Classify with `SRC` set to a copy of the tree without `.git`; no test.
+
+- **SYNC-SWAP-INSTALLS-UNTRACKED-FILES** (LOW, correctness) — owner decision,
+  CONFIRMED 2026-12-13. `kronael/sync/reference.md` § Swap builds the bundle
+  with `tar` over the source working tree, and § Classify reads the same
+  files as source, so an untracked file under `skills/`, `agents/`, `hooks/`
+  or `output-styles/` is installed and listed in the manifest unless its name
+  is one of the four excludes. A mutation run leaves `hooks/mutants/`
+  (`skills/software/dynamic-analysis.md`); a sync from that tree installs it,
+  and a later sync from a clean tree prints `only-live hooks/mutants`.
+  **Options:** (a) add `mutants` to `JUNK` and to the `tar` excludes; (b)
+  have § Swap copy and § Classify read only the paths of `git -C "$SRC"
+  ls-files -co --exclude-standard` when `SRC` is a git tree, and ignore
+  `mutants/` in `.gitignore`. **Default if nothing is decided:** as written.
+  Reproduce: `mkdir hooks/mutants && touch hooks/mutants/x` in a clone, run
+  § Swap with a scratch `HOME`, read the manifest; no test.
 
 - **RESEARCH-REFINE-LENS-OVERFLAGS** (LOW, docs) — CONFIRMED 2026-12-04,
   left open by refine's three-round cap. `skills/research/refine.md` flags
@@ -569,6 +563,15 @@
   heading whose text sits in a child element, and its score bullet restates
   `method.md` wording. **Fix:** scope each hunt to the rule it cites and
   recompute counts at the stated scope. No test — docs.
+
+- **WISDOM-SYNONYMS-VS-ROUTER-NO-SYNONYMS** (LOW, docs) — owner decision.
+  `skills/wisdom/SKILL.md` § SKILL.md frontmatter packs `when_to_use` with
+  "error messages, symptom words, tool/library names, synonyms";
+  `skills/AGENTS.md` § Router anatomy wants a router's field "trimmed … no
+  synonyms", and § Flat skills vs router skills says the field "is NOT free —
+  trim it too". **Options:** (a) `wisdom` drops "synonyms" and points at
+  § Router anatomy; (b) `AGENTS.md` says "no synonyms" holds for routers only.
+  **Default if nothing is decided:** as written. No test — docs.
 
 ## Codex bridge
 
@@ -635,11 +638,6 @@
 - **RULES-LOADER-CACHE-RACE** (LOW, deliberate limit) — `load_repo_rules` checks and appends the
   session cache in two steps, so concurrent tool calls can inject the same rules twice. No test —
   deliberate limit.
-- **CODEX-APPLY-PATCH-PATH** (LOW, bug) — `extract_apply_patch_path` reads `tool_input.patch`,
-  while Codex sends the patch in `tool_input.command`, so file nudges and the rules loader see no
-  path for a Codex `apply_patch`. **Check:** replay a Codex apply_patch payload through
-  `codex_hook.py`; expect the patched file's directory in `work_dirs`.
-
 - **CAVEMAN-HOOK-NOT-RUN-IN-A-LIVE-SESSION** (MED, hooks) — needs the owner's
   trial. `hooks/caveman.py` denies a brief-mode `SendUserMessage` over
   the caveman ceiling, and `test_caveman.py` covers the script. No
@@ -711,13 +709,16 @@
 
 - **HOOKS-CI-COVERAGE-GAPS** (MED, ops) — `.github/workflows/test-hooks.yml`
   runs the hooks tests on Python 3.12 only, while the hooks claim 3.9 support;
-  a 3.11+ regex reached master before deca986 unseen. Its push triggers omit
-  `skills/caveman/**`, `output-styles/**` and `codex/AGENTS.md`, which the hooks
-  tests read, so a change there runs nothing. No workflow runs
+  a 3.11+ regex reached master before deca986 unseen. Under 3.9 the suite
+  passes: `uvx --python 3.9 --with pyyaml pytest -q` over `TEST_FILES`. Its
+  push triggers omit `skills/caveman/**`, `output-styles/**` and
+  `codex/AGENTS.md`, which the hooks tests read, so a change there runs
+  nothing, and name `kronael/sync/**`, which no hooks test reads. No workflow runs
   `skills/caveman/test_check.py`. The token lacks `workflow` scope, so the
   workflow file cannot be pushed; no test — ops. **Fix:** add a 3.9 matrix
   entry, the three trigger paths, and a `uvx pytest -q
-  skills/caveman/test_check.py` step. Status: open (record only).
+  skills/caveman/test_check.py` step, and drop `kronael/sync/**` from
+  `Makefile`'s `test-hooks` line. Status: open (record only).
 
 - **HOOKS-MUTATION-RUN-HAS-NO-PYPROJECT** (LOW, config) — CONFIRMED 2026-11-13.
   `skills/software/mut_changed.py` exits 2 with `no pyproject.toml` when run
@@ -730,18 +731,6 @@
   run, because `mutants/` moves that root. Reproduce with
   `cd hooks && python3 ../skills/software/mut_changed.py origin/master`; no
   test — config.
-
-- **HOOKS-MODULE-RELATIVE-PATHS** (LOW, config) — CONFIRMED 2026-11-12.
-  `py-no-module-path` reports ten paths built from a module's location:
-  `hooks/skill_frontmatter_lint.py:75` reads `CHANGELOG.md` from
-  `Path(__file__).parent.parent` although pre-commit runs it from the repo root,
-  and nine test paths in `hooks/test_skill_frontmatter_lint.py:205,280`,
-  `test_statusline.py:47,52`, `test_stop.py:17`, `test_hooks.py:20`,
-  `test_codex_hook.py:114`, `test_prompt_nudge.py:129` and
-  `test_pretool_nudge.py:19`. **Fix:** read `Path('CHANGELOG.md')`, and take
-  test paths from `pytestconfig.rootpath` as `skills/astgrep/test_check.py`
-  does; the pre-commit hook flags each file when it next changes. Reproduce with
-  `python3 skills/astgrep/check.py --scan hooks/`; no test — the lint is the check.
 
 - **WISDOM-NUDGE-FOLLOWS-NAMES** (LOW, design) — deliberate limit. The
   `/wisdom` nudge in `hooks/pretool_nudge.py` keys on a file name (`SKILL.md`,
@@ -793,7 +782,7 @@
   nothing is decided:** (c). No test — design.
 
 - **PROMPT-NUDGE-FIRST-KEYWORD-WINS** (MED, correctness) — needs sign-off.
-  `explicit_route` returns the route of the first `SKILL_KEYWORDS` word in
+  `route_with_trigger` returns the route of the first `SKILL_KEYWORDS` word in
   prompt order. Measured over every session transcript (2026-09-05): of 51
   user-typed prompts that say "ship it" / "and ship" / "then ship" / "ship the
   …", 18 routed to `/ship` and 30 elsewhere, most often `/specs` (7),
@@ -804,14 +793,14 @@
   nouns, or all matches listed) — a routing redesign.
 
 - **STOP-CLAUDE-EVAL-NO-PRODUCER** (LOW, config) — needs sign-off.
-  `hooks/stop.py:163` suppresses the commit/diary block when `CLAUDE_EVAL` is
-  set. Nothing sets it: its other hits are `hooks/test_stop.py:19`, which
-  strips it from the test env, and `hooks/ARCHITECTURE.md:217,222`, which
+  `hooks/stop.py` `main` suppresses the commit/diary block when `CLAUDE_EVAL` is
+  set. Nothing sets it: its other hits are `hooks/test_stop.py` `ENV`, which
+  strips it from the test env, and `hooks/flows.md` § stop.py, which
   documents the clause — none in `Makefile`, `.github/`, or any
   `settings*.json` env block. Effect is the opposite of the intent: eval runs
   get the block messages injected into their transcripts. No eval runner
   exists in this tree, so nothing here can set it. **Options:** (a) delete
-  the clause and its `hooks/ARCHITECTURE.md` mention; (b) keep it for an
+  the clause and its `hooks/flows.md` mention; (b) keep it for an
   external runner that sets `CLAUDE_EVAL` itself. **Default if nothing is
   decided:** (b); no test — config.
 
@@ -847,18 +836,6 @@
   sits in a hidden dir. **Proposal:** one scope for both — the script drops
   hidden paths it is handed, or the pre-commit pattern excludes them.
   Changes the scan's input contract — needs sign-off; no test — design.
-
-- **SKILL-LINT-ORPHAN-WALKS-HIDDEN-DIRS** (LOW, correctness) — CONFIRMED at
-  HEAD 2026-10-10. `sibling_docs` (`hooks/skill_frontmatter_lint.py:365`)
-  collects a skill's docs with `rglob('*.md')`, hidden dirs and git-ignored
-  paths included, while `visible_files()` skips both for the tree walk
-  (`:145,150`). Pytest run from inside the skill leaves an ignored
-  `.pytest_cache/README.md` there, and `make skills-frontmatter` and the
-  pre-commit lint exit 2 on it as a `skill-orphan`; an ignored
-  `skills/<x>/tmp/notes.md` fails the same way. Reproduce: `cd
-  skills/recall-memories && uvx pytest -q test_recall.py`, then `make
-  skills-frontmatter`. **Fix:** skip hidden path parts and git-ignored paths
-  in `sibling_docs`, as `visible_files()` does. No test yet.
 
 - **LINT-CI-DISPATCH-EMPTY-REFS** (LOW, config) — CONFIRMED 2026-10-07.
   `.github/templates/lint.yml.tmpl` passes
@@ -968,11 +945,6 @@
   tokenizing the text.
 
 
-- **HOOKS-ENV-NAMES-UNDOCUMENTED** (LOW, docs) — CONFIRMED 2026-10-16, no
-  test — docs. `KRONAEL_IN_CODEX` is stripped in `hooks/test_stop.py` and read
-  by no hook; `KRONAEL_CODEX_HOOK_DEBUG` (`codex_hook.py`) appears in no doc.
-  **Fix:** drop the first; name the second in `hooks/ARCHITECTURE.md`.
-
 - **CI-SKIPS-RECALL-AND-SKILL-DRIVEN-HOOK-TESTS** (LOW, config) —
   CONFIRMED 2026-10-12, no test — config. Root `make test` runs
   `skills/recall-memories/test_recall.py` (`Makefile:66`), but no workflow
@@ -1031,15 +1003,6 @@
   or adopt the dialog with the redesign. Measured by hand with
   `iter_lines_reversed` stubbed to one Codex record; the test is still to write.
 
-- **HOOKS-TEST-HOOKS-PY-STALE** (LOW, dead code) — CONFIRMED at HEAD 2026-10-16.
-  `hooks/test_hooks.py` is a standalone script, not in `hooks/Makefile`
-  `TEST_FILES`, so `make -C hooks test` never runs it; run by hand it ends
-  16/27 with 11 `nudge.py` cases failing because `hooks/nudge.py` is a retired
-  name (`kronael/sync/reference.md` § Classify `RETIRED`). Its `local.py`
-  cases pass and `hooks/test_local.py` now covers that hook in the suite.
-  **Fix:** delete the script, or cut it to the cases no listed test covers and
-  list it. No test — dead code.
-
 - **HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL** (HIGH, correctness) — needs
   sign-off. `local.py` and `reclaude.py` answer PreCompact with `{"ok": true,
   "systemMessage": ...}`; the hooks reference says "Claude Code discards a
@@ -1072,33 +1035,39 @@
   keep `patch` while a Codex build still sends it, fixture both; one probe hook
   under a throwaway `CODEX_HOME` settles which key arrives.
 
-- **HOOKS-STATE-TWO-PATHS** (LOW, duplication) — open (record only).
-  `pretool_nudge.py:284-286` keeps its once-per-session cache at
-  `~/.claude/tmp/extnudge/<sid>.txt` and ignores `lib/state.py` and
-  `KRONAEL_HOOK_STATE`, which the other hooks use; `stop.py:79-87` re-implements
-  `hook_event`. A test that sets `KRONAEL_HOOK_STATE` still writes under the
-  real home. **Fix:** `session_state('extnudge', sid)` and `lib.state.hook_event`.
-
 - **HOOKS-UNWRITABLE-STATE-DEFAULTS-DIFFER** (LOW, correctness) — open (record
-  only). With an unwritable state dir `local.py:50` treats every prompt as the
-  first and injects LOCAL.md each time, while `prompt_nudge.py:152` stays
-  silent. **Fix:** one rule for both; injecting every prompt is the loud one.
+  only). With an unwritable state dir `local.py` treats every prompt as the
+  first and injects LOCAL.md each time, and `pretool_nudge.py` `main` repeats
+  each file nudge and each repository's rules on every call, while
+  `prompt_nudge.py` stays silent. **Fix:** one rule for the three; repeating
+  is the loud one.
+
+- **AGY-TOOL-NAMES-IN-FOUR-LISTS** (LOW, duplication) — the
+  Antigravity tool names are written in `hooks/agy_hook.py` `TOOL_MAP`, in
+  both matchers of `hooks/agy-hooks.json` and in
+  `skills/recall-memories/recall.py` `AGY_EDIT_TOOLS`; a tool agy adds needs
+  all four. Whether agy runs an entry without a `matcher` for every tool is
+  unverified. **Fix:** if it does, drop both matchers and let `TOOL_MAP`
+  filter. No test — duplication.
+
+- **PRETOOL-SECOND-SUBSTITUTION-SCANNER** (LOW, duplication) —
+  needs sign-off. `hooks/pretool_nudge.py` `substitutions` and
+  `hooks/gh_text_lint.py` `shell_substitutions` both find `$(...)` and
+  backtick bodies, and they differ: the first also returns plain `(...)`
+  bodies and returns nothing for an unclosed `$(`, where the second raises.
+  Splitting segments on parentheses to drop the first loses the outer
+  command: `git push $(echo origin) master` stops matching a `git push *
+  master` rule. **Options:** (a) one tokenizer for both hooks, with
+  GH-GATE-REGEX-SHELL-PARSE; (b) keep both. **Default if nothing is
+  decided:** (b). No test — design.
 
 ## rig
 
 - **RIG-DEMO-GIF-STALE** (LOW, docs) — CONFIRMED 2026-10-01. `rig/demo/demo.gif`
-  still plays the removed `riq` section; `rig/demo/run.ts` no longer has it,
-  and `run.ts:252` still says the reflog keeps commits 90 days (30 for an
-  unreachable entry, `gc.reflogExpireUnreachable`; `rig/README.md` says 30).
-  `make -C rig demo` needs `asciinema` and `agg`, which this host lacks.
-  **Fix:** fix the line, then re-record with `make -C rig demo` on a host
-  that has both.
-
-- **RIG-HELP-EXITS-1** (LOW, ux) — CONFIRMED 2026-10-10. `rig/rig:353`
-  routes `-h|--help|help` to `usage()`, which ends in `exit 1` (`:321`), so
-  `rig --help` fails in a pipeline, and the unknown-command error (`rig/rig:389`)
-  goes to stdout, not stderr. **Fix:** exit 0 on an explicit help
-  request.
+  still plays the removed `riq` section and the reflog line with 90 days;
+  `rig/demo/run.ts` has neither. `make -C rig demo` needs `asciinema` and
+  `agg`, which this host lacks. **Fix:** re-record with `make -C rig demo` on
+  a host that has both.
 
 - **RIG-MAKEFILE-STALE-NAME-CLEANUP** (LOW, dead code) — owner decision.
   `rig/Makefile:7-12` removes retired `gt*`/`gb`/`gpo` symlinks under
@@ -1111,7 +1080,7 @@
 - **RIG-PUSH-G-USER-RULE-TIES-ON-FULL-URL** (LOW, correctness) — open
   (record only). `rip -g` passes `-c url.<url>.insteadOf=<url> -c
   url.<url>.pushInsteadOf=<url>` (`rig/rig:291`) and its help promises to beat
-  only a rule on a shorter base (`rig/rig:247`, `rig/README.md:172-174`). A
+  only a rule on a shorter base (`rig/rig:247`, `rig/reference.md` § Push and fetch with the gh token). A
   user rule whose base is the exact full HTTPS URL ties with them, and the
   user's rule wins. Measured: `GIT_CONFIG_GLOBAL` holding `[url
   "git@github.com:o/r.git"] pushInsteadOf = https://github.com/o/r.git`, origin
@@ -1129,7 +1098,7 @@
   and `''` all print a fetch command and exit 0, and `git fetch <url> :refs/heads/x`
   creates a local branch, which WISDOM § Git forbids. `GH_HELP` (`rig/rig:242-251`)
   says both commands refuse "deletes", which reads as the refspec form but means
-  the `-d`/`--delete` flags; `rig/README.md` § Push and fetch with the gh token
+  the `-d`/`--delete` flags; `rig/reference.md` § Push and fetch with the gh token
   states the push-only shape check correctly. **Options:** (a) `rif -g` refuses an
   empty source and a destination outside `refs/remotes/`; (b) keep fetch open and
   reword `GH_HELP` to "the force, --tags, --all, --mirror and delete flags".
@@ -1149,7 +1118,7 @@
   `readlink` returns exactly `rig` or `$dir/rig`: links written as `./rig`,
   `../<dir>/rig`, `rig/`, or through a symlinked parent directory survive, while
   any unlisted link to rig is deleted — a user's own `rig2 -> rig` too — and
-  neither `rig/README.md` nor the help says so (`README.md` § How It Works says
+  neither `rig/README.md` nor the help says so (`reference.md` § How It Works says
   only that `rig install` owns the symlink list). The comments at `rig/rig:310`
   and `rig/test.sh:321` narrate history ("leftovers of a dropped alias", "no
   longer ships") where WISDOM § Documentation wants the present rule. **Fix:**
@@ -1304,12 +1273,12 @@
   except the calls that feed a heredoc.
 
 - **QEMUBOX-NO-EGRESS-FILTER** (HIGH, hardening) — needs sign-off.
-  `qemubox/README.md:227-233` states the gap plainly — live `~/.claude` /
+  `qemubox/README.md` § Security posture states the gap plainly — live `~/.claude` /
   `~/.codex` tokens are shared read-write with the guest, outbound is open unless `-H`,
   and "the path for exfiltration is open". `-H` is all-or-nothing: an agent
   that needs `api.anthropic.com` gets the whole internet with it. An in-guest
   sandbox cannot close this: the guest mounts agent config read-write at
-  the host paths (`qemubox/README.md:174-179`) and the guest user has
+  the host paths (`qemubox/reference.md` § What crosses into the VM) and the guest user has
   passwordless sudo (`:236`), so anything in the guest can widen its own
   limits. Only a host-side wall holds, and qemubox already sits on one: slirp,
   with `restrict=on` at `qemubox:713`. **Fix (proposal):** a fixed-at-boot
@@ -1338,12 +1307,6 @@
   them and `~/.codex/memories` is empty. **Fix:** turn memories off for the
   guest Codex, or keep its memory files on the guest disk too.
 
-- **QEMUBOX-README-OVER-LINE-CAP** (LOW, docs) — `qemubox/README.md` is more
-  than twice the 200-line cap for a `README.md` (`AGENTS.md` § Repo-specific
-  conventions), and each qemubox change has grown it. **Fix:** move reference
-  sections to linked sibling files, in the queued qemubox review. No test —
-  docs.
-
 - **QEMUBOX-GUEST-WRITES-HOST-CODE** (MED, design) — needs sign-off. A trusted
   box mounts `~/.claude`, `~/.pi` and the project rw (`qemubox/qemubox`
   `assemble_mounts`), and `-U` keeps the project rw. Guest code can write a
@@ -1353,19 +1316,45 @@
   extensions read-only; test virtiofsd `--sandbox=namespace` with the uid
   translation. Test: a guest write to `~/.claude/hooks/` fails.
 
-## diskclean
+- **QEMUBOX-TEST-REFINE-NAMES-A-PASS** (LOW, docs) —
+  `qemubox/test-refine.sh` holds ten unrelated regressions (`trust_test`,
+  `resume_test`, `base_test`, `no_current_test`, `random_name_test`,
+  `half_box_test`, `missing_mount_test`, `plugins_test`, `base_lock_test`,
+  `metadata_test`) under the name of a review pass, and
+  `qemubox/test-parity.sh` holds the tool alias, resume and rc tokenizer
+  checks with `project_persist_test`, `literal_env_test`, `capture_test`,
+  `native_busy_test`, `forward_config_test` and `codex_bridge_test` under the
+  name of a parity pass; every other test file is named for its subject.
+  **Fix:** move each to the file of its subject and delete both files; `bash
+  test.sh` keeps its count. No test — the suite.
 
-## bhctl
+- **QEMUBOX-IMAGE-LACKS-RIG** (MED, correctness) — CONFIRMED 2026-12-13.
+  WISDOM § Git (`skills/global/SKILL.md`) tells an agent to push with `rip -g`,
+  and a trusted box runs agents under that wisdom file, but
+  `qemubox/Dockerfile` copies only `udfix/` and `ship/` from the repo:
+  `command -v rip rig` prints nothing in a box. The agent has to run `make -C
+  rig install` once per box disk, or push with a hand-built `git push`. `kvs`
+  and `speclint` are absent the same way. **Fix:** `COPY rig/rig
+  /usr/local/bin/rig` and `RUN /usr/local/bin/rig install` before the `COPY
+  codex/AGENTS.md` line, `!rig/rig` in `.dockerignore`, and a `test-image.sh`
+  check that the Dockerfile holds both lines. No test yet.
 
-- **BHCTL-HELP-NEEDS-PAIRED-DEVICE** (LOW, ux) — CONFIRMED 2026-10-10. The
-  MAC lookup (`bhctl/bhctl:33-36`) runs before the `case` at `:52`, so
-  `bhctl -h` with no paired headphones prints "no paired headphones" and
-  exits 1; the README says `-h` prints help. **Fix:** parse `-h` before the
-  lookup.
-- **BHCTL-LDAC-LABEL-HARDCODED** (LOW, ux) — CONFIRMED 2026-10-10.
-  `bhctl/bhctl:62` prints `hifi (LDAC)` for any `a2dp*` profile; the README
-  § Limits says the codec is not chosen here, so an AAC link is labelled
-  LDAC. **Fix:** print the profile, not a codec.
+- **QEMUBOX-DOCKERFILE-KEEPS-CONTAINER-PARTS** (LOW, design) — owner decision,
+  no test — design. `build_base` builds only `--target vm` and exports the
+  filesystem, and the guest starts through `initrd-init`, so these parts of
+  `qemubox/Dockerfile` serve nothing: the `ENTRYPOINT`, which no boot path
+  reads (`docker run --entrypoint du`, `docker create <image> /unused`);
+  `WORKDIR /workspace` and the `/workspace` directory, which no script names; and the
+  first stage's `/usr/local/bin/claude`, which the `vm` stage rewrites with
+  `sed` (it deletes the `nvm.sh` line and adds `--settings`). The Codex
+  wrapper runs `qemubox-codex-bridge` on every start, and `guest-init`
+  already runs it at each trusted boot; an untrusted box has no
+  `~/.claude/skills`, so the bridge exits at its first line there.
+  **Options:** (a) at the next image rebuild, write each wrapper once in its
+  final form, drop the `ENTRYPOINT`, the `WORKDIR` pair and `/workspace`, and
+  drop the bridge line from the Codex wrapper (`test-image.sh`
+  `codex_wrapper_test` substitutes that line); (b) keep. **Default if nothing
+  is decided:** (b).
 
 ## Root Makefile
 
@@ -1375,32 +1364,8 @@
   `make -C .github/templates/go.yml.tmpl test` and fails before generating CI.
   **Fix:** constrain project test targets so template names cannot match them.
 
-- **ROOT-MAKE-CLEAN-UNINSTALLS** (LOW, docs) — CONFIRMED 2026-10-10, no
-  test — docs. Root `make clean` runs each project's `clean`; `bhctl`,
-  `qemubox` and `rig` delete their installed binaries (and rig's symlinks),
-  `udfix` and `gloww` only clean
-  the build. `AGENTS.md` § Commands and the READMEs do not say so. **Fix:**
-  say it in `AGENTS.md` § Commands.
-
-- **ROOT-MAKE-PROJECTS-OMITS-SOCKSIUM** (LOW, config) — CONFIRMED 2026-11-29.
-  `socksium/Makefile` has `test` and `clean`, and the `PROJECTS` line of the
-  root `Makefile` does not list `socksium`, so `make test` skips it and
-  `make workflows` rewrites the line. **Fix:** run `make workflows`. No
-  test — config.
-
 ## Fetchers (dc-fetch, tg-fetch, tw-fetch)
 
-- **DC-FETCH-LIMIT-WRITES-WHOLE-BATCH** (LOW, correctness) — CONFIRMED
-  2026-10-10. `dc-fetch/main.py:44-51` loops `while total < limit`, always
-  requests 100 and writes the whole batch, so `-l 10` writes up to 100
-  messages; `README.md` says `-l` stops after N messages total. **Fix:**
-  request `min(100, limit - total)` or truncate the batch.
-- **TG-FETCH-NO-FLUSH** (LOW, correctness) — CONFIRMED 2026-10-10.
-  `tg-fetch/README.md:53` says every message is flushed before the next is
-  fetched; `tg-fetch/main.py:103-108` writes to a block-buffered
-  `open(p, 'a')` with no `flush()` (`tw-fetch/main.py:136` and
-  `dc-fetch/main.py:52` do), so a kill loses the buffered tail. **Fix:**
-  `f.flush()` after the write.
 - **TW-FETCH-DUPLICATED-SCROLL-LOOP** (LOW, duplication) — CONFIRMED
   2026-10-10. `tw-fetch/main.py:192-212` (`collect_round`) and `:286-306`
   (`user`) are the same 21-line scroll-parse-append loop, differing only in
@@ -1561,6 +1526,18 @@
   (`ship/claude_code.py:44-58`) and skips only `DATA_DIR`, `LOG_DIR` and
   `.ship` (`ship/claude_code.py:103`). **Fix:** add the resolved
   `plansDirectory` to `ignore_dirs`. No test — ops.
+
+- **SHIP-PLANNER-WORKER-PIN-IGNORED** (LOW, correctness) — `ship/prompts.py`
+  § Rules for Worker Assignment tells the planner that `worker="w0"` pins a
+  task to one worker "for ordered sequences". `ship/planner.py` parses the
+  attribute into `Task.worker` and nothing reads it: `grep -n '\.worker\b'
+  ship/*.py` prints the `to_dict` line of `ship/types_.py` alone, so a pinned
+  task runs on any worker. The same record carries `files`, `[]` at every
+  construction, and `session_id`, written and never read;
+  `ship/__main__.py:491-492` cannot run, because `discover_spec` returns files
+  for one argument only. The modules mirror the ship repository
+  (SHIP-CODE-OUTSIDE-RUFF). **Fix:** there, drop the attribute and its prompt
+  section, or have the scheduler honour it. No test yet.
 
 ## Ruled not a defect
 
