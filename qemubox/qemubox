@@ -126,7 +126,7 @@ Tools (first positional arg -- no leading dash):
     A --model/-m after the tool replaces the alias's model and effort.
 
 Options:
-    -n name    Override VM name (default: qemubox-<project>)
+    -n name    Override VM name (default: the project dir name)
     -d tool    Explicit tool (same as first-arg tool, useful in scripts)
     -e NAME[=value]  Forward an exported variable or a literal value
     -v path    Extra virtiofs mount at same path ro; path:rw for read-write
@@ -1052,14 +1052,14 @@ remove_box() {
         "$dir/config/mounts" "$dir/config/CLAUDE.md" "$dir/config/swap" \
         "$dir/config/memory" \
         "$dir/net" \
-        "$dir/trust" "$dir/image-id" "$dir/ready" "$dir/stopped"
+        "$dir/trust" "$dir/image-id" "$dir/stopped"
     if [ -d "$dir/config" ]
     then
         rmdir "$dir/config"
     fi
     rm -f "$dir/upper.raw" "$dir/upper.raw.tmp"
-    rm -f "$dir/serial.log" "$dir/pid" "$dir/known_hosts" "$dir/key" "$dir/key.pub" "$dir/.lock" "$dir/port" "$dir/qmp"
-    rm -f "$dir/idle" "$dir/idle.log" "$dir"/qbx*.sock "$dir/cfg.sock" \
+    rm -f "$dir/known_hosts" "$dir/key" "$dir/key.pub" "$dir/port" "$dir/qmp"
+    rm -f "$dir/idle" "$dir"/qbx*.sock "$dir/cfg.sock" \
         "$dir/root.sock" "$dir/capture.sock" "$dir"/*.sock.pid
     for rel in "${host_cfg_files[@]}"; do rm -f "$dir/hostcfg/$rel"; done
     rm -f "$dir"/hostcfg/.gnupg/pubring.*
@@ -1721,10 +1721,8 @@ case "${1:-}" in
 esac
 
 validate_resume || exit 2
-read_rc "$HOME/.qemuboxrc"
 cli_n=$#
 set -- "${rc_tokens[@]}" "$@"
-
 
 # Launcher options, long and short, in one left-to-right pass; they end at the
 # first word that is not an option (the tool name, a path or exec), so a guest

@@ -1,15 +1,7 @@
 **
 !udfix/
-!udfix/**
-udfix/udfix
+udfix/dist/
 !ship/*.py
 !ship/pyproject.toml
 !codex/
-!codex/AGENTS.md
 !qemubox/
-!qemubox/Dockerfile
-!qemubox/Dockerfile.kernel
-!qemubox/kernel.fragment
-!qemubox/initrd-init
-!qemubox/guest-init
-!qemubox/qemubox-codex-bridge

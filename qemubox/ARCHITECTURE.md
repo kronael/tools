@@ -1,7 +1,8 @@
 # qemubox architecture
 
 How a VM boots, where the boot time goes, and how gpg signing reaches the
-guest. Usage, flags and settings: [README](README.md).
+guest. Usage and flags: [README](README.md). Lifecycle, mounts, settings and
+memory: [reference](reference.md).
 
 ## Boot runs launcher, systemd units, QEMU, then guest-init
 
@@ -35,7 +36,7 @@ guest. Usage, flags and settings: [README](README.md).
   sharing their write-ahead logs across host and VM is unsafe.
 - The launcher polls that file over SSH, asks QMP for the rest of the RAM,
   sends the session variables over SSH, then opens the session over SSH.
-  The RAM split is in [README § Memory](README.md#memory).
+  The RAM split is in [reference § Memory](reference.md#memory).
 
 ## A cold boot took 3.8 s to the ready file
 
