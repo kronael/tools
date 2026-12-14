@@ -1,5 +1,19 @@
 # Changelog
 
+## [v0.5.40] — 20261214
+
+> kronael v0.5.40 — a phone shell for qemubox and a leaner toolkit
+>
+> `qemubox mzsh` gives a phone-friendly shell, and four refine rounds cut dead code and fixed small bugs across the tools.
+>
+> • qemubox — `mzsh`: Up/Down history search, gray suggestions, a case-blind completion menu
+> • qemubox — the prompt shows only the directory; `rm` cleans up boxes from older launchers
+> • Sync — moves aside only unedited dropped files and asks about the rest; one Codex config copy
+> • Recall — groups Antigravity subagents under their parent and reads odd agy tables
+> • Fixes — `rig --help` exits 0, `bhctl -h` needs no headphones, `dc-fetch -l` stops at the limit
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.39] — 20261213
 
 > kronael v0.5.39 — a phone-friendly box shell
