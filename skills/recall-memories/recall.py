@@ -636,60 +636,41 @@ def agy_files(homes: Homes) -> list[Path]:
     return readable(homes.agy.glob('brain/*/.system_generated/logs/transcript_full.jsonl'))
 
 
-def agy_meta(homes: Homes) -> dict[str, tuple[str, list[str]]]:
+def agy_meta(homes: Homes) -> dict[str, tuple[str, list[str], str]]:
+    """Title, cwds and parent conversation id per conversation; the parent is ''
+    for a main conversation and where the database lacks the column."""
     db = homes.agy / 'conversation_summaries.db'
     if not db.exists():
         return {}
     try:
         con = sqlite3.connect(f'file:{db}?mode=ro', uri=True)
         try:
-            rows = con.execute(
-                'select conversation_id, title, preview, workspace_uris from conversation_summaries'
-            ).fetchall()
+            cur = con.execute('select * from conversation_summaries')
+            names = [column[0] for column in cur.description]
+            rows = [dict(zip(names, row, strict=True)) for row in cur]
         finally:
             con.close()
-    except sqlite3.Error as e:
-        print(f'skipped unreadable {db}: {e}', file=sys.stderr)
+    except sqlite3.Error as err:
+        print(f'skipped unreadable {db}: {err}', file=sys.stderr)
         return {}
     meta = {}
-    for session, title, preview, uris in rows:
+    for row in rows:
         try:
-            found = json.loads(uris)
+            found = json.loads(row['workspace_uris'])
         except (TypeError, ValueError):
             found = []
         if not isinstance(found, list):
             found = []
         cwds = [uri_path(u) for u in found if isinstance(u, str)]
-        meta[session] = (title or preview, cwds)
+        parent = row.get('parent_conversation_id') or ''
+        meta[row['conversation_id']] = (row['title'] or row['preview'], cwds, parent)
     return meta
 
 
-def agy_children(homes: Homes, session: str) -> list[str]:
-    """Conversation ids whose parent_conversation_id is session; none when the
-    database or the column is absent."""
-    db = homes.agy / 'conversation_summaries.db'
-    if not db.exists():
-        return []
-    try:
-        con = sqlite3.connect(f'file:{db}?mode=ro', uri=True)
-        try:
-            columns = [row[1] for row in con.execute('pragma table_info(conversation_summaries)')]
-            if 'parent_conversation_id' not in columns:
-                return []
-            rows = con.execute(
-                'select conversation_id from conversation_summaries where parent_conversation_id = ?',
-                (session,),
-            ).fetchall()
-        finally:
-            con.close()
-    except sqlite3.Error:
-        return []
-    return [row[0] for row in rows]
-
-
-def parse_agy(path: Path, meta: dict[str, tuple[str, list[str]]]) -> Transcript:
+def parse_agy(path: Path, meta: dict[str, tuple[str, list[str], str]]) -> Transcript:
     t = Transcript('agy', str(path), session=path.parents[2].name)
-    t.title, cwds = meta.get(t.session, ('', []))
+    t.title, cwds, t.parent = meta.get(t.session, ('', [], ''))
+    t.agent = t.label = 'subagent' if t.parent else ''
     t.cwds.update(cwds)
     home = cwds[0] if cwds else ''
     pending: list[Call] = []
@@ -708,7 +689,7 @@ def parse_agy(path: Path, meta: dict[str, tuple[str, list[str]]]) -> Transcript:
                 c = Call(
                     'agy',
                     t.session,
-                    '',
+                    t.agent,
                     ts,
                     call.get('name', ''),
                     f'{t.session}:{r.get("step_index")}:{i}',
@@ -805,7 +786,7 @@ def cmd_sessions(args: argparse.Namespace, homes: Homes) -> int:
     names = codex_names(homes)
     agents: dict[str, list[Transcript]] = {}
     for t in loaded:
-        key = t.parent if t.source == 'codex' else t.session
+        key = t.parent or t.session
         if t.agent:
             agents.setdefault(key, []).append(t)
     rows = []
@@ -866,12 +847,10 @@ def print_agents(t: Transcript, homes: Homes) -> None:
         return
     if t.source == 'agy':
         meta = agy_meta(homes)
-        ids = agy_children(homes, t.session)
-        children = [parse_agy(p, meta) for p in agy_files(homes) if p.parents[2].name in ids]
+        parsed = [parse_agy(p, meta) for p in agy_files(homes)]
     else:
-        children = [
-            child for child in map(parse_codex, codex_files(homes)) if child.parent == t.session
-        ]
+        parsed = [parse_codex(p) for p in codex_files(homes)]
+    children = [child for child in parsed if child.parent == t.session]
     print(f'agents ({len(children)}):')
     for child in children:
         final = child.turns[-1].replies[-1:] if child.turns else []
@@ -909,8 +888,8 @@ def print_digest(homes: Homes, key: str, full: bool, tail: int) -> int:
         goal = codex_goals(homes).get(t.session)
         if goal:
             print(f'goal: {goal}')
-        if t.parent:
-            print(f'spawned by: {t.parent} as {t.label}')
+    if t.parent:
+        print(f'spawned by: {t.parent} as {t.label}')
     for pr in t.prs:
         print(f'pr: {pr}')
     if t.next:

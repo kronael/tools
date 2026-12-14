@@ -946,6 +946,13 @@ def test_agy_digest_lists_children_by_parent_conversation_id(tmp_path, capsys, m
     assert code == 0, err
     assert 'agents (1):' in out
     assert child in out
+    code, out, err = run('sessions', '-a')
+    assert code == 0, err
+    assert f'{parent}  agents 1' in out
+    assert f'agy    {child}' not in out
+    code, out, err = run('digest', child)
+    assert code == 0, err
+    assert f'spawned by: {parent} as subagent' in out
 
 
 def test_agy_meta_tolerates_null_or_odd_workspace_uris(tmp_path) -> None:
@@ -961,4 +968,4 @@ def test_agy_meta_tolerates_null_or_odd_workspace_uris(tmp_path) -> None:
     con.commit()
     con.close()
     homes = recall.Homes(claude=tmp_path / 'c', codex=tmp_path / 'x', agy=tmp_path)
-    assert recall.agy_meta(homes) == {'a': ('t', []), 'b': ('t', []), 'c': ('t', [])}
+    assert recall.agy_meta(homes) == {'a': ('t', [], ''), 'b': ('t', [], ''), 'c': ('t', [], '')}
