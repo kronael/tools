@@ -1052,13 +1052,14 @@ remove_box() {
         "$dir/config/mounts" "$dir/config/CLAUDE.md" "$dir/config/swap" \
         "$dir/config/memory" \
         "$dir/net" \
-        "$dir/trust" "$dir/image-id" "$dir/stopped"
+        "$dir/trust" "$dir/image-id" "$dir/stopped" "$dir/ready"
     if [ -d "$dir/config" ]
     then
         rmdir "$dir/config"
     fi
     rm -f "$dir/upper.raw" "$dir/upper.raw.tmp"
-    rm -f "$dir/known_hosts" "$dir/key" "$dir/key.pub" "$dir/port" "$dir/qmp"
+    rm -f "$dir/known_hosts" "$dir/key" "$dir/key.pub" "$dir/port" "$dir/qmp" \
+        "$dir/serial.log" "$dir/idle.log" "$dir/pid" "$dir/.lock"
     rm -f "$dir/idle" "$dir"/qbx*.sock "$dir/cfg.sock" \
         "$dir/root.sock" "$dir/capture.sock" "$dir"/*.sock.pid
     for rel in "${host_cfg_files[@]}"; do rm -f "$dir/hostcfg/$rel"; done

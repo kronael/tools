@@ -146,8 +146,9 @@ What it does **not** give you — do **not** run genuinely hostile code here:
 - **Writable shares reach host code.** The project dir is shared read-write,
   also under `-U`. Guest code can change `.git/hooks`, a `Makefile` or a
   package script there, or a hook in `~/.claude` or `~/.pi`; the host runs
-  that change at your next host `git`, `make` or agent start. For hostile
-  code use `-T -v <dir>`: a scratch VM with the project read-only.
+  that change at your next host `git`, `make` or agent start. To inspect
+  untrusted code, use `-U -T -v <dir>`: no credentials, no network, the
+  project read-only; `-v` mounts in `~/.qemuboxrc` still apply.
 - **Outbound network is on by default.** Pass `-H` (egress kill-switch) to
   disable it, or `-U` for a credential-free, network-off inspection mode.
   Without either, the path for exfiltration is open.

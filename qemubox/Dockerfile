@@ -138,6 +138,7 @@ RUN mkdir -p /etc/zsh && printf '%s\n' \
   'HISTSIZE=1000000 SAVEHIST=1000000' \
   'setopt INC_APPEND_HISTORY HIST_IGNORE_SPACE HIST_IGNORE_DUPS' \
   "PROMPT='%F{blue}%1~%f %# '" \
+  'setopt AUTO_CD && bindkey -e' \
   > /etc/zsh/zshrc \
   && echo 'zsh-newuser-install() { :; }' >> /etc/zsh/zshenv \
   && printf '%s\n' '' \
