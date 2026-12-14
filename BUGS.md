@@ -2,6 +2,18 @@
 
 ## Bundle
 
+- **RECALL-AGY-DIGEST-PARSES-ALL** (LOW, performance) — found 2026-12-14,
+  release audit. `recall.py` `print_agents` parses every agy transcript to
+  find one parent's children, though `agy_meta` already holds the parent ids.
+  **Fix:** filter paths by parent id before parsing.
+
+- **HOOK-TESTS-DEPEND-ON-CWD** (LOW, tests) — found 2026-12-14, release audit.
+  `hooks/test_stop.py` and the skill-lint test open their scripts relative to
+  the working directory, and `skill_frontmatter_lint.py` resolves the
+  historical `CHANGELOG.md` the same way, so a run from another directory
+  fails or flags old entries. **Fix:** resolve from `pytestconfig.rootpath`
+  and the linted checkout.
+
 - **RECALL-NO-PI-SESSIONS** (LOW, coverage) — found 2026-12-13, release
   audit. `skills/recall-memories/recall.py` reads Claude, Codex and agy stores,
   not pi's JSONL sessions, so recall under pi cannot find a prior pi session.
@@ -1154,6 +1166,11 @@
 
 ## qemubox
 
+- **QEMUBOX-MZSH-ON-OLD-IMAGE** (LOW, usability) — found 2026-12-14, release
+  audit. A box keeps the image it was created on, so `qemubox mzsh` in a box
+  older than `qemubox/mzshrc` starts plain zsh with no message. **Fix:** test
+  for `/etc/zsh/mobile/.zshrc` and say to start a new box.
+
 - **QEMUBOX-ZSWAP-CHECK-NOT-IN-SUITE** (LOW, coverage) — found 2026-12-13,
   release audit. `qemubox/test.sh` sources `test-kernel.sh`, whose
   effective-config check runs only when the file runs directly with a config
@@ -1365,6 +1382,13 @@
   **Fix:** constrain project test targets so template names cannot match them.
 
 ## Fetchers (dc-fetch, tg-fetch, tw-fetch)
+
+- **DC-FETCH-HIDES-429-AND-SORTS-IDS-AS-TEXT** (MED, correctness) — found
+  2026-12-14, release audit. `dc-fetch/main.py` reads the JSON of an HTTP 429
+  as an empty page and reports the channel done, and it orders messages by id
+  as text, so a resume after `--limit` can start from the wrong message when
+  ids change width. **Fix:** check the status code and exit non-zero; sort by
+  `int(m['id'])`.
 
 - **TW-FETCH-DUPLICATED-SCROLL-LOOP** (LOW, duplication) — CONFIRMED
   2026-10-10. `tw-fetch/main.py:192-212` (`collect_round`) and `:286-306`
