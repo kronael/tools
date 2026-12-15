@@ -26,6 +26,7 @@ KEY = re.compile(r'override with ([0-9a-f]{8})$')
 @pytest.fixture
 def home(tmp_path, monkeypatch):
     monkeypatch.setenv('KRONAEL_HOOK_STATE', str(tmp_path / 'state'))
+    monkeypatch.setenv('CAVEMAN_SCREEN', 'mobile')
     settings = tmp_path / '.claude' / 'settings.json'
     settings.parent.mkdir()
     settings.write_text(json.dumps({'outputStyle': 'caveman'}))
@@ -59,7 +60,7 @@ def test_cap_matches_the_skill(pytestconfig) -> None:
 
     for name, (cap_words, cap_lines) in SCREENS.items():
         assert f'≤{cap_words} words and ≤{cap_lines} lines on `{name}`' in skill
-    assert '`CAVEMAN_SCREEN` picks the screen, `mobile` when unset' in skill
+    assert '`CAVEMAN_SCREEN` picks the screen, `terminal` when unset' in skill
     assert 'is somewhat over the word or line ceiling' in skill
     assert f'gives that reply {LIFT}\u00d7 its tier' in skill
     assert 'A second ask in the same thread removes the budget' in skill
@@ -124,8 +125,12 @@ def test_a_message_over_the_line_ceiling_is_denied_with_the_count(home) -> None:
     assert reason_text(out).startswith('Too long: 7 lines, limit 6. Cut it')
 
 
-def test_the_terminal_screen_lifts_the_ceiling(home, monkeypatch) -> None:
-    monkeypatch.setenv('CAVEMAN_SCREEN', 'terminal')
+@pytest.mark.parametrize('name', ['terminal', 'tablet', None])
+def test_the_terminal_screen_and_the_default_lift_the_ceiling(home, monkeypatch, name) -> None:
+    if name:
+        monkeypatch.setenv('CAVEMAN_SCREEN', name)
+    else:
+        monkeypatch.delenv('CAVEMAN_SCREEN')
     assert check(payload(words(144)), home) is None
     assert check(payload('\n'.join(['line'] * 8)), home) is None
 
@@ -135,11 +140,6 @@ def test_the_terminal_screen_lifts_the_ceiling(home, monkeypatch) -> None:
     assert reason_text(check(payload('\n'.join(['line'] * 9)), home)).startswith(
         'Too long: 9 lines, limit 8. Cut it'
     )
-
-
-def test_an_unknown_screen_keeps_the_mobile_ceiling(home, monkeypatch) -> None:
-    monkeypatch.setenv('CAVEMAN_SCREEN', 'tablet')
-    assert reason_text(check(payload(OVER), home)).startswith('Too long: 61 words, limit 60.')
 
 
 def test_the_first_key_lifts_the_line_ceiling_three_times(home) -> None:
@@ -362,6 +362,7 @@ def run_hook(hook, home, stdin):
             'HOME': str(home),
             'PATH': '/usr/bin:/bin',
             'KRONAEL_HOOK_STATE': str(home / 'state'),
+            'CAVEMAN_SCREEN': 'mobile',
         },
         check=False,
     )

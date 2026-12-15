@@ -471,14 +471,12 @@ def test_malformed_settings_give_no_caveman_line(monkeypatch, capsys, tmp_path) 
     assert prompt_nudge.CAVEMAN_NUDGE not in run(monkeypatch, capsys, 'now wire it into main')
 
 
-def test_terminal_screen_names_its_ceiling_in_the_caveman_line(
-    monkeypatch, capsys, tmp_path
-) -> None:
+def test_mobile_screen_names_its_ceiling_in_the_caveman_line(monkeypatch, capsys, tmp_path) -> None:
     select_caveman(tmp_path)
-    monkeypatch.setenv('CAVEMAN_SCREEN', 'terminal')
+    monkeypatch.setenv('CAVEMAN_SCREEN', 'mobile')
     run(monkeypatch, capsys, 'add a health endpoint')
     line = run(monkeypatch, capsys, 'now wire it into main')
-    assert line == f'{prompt_nudge.CAVEMAN_NUDGE} Screen: terminal, ≤120 words and ≤8 lines.'
+    assert line == f'{prompt_nudge.CAVEMAN_NUDGE} Screen: mobile, ≤50 words and ≤6 lines.'
     assert len(line) <= 120
 
 

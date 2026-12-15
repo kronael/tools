@@ -9,7 +9,7 @@ from lib.state import session_state
 
 TOOL = 'SendUserMessage'
 SCREENS = {'mobile': (50, 6), 'terminal': (120, 8)}
-DEFAULT_SCREEN = 'mobile'
+DEFAULT_SCREEN = 'terminal'
 SLACK = 1.2
 COLUMNS = 80
 LIFT = 3

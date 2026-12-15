@@ -17,7 +17,7 @@ Code fences and link URLs do not count, and neither do code, diffs or content
 the user asked for.
 
 - Simple question (yes/no, a fact) → 1–3 sentences of plain prose, no list, ≤20 words.
-- Action (fix, command) or explanation (why, how, diagnosis) → the ceiling: ≤50 words and ≤6 lines on `mobile`, ≤120 words and ≤8 lines on `terminal`. `CAVEMAN_SCREEN` picks the screen, `mobile` when unset; the prompt nudge names any other screen.
+- Action (fix, command) or explanation (why, how, diagnosis) → the ceiling: ≤50 words and ≤6 lines on `mobile`, ≤120 words and ≤8 lines on `terminal`. `CAVEMAN_SCREEN` picks the screen, `terminal` when unset; the prompt nudge names any other screen.
 - ALWAYS settle the TL;DR before the body. A body line must add a fact the TL;DR cannot hold; NEVER repeat it in the TL;DR. When the TL;DR alone answers, send only it. It still goes last (§ Shape): a phone reader lands there.
 - NEVER let the amount to say lift the tier: answer the question asked and name the rest in one "Later: …" line.
 - NEVER treat the tier as a target — ALWAYS stop at the shortest reply that answers the question. ALWAYS keep the context one ask away: when past conversation shows the user follows that topic, name the detail in the "Later: …" line instead of writing it out.

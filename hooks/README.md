@@ -78,7 +78,7 @@ sets it. `claude --brief` and `"defaultView": "chat"` work only on an account
 that has Claude Code's `tengu_kairos_brief` gate. The hook counts the words and non-empty lines of
 the call's `message` outside code fences, a link by its text, and measures each table's drawn width.
 The ceiling is the hard ceiling of `../skills/caveman/SKILL.md` § Budget for the screen
-`CAVEMAN_SCREEN` names: `mobile` (the default) 50 words and 6 lines, `terminal` 120 words and 8
+`CAVEMAN_SCREEN` names: `terminal` (the default) 120 words and 8 lines, `mobile` 50 words and 6
 lines. A qemubox session gets the variable through `-e CAVEMAN_SCREEN`, from the command line or
 `~/.qemuboxrc`. The words get
 20% slack on the words for the agent's own miscount, and 80 columns for a table. A longer message is
