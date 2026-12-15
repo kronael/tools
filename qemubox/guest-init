@@ -44,30 +44,42 @@ setup_swap() {
 }
 
 reclaim_memory_loop() {
-    local mem_total before after bytes error rc
+    local mem_total before file
     local cgroup=/sys/fs/cgroup/qemubox
     export LC_ALL=C
     while sleep 60
     do
         mem_total=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
         read -r before < "$cgroup/memory.current"
-        bytes=$((before - mem_total * 512))
-        ((bytes > 0)) || continue
-        ((bytes <= 1073741824)) || bytes=1073741824
-        rc=0
-        error=$({ printf '%s\n' "$bytes" > "$cgroup/memory.reclaim"; } 2>&1) || rc=$?
-        read -r after < "$cgroup/memory.current"
-        ((rc != 0)) || continue
-        printf '%s\n' "$error" >&2
-        if [[ "$error" = *'Resource temporarily unavailable'* &&
-            -w "$cgroup/memory.reclaim" ]]
-        then
-            echo "qemubox: reclaim shortfall: requested=$bytes before=$before after=$after" >&2
-        else
-            echo "qemubox-init: memory.reclaim failed: before=$before after=$after" >&2
-            return 1
-        fi
+        reclaim_request $((before - mem_total * 512)) || return 1
+        # The host caches the shared files too, so the guest keeps 1 GiB of
+        # file pages; tmpfs pages are swap-backed and stay.
+        file=$(awk '$1 == "file" {f = $2} $1 == "shmem" {s = $2}
+            END {print f - s}' "$cgroup/memory.stat")
+        reclaim_request $((file - 1073741824)) ' swappiness=0' || return 1
     done
+}
+
+# Asks the workload cgroup to reclaim $1 bytes, at most 1 GiB, with the
+# arguments in $2. A shortfall is logged; a control-file error fails.
+reclaim_request() {
+    local bytes=$1 before after error rc=0
+    local cgroup=/sys/fs/cgroup/qemubox
+    ((bytes > 0)) || return 0
+    ((bytes <= 1073741824)) || bytes=1073741824
+    read -r before < "$cgroup/memory.current"
+    error=$({ printf '%s\n' "$bytes${2:-}" > "$cgroup/memory.reclaim"; } 2>&1) || rc=$?
+    read -r after < "$cgroup/memory.current"
+    ((rc != 0)) || return 0
+    printf '%s\n' "$error" >&2
+    if [[ "$error" = *'Resource temporarily unavailable'* &&
+        -w "$cgroup/memory.reclaim" ]]
+    then
+        echo "qemubox: reclaim shortfall: requested=$bytes before=$before after=$after" >&2
+    else
+        echo "qemubox-init: memory.reclaim failed: before=$before after=$after" >&2
+        return 1
+    fi
 }
 
 shutdown() {
@@ -110,6 +122,9 @@ mount -t virtiofs -o ro cfg /run/qemubox/config
 printf 'nameserver 10.0.2.3\n' > /run/resolv.conf
 ln -sf /run/resolv.conf /etc/resolv.conf
 ip link set lo up
+# The kernel sizes file-max from the 1 GiB boot memory; hotplugged RAM never raises it.
+echo 9223372036854775807 > /proc/sys/fs/file-max ||
+    echo "qemubox-init: keeping the default fs.file-max" >&2
 printf '127.0.0.1 localhost\n::1 localhost\n127.0.1.1 %s\n' \
     "$(cat /proc/sys/kernel/hostname)" > /etc/hosts
 {
@@ -248,8 +263,8 @@ chmod 700 "$home_dir/.ssh" "$home_dir/.gnupg"
 install -m 600 -o "$user_uid" -g "$user_gid" \
     /run/qemubox/config/authorized_keys "$home_dir/.ssh/authorized_keys"
 cp /run/qemubox/config/CLAUDE.md /etc/claude-code/CLAUDE.md
-printf '%s - nice -20\n%s - rtprio 99\n%s - memlock unlimited\n' \
-    "$username" "$username" "$username" > /etc/security/limits.d/90-qemubox.conf
+printf '%s - nice -20\n%s - rtprio 99\n%s - memlock unlimited\n%s - nofile 1048576\n' \
+    "$username" "$username" "$username" "$username" > /etc/security/limits.d/90-qemubox.conf
 if [[ "$mode" = trusted ]]
 then
     if [[ -f /mnt/qemubox-home/.claude.json ]]

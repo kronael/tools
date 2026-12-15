@@ -280,7 +280,10 @@ This cgroup contains SSH sessions, Docker services and containers.
 Init and the reclaim loop stay outside it.
 Each check reads the RAM currently online. Above half of this RAM,
 the loop requests the excess through `memory.reclaim`,
-up to 1 GiB per check. No hard memory limit or balloon reduction applies.
+up to 1 GiB per check. Each check also trims the file cache to 1 GiB, up to
+1 GiB per check, with `swappiness=0` so only file pages go: virtiofs has no
+shared page cache, so the host already caches the shared files. tmpfs pages
+are not trimmed. No hard memory limit or balloon reduction applies.
 The console records partial reclaim with before and after usage and retains stderr.
 A control-file error stops the loop and triggers guest shutdown.
 

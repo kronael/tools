@@ -141,6 +141,7 @@ guest_home_test() {
         "$dir/home/.gemini/config/hooks.json")" = \
         '[{"Stop":[]},{"Stop":[]}]' ]]
     [[ -z "$(ls "$dir/home/.gemini/config" | grep -v '^hooks.json$\|^rules$')" ]]
+    grep -Fxq 'guest - nofile 1048576' "$dir/etc/security/limits.d/90-qemubox.conf"
     grep -Fxq 'guest - memlock unlimited' \
         "$dir/etc/security/limits.d/90-qemubox.conf"
     : > "$dir/mounts"
@@ -188,6 +189,7 @@ guest_services_test() (
     local dir="$fixture/guest-services" runner
     mkdir -p "$dir"/{bin,cgroup,sessions}
     echo 0 > "$dir/cgroup/memory.current"
+    printf 'file 0\nshmem 0\n' > "$dir/cgroup/memory.stat"
     cat > "$dir/bin/docker" <<'EOF'
 #!/bin/sh
 test -f "$QEMUBOX_TEST_SERVICES/docker-ready"

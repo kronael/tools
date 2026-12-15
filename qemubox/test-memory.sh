@@ -164,6 +164,7 @@ guest_reclaim_test() {
     local dir="$fixture/guest-reclaim" value
     mkdir -p "$dir/cgroup"
     printf 'MemTotal: 1048576 kB\n' > "$dir/meminfo"
+    printf 'anon 0\nfile 0\nshmem 0\n' > "$dir/cgroup/memory.stat"
     awk '/^reclaim_memory_loop\(\)/ {emit=1}
         /^shutdown\(\)/ {exit} emit {print}' "$here/guest-init" |
         sed "s|/sys/fs/cgroup/qemubox|$dir/cgroup|g;
@@ -201,6 +202,21 @@ guest_reclaim_test() {
     echo 1073741824 > "$dir/cgroup/memory.current"
     ticks=0 reclaim_memory_loop
     [[ "$(cat "$dir/requests")" = 536870912 ]]
+    : > "$dir/requests"
+    echo 'MemTotal: 4194304 kB' > "$dir/meminfo"
+    echo 0 > "$dir/cgroup/memory.current"
+    builtin printf 'file 1610612736\nshmem 268435456\n' > "$dir/cgroup/memory.stat"
+    ticks=1 reclaim_memory_loop
+    [[ "$(cat "$dir/requests")" = '268435456 swappiness=0' ]]
+    : > "$dir/requests"
+    builtin printf 'file 4294967296\nshmem 0\n' > "$dir/cgroup/memory.stat"
+    ticks=1 reclaim_memory_loop
+    [[ "$(cat "$dir/requests")" = '1073741824 swappiness=0' ]]
+    builtin printf 'file 1073741824\nshmem 0\n' > "$dir/cgroup/memory.stat"
+    : > "$dir/requests"
+    ticks=1 reclaim_memory_loop
+    [[ ! -s "$dir/requests" ]]
+    builtin printf 'anon 0\nfile 0\nshmem 0\n' > "$dir/cgroup/memory.stat"
     unset -f printf
     echo 'MemTotal: 1048576 kB' > "$dir/meminfo"
     echo 2147483648 > "$dir/cgroup/memory.current"
@@ -233,8 +249,32 @@ guest_reclaim_test() {
     grep -q 'memory.reclaim failed:' "$dir/error"
     ! grep -q shortfall "$dir/error"
 }
-regression 'reclaim bounds requests and separates EAGAIN from control errors' \
+regression 'reclaim bounds requests, trims file cache to 1 GiB, separates EAGAIN' \
     guest_reclaim_test
+
+guest_file_max_test() {
+    local dir="$fixture/guest-file-max"
+    mkdir -p "$dir"
+    echo 93000 > "$dir/file-max"
+    sed -n "/^ip link set lo up$/,/^printf .*localhost/{
+        /^ip link /d
+        /^printf .*localhost/d
+        s|/proc/sys/fs/file-max|$dir/file-max|g
+        p
+    }" "$here/guest-init" | bash
+    [[ "$(cat "$dir/file-max")" = 9223372036854775807 ]]
+    rm "$dir/file-max"
+    mkdir "$dir/file-max"
+    sed -n "/^ip link set lo up$/,/^printf .*localhost/{
+        /^ip link /d
+        /^printf .*localhost/d
+        s|/proc/sys/fs/file-max|$dir/file-max|g
+        p
+    }" "$here/guest-init" | bash 2> "$dir/err"
+    grep -q 'keeping the default fs.file-max' "$dir/err"
+}
+regression 'guest boot raises fs.file-max and boots on when it cannot' \
+    guest_file_max_test
 
 guest_workload_test() {
     local dir="$fixture/guest-workload" args
