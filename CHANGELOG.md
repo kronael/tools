@@ -1,5 +1,18 @@
 # Changelog
 
+## [v0.5.42] — 20261215
+
+> kronael v0.5.42 — caveman reply limits follow the screen
+>
+> Caveman replies get 120 words and 8 lines in a terminal and keep 50 words and 6 lines on a phone.
+>
+> • caveman — `CAVEMAN_SCREEN=terminal` (the default) allows 120 words and 8 lines per reply
+> • caveman — `CAVEMAN_SCREEN=mobile` keeps 50 words and 6 lines; the prompt reminder names it
+> • caveman — the transcript checker measures against the same screen ceiling
+> • qemubox — pass the screen into a box with `-e CAVEMAN_SCREEN`, from the command line or `~/.qemuboxrc`
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.41] — 20261215
 
 > kronael v0.5.41 — diskclean removes as it finds, boxes use less RAM
