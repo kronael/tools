@@ -907,7 +907,7 @@ one toolchain is missing — report that tool skipped and continue.
 | `kvs` | `cd kvs && make install` | key-value store on one SQLite file for scripts (`kvs/README.md`); needs a Go toolchain |
 | `speclint` | `cd speclint && make install` | the `specs` skill's linter; uv manages Python 3.13+ |
 | `ship` | `cd ship && make install` | the `ship` skill's CLI executor; uv manages Python 3.14+ |
-| `diskclean` | `cd diskclean && make install` | frees disk space in two levels (`-1`, `-2`), each asks y/N; `-l` lists only; bash only |
+| `diskclean` | `cd diskclean && make install` | frees disk space in two levels (`-1`, `-2`), removes as it finds, no dry run; bash only |
 | shell block | the block below, in `~/.bashrc` | `cd <project>` from `~/app`, `~/wk`, `~/sandbox`; `PI_OFFLINE=1` and `AGY_CLI_DISABLE_AUTO_UPDATE=true`; always |
 | `qemubox` | `cd qemubox && make install` | builds and exports a VM image — needs Docker and the host dependencies in `qemubox/README.md`; refresh every sync |
 
