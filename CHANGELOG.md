@@ -1,5 +1,18 @@
 # Changelog
 
+## [v0.5.41] — 20261215
+
+> kronael v0.5.41 — diskclean removes as it finds, boxes use less RAM
+>
+> diskclean has no dry run: it removes each proven cache dir as it finds it. qemubox guests open more files, keep less file cache, and the phone shell names the host.
+>
+> • diskclean — removes each proven cache dir as it finds it, with no prompt and no size measuring; `-d AGE` replaces `-o`, `-l` and `-f` are gone
+> • diskclean — keeps scan roots, mounts, checkouts, tracked files, deploy keys and anything recently used inside a worktree
+> • qemubox — the guest raises its open-file cap at boot and trims its file cache to 1 GiB
+> • qemubox — `mzsh` prompts with the host's name
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.40] — 20261214
 
 > kronael v0.5.40 — a phone shell for qemubox and a leaner toolkit
