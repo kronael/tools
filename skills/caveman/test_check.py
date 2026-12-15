@@ -1,9 +1,10 @@
 import json
+import os
 import subprocess
 import sys
 
 import pytest
-from check import CEILING
+from check import CEILINGS
 
 LOAD = {'type': 'tool_use', 'name': 'Skill', 'input': {'skill': 'caveman'}}
 HOOK_LINE = {
@@ -34,11 +35,15 @@ def attachment(body):
 def check(pytestconfig, tmp_path):
     script = pytestconfig.rootpath / 'skills' / 'caveman' / 'check.py'
 
-    def run(*records):
+    def run(*records, screen='mobile'):
         transcript = tmp_path / 'session.jsonl'
         transcript.write_text('\n'.join(json.dumps(record) for record in records))
+        env = {key: value for key, value in os.environ.items() if key != 'CAVEMAN_SCREEN'}
+        if screen:
+            env['CAVEMAN_SCREEN'] = screen
         return subprocess.run(
             [sys.executable, str(script), str(transcript)],
+            env=env,
             capture_output=True,
             text=True,
             check=False,
@@ -123,6 +128,13 @@ def test_only_the_last_text_of_a_turn_is_the_reply_and_it_counts_words(check):
     assert 'over 50 words 1 of 3 (median 50, max 52)' in result.stdout
 
 
+@pytest.mark.parametrize('screen', ['terminal', None])
+def test_the_terminal_screen_and_the_default_measure_against_120_words(check, screen):
+    result = check(prompt('one'), assistant(LOAD), reply('word ' * 100), screen=screen)
+    assert result.returncode == 0, result.stdout
+    assert 'over 120 words 0 of 1' in result.stdout
+
+
 def test_a_subagent_and_a_tool_result_are_not_the_owner(check):
     tool_result = {'type': 'user', 'message': {'content': [{'type': 'tool_result'}]}}
     sidechain = {**reply('a long subagent report'), 'isSidechain': True}
@@ -139,4 +151,6 @@ def test_a_harness_error_before_the_load_is_not_a_reply(check):
 
 def test_the_check_counts_in_the_unit_and_ceiling_the_skill_states(pytestconfig):
     skill = (pytestconfig.rootpath / 'skills' / 'caveman' / 'SKILL.md').read_text()
-    assert f'→ ≤{CEILING} words and ' in skill
+    for name, ceiling in CEILINGS.items():
+        assert f'≤{ceiling} words and ' in skill
+        assert f'lines on `{name}`' in skill

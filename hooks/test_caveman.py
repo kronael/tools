@@ -142,6 +142,13 @@ def test_the_terminal_screen_and_the_default_lift_the_ceiling(home, monkeypatch,
     )
 
 
+def test_the_first_key_lifts_the_terminal_ceiling_three_times(home, monkeypatch) -> None:
+    monkeypatch.setenv('CAVEMAN_SCREEN', 'terminal')
+    key = denied_key(check(payload(words(145)), home))
+    out = check(payload(f'override with {key}\n' + words(433)), home)
+    assert reason_text(out).startswith('Too long: 433 words, limit 432.')
+
+
 def test_the_first_key_lifts_the_line_ceiling_three_times(home) -> None:
     key = denied_key(check(payload('\n'.join(['line'] * 7)), home))
     out = check(payload(f'override with {key}\n' + '\n'.join(['line'] * 18)), home)

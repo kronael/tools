@@ -60,7 +60,7 @@ what happened and what to do.
 
 `python3 ~/.claude/skills/caveman/check.py <transcript.jsonl>` reports, per
 context window, whether the skill loaded and how many replies passed the
-ceiling.
+word ceiling of the current `CAVEMAN_SCREEN`.
 
 <!-- Multi-turn patterns adapted from i-have-adhd by Ayoub Ghriss (ayghri),
      MIT License — https://github.com/ayghri/i-have-adhd -->

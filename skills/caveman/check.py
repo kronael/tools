@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import json
+import os
 import re
 import statistics
 import sys
@@ -7,7 +8,8 @@ from dataclasses import dataclass
 from dataclasses import field
 
 SKILL = 'caveman'
-CEILING = 50
+CEILINGS = {'mobile': 50, 'terminal': 120}
+CEILING = CEILINGS.get(os.environ.get('CAVEMAN_SCREEN', ''), CEILINGS['terminal'])
 FENCE = re.compile(r'^[ \t]*((`|~)\2{2,})(?!\2)[\s\S]*?^[ \t]*\1\2*[ \t]*$', re.MULTILINE)
 LINK = re.compile(r'\[([^\]]*)\]\([^)]*\)')
 
