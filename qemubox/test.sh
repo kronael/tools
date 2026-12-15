@@ -99,6 +99,20 @@ eq "box_name plain" "$(box_name repo)" "repo"
 eq "box_name slash->dash" "$(box_name a/b)" "a-b"
 eq "box_name default" "$(box_name)" "default"
 
+if command -v zsh >/dev/null && [[ -r /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]]
+then
+    mkdir "$fixture/phone"
+    sed 's|/run/qemubox/config/identity|"$ZDOTDIR/identity"|' "$here/mzshrc" > "$fixture/phone/.zshrc"
+    printf '%s\n' user 1000 1000 /home/u box guest test-host > "$fixture/phone/identity"
+    eq "phone prompt uses the host on line 7" \
+        "$(ZDOTDIR="$fixture/phone" zsh -ic 'print -r -- "$PROMPT"')" 'test-host%# '
+    sed -i '7d' "$fixture/phone/identity"
+    eq "phone prompt falls back without line 7" \
+        "$(ZDOTDIR="$fixture/phone" zsh -ic 'print -r -- "$PROMPT"')" '%m%# '
+else
+    echo "skip: phone prompt needs zsh and zsh-autosuggestions"
+fi
+
 false_ "rm empty pattern matches nothing"    'rm_matches anything ""'
 true_  "rm '\''*'\'' matches all"                 'rm_matches anything "*"'
 true_  "rm exact match"                      'rm_matches web-api web-api'
@@ -204,6 +218,7 @@ eq "guest home matches passwd" "$GUEST_HOME" "$(getent passwd "$(id -u)" | cut -
     head -4 "$ROOT/identitybox/config/identity" > "$fixture/actual-identity"
     printf '%s\n' "$(id -un)" "$(id -u)" "$(id -g)" "$GUEST_HOME" > "$fixture/want-identity"
     cmp "$fixture/actual-identity" "$fixture/want-identity"
+    [ "$(sed -n 7p "$ROOT/identitybox/config/identity")" = "$HOSTNAME" ]
     cmp "$ROOT/identitybox/key.pub" "$ROOT/identitybox/config/authorized_keys"
     [ "$(cat "$ROOT/identitybox/image-id")" = fixture ]
     [ "$(stat -c %s "$ROOT/identitybox/upper.raw")" = 42949672960 ]

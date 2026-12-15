@@ -446,7 +446,7 @@ ensure_box() {
             printf '%s:%s ' "$gid" "$gname"
         done
         printf '\n'
-        printf '%s\n' Etc/UTC
+        printf '%s\n' Etc/UTC "$HOSTNAME"
     } > "$dir/config/identity"
     printf '%s\n' "$SWAP" > "$dir/config/swap"
     printf '%s\n' "$MEM" "$extra" > "$dir/config/memory"

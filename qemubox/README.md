@@ -81,7 +81,7 @@ qemubox pi ~/src/repo      # run Pi (qemubox pi --continue resumes)
 qemubox agy ~/src/repo     # run Antigravity (qemubox agy --continue resumes)
 qemubox cargo test .       # run any command in the mounted dir
 qemubox zsh                # shell into the project's VM (-n name for a separate box)
-qemubox mzsh               # zsh for a phone: history search on Up, suggestions
+qemubox mzsh               # zsh for a phone: host name prompt, history search on Up, suggestions
 qemubox exec make test     # run a command in the project's VM
 qemubox -v ~/src/lib .     # extra read-only mount (:rw for read-write)
 qemubox -T zsh             # new scratch VM: no project mount, works in /tmp/work

@@ -7,3 +7,7 @@ zle -N down-line-or-beginning-search
 bindkey '^[[A' up-line-or-beginning-search '^[OA' up-line-or-beginning-search
 bindkey '^[[B' down-line-or-beginning-search '^[OB' down-line-or-beginning-search
 source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+# A phone knows it is in a box; the prompt names the host the box runs on.
+host=$(sed -n 7p /run/qemubox/config/identity 2>/dev/null)
+PROMPT="${host:-%m}%# "
+unset host
