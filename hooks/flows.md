@@ -68,7 +68,8 @@ model; `systemMessage` reaches only the user.
 7. Append `CAVEMAN_NUDGE` to every prompt while `~/.claude/settings.json`
    selects the caveman style, or under Codex or agy when the style file exists.
    It names the `caveman` skill and tells the model to load it when its rules
-   are not in context; the rules stay in the skill. A prompt with no nudge,
+   are not in context; the rules stay in the skill. On a screen other than
+   `mobile` it also names the screen and its ceiling. A prompt with no nudge,
    no route and another style gets no output.
 
 **State:** the session-keyed stamp `solve-nudge-{session_id}` in
@@ -125,13 +126,15 @@ PreToolUse denial stops the call before delivery, and the model writes the
 shorter message itself. A Stop hook sees a reply after the terminal shows it,
 so a block there adds a second copy. A `MessageDisplay` hook can replace the
 lines on screen, but the model does not learn which lines the user read.
-`fault(message, lift)` names the first size over its cap, the word count
+`fault(message, lift, cap)` names the first size over its cap, the word count
 before the line count before the table width; the deny reason quotes it.
 
-`CAP_WORDS` and `CAP_LINES` are the ceiling of `../skills/caveman/SKILL.md`
-§ Budget and `LIFT` the factor of its Override rule.
+`SCREENS` maps each screen to the word and line ceiling of
+`../skills/caveman/SKILL.md` § Budget; `screen()` reads `CAVEMAN_SCREEN` and
+takes `DEFAULT_SCREEN` (`mobile`) for an unset or unknown name. `LIFT` is the
+factor of its Override rule.
 `test_cap_matches_the_skill` in `test_caveman.py` asserts that the skill
-states `CAP_WORDS`, `CAP_LINES`, `LIFT`, the rule
+states each screen's ceiling, `LIFT`, the rule
 that a second ask removes the budget, and the resend line `override with
 <key>` that `OVERRIDE` builds, and that the agent may resend a reply
 somewhat over the ceiling under the key. `SLACK` adds 20% to the cap for the

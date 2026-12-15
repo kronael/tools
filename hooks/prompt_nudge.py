@@ -5,7 +5,10 @@ import re
 import sys
 import time
 
+from caveman import DEFAULT_SCREEN
+from caveman import SCREENS
 from caveman import caveman_selected
+from caveman import screen
 from lib.state import hook_event
 from lib.state import session_state
 
@@ -28,6 +31,15 @@ SUBAGENT_NUDGE = (
 )
 
 CAVEMAN_NUDGE = 'caveman skill: follow it; load it if absent.'
+
+
+def caveman_nudge():
+    name = screen()
+    if name == DEFAULT_SCREEN:
+        return CAVEMAN_NUDGE
+    words, lines = SCREENS[name]
+    return f'{CAVEMAN_NUDGE} Screen: {name}, ≤{words} words and ≤{lines} lines.'
+
 
 HARNESS_AGENTS = frozenset({'Explore', 'Plan', 'claude-code-guide', 'statusline-setup'})
 
@@ -208,7 +220,7 @@ def main():
 
     if any(re.search(p, prompt, re.IGNORECASE) for p in META_PATTERNS):
         if caveman:
-            emit('UserPromptSubmit', CAVEMAN_NUDGE)
+            emit('UserPromptSubmit', caveman_nudge())
         sys.exit(0)
 
     parts = []
@@ -228,7 +240,7 @@ def main():
         parts.append(f'info: Invoke {matched} (the prompt says "{trigger}").')
 
     if caveman:
-        parts.append(CAVEMAN_NUDGE)
+        parts.append(caveman_nudge())
 
     if parts:
         emit('UserPromptSubmit', '\n\n'.join(parts))

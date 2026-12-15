@@ -8,8 +8,8 @@ import sys
 from lib.state import session_state
 
 TOOL = 'SendUserMessage'
-CAP_WORDS = 50
-CAP_LINES = 6
+SCREENS = {'mobile': (50, 6), 'terminal': (120, 8)}
+DEFAULT_SCREEN = 'mobile'
 SLACK = 1.2
 COLUMNS = 80
 LIFT = 3
@@ -20,6 +20,11 @@ CELL_SPLIT = re.compile(r'(?<!\\)\|')
 TABLE_RULE = re.compile(r'^[\s|:-]+$')
 MARKUP = re.compile(r'\*\*|`')
 KEY_LINES = re.compile(rf'(?:{OVERRIDE} [0-9a-f]{{8}}(?:\n+|$))*')
+
+
+def screen():
+    name = os.environ.get('CAVEMAN_SCREEN', DEFAULT_SCREEN)
+    return name if name in SCREENS else DEFAULT_SCREEN
 
 
 def caveman_selected(home):
@@ -60,14 +65,15 @@ def table_widths(message):
     return tables
 
 
-def fault(message, lift=1):
+def fault(message, lift=1, cap=SCREENS[DEFAULT_SCREEN]):
+    cap_words, cap_lines = cap
     words = measure(message)
-    word_cap = round(CAP_WORDS * SLACK * lift)
+    word_cap = round(cap_words * SLACK * lift)
     if words > word_cap:
         return f'{words} words, limit {word_cap}'
     lines = count_lines(message)
-    if lines > CAP_LINES * lift:
-        return f'{lines} lines, limit {CAP_LINES * lift}'
+    if lines > cap_lines * lift:
+        return f'{lines} lines, limit {cap_lines * lift}'
     wide = max(table_widths(message), default=0) if lift == 1 else 0
     if wide > COLUMNS:
         return f'a table {wide} columns wide, limit {COLUMNS}'
@@ -120,7 +126,7 @@ def check(data, home):
         lift = 1
     if not lift:
         return passed
-    found = fault(message, lift)
+    found = fault(message, lift, SCREENS[screen()])
     if not found:
         return passed
     key = issue_key(stamp, 0 if passed else LIFT)
