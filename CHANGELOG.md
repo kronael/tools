@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.5.44] — 20261216
+
+> kronael v0.5.44 — research names when to delete a spool dir
+>
+> A study's spool dir goes once its result is settled, so agents can free disk without asking.
+>
+> • research — delete `<spool>/<tag>/` once its PR merged and its page moved, or its numbers are in the diary
+> • research — keep a report moved back from the report root, and any tag a process or a recent write still uses
+> • research — the rule names the delete command: `find <spool>/<tag> -depth -delete`, one dir at a time
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.43] — 20261216
 
 > kronael v0.5.43 — diskclean in 481 lines that never fail
