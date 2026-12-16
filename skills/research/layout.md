@@ -94,10 +94,13 @@ write every other study's output — run directories, comparisons,
 root, at `<tag>/` under the directory the project `AGENTS.md` names, when a
 pull request carries its result, and link it from that PR. ALWAYS move a
 superseded report, or one whose PR closed unmerged, back to the spool.
-ALWAYS delete a study's `<spool>/<tag>/` once its result is settled: the PR
-that carries it merged or closed and its page moved. NEVER delete one that a
-process, a live PID file or a write in the last day still touches. The spool
-is scratch: a later question reruns the study. A
+ALWAYS delete a study's `<spool>/<tag>/` once its result is settled: its PR
+merged and its page moved, or, for a study without a PR, its numbers in the
+diary. NEVER delete a tag that holds a report moved back from the report
+root, or one that a process, a live PID file or a write in the last day still
+touches. This rule is the owner's standing delete order for WISDOM § Shell:
+`find <spool>/<tag> -depth -delete`, one named dir at a time. The spool is
+scratch: a later question reruns the study. A
 handover or work record follows `ship` § Work record. One-off drivers, caches
 and generated configs stay under the repo's gitignored `tmp/` until they
 become runtime code; a repo-local `report/` is moved out.
