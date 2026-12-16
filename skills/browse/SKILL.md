@@ -1,7 +1,7 @@
 ---
 name: browse
-description: Browser automation via the agent-browser CLI, for login flows, screenshots, page interaction and DOM extraction. NOT for plain HTTP fetches.
-when_to_use: "login flow, screenshot, fill form, click button, DOM extraction, scrape page, browser automation, headless browser, Playwright, console errors, network capture, UI freeze, heap growth"
+description: Browser automation with agent-browser. NOT for judging UI design (use eval design) or plain HTTP fetches (use an HTTP client).
+when_to_use: "agent-browser, DOM extraction, capture a viewport screenshot, fill or click in the browser, browser automation, console errors, network capture, UI freeze, heap growth"
 allowed-tools: Bash(agent-browser:*)
 ---
 
@@ -12,10 +12,12 @@ subagent type.
 
 ## Core workflow
 
-1. `agent-browser open <url>`
-2. `agent-browser snapshot -i` (interactive elements with refs like `@e1`)
-3. Interact using refs
-4. Re-snapshot after navigation or significant DOM changes
+1. ALWAYS use a named session when browser runs must stay independent. Set
+   `--headed` on first launch when inspecting a visible browser.
+2. ALWAYS open the URL and wait for a route-specific element, text or URL.
+3. ALWAYS use semantic locators or take an interactive snapshot for refs.
+4. ALWAYS wait for the expected result and take a fresh snapshot after
+   navigation or a significant DOM change.
 
 ## Commands
 
@@ -43,11 +45,15 @@ agent-browser get title|url
 agent-browser get count ".item"
 
 # Screenshot/PDF
+agent-browser set viewport 375 812
+agent-browser set media dark
 agent-browser screenshot [path.png] [--full]
 agent-browser pdf output.pdf
 
 # Wait
-agent-browser wait @e1 | 2000 | --text "Success" | --url "pattern" | --load networkidle
+agent-browser wait "main"
+agent-browser wait --text "Success"
+agent-browser wait --url "pattern"
 
 # Semantic locators (alternative to refs)
 agent-browser find role button click --name "Submit"
@@ -65,9 +71,19 @@ agent-browser eval "document.title"
 
 ## Rules
 
-- ALWAYS `agent-browser wait --load networkidle` (or wait --text/--url) BEFORE snapshot on dynamic pages; NEVER snapshot directly after `open` on SPAs — refs will be stale
-- ALWAYS prefer `find role --name`, `find text`, `find label` over numbered `@eN` refs; `@eN` refs are valid only within one snapshot — NEVER reuse across navigations
-- ALWAYS `agent-browser screenshot err.png --full` before reporting an unexpected failure
+- ALWAYS wait for the specific state before capturing or asserting. NEVER
+  use network idle as the result signal for polling or streaming pages.
+- ALWAYS prefer `find role --name`, `find text` or `find label`. ALWAYS refresh
+  numbered refs after a swap or navigation.
+- ALWAYS check the applied viewport (`innerWidth`, `innerHeight`) after resize.
+  When testing reflow, compare `document.documentElement.scrollWidth` with its
+  `clientWidth` and inspect actual content for clipping. Use `eval --stdin`
+  for multiline probes where supported by your installed CLI.
+- ALWAYS use `press Tab` or `press Shift+Tab` to test keyboard order. Inspect
+  `document.activeElement` for focus and the screenshot for its indicator.
+- ALWAYS capture the failure state before reporting it when it is safe to
+  record. Keep session state files and evidence with credentials out of
+  the repository and reports.
 
 ## Coordinate clicks (canvas, maps, custom renderers)
 
@@ -83,7 +99,6 @@ agent-browser mouse up
 
 ## Debugging: console, page errors, network, perf, memory
 
-`agent-browser` snapshots and clicks but does NOT stream console logs, network,
-or performance/heap. For those drive Playwright directly from a script —
-ALWAYS read `debug.md` in this directory first: the one-time browser install,
-the capture script, the refetch / freeze / leak recipes and the stale-build trap.
+ALWAYS check the installed CLI's help for `console`, `errors` and
+`network requests`. For event capture and timed or heap measurements,
+ALWAYS read `debug.md` before using its Playwright script.

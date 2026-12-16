@@ -1,7 +1,7 @@
 ---
 name: eval
 description: Evaluation router — judge a product, codebase, UI or engineer from one fixed lens or every lens. NOT for code review (use review), logging bugs (use bugs), the case against building (use specs) or fixing findings (use refine).
-when_to_use: "CEO evaluation, ROI, make vs buy, demo readiness; CTO evaluation, technical due diligence, production readiness; red eval, red-team review, adversarial code review, find what breaks, pentest; design review, design audit, is the UI good; UX walkthrough, novice walkthrough, test as a 13yo, usability pass; hiring eval, would you hire; CISO, investor, competitor perspective, assess this; run all evals, adversarial panel"
+when_to_use: "CEO evaluation, ROI, make vs buy, demo readiness; CTO evaluation, technical due diligence, production readiness; red eval, red-team review, adversarial code review, find what breaks, pentest; design review, design audit, per-page UI findings; UX walkthrough, novice walkthrough, test as a 13yo, usability pass; hiring eval, would you hire; CISO, investor, competitor perspective, assess this; run all evals, adversarial panel"
 argument-hint: "[ceo|cto|red|design|novice|hiring|all] [target]"
 user-invocable: true
 ---
@@ -22,7 +22,7 @@ A worker assigned one lens runs it itself, without delegating it again.
 | business adoption — ROI, make vs buy, license and vendor risk, TCO; demo readiness, "would I show this?" | `ceo.md` |
 | technical due diligence — build, tests, architecture, maintenance burden; "how do we run / observe this"; an SLA bet or source audit | `cto.md` |
 | what breaks under a hostile expert, bad state or unlucky runtime — claim busting, durability, trust boundaries, pressure and abuse | `red.md` |
-| visual and interaction craft of a UI — hierarchy, measured contrast, tokens, density, redundant channels; design-system audit | `design.md` |
+| visual and interaction craft of a UI — hierarchy, measured contrast, tokens, per-page web findings and play-tests, design-system audit | `design.md` |
 | a novice's UX walkthrough of a web app — jargon, intimidation, first-click probes, consequence overlay, screen-by-screen reports | `novice.md` |
 | would you hire this engineer — from a repo, demo, resume or interview notes; HFT / systems calibration | `hiring.md` |
 | every applicable lens at once, one subagent each, persisted roll-up and diary pointer | `all.md` |

@@ -3,17 +3,15 @@
 Read from `SKILL.md` when the question is what the page logged, fetched,
 or leaked, not what it shows.
 
-`agent-browser` snapshots and clicks but does NOT stream console logs, network,
-or performance/heap. For DEBUGGING (console errors, "does scroll/interaction
-refetch?", UI freezes, leaks) drive Playwright directly from a node script —
-it exposes the CDP event streams `agent-browser` hides.
+For timed interactions, event capture or heap samples, ALWAYS drive
+Playwright from a Node script. `SKILL.md` covers the CLI's direct inspection.
 
 Setup once (browsers may be root-locked at the default `/opt` path → use a
 writable local path):
 
 ```bash
 export PLAYWRIGHT_BROWSERS_PATH=$PWD/tmp/pw
-npx playwright install chromium-headless-shell   # ~2MB, no sudo needed
+npx playwright install chromium-headless-shell
 ```
 
 Capture everything in one script (`tmp/debug.mjs`, run `node tmp/debug.mjs`):

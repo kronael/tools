@@ -1,15 +1,15 @@
 ---
 name: visual
-description: /visual — UI and styling via headful browser. NOT for general code (use improve).
-when_to_use: "SVG/CSS/UI tweaks, components, landing pages, dashboards, improve the UI, fix the styling, beautify"
+description: Render and refine an existing UI or graphic. NOT for findings-only design audits (use eval design) or general code (use improve).
+when_to_use: "refine the UI, fix the styling, implement design findings, before and after screenshots, SVG or CSS tweaks, polish the dashboard or chat"
 user-invocable: true
 ---
 
-# Visual — render-inspect-adjust
+# Visual — refine rendered UI
 
-Refine visual elements by changing one thing, rendering, reading the pixels,
-and adjusting. Render commands, SVG gotchas and email constraints live in
-`render.md` in this directory — ALWAYS read it before the first render.
+ALWAYS read `render.md` before editing. For a page or diagram, ALWAYS read
+`writing/page.md`. For a web UI, ALWAYS use the evidence and play-test
+contract in `eval/design/web.md`.
 
 ## Where it runs
 
@@ -20,41 +20,26 @@ The worker loads this skill and follows its render loop. Give the files, the
 URL or render command, and what done looks like. A subagent that loaded this
 skill runs the loop itself.
 
-## Core protocol
+## Before and after
 
-NEVER design blind: ALWAYS render after each change, read the image with the
-Read tool, then adjust. The default drift is 3-5 blind changes before one
-render.
+1. ALWAYS capture and read the baseline before editing. For web pages, ALWAYS
+   start from the per-page findings from `eval/design.md`. Reuse their captures
+   when the build and fixture match. ALWAYS record the route, role, fixture, UI
+   state, viewport, theme and scroll position needed to replay each finding.
+2. ALWAYS fix one finding at a time at the source that owns the rule. For a
+   shared fix, ALWAYS include a sibling that consumes the same component or
+   token in the rerender. ALWAYS exercise any hover, focus, scroll and pending
+   state affected by the change.
+3. ALWAYS recapture the matching state and read the before and after images.
+   ALWAYS repeat the finding's DOM check when it has one. If the check still
+   fails, ALWAYS adjust and rerender before taking the next finding.
+4. For a web UI, ALWAYS replay each affected user journey and its failure
+   path from the play-test checklist. ALWAYS report the observed outcome of each
+   action and assertion. ALWAYS report each finding with its evidence pair
+   and verdict.
 
-1. Change one visual element.
-2. Open it in the browser (web UI) or render it to PNG (SVG, PDF).
-3. Exercise the relevant states — hover, click, scroll, focus.
-4. Screenshot and Read the image. REQUIRED.
-5. Criticize in measurements, never feelings — "heading sits 4px off the
-   grid", not "spacing is off".
-6. Adjust ONE thing.
-7. Repeat from step 2.
+ALWAYS preserve captures and action results in the work record as each step
+lands. If the report write fails, ALWAYS assemble it from the saved evidence
+and re-run only missing or incomparable checks.
 
-ALWAYS render every viewport the UI claims to support; NEVER trust responsive
-rules unrendered.
-
-## Rules other skills own
-
-- ALWAYS read `~/.claude/skills/writing/page.md` before changing the look of
-  any page, document or diagram — the owner rejects every pattern it lists on
-  sight as "AI slop". NEVER ship a page without checking it against that file.
-- A design recommendation — UX, visual, typography, layout, colour — follows
-  the `eval` skill's design lens (`eval/design.md`) sourcing rule: a named
-  published source with its
-  URL, or labeled as your own opinion.
-- Web UI renders through the `agent-browser` CLI (`browse` skill), headful.
-  NEVER `npx playwright screenshot` or ad-hoc browser tooling — it loses
-  interaction and drifts from the shared browser layer.
-
-## Anti-patterns
-
-- Three changes, then one render.
-- Skipping the render because it "should work".
-- A screenshot of the static initial state when the UI has hover, focus or
-  scroll states.
-- A screenshot taken and never Read.
+`refine.md` is the lens for the final review pass.

@@ -9,6 +9,28 @@ the finishing pass is `humanize`. The owner rejects every pattern below on
 sight as "AI slop", and a page is finished only when § Before handing over
 passes — every item there is one the owner otherwise prompts for.
 
+## App pages
+
+The remaining sections govern explanatory content. For an app's working
+screens, ALWAYS apply the rules here. Use `eval/design/web.md` for the
+review and `visual` for the evidence of a fix.
+
+- ALWAYS take the shell, theme roles, type, spacing, controls and status
+  treatment from the app's shared styles and working sibling pages. Preserve
+  the dashboard's density in related chat and operator views. Use the existing
+  short-form shell for sign-in and onboarding when it fits the task.
+- ALWAYS put the task title and its primary action or work area before
+  supporting detail. Use the shared list or table for repeated records and
+  a summary tile only where it summarizes data or leads to a destination.
+  Remove repeated badges, headings and counts with the same meaning.
+- ALWAYS give nav items, page titles and actions stable names for the same
+  destination or result. Use one visible label per field. Name an error's
+  affected field or action and its next step. For an empty view, state what
+  is absent and name the next available action when one exists.
+- ALWAYS tie a border, number, label or icon to a group, sequence, action
+  or state the reader needs. Use ordinal markers for steps with a real
+  sequence. Keep messages, row values and controls in their reading order.
+
 ## Boxes and cards
 
 - A box or card header states the box's most important fact as a short claim
@@ -236,12 +258,10 @@ undated, accessed 2026-11-11. [4] W3C WAI,
 
 ## Before handing over
 
-ALWAYS run every item on a standalone page — an explainer or a onepager — in
-this order; a README or an app's own UI runs the items that apply to it
-(render, contrast, boxes, names). These are review criteria, not claims of
-automatic enforcement. `readme/topology.md` § Documentation checks owns lint
-and its limits. A sub's "looks fine" settles nothing: ALWAYS read the pixels
-yourself (`visual` skill).
+ALWAYS run every item on a standalone explainer or onepager in this order.
+ALWAYS apply the relevant document checks to a README. App pages follow
+§ App pages. `readme/topology.md` § Documentation checks owns lint and its
+limits. ALWAYS read the rendered pixels (`visual` skill).
 
 1. Facts first, on every later refine pass (`readme/refine.md` § Facts drift
    from the repo): a style pass alone polishes a page that is wrong.

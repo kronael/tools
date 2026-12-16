@@ -13,6 +13,8 @@ Okabe-Ito) and NN/g's heuristics.
   produce ranked findings + a per-dimension verdict.
 - **Design-system audit** (on request): deeper — the token structure, the full
   contrast matrix (WCAG + APCA over every ink×bg pair), consistency across screens.
+- For interactive web pages, ALWAYS apply `design/web.md` for evidence,
+  route-level findings and functional play-tests.
 
 ## Rules
 
@@ -23,7 +25,8 @@ Okabe-Ito) and NN/g's heuristics.
 - **ALWAYS ground colour findings in a MEASURED number** — WCAG 1.4.3 (4.5:1
   text; 3:1 large) / 1.4.11 (3:1 non-text) AND **APCA Lc** (WCAG's symmetric
   ratio overestimates contrast on near-black bases; APCA is polarity-aware).
-  State both values; never "looks low-contrast".
+  State both values and label APCA as supplementary. WCAG owns the
+  conformance verdict.
 - **ALWAYS apply the redundant-channel test.** Any meaning carried by hue MUST
   have a second non-colour channel (shape / position / text / sign). Hue-alone is
   a finding (deuteranopia), even if the palette is pretty.
@@ -56,7 +59,6 @@ Okabe-Ito) and NN/g's heuristics.
 
 ## Output
 
-One report per subject (do not merge two apps). Observed dimension scores (1–5;
-otherwise N/A), the ranked findings each tagged `[system]` or `[screen]` with
-the fix + where it lives, and a two-line verdict. When run before an improvement
-pass, the findings ARE the work list — hand them straight to the fix.
+ALWAYS give each subject its own report. Use the rubric's verdict template,
+with the page records in `design/web.md` for interactive web pages. When fixes
+are in scope, pass the findings and baseline evidence to `visual`.
