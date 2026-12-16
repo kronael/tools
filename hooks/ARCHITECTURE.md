@@ -24,7 +24,7 @@ Compaction ──> PreCompact ──> local.py        (LOCAL.md)
                               both print a systemMessage, which Claude discards
                               (BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL)
 
-Compaction complete ──► SessionStart (compact) ──► memory_nudge.py (memory pass request)
+Compaction complete ──► SessionStart (compact) ──► memory_nudge.py (recall + memory pass request)
 ```
 
 Claude event/matcher wiring is owned by `../settings-recommended.json`.

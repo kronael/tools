@@ -311,7 +311,10 @@ no request.
 
 **Flow:**
 1. On `SessionStart` with `source: compact`, emit after each manual or auto
-   compaction. Write the session's `done` marker to suppress later prompt
+   compaction. This text first asks for `/recall-memories` on the session's own
+   transcript (`recall.py digest <session_id>`) to restore the in-progress
+   plan and its step statuses and the details the summary dropped, then for
+   the memory pass. Write the session's `done` marker to suppress later prompt
    nudges. An existing marker does not suppress another compact event.
 2. On `UserPromptSubmit`: silent if the `done` marker exists. Otherwise read
    the `start` file (`started_ts count`); the first prompt just records

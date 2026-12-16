@@ -32,12 +32,11 @@ def base(tmp_path, event, **extra):
 def test_compact_emits_and_marks_done(tmp_path, monkeypatch, capsys, state_root):
     out = run(monkeypatch, capsys, base(tmp_path, 'SessionStart', source='compact'))
 
-    assert out == {
-        'hookSpecificOutput': {
-            'hookEventName': 'SessionStart',
-            'additionalContext': memory_nudge.NUDGE_TEXT,
-        }
-    }
+    text = out['hookSpecificOutput']['additionalContext']
+    assert out['hookSpecificOutput']['hookEventName'] == 'SessionStart'
+    assert text.startswith('Compaction recovery: invoke /recall-memories')
+    assert 'recall.py digest sess' in text
+    assert text.endswith(memory_nudge.NUDGE_TEXT)
     assert (state_root / 'memory-nudge-done-sess').exists()
 
 

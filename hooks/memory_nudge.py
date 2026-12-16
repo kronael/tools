@@ -20,14 +20,23 @@ NUDGE_TEXT = (
     'turn on the answer to the user, NEVER on the memory report.'
 )
 
+RECOVER_TEXT = (
+    'Compaction recovery: invoke /recall-memories first on this session '
+    '({session_id}, `recall.py digest {session_id}`) to recover what the '
+    'summary dropped: the in-progress plan and each step status, owner '
+    'decisions and quotes, commands, SHAs, paths and background work still '
+    'running. Restore the plan in the native checklist, update every step to '
+    'its real status, then continue. '
+)
 
-def emit(event):
+
+def emit(event, text=NUDGE_TEXT):
     print(
         json.dumps(
             {
                 'hookSpecificOutput': {
                     'hookEventName': event,
-                    'additionalContext': NUDGE_TEXT,
+                    'additionalContext': text,
                 },
             }
         )
@@ -70,7 +79,7 @@ def main():
     session_id = data.get('session_id') or 'default'
 
     if event == 'SessionStart' and data.get('source') == 'compact':
-        emit('SessionStart')
+        emit('SessionStart', RECOVER_TEXT.format(session_id=session_id) + NUDGE_TEXT)
         touch_done(session_state('memory-nudge-done', session_id))
         sys.exit(0)
 
