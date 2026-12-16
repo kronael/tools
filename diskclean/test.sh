@@ -56,7 +56,6 @@ cat > "$stub/rustup" <<'EOF'
 #!/bin/sh
 case "$*" in
     "toolchain list")
-        printf '%s\n' "$CARGO_HOME" > "$record/rustup-cargo"
         printf '%s\n' 'stable-x86_64-unknown-linux-gnu (default)' \
             1.82.0-x86_64-unknown-linux-gnu \
             1.83.0-x86_64-unknown-linux-gnu \
@@ -171,41 +170,26 @@ done
 mkdir "$tc/1.85.0-x86_64-unknown-linux-gnu"
 mk_files "$work/linked-tools/bin/rustc"
 ln -s "$work/linked-tools" "$tc/1.89.0-sbpf-x"
-mk_files "$work/pinproj/rust-toolchain.toml" "$work/pin2/rust-toolchain.toml"
-printf '[toolchain]\nchannel = "1.83.0"\n' > "$work/pinproj/rust-toolchain.toml"
-printf "[toolchain]\nchannel = '1.86.0'\n" > "$work/pin2/rust-toolchain.toml"
 age_tree "$work/.rustup" 400
 
 out=$(./diskclean -1 -k rustup "$work")
 check "level 1 leaves toolchains" test -n "$(seen '0 removed')" -a ! -s "$record/uninstalls"
 out=$(./diskclean -2 -k rustup "$work")
-check "uninstalls only the unused toolchain" \
-    diff -u <(echo 1.82.0-x86_64-unknown-linux-gnu) "$record/uninstalls"
+check "uninstalls every numbered toolchain not default or active" \
+    diff -u <(printf '%s\n' 1.82.0-x86_64-unknown-linux-gnu \
+        1.83.0-x86_64-unknown-linux-gnu 1.86.0-x86_64-unknown-linux-gnu) \
+        "$record/uninstalls"
 for reason in "1.85.0-x86_64-unknown-linux-gnu (cannot prove rustup)" \
-    "(pinned by pinproj)" "(pinned by pin2)" "(default or active)" \
+    "(default or active)" \
     "1.89.0-sbpf-x (symlink)"
 do
     check "keeps rustup: $reason" has "$reason" "$out"
 done
-check "rustup runs with a disposable CARGO_HOME" \
-    test -n "$(cat "$record/rustup-cargo")" -a ! -e "$(cat "$record/rustup-cargo")"
-
-mk_files "$work/nochan/rust-toolchain.toml" "$work/pinbad/closed/x"
-printf '[toolchain]\ncomponents = ["rustfmt"]\n' > "$work/nochan/rust-toolchain.toml"
-chmod 000 "$work/pinbad/closed"
-for pair in nochan:"unreadable pin" pinbad:"pin scan failed" gone:"pin scan failed"
-do
-    : > "$record/uninstalls"
-    out=$(./diskclean -2 -k rustup "$work/${pair%%:*}" 2>/dev/null)
-    check "${pair%%:*} keeps every toolchain" \
-        test -n "$(seen "${pair#*:}")" -a ! -s "$record/uninstalls"
-done
-chmod 755 "$work/pinbad/closed"
 : > "$record/uninstalls"
-out=$(RUSTUP_LIST_STATUS=1 ./diskclean -2 -k rustup "$work/pinproj")
+out=$(RUSTUP_LIST_STATUS=1 ./diskclean -2 -k rustup "$work")
 check "failed toolchain list keeps every toolchain" \
     test -n "$(seen 'toolchain list failed')" -a ! -s "$record/uninstalls"
-out=$(RUSTUP_HOME=$work/elsewhere ./diskclean -2 -k rustup "$work/pinproj")
+out=$(RUSTUP_HOME=$work/elsewhere ./diskclean -2 -k rustup "$work")
 check "RUSTUP_HOME moves the toolchains" has "elsewhere/toolchains (missing" "$out"
 
 out=$(./diskclean -2 -k prunes "$work" </dev/null)
@@ -244,24 +228,11 @@ mk_node "$work/mnt/plain"
 printf '1 0 0:1 / %s rw - tmpfs tmpfs rw\n1 0 0:1 / %s/node_modules/sub rw - tmpfs tmpfs rw\n' \
     "$work/mnt/mounted/node_modules" "$(sed 's/\\/\\134/g; s/ /\\040/g' <<< "$mountdir")" > "$stub/mountinfo"
 out=$(MOUNTINFO=$stub/mountinfo ./diskclean "$work/mnt")
-check "a mount point is kept" test -d "$work/mnt/mounted/node_modules/x"
+check "a mount point is kept" \
+    test -n "$(seen 'skip: mnt/mounted/node_modules (mount)')" -a -d "$work/mnt/mounted/node_modules/x"
 check "a mount below a candidate keeps it, backslash path" \
     test -d "$mountdir/node_modules/x"
 check "an unmounted sibling is removed" test ! -e "$work/mnt/plain/node_modules"
-
-mk_node "$work/bind-source/project"
-mk_node "$work/bind-root/local"
-bindpoint="$work/bind-root/bind [a]*"
-mkdir "$bindpoint"
-if unshare -Urm bash -c 'mount --bind "$1" "$2"' -- "$work/bind-source" "$bindpoint" 2>/dev/null
-then
-    unshare -Urm bash -ec 'mount --bind "$1" "$2"; ./diskclean "$3"' \
-        -- "$work/bind-source" "$bindpoint" "$work/bind-root" >/dev/null
-    check "a bind mount hides its source cache" test -d "$work/bind-source/project/node_modules"
-    check "a bind mount leaves siblings eligible" test ! -d "$work/bind-root/local/node_modules"
-else
-    echo "skip: bind mount fixture needs mount namespace permission"
-fi
 
 mk_node "$work/lines/app"
 mkdir "$work/lines"$'\n'
@@ -433,7 +404,6 @@ mk_files "$cache/solana/v1.48/platform-tools/rust/bin/rustc" \
     "$venvs/app-Xy3Zk/.project" "$venvs/live-1/pyvenv.cfg" \
     "$venvs/live-1/.project" "$venvs/bare-2/pyvenv.cfg" \
     "$venvs/noenv-3/.project" "$work/lp/f"
-ln -s "$cache/solana/v1.49/platform-tools/rust" "$tc/1.90.0-sbpf-y"
 echo "$work/gone-project" > "$venvs/app-Xy3Zk/.project"
 echo "$work/lp" > "$venvs/live-1/.project"
 age_tree "$cache" 400
@@ -443,10 +413,9 @@ ln -s "$work" "$stub/home"
 out=$(HOME=$stub/home ./diskclean -2 -d 0 -k platform-tools,pipenv,browsers "$work")
 check "a row is relative to the resolved home" \
     test -n "$(row '^platform-tools +\.cache/solana/v1.48$')"
-check "removes an old platform-tools" test ! -e "$cache/solana/v1.48"
+check "removes an old platform-tools" \
+    test ! -e "$cache/solana/v1.48" -a ! -e "$cache/solana/v1.49"
 check "keeps the newest platform-tools" has "skip: .cache/solana/v1.54 (newest)" "$out"
-check "keeps platform-tools a toolchain links to" \
-    has "skip: .cache/solana/v1.49 (linked by rustup)" "$out"
 check "keeps a version dir without platform-tools" test -d "$cache/solana/v9.9"
 check "removes pipenv envs, orphan or not" \
     test ! -e "$venvs/app-Xy3Zk" -a ! -e "$venvs/live-1"
@@ -505,7 +474,7 @@ mk_files "$repo/package.json" "$repo/Cargo.toml" "$repo/crate/Cargo.toml" \
 git_q -C "$repo" add .gitignore package.json Cargo.toml crate/Cargo.toml notes/readme.txt
 git_q -C "$repo" commit -m base
 git_q -C "$repo" push origin HEAD:main
-for name in pushed dirty untracked assume skip local scratch cached recent rootwt \
+for name in pushed dirty untracked local scratch cached recent rootwt \
     rootdeploy nesteddeploy inner
 do
     git_q -C "$repo" worktree add --detach "$repo/.$name"
@@ -516,10 +485,6 @@ git_q -C "$work/wt/repo" worktree add --detach "$work/scan/young"
 git_q -C "$repo" config status.showUntrackedFiles no
 echo edited > "$repo/.dirty/notes/readme.txt"
 touch "$repo/.untracked/notes/local"
-git_q -C "$repo/.assume" update-index --assume-unchanged notes/readme.txt
-git_q -C "$repo/.skip" update-index --skip-worktree notes/readme.txt
-echo edited > "$repo/.assume/notes/readme.txt"
-echo edited > "$repo/.skip/notes/readme.txt"
 git_q -C "$repo/.local" commit --allow-empty -m local
 mk_files "$repo/.scratch/tmp/report.md" "$repo/.cached/target/debug/obj" \
     "$repo/.cached/target/CACHEDIR.TAG" "$repo/.cached/node_modules/pkg.js" \
@@ -539,7 +504,7 @@ check "worktree removes a pushed clean one" \
 check "worktree removes one with only rebuildable ignored dirs" test ! -e "$repo/.cached"
 kept() { [[ -e $repo/.$1/.git && $out == *"skip: wt/repo/.$1 ($2)"* ]]; }
 for pair in dirty:"local changes" untracked:"local changes" local:"unpushed HEAD" \
-    scratch:"ignored files" assume:"hidden index entries" skip:"hidden index entries" \
+    scratch:"ignored files" \
     inner:"holds .git" rootdeploy:"holds target/deploy" \
     nesteddeploy:"holds target/deploy" recent:"used within 30d" \
     fresh:"used within 30d" rootwt:"a root" \

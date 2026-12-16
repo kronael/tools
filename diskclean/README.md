@@ -42,16 +42,16 @@ missing option argument, bad age, unknown kind, or a root inside an excluded dir
 | 2 | `pipenv` | `pyvenv.cfg` and `.project` in `~/.local/share/virtualenvs/*` |
 | 2 | `browsers` | Playwright (`ms-playwright`) install marker, or Puppeteer `chrome` dir |
 
-The cache home is `~/.cache` or `XDG_CACHE_HOME`. A rustup toolchain stays if it
-is default, active or pinned by a `rust-toolchain(.toml)` under the roots (a
-missing root, partial walk or unreadable pin keeps all). The newest platform-tools
-and any version a rustup toolchain links to stay.
+The cache home is `~/.cache` or `XDG_CACHE_HOME`. A rustup toolchain stays if
+`rustup toolchain list` marks it default or active; if the list fails, none is
+removed. The newest platform-tools version stays.
 
 ## What protects data
 
 - Never searched: `.git`, `.claude`, `.codex`, `.agents`, `.diary`, `specs`,
-  `plans` and `docs` at any depth, hidden directories directly under `~`, and
-  mounts below a root. An unreadable mount table ends the run with one skip line.
+  `plans` and `docs` at any depth, and hidden directories directly under `~`. The
+  walk does not cross filesystems. An unreadable mount table ends the run with
+  one skip line.
 - A candidate stays when it is a symlink, is or holds a root, a mount, a nested
   `.git` or a kept directory, belongs to a project that is `~`, or holds tracked
   files of its checkout. A checkout git cannot read keeps it.
@@ -62,9 +62,8 @@ and any version a rustup toolchain links to stay.
   access times. Any recent one keeps it. For a worktree, file changes count
   everywhere in it outside `.git`, ignored files included.
 - A worktree goes after its caches, by `git worktree remove` without force. It
-  stays if HEAD is on no remote branch (fetch first), the index hides entries
-  (`assume-unchanged`, `skip-worktree`), it has local or untracked changes, or
-  an ignored entry is not a proven cache dir of a known kind.
+  stays if HEAD is on no remote branch (fetch first), it has local or untracked
+  changes, or an ignored entry is not a proven cache dir of a known kind.
 
 ## Level 2 prunes
 

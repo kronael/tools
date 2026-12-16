@@ -73,17 +73,7 @@ parse_age() {
 }
 
 walk_projects() {
-    local name mount root prune=()
-    for mount in "${mounts[@]}"
-    do
-        for root in "${roots[@]}"
-        do
-            [[ $mount == "${root%/}"/* ]] || continue
-            mount=${mount//\\/\\\\}
-            prune+=(-path "${mount//\[/\\[}" -o)
-            break
-        done
-    done
+    local name prune=()
     for name in "${pruned_names[@]}"
     do
         prune+=(-type d -name "$name" -o)
@@ -92,8 +82,7 @@ walk_projects() {
         \( "${prune[@]}" \( -type d -path "$home/.*" ! -path "$home/.*/*" \) \) \
         -prune -o \
         -type d \( "${dir_match[@]}" \) -prune -print0 -o \
-        -type f -name .git -print0 -o \
-        -type f \( -name rust-toolchain -o -name rust-toolchain.toml \) -print0
+        -type f -name .git -print0
 }
 
 kind_of() {
@@ -180,12 +169,9 @@ is_proven() {
 }
 
 worktree_reason() {
-    local remote hidden entry dir
+    local remote entry dir
     remote=$(git -C "$1" branch -r --contains HEAD) || return 1
     [[ -n $remote ]] || { echo "unpushed HEAD"; return; }
-    hidden=$(git -C "$1" ls-files -v |
-        awk '/^[a-zS] / {found=1} END {print found}') || return 1
-    [[ -z $hidden ]] || { echo "hidden index entries"; return; }
     while IFS= read -r -d '' entry
     do
         [[ $entry == '!! '* ]] || { echo "local changes"; return; }
@@ -258,39 +244,16 @@ has_marker() {
     return 1
 }
 
-collect_pin() {
-    local pin legacy=
-    [[ $1 != */rust-toolchain ]] || legacy='/^(stable|beta|nightly|[0-9])[[:alnum:]._-]*$/p'
-    pin=$(sed -En "/^[[:space:]]*channel[[:space:]]*=/ {
-        s/^[^=]*=[[:space:]]*([\"'])([^\"']+)\\1[[:space:]]*(#.*)?$/\\2/p
-        d
-    }; $legacy" "$1") || return 1
-    [[ -n $pin && $pin != *$'\n'* ]] || return 1
-    pinned[$pin]=${1%/*}
-}
-
 kind_reason() {
-    local kind=$1 dir=$2 name=${2##*/} pin newest link dest
+    local kind=$1 dir=$2 name=${2##*/} newest
     case $kind in
         rustup)
             [[ $'\n'$toolchains != *$'\n'"$name "* ]] ||
-                { echo "default or active"; return; }
-            for pin in "${!pinned[@]}"
-            do
-                [[ $name != "$pin" && $name != "$pin"[-.]* ]] ||
-                    { echo "pinned by ${pinned[$pin]#"$home"/}"; return; }
-            done ;;
+                echo "default or active" ;;
         platform-tools)
             newest=$(printf '%s\n' "${dir%/*}"/$versions/platform-tools |
                 sort -V | tail -1) || return 1
-            [[ $dir/platform-tools != "$newest" ]] || { echo newest; return; }
-            for link in "$rustup_home"/toolchains/*
-            do
-                [[ -L $link ]] || continue
-                dest=$(realpath -m -- "$link") || return 1
-                [[ $dest != "$dir" && $dest != "$dir"/* ]] ||
-                    { echo "linked by rustup"; return; }
-            done ;;
+            [[ $dir/platform-tools != "$newest" ]] || echo newest ;;
     esac
 }
 
@@ -354,7 +317,7 @@ clean() {
 
 remove_candidate() {
     case $1 in
-        rustup) CARGO_HOME=$rustup_cargo rustup toolchain uninstall "${2##*/}" ;;
+        rustup) rustup toolchain uninstall "${2##*/}" ;;
         target) find "$2" -mindepth 1 -maxdepth 1 ! -name deploy \
             -exec rm -rf --one-file-system -- {} + ;;
         gomod) chmod -R u+w -- "$2" && rm -rf --one-file-system -- "$2" ;;
@@ -432,14 +395,12 @@ then
     exit 0
 fi
 roots=()
-pins_ok=true
 (( $# )) || set -- "$home"
 for dir in "$@"
 do
     if [[ ! -d $dir ]] || ! resolve root "$dir"
     then
         skip "$dir" "missing or unreadable root"
-        pins_ok=false
         continue
     fi
     [[ $root != "$home"/.* ]] ||
@@ -463,41 +424,24 @@ then
     exit 0
 fi
 
-scan_pins=false
-if (( level == 2 )) && want rustup && command -v rustup >/dev/null
-then
-    scan_pins=true
-fi
-declare -A pinned=()
 kept_dirs=()
 worktrees=()
 found_n=0
 printf -v now '%(%s)T' -1
-rustup_home=${RUSTUP_HOME:-$home/.rustup}
 cache_home=${XDG_CACHE_HOME:-$home/.cache}
-if (( ${#roots[@]} )) && { wants_level 1 || $scan_pins; }
+if (( ${#roots[@]} )) && wants_level 1
 then
     exec {walk}< <(walk_projects 2>/dev/null)
     walk_pid=$!
     while IFS= read -r -d '' dir
     do
         case $dir in
-            */rust-toolchain|*/rust-toolchain.toml)
-                if $scan_pins && ! collect_pin "$dir" 2>/dev/null
-                then
-                    skip "$dir" "unreadable pin"
-                    pins_ok=false
-                fi ;;
             */.git) worktrees+=("${dir%/.git}") ;;
             *) clean "$(kind_of "$dir")" "$dir" ;;
         esac
     done <&"$walk"
     exec {walk}<&-
-    if ! wait "$walk_pid"
-    then
-        skip "project scan" "partial walk"
-        pins_ok=false
-    fi
+    wait "$walk_pid" || skip "project scan" "partial walk"
     for dir in "${worktrees[@]}"
     do
         clean worktree "$dir"
@@ -507,17 +451,13 @@ if (( level == 2 ))
 then
     if want rustup
     then
-        if ! $scan_pins
+        if ! command -v rustup >/dev/null
         then
             skip rustup "not installed"
-        elif ! $pins_ok
+        elif toolchains=$(rustup toolchain list 2>/dev/null)
         then
-            skip rustup "pin scan failed"
-        elif rustup_cargo=$(mktemp -d 2>/dev/null) &&
-            trap 'rm -rf -- "$rustup_cargo"' EXIT &&
-            toolchains=$(CARGO_HOME=$rustup_cargo rustup toolchain list 2>/dev/null)
-        then
-            global_dirs rustup "$rustup_home/toolchains" '+([0-9]).+([0-9])*'
+            global_dirs rustup "${RUSTUP_HOME:-$home/.rustup}/toolchains" \
+                '+([0-9]).+([0-9])*'
         else
             skip rustup "toolchain list failed"
         fi
