@@ -1,5 +1,18 @@
 # Changelog
 
+## [v0.5.43] — 20261216
+
+> kronael v0.5.43 — diskclean in 481 lines that never fail
+>
+> diskclean is a third smaller and never fails: it removes what it can prove and skips the rest with one line.
+>
+> • diskclean — anything missing, unreadable or failing is a `skip:` line; exit 0 except bad usage
+> • diskclean — one reason chain decides each dir; 732 lines down to 481, tests 912 down to 552
+> • diskclean — keeps the caller's working dir; rust pins and other rare-case checks are gone
+> • refine — new lens: a fix that adds one guard per finding gets folded into one rule
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.42] — 20261215
 
 > kronael v0.5.42 — caveman reply limits follow the screen
