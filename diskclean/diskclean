@@ -1,6 +1,6 @@
 #!/bin/bash
 set -Eeuo pipefail
-shopt -s extglob
+shopt -s extglob nullglob
 
 usage() {
     cat <<'EOF'
@@ -55,6 +55,13 @@ die() {
     exit 2
 }
 
+skip() {
+    local path=$1 reason=$2
+    [[ $path != *[[:cntrl:]]* ]] || printf -v path '%q' "$path"
+    [[ $reason != *[[:cntrl:]]* ]] || printf -v reason '%q' "$reason"
+    printf 'skip: %s (%s)\n' "$path" "$reason"
+}
+
 parse_age() {
     local days
     if [[ ! $1 =~ ^([0-9]{1,11})([dwmy]?)$ ]]
@@ -95,7 +102,6 @@ walk_projects() {
         for root in "${roots[@]}"
         do
             [[ $mount == "${root%/}"/* ]] || continue
-            # find -path takes a glob even when the argument is quoted.
             mount=${mount//\\/\\\\}
             mount=${mount//\*/\\*}
             mount=${mount//\?/\\?}
@@ -109,7 +115,8 @@ walk_projects() {
     done
     if $level_one
     then
-        match+=(-print0 -o -type f -name .git -print0)
+        match+=(-print0)
+        ! want worktree || match+=(-o -type f -name .git -print0)
     fi
     if $scan_pins
     then
@@ -147,10 +154,7 @@ is_inside_roots() {
     [[ $1 == /*/* ]] || return 1
     for root in "${roots[@]}"
     do
-        if [[ $1 == "${root%/}"/* ]]
-        then
-            return 0
-        fi
+        [[ $1 != "${root%/}"/* ]] || return 0
     done
     return 1
 }
@@ -166,7 +170,8 @@ project_dir() {
             done
             is_inside_roots "$dir/." && echo "$dir" || echo "${2%/*}" ;;
         pipenv)
-            read -r dir < "$2/.project" || true
+            [[ -r $2/.project ]] || return 1
+            IFS= read -r dir < "$2/.project" || [[ -n $dir ]] || return 1
             echo "$dir" ;;
         worktree) echo "$2" ;;
         rustup|platform-tools|browsers) ;;
@@ -180,15 +185,11 @@ is_proven() {
         node_modules) [[ -f ${2%/*}/package.json ]] ;;
         target) [[ -f ${2%/*}/Cargo.toml && -f $2/CACHEDIR.TAG ]] ;;
         pnpm-store)
-            for file in "$2"/v[0-9]*/files
-            do
-                [[ -d $file && $file =~ /v[0-9]+/files$ ]] && return 0
-            done
-            return 1 ;;
+            has_marker -d "$2" 'v+([0-9])/files' ;;
         next) [[ -f ${2%/*}/package.json && -f $2/package.json ]] ;;
         venv) [[ -f $2/pyvenv.cfg ]] ;;
         pycache) (
-            shopt -s dotglob nullglob
+            shopt -s dotglob
             files=("$2"/*)
             (( ${#files[@]} )) || exit 1
             for file in "${files[@]}"
@@ -201,7 +202,15 @@ is_proven() {
                 [[ $line == "Signature: 8a477f597d28d172789f06886806bc55" ]] ;;
         gomod) [[ -d $2/cache/download &&
             -f $(project_dir gomod "$2")/go.mod ]] ;;
-        worktree) is_pushed_worktree "$2" ;;
+        worktree) linked_worktree "$2" ;;
+        rustup) [[ -f $2/bin/rustc ]] ;;
+        platform-tools) [[ -d $2/platform-tools ]] ;;
+        pipenv) [[ -f $2/pyvenv.cfg && -f $2/.project ]] ;;
+        browsers)
+            case ${2##*/} in
+                ms-playwright) has_marker -f "$2" '*/@(INSTALLATION_COMPLETE|DEPENDENCIES_VALIDATED)' ;;
+                puppeteer) has_marker -d "$2" '@(chrome|chrome-headless-shell)' ;;
+            esac ;;
     esac
 }
 
@@ -211,65 +220,48 @@ linked_worktree() {
         [[ $line == "gitdir: "*/worktrees/* ]]
 }
 
-is_pushed_worktree() {
-    local status remote hidden
-    linked_worktree "$1" || return 1
-    status=$(git --no-optional-locks -C "$1" status --porcelain --untracked-files=all) || return 1
-    [[ -z $status ]] || return 1
-    hidden=$(git -C "$1" ls-files -v | awk '/^[a-zS] / {hidden=1} END {print hidden}') || return 1
-    [[ -z $hidden ]] || return 1
-    remote=$(git -C "$1" branch -r --contains HEAD 2>/dev/null) || return 1
-    [[ -n $remote ]]
-}
-
-has_kept_ignored() {
-    local entry dir kind hit
+worktree_reason() {
+    local remote hidden entry dir kind
+    remote=$(git -C "$1" branch -r --contains HEAD) || return 1
+    if [[ -z $remote ]]
+    then
+        echo "unpushed HEAD"
+        return
+    fi
+    hidden=$(git -C "$1" ls-files -v | awk '/^[a-zS] / {found=1} END {print found}') || return 1
+    if [[ $hidden ]]
+    then
+        echo "hidden index entries"
+        return
+    fi
     while IFS= read -r -d '' entry
     do
-        [[ $entry == '!! '* ]] || continue
+        [[ $entry == '!! '* ]] || { echo "local changes"; return; }
         dir=$1/${entry#'!! '}
         dir=${dir%/}
-        [[ -d $dir && ! -L $dir ]] || return 0
         kind=$(kind_of "$dir")
-        if [[ $kind ]]
+        if [[ -d $dir && ! -L $dir ]]
         then
-            is_proven "$kind" "$dir" || return 0
-        else
-            [[ -f $dir/CACHEDIR.TAG ]] || return 0
+            if [[ $kind ]]
+            then
+                is_proven "$kind" "$dir" && continue
+            elif [[ -f $dir/CACHEDIR.TAG ]]
+            then
+                continue
+            fi
         fi
-        hit=$(find "$dir" -type d -name target \
-            -exec test -e '{}/deploy' \; -print -quit) || return 0
-        [[ -z $hit ]] || return 0
+        echo "ignored files"
+        return
     done < <(git --no-optional-locks -C "$1" status --porcelain -z --ignored=matching --untracked-files=all)
-    wait "$!" || return 0
-    return 1
+    wait "$!"
 }
 
 newest() {
     awk -v now="$now" '$1 > m {m = $1} END {printf "%.0f\n", (m > now ? now : m)}'
 }
 
-# The level 1 walk does not leave a root's filesystem, so one lookup per root
-# holds there; a level 2 dir resolves its own mount.
-has_atime() {
-    local root
-    for root in "${roots[@]}"
-    do
-        if $atime_by_root && [[ $1 == "$root" || $1 == "${root%/}"/* ]]
-        then
-            [[ ${atime_of[$root]+x} ]] ||
-                atime_of[$root]=$(findmnt -T "$root" -no OPTIONS)
-            [[ ${atime_of[$root]} != *noatime* ]]
-            return
-        fi
-    done
-    [[ $(findmnt -T "$1" -no OPTIONS) != *noatime* ]]
-}
-
-# A git commit or fetch within the age limit answers without walking the tree.
 project_activity() {
     local top=$1 git git_time=0 prune=(-name .git)
-    # The repo may sit above the project, as for repo/pkg/__pycache__; ~ itself never counts.
     while [[ $top == /?* && $top != "$home" && ! -e $top/.git ]]
     do
         top=${top%/*}
@@ -277,7 +269,7 @@ project_activity() {
     if [[ -n $top && $top != "$home" ]]
     then
         git=$top/.git
-        [[ ! -f $git ]] || read -r _ git < "$git"
+        [[ ! -f $git ]] || IFS=' ' read -r _ git < "$git" || return 1
         [[ $git == /* ]] || git=$top/$git
         git_time=$(stat -c %Y "$git"/{index,HEAD,logs/HEAD,FETCH_HEAD} 2>/dev/null |
             newest)
@@ -296,11 +288,11 @@ project_activity() {
     } | newest
 }
 
-# $2 is the project's newest activity time from project_activity, or empty.
 last_use_of() {
-    local dir=$1 project_time=$2 read_expr=(-false)
+    local dir=$1 project_time=$2 opts read_expr=(-false)
     shift 2
-    if [[ ! -f $dir/.git ]] && has_atime "$dir"
+    opts=$(findmnt -T "$dir" -no OPTIONS) && [[ -n $opts ]] || return 1
+    if [[ ! -f $dir/.git && $opts != *noatime* ]]
     then
         read_expr=(-type f ! -name CACHEDIR.TAG ! -name .project -printf '%A@\n')
     fi
@@ -310,46 +302,11 @@ last_use_of() {
     } | newest
 }
 
-is_mount_point() {
-    local status=0
-    mountpoint -q -- "$1" || status=$?
-    (( status != 32 ))
-}
-
-add_kept() {
-    kept_dirs+=("$2")
-    kept+=("$1"$'\t'"${3-${2#"$home"/}}")
-}
-
-is_l2() {
-    [[ " ${l2_rows[*]}" == *" $1;"* ]]
-}
-
 has_marker() {
-    local type=$1 file
-    shift
-    for file
+    local file IFS=
+    for file in "$2"/$3
     do
-        test "$type" "$file" && return 0
-    done
-    return 1
-}
-
-prove_l2() {
-    local row kind base pat markers marker name
-    for row in "${l2_rows[@]}"
-    do
-        IFS=';' read -r kind base pat markers <<< "$row"
-        name=${2#"$base"/}
-        if [[ $kind == "$1" && $2 == "$base"/* && $name != */* && $name == $pat ]]
-        then
-            for marker in $markers
-            do
-                # The row supplies both the test operator and the marker glob.
-                has_marker "-${marker%%:*}" "$2"/${marker#*:} || return 1
-            done
-            return 0
-        fi
+        test "$1" "$file" && return 0
     done
     return 1
 }
@@ -367,24 +324,9 @@ collect_pin() {
 
 candidate_reason() {
     local kind=$1 dir=$2 name=${2##*/} pin kept_dir
-    if is_l2 "$kind"
-    then
-        prove_l2 "$kind" "$dir" || return 1
-    elif ! is_proven "$kind" "$dir"
-    then
-        if [[ $kind == target && -f ${dir%/*}/Cargo.toml ]]
-        then
-            echo "target without CACHEDIR.TAG"
-            return 0
-        fi
-        return 1
-    fi
     if [[ -L $dir ]]
     then
         echo symlink
-    elif ! is_l2 "$kind" && [[ $(project_dir "$kind" "$dir") == "$home" ]]
-    then
-        echo "project is home"
     elif [[ $kind == worktree ]]
     then
         for kept_dir in "${kept_dirs[@]}"
@@ -397,53 +339,51 @@ candidate_reason() {
         done
     elif [[ $kind == rustup ]]
     then
-        if ! command -v rustup >/dev/null
-        then
-            echo "rustup not installed"
-        elif ! $pins_ok
-        then
-            echo "pin scan failed"
-        elif ! $list_ok
-        then
-            echo "toolchain list failed"
-        elif awk -v n="$name" '$1 == n && NF > 1 {f = 1} END {exit !f}' <<< "$toolchains"
-        then
-            echo "default or active"
-        else
-            for pin in "${!pinned[@]}"
-            do
-                if [[ $name == "$pin" || $name == "$pin"[-.]* ]]
-                then
-                    echo "pinned by ${pinned[$pin]#"$home"/}"
-                    break
-                fi
-            done
-        fi
+        local tool annotation
+        while read -r tool annotation
+        do
+            [[ $tool != "$name" || -z $annotation ]] || { echo "default or active"; return; }
+        done <<< "$toolchains"
+        for pin in "${!pinned[@]}"
+        do
+            if [[ $name == "$pin" || $name == "$pin"[-.]* ]]
+            then
+                echo "pinned by ${pinned[$pin]#"$home"/}"
+                return
+            fi
+        done
     elif [[ $kind == platform-tools ]]
     then
-        if [[ $dir/platform-tools == $(printf '%s\n' \
-            "${dir%/*}"/v+([0-9])+(.+([0-9]))/platform-tools | sort -V | tail -1) ]]
+        local newest link dest versions='v+([0-9])+(.+([0-9]))'
+        if ! newest=$(printf '%s\n' "${dir%/*}"/$versions/platform-tools |
+            sort -V | tail -1)
+        then
+            echo "version check failed"
+        elif [[ $dir/platform-tools == "$newest" ]]
         then
             echo newest
-        elif [[ -n $(find "$rustup_home/toolchains" -maxdepth 1 -type l \
-            -lname "$dir/*" -print -quit 2>/dev/null) ]]
+        elif [[ -d $rustup_home && ! -x $rustup_home ]] ||
+            [[ -d $rustup_home/toolchains && ! -r $rustup_home/toolchains ]]
         then
-            echo "linked by rustup"
+            echo "toolchain links unreadable"
+        else
+            shopt -s dotglob
+            for link in "$rustup_home"/toolchains/*
+            do
+                [[ -L $link ]] || continue
+                resolve dest -m "$link" || return 1
+                [[ $dest != "$canonical" && $dest != "$canonical"/* ]] || { echo "linked by rustup"; return; }
+            done
         fi
     fi
 }
 
-# The checks that cost a process or a walk; scan runs them only on old dirs.
 late_reason() {
-    local hit parent depth=1 match=(-name .git)
-    if [[ $1 == worktree ]]
-    then
-        depth=2
-    else
-        match+=(-o -path '*/target/deploy')
-        [[ $1 != target ]] || match+=(-exec test '{}' != "$2/deploy" \;)
-    fi
-    if is_mount_point "$2"
+    local hit parent status=0 depth=1 match=(-name .git -o -path '*/target/deploy')
+    [[ $1 != worktree ]] || depth=2
+    [[ $1 != target ]] || match+=(-exec test '{}' != "$2/deploy" \;)
+    mountpoint -q -- "$2" || status=$?
+    if (( status != 32 ))
     then
         echo "mount point"
     elif ! hit=$(dir="$3/" awk '{
@@ -467,7 +407,7 @@ late_reason() {
         echo "holds target/deploy"
     elif [[ $1 == worktree ]]
     then
-        ! has_kept_ignored "$2" || echo "ignored files"
+        worktree_reason "$2"
     elif hit=$(git -C "$2" rev-parse --is-inside-work-tree 2>/dev/null) && [[ $hit == true ]]
     then
         if ! hit=$(git -C "$2" ls-files -- . 2>/dev/null)
@@ -488,172 +428,98 @@ late_reason() {
     fi
 }
 
-candidates() {
-    local row kind base pat markers dir
-    if (( $1 == 1 ))
-    then
-        local worktrees=false found=()
-        ! want worktree || ! command -v git >/dev/null || worktrees=true
-        while IFS= read -r -d '' dir
-        do
-            if [[ $dir == */rust-toolchain || $dir == */rust-toolchain.toml ]]
-            then
-                printf 'pin\0%s\0' "$dir"
-            elif [[ $dir != */.git ]]
-            then
-                printf '%s\0%s\0' "$(kind_of "$dir")" "$dir"
-            elif $worktrees
-            then
-                found+=("${dir%/.git}")
-            fi
-        done < <(walk_projects)
-        wait "$!" || printf 'partial\0\0'
-        # The walk is done before a worktree goes, so no removal runs under it.
-        for dir in "${found[@]}"
-        do
-            printf 'worktree\0%s\0' "$dir"
-        done
-        return 0
-    fi
-    for row in "${l2_rows[@]}"
-    do
-        IFS=';' read -r kind base pat markers <<< "$row"
-        for dir in "$base"/$pat
-        do
-            [[ ! -d $dir ]] || printf '%s\0%s\0' "$kind" "$dir"
-        done
-    done
+keep() {
+    kept_dirs+=("$dir")
+    skip "${dir#"$home"/}" "$1"
 }
 
-scan() {
-    local kind dir reason project ptime last note parent wtime canonical checked=0
-    local depth=(-maxdepth 2) kept_dirs=() list_ok=true toolchains
-    local -A activity=() worktree_activity=()
-    found_n=0
-    kept=()
-    if (( $1 == 2 ))
+activity_time() {
+    local area=project
+    [[ $2 != worktree ]] || area=worktree
+    local key=$area:$1
+    if [[ ! ${activity[$key]+set} ]]
     then
-        depth=()
-        atime_by_root=false
-        if $scan_pins
-        then
-            # rustup can delete a leftover rustup-init even when listing toolchains.
-            rustup_cargo=$(mktemp -d)
-            trap 'rmdir -- "$rustup_cargo"' EXIT
-            toolchains=$(CARGO_HOME=$rustup_cargo rustup toolchain list) || list_ok=false
-        fi
+        activity[$key]=$(project_activity "$1" "$2" 2>/dev/null) || activity[$key]=unreadable
     fi
-    while IFS= read -r -d '' kind && IFS= read -r -d '' dir
-    do
-        if [[ $kind == partial ]]
-        then
-            echo "level $1 scan was partial" >&2
-            failed=true
-            pins_ok=false
-            continue
-        elif [[ $kind == pin ]]
-        then
-            collect_pin "$dir" || pins_ok=false
-            continue
-        fi
-        [[ ! -t 2 ]] || printf '\r%d checked: %q\033[K' "$(( ++checked ))" "${dir#"$home"/}" >&2
-        want "$kind" || continue
-        canonical=$dir
-        if (( $1 == 2 )) && ! IFS= read -r -d '' canonical < <(realpath -ze -- "$dir")
-        then
-            add_kept unreadable "$dir"
-            continue
-        fi
-        if holds_root "$canonical"
-        then
-            add_kept "a root" "$dir"
-            continue
-        fi
-        reason=$(candidate_reason "$kind" "$dir") || continue
-        if [[ $reason ]]
-        then
-            add_kept "$reason" "$dir"
-            continue
-        fi
-        project=$(project_dir "$kind" "$dir")
-        note=
-        if [[ $kind == pipenv && ! -d $project ]]
-        then
-            note="project gone"
-        elif [[ $project && ( $kind == worktree || -z ${activity[$project]+x} ) ]] &&
-            ! activity[$project]=$(project_activity "$project" "$kind")
-        then
-            activity[$project]=unreadable
-        fi
-        ptime=${project:+${activity[$project]-}}
-        if [[ $kind != worktree && $ptime != unreadable ]] &&
-            (( $1 == 1 && min_age > 0 && now - ${ptime:-0} >= min_age ))
-        then
-            parent=$dir
-            while [[ $parent ]] && ! linked_worktree "$parent"
-            do
-                parent=${parent%/*}
-            done
-            if [[ $parent ]]
-            then
-                if [[ -z ${worktree_activity[$parent]+x} ]]
-                then
-                    worktree_activity[$parent]=$(project_activity "$parent" worktree) ||
-                        worktree_activity[$parent]=unreadable
-                fi
-                wtime=${worktree_activity[$parent]}
-                if [[ $wtime == unreadable ]] || (( wtime > ptime ))
-                then
-                    ptime=$wtime
-                fi
-            fi
-        fi
-        if [[ $ptime == unreadable ]]
-        then
-            add_kept unreadable "$dir"
-            continue
-        fi
-        # A cache is never older than its project, so a young project skips the walk.
-        if [[ -z $note ]] && (( now - ${ptime:-0} < min_age ))
-        then
-            add_kept "used within $(( min_age / 86400 ))d" "$dir" ""
-            continue
-        fi
-        # A worktree's own cache removals touch its dir; file and git times are its use.
-        last=${ptime:-0}
-        if [[ $kind != worktree ]] && ! last=$(last_use_of "$dir" "$ptime" "${depth[@]}")
-        then
-            add_kept unreadable "$dir"
-        elif (( now - last < min_age ))
-        then
-            add_kept "used within $(( min_age / 86400 ))d" "$dir" ""
-        elif reason=$(late_reason "$kind" "$dir" "$canonical"); [[ $reason ]]
-        then
-            add_kept "$reason" "$dir"
-        else
-            [[ ! -t 2 ]] || printf '\r\033[K' >&2
-            act "$kind" "$last" "$dir" "$note"
-        fi
-    done < <(candidates "$1")
-    (( $1 == 2 )) || $level_one || return 0
-    [[ ! -t 2 ]] || printf '\r\033[K' >&2
-    echo "level $1: $found_n removed"
-    print_kept
+    [[ ${activity[$key]} != unreadable ]] || return 1
+    (( last >= activity[$key] )) || last=${activity[$key]}
 }
 
-# Removes one found dir, then prints it.
-act() {
-    local kind=$1 last=$2 dir=$3 note=$4 age=never
-    (( ! last )) || age=$(( (now - last) / 86400 ))d
-    if ! remove_candidate "$kind" "$dir"
+clean() {
+    local kind=$1 dir=$2 canonical=$2 reason project parent last=0 age=never note=
+    want "$kind" || return 0
+    if [[ ! -d $dir || ! -r $dir || ! -x $dir ]]
     then
-        echo "Failed: $dir" >&2
-        kept_dirs+=("$dir")
-        failed=true
-        return 0
+        reason="missing or unreadable"
+    elif (( stage == 2 )) && ! resolve canonical -e "$dir"
+    then
+        reason=unreadable
+    elif holds_root "$canonical"
+    then
+        reason="a root"
+    elif ! is_proven "$kind" "$dir" 2>/dev/null
+    then
+        reason="cannot prove $kind"
+    else
+        reason=$(candidate_reason "$kind" "$dir" 2>/dev/null) || reason="check failed"
     fi
-    found_n=$(( found_n + 1 ))
-    printf '%6s  %-14s %s%s\n' "$age" "$kind" "${dir#"$home"/}" "${note:+  ($note)}"
+    if [[ $reason ]]
+    then
+        keep "$reason"
+        return
+    elif ! project=$(project_dir "$kind" "$dir" 2>/dev/null)
+    then
+        keep "unreadable project"
+        return
+    elif (( stage == 1 )) && [[ $project == "$home" ]]
+    then
+        keep "project is home"
+        return
+    elif [[ $kind == pipenv && ! -d $project ]]
+    then
+        note="  (project gone)"
+    elif [[ $project ]] && ! activity_time "$project" "$kind"
+    then
+        keep unreadable
+        return
+    fi
+    if (( stage == 1 && now - last >= min_age && min_age > 0 )) && [[ $kind != worktree ]]
+    then
+        parent=$project
+        while [[ $parent ]] && ! linked_worktree "$parent" 2>/dev/null
+        do
+            parent=${parent%/*}
+        done
+        if [[ $parent ]]
+        then
+            if ! activity_time "$parent" worktree
+            then
+                keep unreadable
+                return
+            fi
+        fi
+    fi
+    if (( now - last >= min_age )) && [[ $kind != worktree ]] &&
+        ! last=$(last_use_of "$dir" "$last" "${depth[@]}" 2>/dev/null)
+    then
+        keep unreadable
+    elif (( now - last < min_age ))
+    then
+        keep "used within $(( min_age / 86400 ))d"
+    elif ! reason=$(late_reason "$kind" "$dir" "$canonical" 2>/dev/null)
+    then
+        keep "check failed"
+    elif [[ $reason ]]
+    then
+        keep "$reason"
+    elif remove_candidate "$kind" "$dir" 2>/dev/null
+    then
+        (( ! last )) || age=$(( (now - last) / 86400 ))d
+        printf '%6s  %-14s %s%s\n' "$age" "$kind" "${dir#"$home"/}" "$note"
+        (( ++found_n ))
+    else
+        keep "removal failed"
+    fi
 }
 
 remove_candidate() {
@@ -667,94 +533,74 @@ remove_candidate() {
     esac
 }
 
-stop_run() {
-    echo "interrupted: $found_n done"
-    exit 1
-}
-
-print_kept() {
-    (( ${#kept[@]} )) || return 0
-    printf '%s\n' "${kept[@]}" | awk -F'\t' '
-        !($1 in n) {order[++k] = $1}
-        {n[$1]++}
-        $2 != "" {paths[$1] = paths[$1] (paths[$1] != "" ? ", " : "") $2}
-        END {
-            for (i = 1; i <= k; i++) {
-                printf "%s%d %s%s", (i > 1 ? "; " : "kept: "), n[order[i]],
-                    order[i], (paths[order[i]] ? " (" paths[order[i]] ")" : "")
-            }
-            print ""
-        }'
-}
-
-clean_level() {
-    local recorded=yes root
-    if (( $1 == 1 )) && $level_one
-    then
-        for root in "${roots[@]}"
-        do
-            has_atime "$root" || recorded=no
-        done
-        echo "scanning ${#roots[@]} roots (atime recorded: $recorded)"
-    fi
-    scan "$1"
-}
-
-# Vendor prunes are global: they act on each tool's own cache, not on the roots.
-prune_tools() {
-    local prune words
-    for prune in "${prune_rows[@]}"
+scan_projects() {
+    local dir walk walk_pid worktrees=() stage=1 depth=(-maxdepth 2)
+    exec {walk}< <(walk_projects 2>/dev/null)
+    walk_pid=$!
+    while IFS= read -r -d '' dir
     do
-        read -ra words <<< "$prune"
-        if ! command -v "${words[0]}" >/dev/null
-        then
-            echo "skip: ${words[0]} not installed" >&2
-        elif ! "${words[@]}"
-        then
-            echo "Failed: $prune" >&2
-            failed=true
-        fi
+        case $dir in
+            */rust-toolchain|*/rust-toolchain.toml)
+                if ! collect_pin "$dir" 2>/dev/null
+                then
+                    skip "$dir" "unreadable pin"
+                    pins_ok=false
+                fi ;;
+            */.git) worktrees+=("${dir%/.git}") ;;
+            *) clean "$(kind_of "$dir")" "$dir" ;;
+        esac
+    done <&"$walk"
+    exec {walk}<&-
+    if ! wait "$walk_pid"
+    then
+        skip "project scan" "partial walk"
+        pins_ok=false
+    fi
+    for dir in "${worktrees[@]}"
+    do
+        clean worktree "$dir"
     done
+    $level_one && echo "level 1: $found_n removed"
+    return 0
+}
+
+global_dirs() {
+    local kind=$1 base=$2 pattern=$3 dir
+    want "$kind" || return 0
+    if [[ ! -d $base || ! -r $base || ! -x $base ]]
+    then
+        skip "$base" "missing or unreadable"
+        return
+    fi
+    local dirs=("$base"/$pattern)
+    if (( ! ${#dirs[@]} ))
+    then
+        skip "$base/$pattern" "missing"
+        return
+    fi
+    for dir in "${dirs[@]}"
+    do
+        clean "$kind" "$dir"
+    done
+}
+
+resolve() {
+    IFS= read -r -d '' "$1" < <(realpath -z "$2" -- "$3" 2>/dev/null)
+}
+
+prune() {
+    if ! command -v "$1" >/dev/null
+    then
+        skip "$*" "not installed"
+    elif ! "$@" 2>/dev/null
+    then
+        skip "$*" "prune failed"
+    fi
 }
 
 level=1
 kinds=
 min_age=
-declare -A pinned=() atime_of=()
-IFS= read -r -d '' home < <(realpath -z -- "$HOME")
-rustup_home=$(realpath -m -- "${RUSTUP_HOME:-$home/.rustup}")
-cache_home=$(realpath -m -- "${XDG_CACHE_HOME:-$home/.cache}")
-pruned_names=(.git .claude .codex .agents .diary specs plans docs)
-dir_match=(-path '*/node_modules' -o -path '*/target' -o -path '*/.pnpm-store'
-    -o -path '*/.next' -o -path '*/.venv' -o -path '*/venv'
-    -o -path '*/__pycache__' -o -path '*/.pytest_cache'
-    -o -path '*/.ruff_cache' -o -path '*/.mypy_cache' -o -path '*/pkg/mod')
-l2_rows=(
-    "rustup;$rustup_home/toolchains;+([0-9]).+([0-9])*;f:bin/rustc"
-    "platform-tools;$cache_home/solana;v+([0-9])+(.+([0-9]));d:platform-tools"
-    "pipenv;$home/.local/share/virtualenvs;*;f:pyvenv.cfg f:.project"
-    "browsers;$cache_home;ms-playwright;f:*/@(INSTALLATION_COMPLETE|DEPENDENCIES_VALIDATED)"
-    "browsers;$cache_home;puppeteer;d:@(chrome|chrome-headless-shell)"
-)
-prune_rows=(
-    "pnpm store prune"
-    "bun pm cache rm"
-    "uv cache prune"
-    "pip cache purge"
-    "pre-commit gc"
-    "yay -Sc --noconfirm"
-    "go clean -cache"
-    "go clean -modcache"
-    "docker image prune -a -f"
-    "docker builder prune -f"
-    "qemubox prune"
-)
-roots=()
-now=$(date +%s)
-kept=()
-atime_by_root=true
-found_n=0
-failed=false
 
 if [[ ${1:-} == --help ]]
 then
@@ -782,9 +628,21 @@ fi
 IFS=, read -ra names <<< "$kinds"
 for kind in "${names[@]}"
 do
-    kinds_table | awk '{print $2}' | grep -qxF -- "$kind" ||
+    kinds_table | awk -v kind="$kind" '$2 == kind {found=1} END {exit !found}' ||
         die "Unknown kind: $kind"
 done
+pruned_names=(.git .claude .codex .agents .diary specs plans docs)
+dir_match=(-path '*/node_modules' -o -path '*/target' -o -path '*/.pnpm-store'
+    -o -path '*/.next' -o -path '*/.venv' -o -path '*/venv'
+    -o -path '*/__pycache__' -o -path '*/.pytest_cache'
+    -o -path '*/.ruff_cache' -o -path '*/.mypy_cache' -o -path '*/pkg/mod')
+if [[ -z ${HOME:-} ]] || ! resolve home -e "$HOME"
+then
+    skip HOME "missing or unreadable"
+    exit 0
+fi
+roots=()
+pins_ok=true
 if (( ! $# ))
 then
     set -- "$home"
@@ -792,12 +650,17 @@ fi
 for dir in "$@"
 do
     [[ $dir != *$'\n' ]] || die "Root ends in a newline"
-    [[ -d $dir ]] || die "Not a directory: $dir"
-    IFS= read -r -d '' root < <(realpath -z -- "$dir") || die "Cannot resolve root: $dir"
+    if [[ ! -d $dir ]] || ! resolve root -e "$dir"
+    then
+        skip "$dir" "missing or unreadable root"
+        pins_ok=false
+        continue
+    fi
     [[ $root != *$'\n' ]] || die "Root ends in a newline"
     check_root "$root"
     roots+=("$root")
 done
+(( ${#roots[@]} )) || exit 0
 if [[ -z $min_age ]]
 then
     min_age=$(( level == 1 ? 30 * 86400 : 0 ))
@@ -806,27 +669,64 @@ fi
 level_one=false
 wants_level 1 && level_one=true
 scan_pins=false
-pins_ok=true
 if (( level == 2 )) && want rustup && command -v rustup >/dev/null
 then
     scan_pins=true
 fi
-trap stop_run INT TERM
-df -h / "$HOME"
+declare -A pinned=() activity=()
+kept_dirs=()
+found_n=0
+trap 'skip diskclean interrupted; exit 0' INT TERM
+now=$(date +%s) || { skip diskclean "clock unavailable"; exit 0; }
 if $level_one || $scan_pins
 then
-    clean_level 1
+    scan_projects
 fi
 if (( level >= 2 )) && wants_level 2
 then
-    clean_level 2
+    stage=2
+    depth=()
+    found_n=0
+    rustup_home=${RUSTUP_HOME:-$home/.rustup}
+    cache_home=${XDG_CACHE_HOME:-$home/.cache}
+    if want rustup
+    then
+        if ! $scan_pins
+        then
+            skip rustup "not installed"
+        elif ! $pins_ok
+        then
+            skip rustup "pin scan failed"
+        elif ! rustup_cargo=$(mktemp -d 2>/dev/null)
+        then
+            skip rustup "scratch directory unavailable"
+        else
+            trap 'rmdir -- "$rustup_cargo" 2>/dev/null || skip "$rustup_cargo" "scratch cleanup failed"' EXIT
+            if toolchains=$(CARGO_HOME=$rustup_cargo rustup toolchain list 2>/dev/null)
+            then
+                global_dirs rustup "$rustup_home/toolchains" '+([0-9]).+([0-9])*'
+            else
+                skip rustup "toolchain list failed"
+            fi
+        fi
+    fi
+    global_dirs platform-tools "$cache_home/solana" 'v+([0-9])+(.+([0-9]))'
+    global_dirs browsers "$cache_home" '@(ms-playwright|puppeteer)'
+    global_dirs pipenv "$home/.local/share/virtualenvs" '*'
+    echo "level 2: $found_n removed"
     if want prunes
     then
-        prune_tools
+        prune pnpm store prune
+        prune bun pm cache rm
+        prune uv cache prune
+        prune pip cache purge
+        prune pre-commit gc
+        prune yay -Sc --noconfirm
+        prune go clean -cache
+        prune go clean -modcache
+        prune docker image prune -a -f
+        prune docker builder prune -f
+        prune qemubox prune
     fi
 fi
-df -h / "$HOME"
-if $failed
-then
-    exit 1
-fi
+exit 0
