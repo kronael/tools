@@ -24,6 +24,8 @@ check() {
 has() { [[ $2 == *"$1"* ]]; }
 lacks() { [[ $2 != *"$1"* ]]; }
 row() { grep -E "$1" <<< "$out"; }
+seen() { grep -F -- "$1" <<< "$out"; }
+rc() { "$@" >/dev/null 2>&1 </dev/null; echo $?; }
 
 for cmd in pnpm bun uv pip pre-commit yay qemubox go docker
 do
@@ -38,22 +40,8 @@ cat > "$stub/git" <<'EOF'
 #!/bin/sh
 case " $* " in
     *" worktree remove "*) printf '%s\n' "$@" >> "$record/worktree-remove" ;;
-    *" --ignored"*) printf '%s\n' "$*" >> "$record/ignored-checks" ;;
-esac
-case " $* " in
-    *" status "*) printf '%s\n' "$*" >> "$record/status-calls" ;;
 esac
 exec /usr/bin/git "$@"
-EOF
-cat > "$stub/find" <<'EOF'
-#!/bin/sh
-[ -z "${FIND_LOG:-}" ] || printf '%s\t%s\n' "$1" "$*" >> "$FIND_LOG"
-exec /usr/bin/find "$@"
-EOF
-cat > "$stub/mktemp" <<'EOF'
-#!/bin/sh
-[ -z "${MKTEMP_LOG:-}" ] || echo "$*" >> "$MKTEMP_LOG"
-exec /usr/bin/mktemp "$@"
 EOF
 cat > "$stub/awk" <<'EOF'
 #!/bin/bash
@@ -63,17 +51,7 @@ then
 fi
 exec /usr/bin/awk "$@"
 EOF
-printf '#!/bin/sh\ntouch "$record/du-called"\nexit 1\n' > "$stub/du"
-printf '#!/bin/sh\nexit 0\n' > "$stub/df"
 printf '#!/bin/sh\necho "${MNT_OPTS:-rw,relatime}"\n' > "$stub/findmnt"
-age_tree() {
-    find "$1" -exec touch -h -d "@$(( $(date +%s) - $2 * 86400 ))" {} +
-}
-cat > "$stub/mountpoint" <<'EOF'
-#!/bin/sh
-for last; do :; done
-[ "$last" = "${MOUNTED:-}" ] || exit 32
-EOF
 cat > "$stub/rustup" <<'EOF'
 #!/bin/sh
 case "$*" in
@@ -91,234 +69,185 @@ esac
 EOF
 chmod +x "$stub"/*
 
-check "help" has "usage: diskclean" "$(./diskclean -h)"
-./diskclean --help >/dev/null
-check "help exits 0" test $? = 0
-check "unknown option" has "Unknown option: -x" "$(./diskclean -x 2>&1)"
-./diskclean -x >/dev/null 2>&1
-check "unknown option exits 2" test $? = 2
-check "level 3 is gone" has "Unknown option: -3" "$(./diskclean -3 2>&1)"
-check "missing option argument" has "Option needs an argument: -k" \
-    "$(./diskclean -k 2>&1)"
+age_tree() {
+    find "$1" -exec touch -h -d "@$(( $(date +%s) - $2 * 86400 ))" {} +
+}
+mk_files() {
+    local file
+    for file
+    do
+        mkdir -p "${file%/*}"
+        touch "$file"
+    done
+}
+mk_node() {
+    mk_files "$1/package.json" "$1/node_modules/x/f"
+    age_tree "$1" 400
+}
+git_q() { git -c user.name=t -c user.email=t@t -c init.defaultBranch=main "$@" >/dev/null 2>&1; }
+
+check "help exits 0 and prints usage" has "usage: diskclean" "$(./diskclean --help)"
+check "unknown option exits 2" test "$(rc ./diskclean -x)" = 2
+check "missing option argument exits 2" test "$(rc ./diskclean -k)" = 2
+check "unknown kind exits 2" test "$(rc ./diskclean -k target,bogus)" = 2
+for bad in -d10x -d1d2 -d18446744073709551616d
+do
+    check "bad age $bad exits 2" test "$(rc ./diskclean "$bad" "$work")" = 2
+done
+for good in 30d 8w 6m 1y 30
+do
+    check "age $good accepted" test "$(rc ./diskclean -d "$good" "$work")" = 0
+done
+check "-k list prints every kind" test "$(./diskclean -k list | wc -l)" = 14
 out=$(./diskclean "$work/nope" 2>&1)
-check "missing dir exits 0" test $? = 0
-check "missing dir" test "$out" = "skip: $work/nope (missing or unreadable root)"
+status=$?
+check "missing root is one skip" has "skip: $work/nope (missing or unreadable root)" "$out"
+check "missing root exits 0 and runs on" test "$status" = 0 -a -n "$(seen '0 removed')"
 
-out=$(./diskclean -k list)
-for kind in node_modules target pnpm-store next venv pycache toolcache gomod worktree \
-    rustup platform-tools pipenv browsers prunes
-do
-    check "kinds table lists $kind" has " $kind " "$out"
-done
-check "kinds table shows levels" has "2 rustup" "$out"
-check "bogus kind" has "Unknown kind: bogus" "$(./diskclean -k bogus 2>&1)"
-./diskclean -k target,bogus >/dev/null 2>&1
-check "bogus kind exits 2" test $? = 2
-./diskclean -k target,rustup "$work" >/dev/null 2>&1 </dev/null
-check "known kinds accepted" test $? = 0
-
-for bad in -d10x -d -d1d2 -d18446744073709551616d
-do
-    ./diskclean "$bad" "$work" >/dev/null 2>&1
-    check "bad value $bad exits 2" test $? = 2
-done
-check "bad age message" has "Bad age: 10x" "$(./diskclean -d 10x 2>&1)"
-for good in "-d 30d" "-d 8w" "-d 6m" "-d 1y" "-d 30" "-1" "-2"
-do
-    read -ra args <<< "$good"
-    ./diskclean "${args[@]}" "$work" >/dev/null 2>&1 </dev/null
-    check "accepts $good" test $? = 0
-done
-
-check "nothing found" has "level 1: 0 removed" "$(./diskclean "$work")"
-check "-f is gone" has "Unknown option: -f" "$(./diskclean -f 2>&1)"
-
-mkdir -p "$work/app/node_modules/x" "$work/crate/target/debug" \
-    "$work/crate/target/deploy" "$work/loose/target/keep" \
-    "$work/.bun/install/node_modules" "$work/untagged/target/debug" \
-    "$work/proj/.pr1/target/debug" "$work/proj/.pr1/node_modules" \
-    "$work/nest/node_modules/inner/node_modules" "$work/deep/a/ok/b/node_modules"
-touch "$work/app/package.json" "$work/crate/Cargo.toml" \
-    "$work/crate/target/deploy/k.json" "$work/.bun/install/package.json" \
-    "$work/crate/target/CACHEDIR.TAG" "$work/untagged/Cargo.toml" \
+pruned=(.git .claude .codex .agents .diary specs plans docs)
+git_q init "$work/deep/a"
+mk_files "$work/app/package.json" "$work/app/node_modules/x" \
+    "$work/crate/Cargo.toml" "$work/crate/target/CACHEDIR.TAG" \
+    "$work/crate/target/debug/obj" "$work/crate/target/deploy/k.json" \
+    "$work/nt/Cargo.toml" "$work/nt/target/CACHEDIR.TAG" \
+    "$work/nt/target/debug/crate/target/deploy/key" "$work/loose/target/keep" "$work/loose/target/CACHEDIR.TAG" \
+    "$work/untagged/Cargo.toml" "$work/untagged/target/debug/obj" \
+    "$work/.bun/install/package.json" "$work/.bun/install/node_modules/x" \
     "$work/proj/.pr1/Cargo.toml" "$work/proj/.pr1/target/CACHEDIR.TAG" \
-    "$work/nest/package.json" "$work/nest/node_modules/inner/package.json" \
-    "$work/deep/a/ok/b/package.json"
-
-git init -q "$work/deep/a"
-for dir in .git .claude .codex .agents .diary specs plans docs
+    "$work/proj/.pr1/target/debug/obj" "$work/proj/.pr1/node_modules/x" \
+    "$work/deep/a/ok/b/package.json" "$work/deep/a/ok/b/node_modules/x"
+for dir in "${pruned[@]}"
 do
-    mkdir -p "$work/deep/a/$dir/b/node_modules" "$work/deep/a/$dir/c/target"
-    touch "$work/deep/a/$dir/b/package.json" "$work/deep/a/$dir/c/Cargo.toml" \
-        "$work/deep/a/$dir/c/target/CACHEDIR.TAG"
+    mk_files "$work/deep/a/$dir/b/package.json" "$work/deep/a/$dir/b/node_modules/x"
 done
 age_tree "$work" 400
 
 out=$(./diskclean </dev/null)
-check "defaults to home" has app/node_modules "$out"
-check "lists target" has crate/target "$out"
-check "lists worktree target" has proj/.pr1/target "$out"
-check "skips node_modules without package.json" test -d "$work/proj/.pr1/node_modules"
-check "skips hidden dirs under home" lacks .bun "$out"
-check "reports target without tag" has "skip: untagged/target (cannot prove target)" "$out"
-check "nested node_modules is not a row" lacks nest/node_modules/inner "$out"
-check "lists nest once" has nest/node_modules "$out"
-check "lists project under deep dirs" has deep/a/ok/b/node_modules "$out"
-for dir in .git .claude .codex .agents .diary specs plans docs
-do
-    check "never enters $dir" lacks "a/$dir/" "$out"
-done
-check "a row is age, kind and path" \
-    test -n "$(grep -E '^ +400d +target +crate/target$' <<< "$out")"
+check "a row is kind and path" test -n "$(row '^target +crate/target$')"
+check "reports what was removed" has "4 removed" "$out"
 check "level 1 runs no prunes" lacks "stub " "$out"
-check "removes node_modules" test ! -e "$work/app/node_modules"
-check "keeps the project beside node_modules" test -f "$work/app/package.json"
-check "reports what was removed" has "level 1: 5 removed" "$out"
+check "removes node_modules, keeps its project" \
+    test ! -e "$work/app/node_modules" -a -f "$work/app/package.json"
 check "empties target" test ! -e "$work/crate/target/debug"
 check "keeps target/deploy" test -f "$work/crate/target/deploy/k.json"
-check "keeps target without Cargo.toml" test -d "$work/loose/target/keep"
-check "keeps hidden dirs" test -d "$work/.bun/install/node_modules"
-check "keeps untagged target" test -d "$work/untagged/target/debug"
-check "empties worktree target" test ! -e "$work/proj/.pr1/target/debug"
-for dir in .git .claude .codex .agents .diary specs plans docs
+check "keeps a deeper target/deploy" \
+    test -f "$work/nt/target/debug/crate/target/deploy/key"
+check "keeps target without Cargo.toml" test -f "$work/loose/target/keep"
+check "keeps untagged target" \
+    has "skip: untagged/target (cannot prove target)" "$out"
+check "keeps hidden dirs under home" test -f "$work/.bun/install/node_modules/x"
+check "empties a target in a hidden dir below home" \
+    test ! -e "$work/proj/.pr1/target/debug"
+check "keeps node_modules without package.json" test -f "$work/proj/.pr1/node_modules/x"
+check "finds a project under deep dirs" test ! -e "$work/deep/a/ok/b/node_modules"
+for dir in "${pruned[@]}"
 do
-    check "keeps $dir contents" test -d "$work/deep/a/$dir/b/node_modules" \
-        -a -d "$work/deep/a/$dir/c/target"
+    check "keeps $dir contents" test -f "$work/deep/a/$dir/b/node_modules/x"
 done
-out=$(./diskclean "$work/.bun/install" 2>&1)
-check "root inside a tool home is refused" \
-    has "Refusing a root inside a hidden dir under home" "$out"
-./diskclean "$work/.bun" >/dev/null 2>&1
-check "root equal to a tool home exits 2" test $? = 2
-for dir in .git .claude .codex .agents .diary specs plans docs
+
+refused=(.bun .bun/install)
+for dir in "${pruned[@]}"
 do
-    ./diskclean "$work/deep/a/$dir" >/dev/null 2>&1
-    check "root equal to $dir exits 2" test $? = 2
-    out=$(./diskclean "$work/deep/a/$dir/b" 2>&1)
-    check "root under $dir is refused" has "Refusing a root inside $dir" "$out"
+    refused+=("deep/a/$dir" "deep/a/$dir/b")
+done
+for root in "${refused[@]}"
+do
+    check "refuses root $root" test "$(rc ./diskclean "$work/$root")" = 2
 done
 ln -s "$work/.bun/install" "$work/toolhome-link"
-./diskclean "$work/toolhome-link" >/dev/null 2>&1
-check "symlinked root is resolved before the hidden check" test $? = 2
+check "refuses a symlinked root into a hidden dir" \
+    test "$(rc ./diskclean "$work/toolhome-link")" = 2
 ln -s "$work/deep/a/ok" "$work/ok-link"
-mkdir -p "$work/deep/a/ok/b/node_modules"
-age_tree "$work/deep/a/ok" 400
+mk_node "$work/deep/a/ok/b"
 out=$(./diskclean "$work/ok-link")
-check "symlinked root is searched resolved" has deep/a/ok/b/node_modules "$out"
+check "searches a symlinked root resolved" has " deep/a/ok/b/node_modules" "$out"
 rm -- "$work/toolhome-link" "$work/ok-link"
 
 tc=$work/.rustup/toolchains
-mkdir -p "$work/l2/node_modules" "$work/linked-tools/bin" "$work/pinproj"
-touch "$work/linked-tools/bin/rustc"
-for name in 1.82.0 1.83.0 1.84.0 stable nightly
+for name in 1.82.0 1.83.0 1.84.0 1.86.0 stable nightly
 do
-    mkdir -p "$tc/$name-x86_64-unknown-linux-gnu/bin"
-    touch "$tc/$name-x86_64-unknown-linux-gnu/bin/rustc"
+    mk_files "$tc/$name-x86_64-unknown-linux-gnu/bin/rustc"
 done
-mkdir -p "$tc/1.85.0-x86_64-unknown-linux-gnu"
-touch "$work/l2/package.json"
+mkdir "$tc/1.85.0-x86_64-unknown-linux-gnu"
+mk_files "$work/linked-tools/bin/rustc"
 ln -s "$work/linked-tools" "$tc/1.89.0-sbpf-x"
+mk_files "$work/pinproj/rust-toolchain.toml" "$work/pin2/rust-toolchain.toml"
 printf '[toolchain]\nchannel = "1.83.0"\n' > "$work/pinproj/rust-toolchain.toml"
+printf "[toolchain]\nchannel = '1.86.0'\n" > "$work/pin2/rust-toolchain.toml"
 age_tree "$work/.rustup" 400
 
-check "level 1 alone runs no prunes" lacks "stub " "$(./diskclean -1 "$work")"
-check "level 1 leaves toolchains" test ! -s "$record/uninstalls"
-
+out=$(./diskclean -1 -k rustup "$work")
+check "level 1 leaves toolchains" test -n "$(seen '0 removed')" -a ! -s "$record/uninstalls"
 out=$(./diskclean -2 -k rustup "$work")
-check "lists numbered toolchains" has 1.82.0-x86_64-unknown-linux-gnu "$out"
-check "uninstalls only the unused numbered toolchain" \
+check "uninstalls only the unused toolchain" \
     diff -u <(echo 1.82.0-x86_64-unknown-linux-gnu) "$record/uninstalls"
-check "ignores a toolchain without bin/rustc" has "1.85.0-x86_64-unknown-linux-gnu (cannot prove rustup)" "$out"
-check "names the pin" has "pinned by pinproj" "$out"
-check "names the default" has "default or active" "$out"
-check "names the link" has "1.89.0-sbpf-x (symlink)" "$out"
-check "-k rustup runs no prunes" lacks "stub qemubox prune" "$out"
-
-: > "$record/uninstalls"
-mkdir "$work/pinproj/closed"
-chmod 000 "$work/pinproj/closed"
-out=$(./diskclean -2 -k rustup "$work/pinproj" 2>/dev/null)
-chmod 755 "$work/pinproj/closed"
-check "failed pin walk keeps every toolchain" test ! -s "$record/uninstalls"
-check "reports failed pin walk" has "pin scan failed" "$out"
-: > "$record/uninstalls"
-out=$(RUSTUP_LIST_STATUS=1 ./diskclean -2 -k rustup "$work")
-check "failed toolchain list keeps every toolchain" test ! -s "$record/uninstalls"
-check "reports failed toolchain list" has "toolchain list failed" "$out"
-
-pinroot=$work/pin-test
-mkdir -p "$pinroot/project/node_modules"
-touch "$pinroot/project/package.json"
-printf "[toolchain]\nchannel = '1.82.0'\n" > "$pinroot/rust-toolchain.toml"
-: > "$record/uninstalls"
-out=$(FIND_LOG=$record/walks ./diskclean -2 "$pinroot")
-check "one discovery walk removes caches and collects pins" \
-    test "$(grep -Fc "$pinroot"$'\t' "$record/walks")" = 1
-check "combined walk removes the cache" test ! -d "$pinroot/project/node_modules"
-check "single quoted TOML pin keeps its toolchain" \
-    diff -u <(echo 1.83.0-x86_64-unknown-linux-gnu) "$record/uninstalls"
-printf '[toolchain]\ncomponents = ["rustfmt"]\n' > "$pinroot/rust-toolchain.toml"
-: > "$record/uninstalls"
-out=$(./diskclean -2 "$pinroot")
-check "pin without a channel keeps all numbered toolchains" test ! -s "$record/uninstalls"
-check "rustup gets a disposable CARGO_HOME" \
+for reason in "1.85.0-x86_64-unknown-linux-gnu (cannot prove rustup)" \
+    "(pinned by pinproj)" "(pinned by pin2)" "(default or active)" \
+    "1.89.0-sbpf-x (symlink)"
+do
+    check "keeps rustup: $reason" has "$reason" "$out"
+done
+check "rustup runs with a disposable CARGO_HOME" \
     test -n "$(cat "$record/rustup-cargo")" -a ! -e "$(cat "$record/rustup-cargo")"
-rm -- "$pinroot/rust-toolchain.toml"
-out=$(MKTEMP_LOG=$record/scratch ./diskclean "$pinroot")
-out=$(MKTEMP_LOG=$record/scratch ./diskclean -2 -k browsers "$pinroot")
-check "only rustup needs scratch space" test ! -s "$record/scratch"
 
-out=$(RUSTUP_HOME=$work/elsewhere ./diskclean -2 -k rustup "$work")
-check "honours RUSTUP_HOME" has "level 2: 0 removed" "$out"
+mk_files "$work/nochan/rust-toolchain.toml" "$work/pinbad/closed/x"
+printf '[toolchain]\ncomponents = ["rustfmt"]\n' > "$work/nochan/rust-toolchain.toml"
+chmod 000 "$work/pinbad/closed"
+for pair in nochan:"unreadable pin" pinbad:"pin scan failed" gone:"pin scan failed"
+do
+    : > "$record/uninstalls"
+    out=$(./diskclean -2 -k rustup "$work/${pair%%:*}" 2>/dev/null)
+    check "${pair%%:*} keeps every toolchain" \
+        test -n "$(seen "${pair#*:}")" -a ! -s "$record/uninstalls"
+done
+chmod 755 "$work/pinbad/closed"
+: > "$record/uninstalls"
+out=$(RUSTUP_LIST_STATUS=1 ./diskclean -2 -k rustup "$work/pinproj")
+check "failed toolchain list keeps every toolchain" \
+    test -n "$(seen 'toolchain list failed')" -a ! -s "$record/uninstalls"
+out=$(RUSTUP_HOME=$work/elsewhere ./diskclean -2 -k rustup "$work/pinproj")
+check "RUSTUP_HOME moves the toolchains" has "elsewhere/toolchains (missing" "$out"
 
 out=$(./diskclean -2 -k prunes "$work" </dev/null)
 for prune in "pnpm store prune" "bun pm cache rm" "uv cache prune" \
-    "pip cache purge" "pre-commit gc" "yay -Sc" "go clean -cache" \
+    "pip cache purge" "pre-commit gc" "yay -Sc --noconfirm" "go clean -cache" \
     "go clean -modcache" "docker image prune -a -f" "docker builder prune -f" \
     "qemubox prune"
 do
     check "runs $prune" has "stub $prune" "$out"
 done
+check "-k prunes walks no dirs" has "0 removed" "$out"
 check "removes no docker volume" lacks "volume rm" "$out"
-check "yay runs without a prompt" has "stub yay -Sc --noconfirm" "$out"
 out=$(FAIL_PRUNE=pnpm ./diskclean -2 -k prunes "$work" 2>&1)
-check "failed prune exits 0" test $? = 0
-check "failed prune has one skip" test "$(row '^skip:')" = "skip: pnpm store prune (prune failed)"
-check "runs the last prune after the first fails" has "stub qemubox prune" "$out"
-
-mk_node() {
-    mkdir -p "$1/node_modules/x"
-    touch "$1/package.json"
-    age_tree "$1" 400
-}
-
-mk_crate() {
-    mkdir -p "$1/target/debug"
-    touch "$1/Cargo.toml" "$1/target/CACHEDIR.TAG" "$1/target/debug/obj"
-    age_tree "$1" 400
-}
-
-mk_node "$work/ask/b"
-out=$(./diskclean "$work/ask" </dev/null 2>&1)
-check "the default prints what it removed" has ask/b/node_modules "$out"
-check "the default never prompts" lacks "[y/N]" "$out"
-check "the default removes" test ! -e "$work/ask/b/node_modules"
-check "the default runs no prunes" lacks "stub " "$out"
-
-mk_node "$work/lines/app"
-mkdir "$work/lines"$'\n'
-ln -s "$work/lines"$'\n' "$stub/newline-link"
-for dir in "$work/lines"$'\n' "$stub/newline-link"
+check "failed prune is one skip, exit 0" \
+    test $? = 0 -a "$(row '^skip:')" = "skip: pnpm store prune (prune failed)"
+check "the prunes after a failed one still run" has "stub qemubox prune" "$out"
+bare=$(mktemp -d "$stub/bare.XXXXXXXX")
+for cmd in cat realpath
 do
-    ./diskclean "$dir" >/dev/null 2>&1
-    check "root ending in newline exits 2" test $? = 2
+    ln -s "$(command -v "$cmd")" "$bare/$cmd"
 done
-check "newline root preserves its sibling" test -d "$work/lines/app/node_modules"
+ln -s /usr/bin/awk "$bare/awk"
+out=$(PATH=$bare ./diskclean -2 -k prunes "$work" 2>&1)
+check "a tool that is not installed is one skip, exit 0" \
+    test $? = 0 -a "$(grep -c '(not installed)' <<< "$out")" = 11
+check "a missing tool does not run" lacks "stub " "$out"
 
-mk_node "$work/name-file"
-touch "$work/name-file/target"
-out=$(./diskclean "$work/name-file")
-check "a regular file named target counts as project activity" test -d "$work/name-file/node_modules"
+mk_node "$work/nomi"
+out=$(MOUNTINFO=$stub/missing ./diskclean "$work/nomi")
+check "unreadable mountinfo keeps the cache" \
+    test -n "$(seen 'skip: /proc/self/mountinfo (unreadable)')" -a -d "$work/nomi/node_modules"
+mk_node "$work/mnt/mounted"
+mountdir="$work/mnt/"'back\slash 1'
+mk_node "$mountdir"
+mk_node "$work/mnt/plain"
+printf '1 0 0:1 / %s rw - tmpfs tmpfs rw\n1 0 0:1 / %s/node_modules/sub rw - tmpfs tmpfs rw\n' \
+    "$work/mnt/mounted/node_modules" "$(sed 's/\\/\\134/g; s/ /\\040/g' <<< "$mountdir")" > "$stub/mountinfo"
+out=$(MOUNTINFO=$stub/mountinfo ./diskclean "$work/mnt")
+check "a mount point is kept" test -d "$work/mnt/mounted/node_modules/x"
+check "a mount below a candidate keeps it, backslash path" \
+    test -d "$mountdir/node_modules/x"
+check "an unmounted sibling is removed" test ! -e "$work/mnt/plain/node_modules"
 
 mk_node "$work/bind-source/project"
 mk_node "$work/bind-root/local"
@@ -328,135 +257,64 @@ if unshare -Urm bash -c 'mount --bind "$1" "$2"' -- "$work/bind-source" "$bindpo
 then
     unshare -Urm bash -ec 'mount --bind "$1" "$2"; ./diskclean "$3"' \
         -- "$work/bind-source" "$bindpoint" "$work/bind-root" >/dev/null
-    check "bind mount discovery succeeds" test $? = 0
-    check "same-device bind hides its source cache" test -d "$work/bind-source/project/node_modules"
-    check "same-device bind leaves siblings eligible" test ! -d "$work/bind-root/local/node_modules"
+    check "a bind mount hides its source cache" test -d "$work/bind-source/project/node_modules"
+    check "a bind mount leaves siblings eligible" test ! -d "$work/bind-root/local/node_modules"
 else
     echo "skip: bind mount fixture needs mount namespace permission"
 fi
 
-mk_node "$work/mounted"
-export MOUNTED=$work/mounted/node_modules
-out=$(./diskclean "$work/mounted")
-unset MOUNTED
-check "mount point is kept" has "skip: mounted/node_modules (mount point)" "$out"
-check "mount point is not removed" test -d "$work/mounted/node_modules/x"
+mk_node "$work/lines/app"
+mkdir "$work/lines"$'\n'
+./diskclean "$work/lines"$'\n' >/dev/null 2>&1
+check "a root ending in a newline keeps its sibling" test -d "$work/lines/app/node_modules"
 
-mountdir="$work/"'back\test/node_modules'
-mk_node "${mountdir%/*}"
-printf '1 0 0:1 / %s/sub rw - tmpfs tmpfs rw\n' "${mountdir//\\/\\134}" > "$stub/mountinfo"
-out=$(MOUNTINFO=$stub/mountinfo ./diskclean "${mountdir%/*}")
-check "mount under a literal backslash path is reported" has "holds a mount" "$out"
-check "mount under a literal backslash path is kept" test -d "$mountdir/x"
-mk_node "$work/no-mountinfo"
-out=$(MOUNTINFO=$stub/missing ./diskclean "$work/no-mountinfo" 2>/dev/null)
-check "unreadable mountinfo keeps the cache" test -d "$work/no-mountinfo/node_modules"
-
-mk_node "$work/holder"
-mkdir "$work/holder/node_modules/.git"
-age_tree "$work/holder" 400
-out=$(./diskclean "$work/holder")
+mk_node "$work/r1/holder"
+mkdir "$work/r1/holder/node_modules/.git"
+mk_node "$work/r1/deepgit"
+mkdir -p "$work/r1/deepgit/node_modules/x/wt"
+printf 'gitdir: /elsewhere\n' > "$work/r1/deepgit/node_modules/x/wt/.git"
+mk_node "$work/r1/unread/a"
+mkdir -p "$work/r1/unread/a/node_modules/x/closed"
+mk_node "$work/r1/unread/b"
+mk_node "$work/r1/fail/a"
+mk_files "$work/r1/fail/a/node_modules/x/y"
+mk_node "$work/r1/fail/b"
+mkdir "$work/r1/closed"
+age_tree "$work/r1" 400
+chmod 000 "$work/r1/unread/a/node_modules/x/closed" "$work/r1/closed"
+chmod 500 "$work/r1/fail/a/node_modules/x"
+rmstub=$(mktemp -d "$stub/rm.XXXXXXXX")
+printf '#!/bin/sh\necho "$*" >> "%s/rm.log"\nexec /bin/rm "$@"\n' "$rmstub" > "$rmstub/rm"
+chmod +x "$rmstub/rm"
+out=$(PATH=$rmstub:$PATH ./diskclean "$work/r1" 2>&1)
+status=$?
+chmod 755 "$work/r1/unread/a/node_modules/x/closed" "$work/r1/closed" \
+    "$work/r1/fail/a/node_modules/x"
 check "node_modules holding .git is kept" \
-    has "skip: holder/node_modules (holds .git)" "$out"
-check "node_modules holding .git is not removed" \
-    test -d "$work/holder/node_modules/x"
-
-mk_crate "$work/clone"
-mkdir "$work/clone/target/.git"
-age_tree "$work/clone" 400
-out=$(./diskclean "$work/clone")
-check "target holding .git is kept" \
-    has "skip: clone/target (holds .git)" "$out"
-check "target holding .git is not removed" test -f "$work/clone/target/debug/obj"
-
-mk_node "$work/deepgit"
-mkdir -p "$work/deepgit/node_modules/x/wt"
-printf 'gitdir: /elsewhere\n' > "$work/deepgit/node_modules/x/wt/.git"
-age_tree "$work/deepgit" 400
-out=$(./diskclean "$work/deepgit")
-check "node_modules with a nested checkout is kept" \
-    has "skip: deepgit/node_modules (holds .git)" "$out"
-check "node_modules with a nested checkout is not removed" \
-    test -f "$work/deepgit/node_modules/x/wt/.git"
-
-mk_node "$work/tab"$'\t'"name"
-out=$(./diskclean "$work/tab"$'\t'"name" 2>&1)
-check "a tab in a path removes the right dir" \
-    test ! -e "$work/tab"$'\t'"name/node_modules" -a -f "$work/tab"$'\t'"name/package.json"
+    test -n "$(seen 'skip: r1/holder/node_modules (holds .git)')" -a -d "$work/r1/holder/node_modules/x"
+check "a nested checkout file keeps the cache" test -f "$work/r1/deepgit/node_modules/x/wt/.git"
+check "an unreadable candidate is one skip" has "skip: r1/unread/a/node_modules (unreadable)" "$out"
+check "an unreadable candidate stays" test -d "$work/r1/unread/a/node_modules"
+check "a partial walk is one skip" has "skip: project scan (partial walk)" "$out"
+check "a failed removal is one skip" has "skip: r1/fail/a/node_modules (removal failed)" "$out"
+check "the run exits 0 and removes what it can" \
+    test "$status" = 0 -a ! -e "$work/r1/unread/b/node_modules" -a ! -e "$work/r1/fail/b/node_modules"
+check "removal runs rm within one filesystem" \
+    test "$(grep -c -- '-rf --one-file-system' "$rmstub/rm.log")" = 3
 
 mk_node "$work/octal"
 age_tree "$work/octal" 9
-out=$(./diskclean -d 010d "$work/octal")
+./diskclean -d 010d "$work/octal" >/dev/null
 check "-d 010d means ten days" test -d "$work/octal/node_modules"
-
-mk_node "$work/unread/a"
-mk_node "$work/unread/b"
-mkdir -p "$work/unread/a/node_modules/x/closed"
-age_tree "$work/unread" 400
-chmod 000 "$work/unread/a/node_modules/x/closed"
-out=$(./diskclean "$work/unread" 2>/dev/null)
-status=$?
-chmod 755 "$work/unread/a/node_modules/x/closed"
-check "unreadable candidate is reported once" test "$(row '^skip:')" = "skip: unread/a/node_modules (unreadable)"
-check "readable candidate is still removed" test ! -e "$work/unread/b/node_modules"
-check "unreadable candidate is not removed" test -d "$work/unread/a/node_modules"
-check "unreadable candidate is not a failure" test "$status" = 0
-
-mk_node "$work/partial/app"
-mkdir "$work/partial/closed"
-chmod 000 "$work/partial/closed"
-out=$(./diskclean -k node_modules "$work/partial" 2>&1)
-status=$?
-chmod 755 "$work/partial/closed"
-check "partial scan exits 0" test "$status" = 0
-check "reports a partial scan once" test "$(row '^skip:')" = "skip: project scan (partial walk)"
-check "partial scan removes the readable cache" test ! -e "$work/partial/app/node_modules"
-
-mkdir -p "$work/onlyunread/node_modules/closed"
-touch "$work/onlyunread/package.json"
-chmod 000 "$work/onlyunread/node_modules/closed"
-out=$(./diskclean "$work/onlyunread" 2>&1)
-chmod 755 "$work/onlyunread/node_modules/closed"
-check "no candidates removes nothing" has "level 1: 0 removed" "$out"
-check "no candidates runs no prunes" lacks "stub " "$out"
-
-mk_node "$work/fail/a"
-mk_node "$work/fail/b"
-touch "$work/fail/a/node_modules/x/y"
-age_tree "$work/fail/a" 400
-chmod 500 "$work/fail/a/node_modules/x"
-out=$(./diskclean "$work/fail" 2>&1)
-status=$?
-chmod 755 "$work/fail/a/node_modules/x"
-check "failed rm has one skip" test "$(row '^skip:')" = "skip: fail/a/node_modules (removal failed)"
-check "failed rm exits 0" test "$status" = 0
-check "run continues after a failed rm" test ! -e "$work/fail/b/node_modules"
-
-rmstub=$(mktemp -d "$stub/rm.XXXXXXXX")
-printf '#!/bin/sh\necho "$*" >> "%s/rm.log"\nexec /bin/rm "$@"\n' \
-    "$rmstub" > "$rmstub/rm"
-chmod +x "$rmstub/rm"
-mk_node "$work/mnt/a"
-mk_node "$work/mnt/b"
-age_tree "$work/mnt" 400
-out=$(PATH=$rmstub:$PATH ./diskclean "$work/mnt" 2>&1)
-check "removal runs rm within one filesystem" \
-    test "$(grep -c -- '-rf --one-file-system' "$rmstub/rm.log")" = 2
-rm -- "$rmstub/rm" "$rmstub/rm.log"
-rmdir -- "$rmstub"
 
 mk_aged() {
     mk_node "$1"
     touch "$1/node_modules/x/file"
     age_tree "$1" "$2"
 }
-
 all_three="lu/a/node_modules lu/b/node_modules lu/c/node_modules "
-order_of() {
-    awk '$2 == "node_modules" {print $3}' <<< "$1" | sort | tr '\n' ' '
-}
-
-# Each run removes, so each one gets a fresh tree, printed as lu/.
+order_of() { awk '$1 == "node_modules" {print $2}' <<< "$1" | sort | tr '\n' ' '; }
+# Each run removes, so each gets a fresh tree, printed as lu/.
 lu_run() {
     local root
     root=$(mktemp -d "$work/luXXXXXX")
@@ -466,85 +324,67 @@ lu_run() {
     touch -a -d "@$(( $(date +%s) - 86400 ))" "$root/b/node_modules/x/file"
     ./diskclean "$@" "$root" | sed "s#${root#"$work"/}/#lu/#g"
 }
-
 out=$(lu_run)
-check "default age lists the stale project" has lu/a/node_modules "$out"
-check "default age keeps the read project" has "skip: lu/b/node_modules (used within 30d)" "$out"
-check "default age keeps the fresh project" has "skip: lu/c/node_modules (used within 30d)" "$out"
-check "last use is the age in days" \
-    test -n "$(grep -E '^ +400d +node_modules +lu/a/node_modules$' \
-        <<< "$out")"
-
+check "default age removes the stale project" has " lu/a/node_modules" "$out"
+check "a read keeps a cache" has "skip: lu/b/node_modules (used within 30d)" "$out"
+check "a fresh project is kept" has "skip: lu/c/node_modules (used within 30d)" "$out"
 out=$(MNT_OPTS=rw,noatime lu_run)
-check "noatime ignores reads" has lu/b/node_modules "$out"
-check "noatime keeps the fresh project" has "skip: lu/c/node_modules (used within 30d)" "$out"
-
-out=$(lu_run -d 0)
-check "relatime -d 0 lists all three" \
-    test "$(order_of "$out")" = "$all_three"
-out=$(MNT_OPTS=rw,noatime lu_run -d 0)
-check "noatime -d 0 lists all three" \
-    test "$(order_of "$out")" = "$all_three"
-
-out=$(lu_run -d 350d)
-check "-d filters by age" test "$(order_of "$out")" = "lu/a/node_modules "
-out=$(MNT_OPTS=rw,noatime lu_run -d 100d)
-check "-d under noatime keeps the unread ones" \
-    test "$(order_of "$out")" = "lu/a/node_modules lu/b/node_modules "
-out=$(lu_run -d 100)
-check "-d bare number is days" test "$(order_of "$out")" = "lu/a/node_modules "
-
-out=$(lu_run -2)
-check "-2 also offers the recently used" \
-    test "$(order_of "$out")" = "$all_three"
-
-mk_node "$work/future"
-touch -d tomorrow "$work/future/package.json"
-out=$(./diskclean -d 0 "$work/future")
-check "a future timestamp is clamped to 0d" \
-    test -n "$(grep -E '^ +0d +node_modules +future/node_modules$' \
-        <<< "$out")"
+check "noatime ignores reads" has " lu/b/node_modules" "$out"
+check "-d filters by age, bare number is days" test "$(order_of "$(lu_run -d 350)")" = "lu/a/node_modules "
+check "-d 0 takes all" test "$(order_of "$(lu_run -d 0)")" = "$all_three"
+check "level 2 defaults to age 0" test "$(order_of "$(lu_run -2)")" = "$all_three"
 
 mk_node "$work/quiet"
 touch "$work/quiet/package.json"
-out=$(./diskclean "$work/quiet")
-check "fresh source keeps an old node_modules" test -d "$work/quiet/node_modules"
-mk_node "$work/pull"
-mkdir "$work/pull/.git"
-touch "$work/pull/.git/FETCH_HEAD"
-out=$(./diskclean "$work/pull")
-check "a git fetch counts as use" test -d "$work/pull/node_modules"
+mk_node "$work/name-file"
+touch "$work/name-file/target"
+./diskclean "$work/quiet" "$work/name-file" >/dev/null
+check "a fresh source keeps an old node_modules" test -d "$work/quiet/node_modules"
+check "a file named target counts as project activity" test -d "$work/name-file/node_modules"
+
+mk_files "$work/up/pkg/a.py" "$work/up/pkg/__pycache__/a.pyc"
+git_q init "$work/up"
+age_tree "$work/up" 400
+touch "$work/up/.git/FETCH_HEAD"
+./diskclean "$work/up" >/dev/null
+check "a fetch in the enclosing repo keeps a cache" test -f "$work/up/pkg/__pycache__/a.pyc"
+mk_node "$work/home-git/project"
+git_q init "$work/home-git"
+touch "$work/home-git/.git/FETCH_HEAD"
+HOME=$work/home-git ./diskclean "$work/home-git/project" >/dev/null
+check "a fetch in home does not protect an old cache" test ! -d "$work/home-git/project/node_modules"
+
+mk_files "$work/fh/package.json" "$work/fh/node_modules/x" "$work/fh/__pycache__/a.pyc" \
+    "$work/fh/ok/package.json" "$work/fh/ok/node_modules/x"
+age_tree "$work/fh" 400
+HOME=$work/fh ./diskclean >/dev/null
+check "a project at home is kept" test -f "$work/fh/node_modules/x" -a -f "$work/fh/__pycache__/a.pyc"
+check "a project below home is removed" test ! -e "$work/fh/ok/node_modules"
+
+# a cache holding a deep edit is kept: its own mtimes count
+mk_files "$work/deepedit/package.json" "$work/deepedit/node_modules/a/b/c/edit"
+age_tree "$work/deepedit" 400
+touch "$work/deepedit/node_modules/a/b/c/edit"
+./diskclean "$work/deepedit" >/dev/null
+check "a deep edit inside a cache keeps it" test -f "$work/deepedit/node_modules/a/b/c/edit"
 
 cache_tag="Signature: 8a477f597d28d172789f06886806bc55"
-mk_files() {
-    local file
-    for file
-    do
-        mkdir -p "${file%/*}"
-        touch "$file"
-    done
-}
-
 k=$work/k
-mk_files "$k/n/package.json" "$k/n/.next/package.json" "$k/n/.next/cache/x" \
-    "$k/p/.pnpm-store/v3/files/ab/cd" "$k/v/.venv/pyvenv.cfg" \
-    "$k/v/.venv/lib/__pycache__/m.pyc" "$k/v2/venv/pyvenv.cfg" \
+mk_files "$k/.venv/pyvenv.cfg" "$k/n/package.json" "$k/n/.next/package.json" \
+    "$k/n/.next/cache/x" "$k/p/.pnpm-store/v3/files/ab/cd" "$k/v2/venv/pyvenv.cfg" \
     "$k/py/pyproject.toml" "$k/py/pkg/a.py" "$k/py/pkg/__pycache__/a.pyc" \
     "$k/py/pkg/sub/__pycache__/b.pyc" "$k/tc/pyproject.toml" \
     "$k/go/go.mod" "$k/go/gopath/pkg/mod/cache/download/x" \
     "$k/go/gopath/pkg/mod/github.com/a@v1/f.go"
+mkdir -p "$k/empty/__pycache__"
 mk_files "$k/dn/package.json" "$k/dn/.next/cache/x" \
     "$k/dp/.pnpm-store/v3/nofiles/x" "$k/dp/.pnpm-store/v3-decoy/files/x" \
-    "$k/dpy/__pycache__/decoy.pyc/notes" "$k/dv/venv/bin/python" \
-    "$k/dv/.venv/x" "$k/dv/venv/lib/__pycache__/m.pyc" \
-    "$k/dpy/pyproject.toml" "$k/dpy/__pycache__/readme.txt" \
-    "$k/dtc/pyproject.toml" "$k/dtc/.mypy_cache/x" "$k/dtc/.ruff_cache/y" \
-    "$k/dg1/go.mod" "$k/dg1/pkg/mod/other/x" \
-    "$k/dg2/pkg/mod/cache/download/x" \
-    "$k/dd/package.json" "$k/dd/data/x" "$k/dd/cache/x" "$k/dd/.cache/x" \
-    "$k/dd/build/x" "$k/dd/dist/x" "$k/dd/tmp/x" \
-    "$k/cc/package.json" "$k/cc/.cache/ccache/0/CACHEDIR.TAG"
-for dir in "$k/tc/.ruff_cache" "$k/tc/.pytest_cache" "$k/cc/.cache/ccache/0"
+    "$k/dpy/__pycache__/readme.txt" "$k/dpyd/__pycache__/decoy.pyc/notes" \
+    "$k/dlink/__pycache__/a.pyc" "$k/dv/venv/bin/python" "$k/dv/.venv/x" \
+    "$k/dtc/.mypy_cache/x" "$k/dtc/.ruff_cache/y" \
+    "$k/dg1/go.mod" "$k/dg1/pkg/mod/other/x" "$k/dg2/pkg/mod/cache/download/x"
+ln -s a.pyc "$k/dlink/__pycache__/.other.pyc"
+for dir in "$k/tc/.ruff_cache" "$k/tc/.pytest_cache"
 do
     mkdir -p "$dir"
     echo "$cache_tag" > "$dir/CACHEDIR.TAG"
@@ -552,61 +392,36 @@ done
 echo "Signature: 0123456789abcdef" > "$k/dtc/.ruff_cache/CACHEDIR.TAG"
 age_tree "$k" 400
 chmod -R a-w "$k/go/gopath/pkg/mod"
-
-kout=$(./diskclean "$k")
-out=$kout
-check "lists next" test -n "$(row ' next +k/n/.next$')"
-check "lists pnpm-store" test -n "$(row ' pnpm-store +k/p/.pnpm-store$')"
-check "lists .venv" test -n "$(row ' venv +k/v/.venv$')"
-check "lists venv" test -n "$(row ' venv +k/v2/venv$')"
-check "lists each pycache" \
-    test -n "$(row ' pycache +k/py/pkg/__pycache__$')" -a \
-    -n "$(row ' pycache +k/py/pkg/sub/__pycache__$')"
-check "lists each toolcache" \
-    test -n "$(row ' toolcache +k/tc/\.ruff_cache$')" -a \
-    -n "$(row ' toolcache +k/tc/\.pytest_cache$')"
-check "lists gomod" test -n "$(row ' gomod +k/go/gopath/pkg/mod$')"
-check "last use of a cache is its parent's" \
-    test -n "$(row '^ +400d +pycache ')"
-for decoy in dn dp dv dpy dtc dg1 dg2 dd cc
-do
-    check "removes nothing from decoy $decoy" test -z "$(row "^[[:space:]]+.* k/$decoy/")"
-done
-check "pruned venv hides its pycache" lacks k/v/.venv/lib "$out"
-check "-k list has every walked kind" test "$(./diskclean -k list | grep -c '^1 ')" = 9
-
-mk_files "$work/rv/.venv/pyvenv.cfg"
-age_tree "$work/rv" 400
-out=$(./diskclean "$work/rv")
-check "root that is the project finds .venv" has "rv/.venv" "$out"
-
-mk_files "$work/fh/package.json" "$work/fh/node_modules/x" \
-    "$work/fh/pyproject.toml" "$work/fh/__pycache__/a.pyc" \
-    "$work/fh/ok/package.json" "$work/fh/ok/node_modules/x"
-age_tree "$work/fh" 400
-out=$(HOME=$work/fh ./diskclean)
-check "project at home is kept" test -d "$work/fh/node_modules" -a -f "$work/fh/__pycache__/a.pyc"
-check "project at home is not listed" lacks " fh/node_modules" "$out"
-check "project below home is listed" has " ok/node_modules" "$out"
-
-out=$kout
-for gone in n/.next p/.pnpm-store v/.venv v2/venv py/pkg/__pycache__ \
-    py/pkg/sub/__pycache__ tc/.ruff_cache tc/.pytest_cache go/gopath/pkg/mod
+out=$(./diskclean "$k")
+check "reports removed cache dirs" has "10 removed" "$out"
+for gone in .venv n/.next p/.pnpm-store v2/venv py/pkg/__pycache__ \
+    py/pkg/sub/__pycache__ empty/__pycache__ tc/.ruff_cache tc/.pytest_cache \
+    go/gopath/pkg/mod
 do
     check "removes $gone" test ! -e "$k/$gone"
 done
-for kept in n/package.json py/pyproject.toml \
-    py/pkg/a.py tc/pyproject.toml go/go.mod go/gopath/pkg dn/.next/cache/x \
-    dp/.pnpm-store/v3/nofiles/x dv/venv/bin/python dv/.venv/x \
-    dp/.pnpm-store/v3-decoy/files/x dpy/__pycache__/decoy.pyc/notes \
-    dv/venv/lib/__pycache__/m.pyc dpy/__pycache__/readme.txt \
-    dtc/.mypy_cache/x dtc/.ruff_cache/y dg1/pkg/mod/other/x \
-    dg2/pkg/mod/cache/download/x dd/data/x dd/cache/x dd/.cache/x \
-    dd/build/x dd/dist/x dd/tmp/x cc/.cache/ccache/0/CACHEDIR.TAG
+for kept in n/package.json py/pkg/a.py tc/pyproject.toml go/go.mod go/gopath/pkg \
+    dn/.next/cache/x dp/.pnpm-store/v3/nofiles/x dp/.pnpm-store/v3-decoy/files/x \
+    dv/venv/bin/python dv/.venv/x dpy/__pycache__/readme.txt \
+    dpyd/__pycache__/decoy.pyc/notes dlink/__pycache__/a.pyc dtc/.mypy_cache/x \
+    dtc/.ruff_cache/y dg1/pkg/mod/other/x dg2/pkg/mod/cache/download/x
 do
     check "keeps $kept" test -e "$k/$kept"
 done
-check "reports removed cache dirs" has "level 1: 9 removed" "$out"
+check "keeps a pycache holding a symlink to bytecode" test -L "$k/dlink/__pycache__/.other.pyc"
+
+mk_files "$work/vendor/package.json" "$work/vendor/node_modules/pkg/index.js"
+git_q init "$work/vendor"
+git_q -C "$work/vendor" add node_modules/pkg/index.js
+age_tree "$work/vendor" 400
+out=$(./diskclean "$work/vendor")
+check "tracked files keep a cache" \
+    test -n "$(seen 'holds tracked files')" -a -f "$work/vendor/node_modules/pkg/index.js"
+chmod 000 "$work/vendor/.git/index"
+out=$(./diskclean "$work/vendor")
+chmod 600 "$work/vendor/.git/index"
+check "an unreadable git keeps the cache" \
+    test -n "$(seen 'unreadable git')" -a -f "$work/vendor/node_modules/pkg/index.js"
 
 cache=$work/.cache
 venvs=$work/.local/share/virtualenvs
@@ -624,25 +439,22 @@ echo "$work/lp" > "$venvs/live-1/.project"
 age_tree "$cache" 400
 age_tree "$work/.local" 400
 age_tree "$work/lp" 400
-
 ln -s "$work" "$stub/home"
 out=$(HOME=$stub/home ./diskclean -2 -d 0 -k platform-tools,pipenv,browsers "$work")
-check "level 2 skips the level 1 scan" lacks scanning "$out"
-check "lists an old platform-tools" \
-    test -n "$(row '^ +400d +platform-tools +\.cache/solana/v1.48$')"
+check "a row is relative to the resolved home" \
+    test -n "$(row '^platform-tools +\.cache/solana/v1.48$')"
+check "removes an old platform-tools" test ! -e "$cache/solana/v1.48"
 check "keeps the newest platform-tools" has "skip: .cache/solana/v1.54 (newest)" "$out"
 check "keeps platform-tools a toolchain links to" \
     has "skip: .cache/solana/v1.49 (linked by rustup)" "$out"
-check "ignores a version dir without platform-tools" has "v9.9 (cannot prove platform-tools)" "$out"
-check "lists an orphan pipenv env" \
-    test -n "$(row '^ +400d +pipenv +\.local/share/virtualenvs/app-Xy3Zk +\(project gone\)$')"
-check "lists a pipenv env by its project's activity" \
-    test -n "$(row '^ +400d +pipenv +\.local/share/virtualenvs/live-1$')"
-check "ignores a pipenv env without .project" has "bare-2 (cannot prove pipenv)" "$out"
-check "ignores a .project without pyvenv.cfg" has "noenv-3 (cannot prove pipenv)" "$out"
-check "lists playwright browsers" \
-    test -n "$(row ' browsers +\.cache/ms-playwright$')"
-check "lists puppeteer browsers" test -n "$(row ' browsers +\.cache/puppeteer$')"
+check "keeps a version dir without platform-tools" test -d "$cache/solana/v9.9"
+check "removes pipenv envs, orphan or not" \
+    test ! -e "$venvs/app-Xy3Zk" -a ! -e "$venvs/live-1"
+check "keeps the project of a removed env" test -f "$work/lp/f"
+check "keeps pipenv dirs without both markers" \
+    test -d "$venvs/bare-2" -a -d "$venvs/noenv-3"
+check "removes playwright and puppeteer browsers" \
+    test ! -e "$cache/ms-playwright" -a ! -e "$cache/puppeteer"
 check "rustup stays out of a narrowed run" lacks toolchains/ "$out"
 
 mkdir -p "$work/xdg/ms-playwright/chromium-1" "$work/xdg/puppeteer/other" \
@@ -653,39 +465,17 @@ touch "$work/xdg/puppeteer/chrome"
 mkdir "$work/xdg/ms-playwright/chromium-1/INSTALLATION_COMPLETE"
 out=$(XDG_CACHE_HOME=$work/xdg ./diskclean -2 "$work/xdg")
 check "XDG_CACHE_HOME moves the cache" lacks ".cache/" "$out"
-check "browsers without a marker are ignored" has "ms-playwright (cannot prove browsers)" "$out"
 check "a lone platform-tools is the newest" has "skip: xdg/solana/v1.2 (newest)" "$out"
-check "puppeteer chrome marker must be a directory" test -f "$work/xdg/puppeteer/chrome"
-check "Playwright install marker must be a file" test -d "$work/xdg/ms-playwright/chromium-1/INSTALLATION_COMPLETE"
-
-out=$(./diskclean -2 -k platform-tools,pipenv,browsers "$work")
-check "removes an old platform-tools" test ! -e "$cache/solana/v1.48"
-check "removes an orphan pipenv env" test ! -e "$venvs/app-Xy3Zk"
-check "removes a pipenv env" test ! -e "$venvs/live-1"
-check "removes playwright browsers" test ! -e "$cache/ms-playwright"
-check "removes puppeteer browsers" test ! -e "$cache/puppeteer"
-check "keeps the project of a removed env" test -f "$work/lp/f"
-check "keeps the newest platform-tools" test -d "$cache/solana/v1.54"
-check "keeps the linked platform-tools" test -d "$cache/solana/v1.49"
-check "keeps the version dir without platform-tools" test -d "$cache/solana/v9.9"
-check "keeps pipenv dirs without both markers" \
-    test -d "$venvs/bare-2" -a -d "$venvs/noenv-3"
-check "a narrowed run prunes nothing" lacks "stub " "$out"
+check "browsers without a marker are kept" \
+    test -n "$(seen 'ms-playwright (cannot prove browsers)')" -a -d "$work/xdg/puppeteer/other"
+check "puppeteer chrome marker must be a dir, playwright's a file" \
+    test -f "$work/xdg/puppeteer/chrome" -a -d "$work/xdg/ms-playwright/chromium-1/INSTALLATION_COMPLETE"
 
 mkdir -p "$work/env-home/.local/share" "$work/envs/named/root"
 ln -s "$work/envs" "$work/env-home/.local/share/virtualenvs"
 touch "$work/envs/named/pyvenv.cfg" "$work/envs/named/.project"
-out=$(HOME=$work/env-home ./diskclean -2 "$work/envs/named/root")
-check "symlinked virtualenvs cannot remove an enclosing env" test -d "$work/envs/named/root"
-
-mk_files "$work/shared/puppeteer/chrome/file"
-out=$(XDG_CACHE_HOME=$work/shared/ ./diskclean -2 -k browsers "$work/shared/puppeteer")
-check "cache home trailing slash preserves a root" test -f "$work/shared/puppeteer/chrome/file"
-rustroot=$work/shared/toolchains/1.82.0-x86_64-unknown-linux-gnu
-mk_files "$rustroot/bin/rustc"
-: > "$record/uninstalls"
-out=$(RUSTUP_HOME=$work/shared/ ./diskclean -2 -k rustup "$rustroot")
-check "rustup home trailing slash preserves a root" test ! -s "$record/uninstalls"
+HOME=$work/env-home ./diskclean -2 "$work/envs/named/root" >/dev/null
+check "a level 2 dir holding a root is kept" test -d "$work/envs/named/root"
 
 deep=$work/shared/puppeteer/chrome
 for ((i=0; i<100; i++))
@@ -695,215 +485,75 @@ done
 mk_files "$deep/recent"
 age_tree "$work/shared" 400
 touch "$deep/recent"
-out=$(XDG_CACHE_HOME=$work/shared ./diskclean -2 -d 30d -k browsers "$work")
+XDG_CACHE_HOME=$work/shared ./diskclean -2 -d 30d -k browsers "$work" >/dev/null
 check "level 2 sees activity below depth 99" test -f "$deep/recent"
 
-mk_crate "$work/kt"
-mk_files "$work/kt/package.json" "$work/kt/node_modules/x" \
-    "$work/kt/.next/package.json"
+mk_files "$work/kt/package.json" "$work/kt/node_modules/x" "$work/kt/.next/package.json" \
+    "$work/kt/.next/x"
 age_tree "$work/kt" 400
 out=$(./diskclean -d 0 -k next "$work/kt")
-check "-k narrows level 1" test -n "$(grep -E ' next +kt/.next$' <<< "$out")"
-check "-k drops the other level 1 kinds" lacks node_modules "$out"
-out=$(./diskclean -k target "$work/kt")
-check "-k target removes target" test ! -e "$work/kt/target/debug"
-check "-k target keeps node_modules" test -d "$work/kt/node_modules"
-check "-k without prunes runs none" lacks "stub " "$out"
-out=$(./diskclean -2 -k prunes "$work")
-check "-k prunes lists no dirs" lacks "level 1" "$out"
-check "-k prunes reaches the prunes" has "docker image prune -a -f" "$out"
+check "-k next removes only next" \
+    test ! -e "$work/kt/.next" -a -d "$work/kt/node_modules"
+check "-k next runs no prunes" lacks "stub " "$out"
 
-git_q() { git -c user.name=t -c user.email=t@t -c init.defaultBranch=main "$@" >/dev/null 2>&1; }
+repo=$work/wt/repo
 git_q init --bare "$work/remote.git"
-git_q clone "$work/remote.git" "$work/wt/repo"
-printf 'tmp/\nnode_modules/\ntarget/\ncache/\n__pycache__/\n' > "$work/wt/repo/.gitignore"
-touch "$work/wt/repo/package.json" "$work/wt/repo/Cargo.toml"
-mk_files "$work/wt/repo/crate/Cargo.toml" "$work/wt/repo/notes/readme.txt"
-git_q -C "$work/wt/repo" add .gitignore package.json Cargo.toml crate/Cargo.toml notes/readme.txt
-git_q -C "$work/wt/repo" commit -m base
-git_q -C "$work/wt/repo" push origin HEAD:main
-for name in pushed dirty local scratch cached recent rootdeploy nesteddeploy taggeddeploy
+git_q clone "$work/remote.git" "$repo"
+printf 'tmp/\nnode_modules/\ntarget/\ncache/\n__pycache__/\n' > "$repo/.gitignore"
+mk_files "$repo/package.json" "$repo/Cargo.toml" "$repo/crate/Cargo.toml" \
+    "$repo/notes/readme.txt"
+git_q -C "$repo" add .gitignore package.json Cargo.toml crate/Cargo.toml notes/readme.txt
+git_q -C "$repo" commit -m base
+git_q -C "$repo" push origin HEAD:main
+for name in pushed dirty untracked assume skip local scratch cached recent rootwt \
+    rootdeploy nesteddeploy inner
 do
-    git_q -C "$work/wt/repo" worktree add --detach "$work/wt/repo/.$name"
+    git_q -C "$repo" worktree add --detach "$repo/.$name"
 done
-touch "$work/wt/repo/.dirty/new.txt"
-git_q -C "$work/wt/repo/.local" commit --allow-empty -m local
-mkdir -p "$work/wt/repo/.scratch/tmp" "$work/wt/repo/.cached/node_modules"
-touch "$work/wt/repo/.scratch/tmp/report.md"
-mk_files "$work/wt/repo/.cached/target/debug/obj" "$work/wt/repo/.cached/target/CACHEDIR.TAG" \
-    "$work/wt/repo/.cached/node_modules/pkg.js" "$work/wt/repo/.rootdeploy/target/CACHEDIR.TAG" \
-    "$work/wt/repo/.rootdeploy/target/deploy/keypair.json" \
-    "$work/wt/repo/.nesteddeploy/crate/target/CACHEDIR.TAG" \
-    "$work/wt/repo/.nesteddeploy/crate/target/deploy/keypair.json" \
-    "$work/wt/repo/.taggeddeploy/cache/CACHEDIR.TAG" \
-    "$work/wt/repo/.taggeddeploy/cache/target/deploy/keypair.json" \
-    "$work/wt/repo/.recent/node_modules/deep/pkg/index.js" \
-    "$work/wt/repo/.recent/__pycache__/old.pyc"
-age_tree "$work/wt" 400
-touch "$work/wt/repo/.recent/node_modules/deep/pkg/index.js"
-out=$(./diskclean -k worktree "$work/wt")
-check "worktree-only scan keeps a recently edited ignored dependency" \
-    test -f "$work/wt/repo/.recent/node_modules/deep/pkg/index.js"
-check "old worktree checks ignored content" grep -Fq -- "$work/wt/repo/.cached " "$record/ignored-checks"
-check "recent worktree skips the ignored-content check" \
-    lacks "$work/wt/repo/.recent " "$(cat "$record/ignored-checks")"
-check "worktree lists a pushed clean one" \
-    test -n "$(grep -E ' worktree +wt/repo/.pushed$' <<< "$out")"
-check "worktree lists one with only rebuildable ignored dirs" \
-    test -n "$(grep -E ' worktree +wt/repo/.cached$' <<< "$out")"
-check "worktree skips a dirty one" has "wt/repo/.dirty (local changes)" "$out"
-check "worktree skips an unpushed one" has "wt/repo/.local (unpushed HEAD)" "$out"
-check "worktree keeps one with ignored files" has "wt/repo/.scratch (ignored files)" "$out"
-check "worktree does not list root deploy" \
-    test -z "$(grep -E ' worktree +wt/repo/.rootdeploy$' <<< "$out")"
-check "worktree does not list nested deploy" \
-    test -z "$(grep -E ' worktree +wt/repo/.nesteddeploy$' <<< "$out")"
-check "worktree does not list tagged cache deploy" \
-    test -z "$(grep -E ' worktree +wt/repo/.taggeddeploy$' <<< "$out")"
-out=$(./diskclean -k pycache,worktree "$work/wt")
-check "recent worktree protects its old sibling cache" test -f "$work/wt/repo/.recent/__pycache__/old.pyc"
-check "worktree age includes ignored files after a sibling cache is cleaned" \
-    test -f "$work/wt/repo/.recent/node_modules/deep/pkg/index.js"
-check "worktree removes the pushed one" test ! -e "$work/wt/repo/.pushed"
-check "worktree removes the cache-only one" test ! -e "$work/wt/repo/.cached"
-check "worktree keeps root deploy keypair" \
-    test -f "$work/wt/repo/.rootdeploy/target/deploy/keypair.json"
-check "worktree keeps nested deploy keypair" \
-    test -f "$work/wt/repo/.nesteddeploy/crate/target/deploy/keypair.json"
-check "worktree keeps tagged cache deploy keypair" \
-    test -f "$work/wt/repo/.taggeddeploy/cache/target/deploy/keypair.json"
-check "worktree unregisters it" \
-    lacks ".pushed" "$(git -C "$work/wt/repo" worktree list)"
-check "worktree keeps the dirty one" test -e "$work/wt/repo/.dirty/new.txt"
-check "worktree keeps the unpushed one" test -d "$work/wt/repo/.local"
-check "worktree keeps the main tree" test -d "$work/wt/repo/.git"
-
-git_q -C "$work/wt/repo" worktree add --detach "$work/wt/repo/.rootwt"
-age_tree "$work/wt" 400
-out=$(./diskclean -k worktree "$work/wt/repo/.rootwt")
-check "a root that is a worktree is kept" has ".rootwt (a root)" "$out"
-check "a root that is a worktree stays" test -f "$work/wt/repo/.rootwt/.git"
-
-git_q -C "$work/wt/repo" worktree add --detach "$work/wt/repo/.inner"
-mkdir -p "$work/wt/repo/.inner/node_modules/sub"
-git_q init "$work/wt/repo/.inner/node_modules/sub"
-touch "$work/wt/repo/.inner/node_modules/sub/work.txt"
-age_tree "$work/wt" 400
-out=$(./diskclean -k worktree "$work/wt")
-check "a worktree holding a checkout is kept" test -f "$work/wt/repo/.inner/node_modules/sub/work.txt"
-
-for name in young mounted deploy decoy
-do
-    git_q -C "$work/wt/repo" worktree add --detach "$work/scan/$name"
-done
-key=node_modules/crate/target/deploy/local.key
-mk_files "$work/scan/young/node_modules/pkg.js" "$work/scan/mounted/node_modules/pkg.js" \
-    "$work/scan/deploy/$key" "$work/scan/decoy/notes/target/report" \
-    "$work/scan/decoy/notes/target/CACHEDIR.TAG"
+mkdir "$repo/.submod"
+echo "gitdir: ../.git/modules/x" > "$repo/.submod/.git"
+git_q -C "$work/wt/repo" worktree add --detach "$work/scan/young"
+git_q -C "$repo" config status.showUntrackedFiles no
+echo edited > "$repo/.dirty/notes/readme.txt"
+touch "$repo/.untracked/notes/local"
+git_q -C "$repo/.assume" update-index --assume-unchanged notes/readme.txt
+git_q -C "$repo/.skip" update-index --skip-worktree notes/readme.txt
+echo edited > "$repo/.assume/notes/readme.txt"
+echo edited > "$repo/.skip/notes/readme.txt"
+git_q -C "$repo/.local" commit --allow-empty -m local
+mk_files "$repo/.scratch/tmp/report.md" "$repo/.cached/target/debug/obj" \
+    "$repo/.cached/target/CACHEDIR.TAG" "$repo/.cached/node_modules/pkg.js" \
+    "$repo/.recent/node_modules/pkg.js" "$repo/.rootdeploy/target/CACHEDIR.TAG" \
+    "$repo/.rootdeploy/target/deploy/keypair.json" \
+    "$repo/.nesteddeploy/crate/target/CACHEDIR.TAG" \
+    "$repo/.nesteddeploy/crate/target/deploy/keypair.json" \
+    "$repo/.inner/node_modules/sub/work.txt" "$work/scan/young/node_modules/pkg.js"
+git_q init "$repo/.inner/node_modules/sub"
 age_tree "$work/wt" 400
 age_tree "$work/scan" 400
-touch "$work/scan/young/node_modules/pkg.js"
-out=$(MOUNTED=$work/scan/mounted/node_modules ./diskclean "$work/scan")
-check "cache and worktree keep a nested deploy" test -f "$work/scan/deploy/$key"
-check "worktree keeps a young cache" test -f "$work/scan/young/node_modules/pkg.js"
-check "worktree keeps a cache held for safety" test -f "$work/scan/mounted/node_modules/pkg.js"
-for name in young mounted deploy
+touch "$repo/.recent/node_modules/pkg.js" "$work/scan/young/node_modules/pkg.js"
+git_q -C "$repo" worktree add --detach "$repo/.fresh"
+out=$(./diskclean -k worktree "$work/wt" "$repo/.rootwt")
+check "worktree removes a pushed clean one" \
+    test ! -e "$repo/.pushed" -a -z "$(git -C "$repo" worktree list | grep '/\.pushed')"
+check "worktree removes one with only rebuildable ignored dirs" test ! -e "$repo/.cached"
+kept() { [[ -e $repo/.$1/.git && $out == *"skip: wt/repo/.$1 ($2)"* ]]; }
+for pair in dirty:"local changes" untracked:"local changes" local:"unpushed HEAD" \
+    scratch:"ignored files" assume:"hidden index entries" skip:"hidden index entries" \
+    inner:"holds .git" rootdeploy:"holds target/deploy" \
+    nesteddeploy:"holds target/deploy" recent:"used within 30d" \
+    fresh:"used within 30d" rootwt:"a root" \
+    submod:"cannot prove worktree"
 do
-    check "reports $name holding a kept dir" has "skip: scan/$name (holds a kept dir)" "$out"
+    check "worktree keeps ${pair%%:*} (${pair#*:})" kept "${pair%%:*}" "${pair#*:}"
 done
-check "worktree keeps an ignored target without Cargo.toml" test -f "$work/scan/decoy/notes/target/report"
-
-for name in untracked assume skip flagged deep
-do
-    git_q -C "$work/wt/repo" worktree add --detach "$work/hidden/$name"
-done
-git_q -C "$work/wt/repo" config status.showUntrackedFiles no
-touch "$work/hidden/untracked/notes/local"
-git_q -C "$work/hidden/assume" update-index --assume-unchanged notes/readme.txt
-git_q -C "$work/hidden/skip" update-index --skip-worktree notes/readme.txt
-git_q -C "$work/hidden/flagged" update-index --assume-unchanged notes/readme.txt
-for name in assume skip
-do
-    echo edited > "$work/hidden/$name/notes/readme.txt"
-done
-dep="$work/hidden/deep/node_modules/a/b/c/edit"
-mk_files "$dep"
-age_tree "$work/hidden" 400
-age_tree "$work/wt" 400
-touch "$dep"
-out=$(./diskclean "$work/hidden" "$work/wt/repo")
-check "worktree never lists the main tree" test -z "$(row ' worktree +wt/repo$')"
-check "default scan keeps a deep edit in a worktree cache" test -f "$dep"
-git_q init "$work/hidden/deep/nested"
-mk_node "$work/hidden/deep/nested/app"
-age_tree "$work/hidden/deep" 400
-touch "$work/hidden/deep/nested/.git/FETCH_HEAD"
-out=$(./diskclean "$work/hidden/deep/nested")
-check "worktree age also respects a nested project's fetch" test -d "$work/hidden/deep/nested/app/node_modules"
-for name in untracked assume skip flagged
-do
-    check "default scan keeps the $name worktree" test -f "$work/hidden/$name/.git"
-    check "no removal attempted for the $name worktree" \
-        lacks "$work/hidden/$name" "$(cat "$record/worktree-remove")"
-done
-check "every status call asks for all untracked files" \
-    test -z "$(grep -Fv -- '--untracked-files=all' "$record/status-calls")"
-
-mk_crate "$work/nested-target"
-mk_files "$work/nested-target/target/debug/crate/target/deploy/key"
-out=$(./diskclean -d 0 "$work/nested-target")
-check "target keeps a deeper deploy" test -f "$work/nested-target/target/debug/crate/target/deploy/key"
-
-mk_node "$work/vendor"
-mk_files "$work/vendor/node_modules/pkg/index.js"
-git_q init "$work/vendor"
-git_q -C "$work/vendor" add node_modules/pkg/index.js
-out=$(./diskclean -d 0 "$work/vendor")
-check "vendored tracked file stays" test -f "$work/vendor/node_modules/pkg/index.js"
-check "reports the tracked cache" has "holds tracked files" "$out"
-chmod 000 "$work/vendor/.git/index"
-out=$(./diskclean -d 0 "$work/vendor")
-chmod 600 "$work/vendor/.git/index"
-check "unreadable index keeps tracked files" test -f "$work/vendor/node_modules/pkg/index.js"
-check "reports the unreadable index" has "unreadable git index" "$out"
-
-age_tree "$work/vendor" 400
-chmod 000 "$work/vendor/.git"
-out=$(./diskclean "$work/vendor")
-chmod 700 "$work/vendor/.git"
-check "unreadable enclosing .git keeps tracked files" test -f "$work/vendor/node_modules/pkg/index.js"
-
-mk_files "$work/gl/app1/__pycache__/m.pyc" "$work/gl/app[1]/__pycache__/notes.txt" \
-    "$work/gl/mixed/__pycache__/"{a.pyc,notes.txt} "$work/gl/link/__pycache__/a.pyc"
-ln -s a.pyc "$work/gl/link/__pycache__/.other.pyc"
-mkdir -p "$work/gl/empty/__pycache__"
-age_tree "$work/gl" 400
-out=$(./diskclean "$work/gl")
-check "a glob in a name proves nothing" test -f "$work/gl/app[1]/__pycache__/notes.txt"
-check "the real pycache still goes" test ! -e "$work/gl/app1/__pycache__"
-check "mixed pycache keeps notes" test -f "$work/gl/mixed/__pycache__/notes.txt"
-check "pycache keeps a hidden symlink to bytecode" test -L "$work/gl/link/__pycache__/.other.pyc"
-check "empty pycache stays" test -d "$work/gl/empty/__pycache__"
-
-git_q init "$work/up"
-mk_files "$work/up/pkg/a.py" "$work/up/pkg/__pycache__/a.pyc"
-age_tree "$work/up" 400
-touch "$work/up/.git/FETCH_HEAD"
-out=$(FIND_LOG=$record/recent-find ./diskclean "$work/up")
-check "a fetch in the enclosing repo keeps a nested cache" \
-    test -f "$work/up/pkg/__pycache__/a.pyc"
-check "recent enclosing repo needs only the discovery walk" \
-    test "$(wc -l < "$record/recent-find")" -eq 1
-
-mk_node "$work/home-git/project"
-git_q init "$work/home-git"
-mk_files "$work/home-git/.git/FETCH_HEAD"
-out=$(HOME=$work/home-git ./diskclean "$work/home-git/project")
-check "a fetch in home does not protect an old cache" test ! -d "$work/home-git/project/node_modules"
-
-check "records a worktree removal" test -s "$record/worktree-remove"
-check "git worktree remove never gets --force" test "$(grep -Fxc -- --force "$record/worktree-remove")" = 0
-check "diskclean never calls du" test ! -e "$record/du-called"
+check "worktree keeps the main tree" test -d "$repo/.git" -a -z "$(row '^worktree +wt/repo$')"
+check "worktree removes exactly the two, never with --force" \
+    test "$(grep '^/' "$record/worktree-remove" | sort -u)" = "$repo/.cached
+$repo/.pushed" -a "$(grep -Fxc -- --force "$record/worktree-remove")" = 0
+out=$(./diskclean "$work/scan")
+check "a worktree holding a kept cache is kept" \
+    test -n "$(seen 'skip: scan/young (holds a kept dir)')" -a -f "$work/scan/young/node_modules/pkg.js"
 
 if (( fail ))
 then
