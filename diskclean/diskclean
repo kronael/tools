@@ -1,6 +1,8 @@
 #!/bin/bash
 set -Eeuo pipefail
 shopt -s extglob nullglob
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+trap '' PIPE
 
 usage() {
     cat <<'EOF'
@@ -16,7 +18,7 @@ Level 2 also runs the tool prunes.
   -d AGE    only candidates not used for AGE: 30d, 8w, 6m, 1y (bare number
             is days); default 30d at level 1, 0 at level 2
   dir...    roots for level 1 (default ~), resolved with realpath; never
-            searched: .git, .claude, .codex, .agents, .diary, specs, plans,
+            candidates: .git, .claude, .codex, .agents, .diary, specs, plans,
             docs at any depth, and hidden dirs directly under ~; a root
             inside any of them is refused
 EOF
@@ -57,7 +59,7 @@ die() {
 }
 
 skip() {
-    printf 'skip: %s (%s)\n' "$1" "$2"
+    printf 'skip: %s (%s)\n' "$1" "$2" || :
 }
 
 parse_age() {
@@ -244,31 +246,25 @@ has_marker() {
     return 1
 }
 
-kind_reason() {
-    local kind=$1 dir=$2 name=${2##*/} newest
-    case $kind in
-        rustup)
-            [[ $'\n'$toolchains != *$'\n'"$name "* ]] ||
-                echo "default or active" ;;
-        platform-tools)
-            newest=$(printf '%s\n' "${dir%/*}"/$versions/platform-tools |
-                sort -V | tail -1) || return 1
-            [[ $dir/platform-tools != "$newest" ]] || echo newest ;;
-    esac
-}
-
 keep_reason() {
-    local kind=$1 dir=$2 reason project last hit depth=1
+    local kind=$1 dir=$2 name=${2##*/} reason project last hit newest depth=1
     local match=(-name .git -o -path '*/target/deploy')
     [[ ! -L $dir ]] || { echo symlink; return; }
     [[ -d $dir && -r $dir && -x $dir ]] || { echo unreadable; return; }
-    ! has_inside "$dir" "${roots[@]}" || { echo "a root"; return; }
+    ! has_inside "$dir" "${roots[@]}" "$cwd" || { echo "a root"; return; }
     ! has_inside "$dir" "${mounts[@]}" || { echo mount; return; }
     is_proven "$kind" "$dir" || { echo "cannot prove $kind"; return; }
     ! has_inside "$dir" "${kept_dirs[@]}" ||
         { echo "holds a kept dir"; return; }
-    reason=$(kind_reason "$kind" "$dir") || return 1
-    [[ -z $reason ]] || { echo "$reason"; return; }
+    case $kind in
+        rustup)
+            [[ $'\n'$toolchains != *$'\n'"$name "* ]] ||
+                { echo "default or active"; return; } ;;
+        platform-tools)
+            newest=$(printf '%s\n' "${dir%/*}"/$versions/platform-tools |
+                sort -V | tail -1) || return 1
+            [[ $dir/platform-tools != "$newest" ]] || { echo newest; return; } ;;
+    esac
     project=$(project_dir "$kind" "$dir") ||
         { echo "unreadable project"; return; }
     [[ $project != "$home" ]] || { echo "project is home"; return; }
@@ -311,14 +307,14 @@ clean() {
         skip "${dir#"$home"/}" "$reason"
         return
     fi
-    printf '%-14s %s\n' "$kind" "${dir#"$home"/}"
+    printf '%-14s %s\n' "$kind" "${dir#"$home"/}" || :
     (( ++found_n ))
 }
 
 remove_candidate() {
     case $1 in
         rustup) rustup toolchain uninstall "${2##*/}" ;;
-        target) find "$2" -mindepth 1 -maxdepth 1 ! -name deploy \
+        target) find "$2" -mindepth 1 -maxdepth 1 ! -name deploy ! -name CACHEDIR.TAG \
             -exec rm -rf --one-file-system -- {} + ;;
         gomod) chmod -R u+w -- "$2" && rm -rf --one-file-system -- "$2" ;;
         worktree) git -C "$2" worktree remove "$2" ;;
@@ -363,7 +359,7 @@ while getopts ':12k:d:h' opt
 do
     case $opt in
         1|2) level=$opt ;;
-        k) kinds=$OPTARG ;;
+        k) [[ $OPTARG ]] || die "Empty kinds list"; kinds=$OPTARG ;;
         d) min_age=$(parse_age "$OPTARG") ;;
         h) usage; exit 0 ;;
         :) usage >&2; die "Option needs an argument: -$OPTARG" ;;
@@ -395,6 +391,7 @@ then
     exit 0
 fi
 roots=()
+cwd=$(pwd -P) || cwd=/
 (( $# )) || set -- "$home"
 for dir in "$@"
 do
@@ -466,7 +463,7 @@ then
     global_dirs browsers "$cache_home" '@(ms-playwright|puppeteer)'
     global_dirs pipenv "$home/.local/share/virtualenvs" '*'
 fi
-echo "$found_n removed"
+echo "$found_n removed" || :
 if (( level == 2 )) && want prunes
 then
     prune pnpm store prune

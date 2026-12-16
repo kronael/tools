@@ -48,7 +48,7 @@ removed. The newest platform-tools version stays.
 
 ## What protects data
 
-- Never searched: `.git`, `.claude`, `.codex`, `.agents`, `.diary`, `specs`,
+- Never candidates: `.git`, `.claude`, `.codex`, `.agents`, `.diary`, `specs`,
   `plans` and `docs` at any depth, and hidden directories directly under `~`. The
   walk does not cross filesystems. An unreadable mount table ends the run with
   one skip line.

@@ -88,6 +88,7 @@ git_q() { git -c user.name=t -c user.email=t@t -c init.defaultBranch=main "$@" >
 check "help exits 0 and prints usage" has "usage: diskclean" "$(./diskclean --help)"
 check "unknown option exits 2" test "$(rc ./diskclean -x)" = 2
 check "missing option argument exits 2" test "$(rc ./diskclean -k)" = 2
+check "empty -k exits 2" test "$(rc ./diskclean -k '')" = 2
 check "unknown kind exits 2" test "$(rc ./diskclean -k target,bogus)" = 2
 for bad in -d10x -d1d2 -d18446744073709551616d
 do
@@ -128,6 +129,7 @@ check "level 1 runs no prunes" lacks "stub " "$out"
 check "removes node_modules, keeps its project" \
     test ! -e "$work/app/node_modules" -a -f "$work/app/package.json"
 check "empties target" test ! -e "$work/crate/target/debug"
+check "keeps target CACHEDIR.TAG" test -f "$work/crate/target/CACHEDIR.TAG"
 check "keeps target/deploy" test -f "$work/crate/target/deploy/k.json"
 check "keeps a deeper target/deploy" \
     test -f "$work/nt/target/debug/crate/target/deploy/key"
@@ -300,7 +302,7 @@ check "default age removes the stale project" has " lu/a/node_modules" "$out"
 check "a read keeps a cache" has "skip: lu/b/node_modules (used within 30d)" "$out"
 check "a fresh project is kept" has "skip: lu/c/node_modules (used within 30d)" "$out"
 out=$(MNT_OPTS=rw,noatime lu_run)
-check "noatime ignores reads" has " lu/b/node_modules" "$out"
+check "noatime ignores reads" test -n "$(row '^node_modules +lu/b/node_modules$')"
 check "-d filters by age, bare number is days" test "$(order_of "$(lu_run -d 350)")" = "lu/a/node_modules "
 check "-d 0 takes all" test "$(order_of "$(lu_run -d 0)")" = "$all_three"
 check "level 2 defaults to age 0" test "$(order_of "$(lu_run -2)")" = "$all_three"
@@ -519,6 +521,29 @@ $repo/.pushed" -a "$(grep -Fxc -- --force "$record/worktree-remove")" = 0
 out=$(./diskclean "$work/scan")
 check "a worktree holding a kept cache is kept" \
     test -n "$(seen 'skip: scan/young (holds a kept dir)')" -a -f "$work/scan/young/node_modules/pkg.js"
+
+bin=$PWD/diskclean
+git_q init "$work/g1"
+git_q init "$work/g2"
+mk_files "$work/g1/package.json" "$work/g1/node_modules/x"
+git_q -C "$work/g1" add -f node_modules/x
+GIT_DIR=$work/g2/.git "$bin" -d 0 "$work/g1" >/dev/null
+check "a caller's GIT_DIR is ignored" test -e "$work/g1/node_modules/x"
+
+mk_files "$work/cw/package.json" "$work/cw/node_modules/x/f"
+(cd "$work/cw/node_modules/x" && "$bin" -d 0 "$work/cw" >/dev/null)
+check "keeps a candidate holding the cwd" test -d "$work/cw/node_modules/x"
+
+for n in 1 2
+do
+    mk_files "$work/pp$n/package.json" "$work/pp$n/node_modules/x"
+done
+"$bin" -d 0 "$work/pp1" >/dev/full 2>&1
+check "a full stdout does not fail the run" test $? = 0
+mk_files "$work/pp2/b/package.json" "$work/pp2/b/node_modules/x"
+"$bin" -d 0 "$work/pp2" | true
+check "a closed pipe does not stop the run" \
+    test ! -e "$work/pp2/node_modules" -a ! -e "$work/pp2/b/node_modules"
 
 if (( fail ))
 then
