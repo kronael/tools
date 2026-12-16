@@ -125,6 +125,26 @@ reads to pick the agent type.
   is the owner's decision). A feature is switched by the presence of its
   config section, NEVER an `enabled` flag or an empty-list default (`code.md`
   § House conventions). A required value gets no default in code.
+- ALWAYS read each argument, flag, config line and env var the range sets
+  against the tool's documented default: one equal to the default is a
+  finding, deleted.
+
+## Guards one rule covers `simplify`
+
+- ALWAYS count the branches the range adds and removes — `git diff <range> |
+  rg -c '^\+.*\b(if|elif|case|when)\b|^\+.*(&&|\|\|)'` against the same over
+  `^-`. A fix that adds a branch for the input it was reported on is a finding
+  until the report names why no model change makes that input an ordinary
+  case (`code.md` § Boring code: subtraction first). A bug fix the owner
+  accepts makes the code simpler, not only correct.
+- ALWAYS read the net line delta of a component after each round of review
+  fixes (`git diff --stat <base>...HEAD -- <component>`). Rounds that each add
+  one narrow guard per reported path are a finding: name the one invariant
+  the guards share and replace them with it.
+- ALWAYS compare the test lines the range adds with its production lines
+  (`git diff --numstat <range>`): tests that outgrow their subject — a fixture
+  per guard, setup copied between cases — are a finding: one fixture and a
+  table of cases.
 
 ## Second path beside the first `simplify`
 
