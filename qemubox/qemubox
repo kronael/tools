@@ -911,21 +911,10 @@ cleanup_box() {
     touch "$dir/stopped"
 }
 
-read_mounts() {
-    local tag src dest mode
-    mount_tags=(); mount_srcs=(); mount_dests=(); mount_modes=()
-    while IFS=$'\t' read -r tag src dest mode
-    do
-        mount_tags+=("$tag")
-        mount_srcs+=("$src")
-        mount_dests+=("$dest")
-        mount_modes+=("$mode")
-    done < "$1"
-}
-
 run_qemu() {
     local restrict=",restrict=on" mounts tag deadline kernel_id append
     local MEM extra boot memory growth=()
+    local mount_tags=()
     name="$(box_name "$1")"
     dir="$(box_dir "$name")"
     {
@@ -943,7 +932,10 @@ run_qemu() {
             'virtio-mem-pci,id=vm0,memdev=vmem,requested-size=0,dynamic-memslots=on,prealloc=off')
     fi
     kernel_id=$(cat "$ROOT/base/kernel/current")
-    read_mounts "$dir/config/mounts"
+    while IFS=$'\t' read -r tag _
+    do
+        mount_tags+=("$tag")
+    done < "$dir/config/mounts"
     deadline=$((SECONDS + ${QEMUBOX_READY_TIMEOUT:-180}))
     for tag in "${mount_tags[@]}"
     do
