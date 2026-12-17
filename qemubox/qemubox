@@ -61,7 +61,6 @@ GUEST_USER="$(id -un)"
 GUEST_HOME="$(getent passwd "$(id -u)" | cut -d: -f6)"
 QEMU="${QEMUBOX_QEMU:-qemu-system-x86_64}"
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
-EPHEMERAL_DIRS=(node_modules .venv .next .turbo .cache)
 TMP_WORKDIR=/tmp/work
 agent_tokens=(CLAUDE_CODE_OAUTH_TOKEN OPENAI_API_KEY CODEX_API_KEY
     ANTHROPIC_API_KEY GEMINI_API_KEY)
@@ -757,20 +756,15 @@ qemu_mount_args() {
 }
 
 stage_ephemeral() {
-    local output="$1" d name
-    local mode=tmpfs find_expr=()
+    local output="$1" d mode=tmpfs
     [ -z "$eph_no_tmpfs" ] || mode=disk
     printf '%s\0' "$mode" > "$output"
     [ -z "$persist_builds" ] || return 0
-    for name in "${EPHEMERAL_DIRS[@]}"
-    do
-        [ "${#find_expr[@]}" -eq 0 ] || find_expr+=(-o)
-        find_expr+=(-name "$name")
-    done
     for d in "${dirs[@]}"
     do
         find "$d" -maxdepth 4 -type d \
-            \( "${find_expr[@]}" \) -prune -print0 >> "$output"
+            \( -name node_modules -o -name .venv -o -name .next \
+                -o -name .turbo -o -name .cache \) -prune -print0 >> "$output"
     done
 }
 
