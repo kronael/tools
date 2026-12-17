@@ -98,7 +98,7 @@ for good in 30d 8w 6m 1y 30
 do
     check "age $good accepted" test "$(rc ./diskclean -d "$good" "$work")" = 0
 done
-check "-k list prints every kind" test "$(./diskclean -k list | wc -l)" = 14
+check "-k list prints every kind" test "$(./diskclean -k list | wc -l)" = 15
 out=$(./diskclean "$work/nope" 2>&1)
 status=$?
 check "missing root is one skip" has "skip: $work/nope (missing or unreadable root)" "$out"
@@ -353,14 +353,16 @@ mk_files "$k/.venv/pyvenv.cfg" "$k/n/package.json" "$k/n/.next/package.json" \
     "$k/py/pyproject.toml" "$k/py/pkg/a.py" "$k/py/pkg/__pycache__/a.pyc" \
     "$k/py/pkg/sub/__pycache__/b.pyc" "$k/tc/pyproject.toml" \
     "$k/go/go.mod" "$k/go/gopath/pkg/mod/cache/download/x" \
-    "$k/go/gopath/pkg/mod/github.com/a@v1/f.go"
+    "$k/go/gopath/pkg/mod/github.com/a@v1/f.go" \
+    "$k/mu/mutants/src/a.py" "$k/mu/mutants/src/a.py.meta"
 mkdir -p "$k/empty/__pycache__"
 mk_files "$k/dn/package.json" "$k/dn/.next/cache/x" \
     "$k/dp/.pnpm-store/v3/nofiles/x" "$k/dp/.pnpm-store/v3-decoy/files/x" \
     "$k/dpy/__pycache__/readme.txt" "$k/dpyd/__pycache__/decoy.pyc/notes" \
     "$k/dlink/__pycache__/a.pyc" "$k/dv/venv/bin/python" "$k/dv/.venv/x" \
     "$k/dtc/.mypy_cache/x" "$k/dtc/.ruff_cache/y" \
-    "$k/dg1/go.mod" "$k/dg1/pkg/mod/other/x" "$k/dg2/pkg/mod/cache/download/x"
+    "$k/dg1/go.mod" "$k/dg1/pkg/mod/other/x" "$k/dg2/pkg/mod/cache/download/x" \
+    "$k/dmu/mutants/data/x.csv"
 ln -s a.pyc "$k/dlink/__pycache__/.other.pyc"
 for dir in "$k/tc/.ruff_cache" "$k/tc/.pytest_cache"
 do
@@ -371,10 +373,10 @@ echo "Signature: 0123456789abcdef" > "$k/dtc/.ruff_cache/CACHEDIR.TAG"
 age_tree "$k" 400
 chmod -R a-w "$k/go/gopath/pkg/mod"
 out=$(./diskclean "$k")
-check "reports removed cache dirs" has "10 removed" "$out"
+check "reports removed cache dirs" has "11 removed" "$out"
 for gone in .venv n/.next p/.pnpm-store v2/venv py/pkg/__pycache__ \
     py/pkg/sub/__pycache__ empty/__pycache__ tc/.ruff_cache tc/.pytest_cache \
-    go/gopath/pkg/mod
+    go/gopath/pkg/mod mu/mutants
 do
     check "removes $gone" test ! -e "$k/$gone"
 done
@@ -382,11 +384,23 @@ for kept in n/package.json py/pkg/a.py tc/pyproject.toml go/go.mod go/gopath/pkg
     dn/.next/cache/x dp/.pnpm-store/v3/nofiles/x dp/.pnpm-store/v3-decoy/files/x \
     dv/venv/bin/python dv/.venv/x dpy/__pycache__/readme.txt \
     dpyd/__pycache__/decoy.pyc/notes dlink/__pycache__/a.pyc dtc/.mypy_cache/x \
-    dtc/.ruff_cache/y dg1/pkg/mod/other/x dg2/pkg/mod/cache/download/x
+    dtc/.ruff_cache/y dg1/pkg/mod/other/x dg2/pkg/mod/cache/download/x dmu/mutants/data/x.csv
 do
     check "keeps $kept" test -e "$k/$kept"
 done
+check "keeps a mutants dir without a .py.meta" \
+    has "skip: k/dmu/mutants (cannot prove mutants)" "$out"
 check "keeps a pycache holding a symlink to bytecode" test -L "$k/dlink/__pycache__/.other.pyc"
+
+mk_files "$work/mt/pyproject.toml" "$work/mt/mutants/a.py.meta" \
+    "$work/mt2/pyproject.toml" "$work/mt2/mutants/a.py.meta"
+age_tree "$work/mt" 400
+age_tree "$work/mt2" 400
+touch "$work/mt/pyproject.toml" "$work/mt2/mutants/a.py.meta"
+out=$(./diskclean "$work/mt" "$work/mt2")
+check "an old mutants beside a fresh project file is removed" test ! -e "$work/mt/mutants"
+check "a mutants with a fresh file is kept" \
+    has "skip: mt2/mutants (used within 3d)" "$out"
 
 mk_files "$work/vendor/package.json" "$work/vendor/node_modules/pkg/index.js"
 git_q init "$work/vendor"

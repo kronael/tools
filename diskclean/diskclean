@@ -34,6 +34,7 @@ kinds_table() {
 1 pycache         compiled python files
 1 toolcache       pytest, ruff and mypy caches
 1 gomod           project-local go module cache
+1 mutants         mutmut copy holding .py.meta results
 1 worktree        linked git worktree, clean, HEAD on a remote
 2 rustup          numbered rustup toolchains
 2 platform-tools  Solana platform-tools versions
@@ -97,6 +98,7 @@ kind_of() {
         */__pycache__) echo pycache ;;
         */.pytest_cache|*/.ruff_cache|*/.mypy_cache) echo toolcache ;;
         */pkg/mod) echo gomod ;;
+        */mutants) echo mutants ;;
     esac
 }
 
@@ -131,7 +133,7 @@ project_dir() {
             IFS= read -r dir < "$2/.project" || [[ -n $dir ]] || return 1
             echo "$dir" ;;
         worktree) echo "$2" ;;
-        rustup|platform-tools|browsers) ;;
+        rustup|platform-tools|browsers|mutants) ;;
         *) echo "${2%/*}" ;;
     esac
 }
@@ -156,6 +158,9 @@ is_proven() {
         worktree)
             [[ -f $2/.git ]] && read -r line < "$2/.git" &&
                 [[ $line == "gitdir: "*/worktrees/* ]] ;;
+        mutants)
+            file=$(find "$2" -type f -name '*.py.meta' -print -quit) &&
+                [[ -n $file ]] ;;
         rustup) [[ -f $2/bin/rustc ]] ;;
         platform-tools) [[ -d $2/platform-tools ]] ;;
         pipenv) [[ -f $2/pyvenv.cfg && -f $2/.project ]] ;;
@@ -383,7 +388,8 @@ pruned_names=(.git .claude .codex .agents .diary specs plans docs)
 dir_match=(-path '*/node_modules' -o -path '*/target' -o -path '*/.pnpm-store'
     -o -path '*/.next' -o -path '*/.venv' -o -path '*/venv'
     -o -path '*/__pycache__' -o -path '*/.pytest_cache'
-    -o -path '*/.ruff_cache' -o -path '*/.mypy_cache' -o -path '*/pkg/mod')
+    -o -path '*/.ruff_cache' -o -path '*/.mypy_cache' -o -path '*/pkg/mod'
+    -o -path '*/mutants')
 versions='v+([0-9])+(.+([0-9]))'
 if ! resolve home "${HOME:-}"
 then

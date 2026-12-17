@@ -36,6 +36,7 @@ missing option argument, bad age, unknown kind, or a root inside an excluded dir
 | 1 | `pycache` | every entry is a regular `.pyc` file (an empty dir qualifies) |
 | 1 | `toolcache` | pytest, ruff or mypy cache with the standard `CACHEDIR.TAG` |
 | 1 | `gomod` | `pkg/mod/cache/download`, and `go.mod` in the GOPATH dir or its parent |
+| 1 | `mutants` | a `*.py.meta` file inside (mutmut's per-file results) |
 | 1 | `worktree` | linked git worktree, subject to the rules below |
 | 2 | `rustup` | numbered toolchain with `bin/rustc` under `~/.rustup` or `RUSTUP_HOME` |
 | 2 | `platform-tools` | `v<N>.<N>/platform-tools` under `<cache home>/solana` |
@@ -61,6 +62,8 @@ removed. The newest platform-tools version stays.
   own modification times at every depth and, where the mount records them,
   access times. Any recent one keeps it. For a worktree, file changes count
   everywhere in it outside `.git`, ignored files included.
+- A `mutants` dir counts only its own times: the project's git activity and
+  files do not keep it.
 - A worktree goes after its caches, by `git worktree remove` without force. It
   stays if HEAD is on no remote branch (fetch first), it has local or untracked
   changes, or an ignored entry is not a proven cache dir of a known kind.
