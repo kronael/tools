@@ -1,15 +1,11 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Resource settings come from, highest first: a flag, an exported variable, the
-# project .qemuboxrc, ~/.qemuboxrc. rc files hold KEY=value lines like .env.
 RC_PROJECT_KEYS=(QEMUBOX_CPUS QEMUBOX_MEM QEMUBOX_SWAP QEMUBOX_DISK)
 declare -A rc_vars=() env_set=() flag_res=()
 from_home_rc=""
 declare -A RES_KEY=([c]=QEMUBOX_CPUS [m]=QEMUBOX_MEM [z]=QEMUBOX_DISK)
 
-# read_rc FILE: KEY=value lines fill rc_vars (later lines win); every other
-# line is split into whitespace-separated flag tokens in rc_tokens.
 read_rc() {
     local line key value
     rc_tokens=()
@@ -344,8 +340,6 @@ set_resource() {
     esac
 }
 
-# A size from ~/.qemuboxrc is a default under the environment and the project
-# rc; only a command-line size goes to flag_res, which overrides both.
 put_res() {
     if [ -n "$from_home_rc" ]; then
         [ -n "${env_set[$1]:-}" ] || set_resource "$1" "$2"
@@ -1475,8 +1469,7 @@ apply_flag() {
                 envs+=("GITHUB_TOKEN=$GITHUB_TOKEN")
             fi ;;
         G) gcloud_creds=1 ;;
-        \?) echo "qemubox: unknown option -$2" >&2; usage >&2; exit 2 ;;
-        *) usage >&2; exit 2 ;;
+        *) echo "qemubox: unknown option -$1" >&2; usage >&2; exit 2 ;;
     esac
 }
 
@@ -1507,6 +1500,8 @@ project_rc() {
             A|T|n|d)
                 echo "qemubox: ignoring -$opt in project .qemuboxrc" \
                     "(use ~/.qemuboxrc)" >&2 ;;
+            :) usage >&2; exit 2 ;;
+            \?) apply_flag "$OPTARG" ;;
             *) apply_flag "$opt" "${OPTARG:-}" ;;
         esac
     done
@@ -1716,16 +1711,13 @@ validate_resume || exit 2
 cli_n=$#
 set -- "${rc_tokens[@]}" "$@"
 
-# Launcher options, long and short, in one left-to-right pass; they end at the
-# first word that is not an option (the tool name, a path or exec), so a guest
-# argument is never consumed and the last spelling of a resource wins.
 while [ "$#" -gt 0 ]; do
     from_home_rc=""
     [ "$#" -le "$cli_n" ] || from_home_rc=1
     case "$1" in
         --) shift; break ;;
-        --no-ephemeral) persist_builds=1 ;;
-        --untrusted) untrusted=1; network="" ;;
+        --no-ephemeral) apply_flag P ;;
+        --untrusted) apply_flag U ;;
         --mount-sensitive) mount_sensitive=1 ;;
         --cpus|--mem|--swap|--disk)
             [ "$#" -ge 2 ] || { echo "qemubox: $1 needs a value" >&2; exit 2; }
@@ -1740,14 +1732,13 @@ while [ "$#" -gt 0 ]; do
                 case "$opt" in
                     [ndevcmz])
                         if [ -z "$cluster" ]; then
-                            [ "$#" -ge 2 ] || apply_flag : "$opt"
+                            [ "$#" -ge 2 ] || { usage >&2; exit 2; }
                             cluster="$2"
                             shift
                         fi
                         apply_flag "$opt" "$cluster"
                         cluster="" ;;
-                    [HUAgGPBTN]) apply_flag "$opt" "" ;;
-                    *) apply_flag '?' "$opt" ;;
+                    *) apply_flag "$opt" ;;
                 esac
             done ;;
         *) break ;;
