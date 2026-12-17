@@ -1096,13 +1096,14 @@ build_base() (
     exec 8>"$ROOT/base/.lock" || exit
     flock 8 || exit
     container=""
+    remove_container() {
+        "${docker_cmd[@]}" rm "$container" >/dev/null || return
+        container=""
+    }
     cleanup_image() {
         rc=$?
         trap - EXIT
-        if [ -n "$container" ]
-        then
-            "${docker_cmd[@]}" rm "$container" >/dev/null || rc=1
-        fi
+        [ -z "$container" ] || remove_container || rc=1
         exit "$rc"
     }
     trap cleanup_image EXIT
@@ -1128,8 +1129,7 @@ build_base() (
             [ -s "$kernel/$file.tmp" ] || exit 1
             mv "$kernel/$file.tmp" "$kernel/$file" || exit
         done
-        "${docker_cmd[@]}" rm "$container" >/dev/null || exit
-        container=""
+        remove_container || exit
     fi
     build_args=()
     [ -z "$force" ] || build_args+=(--build-arg "AGENTS_CACHEBUST=$(date +%s)")
@@ -1161,8 +1161,7 @@ build_base() (
         "${docker_cmd[@]}" export "$container" |
             tar -xp --no-same-owner --exclude=.dockerenv \
                 --exclude=./.dockerenv -C "$base/rootfs" || exit
-        "${docker_cmd[@]}" rm "$container" >/dev/null || exit
-        container=""
+        remove_container || exit
         printf 'complete\n' > "$base/exported.tmp" || exit
         mv "$base/exported.tmp" "$base/exported" || exit
     fi
