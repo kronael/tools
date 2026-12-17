@@ -99,7 +99,10 @@ merged and its page moved, or, for a study without a PR, its numbers in the
 diary. NEVER delete a tag that holds a report moved back from the report
 root, or one that a process, a live PID file or a write in the last day still
 touches. This rule is the owner's standing delete order for WISDOM § Shell:
-`find <spool>/<tag> -depth -delete`, one named dir at a time. The spool is
+`find <spool>/<tag> -depth -delete`, one named dir at a time. ALWAYS sweep
+every tag in the spool, not only this session's, when a study ends or the disk
+is short: a tag no PR carries and no write touched for 3 days is settled by
+copying its `summary.yml` numbers into the diary, then deleted. The spool is
 scratch: a later question reruns the study. A
 handover or work record follows `ship` § Work record. One-off drivers, caches
 and generated configs stay under the repo's gitignored `tmp/` until they
