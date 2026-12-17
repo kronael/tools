@@ -53,8 +53,9 @@ read it before a design answer, a plan, a review or a sub brief.
   writing or reviewing code; skipping hides the rules.
 - NEVER override `CARGO_TARGET_DIR`, `TMPDIR` or any other configured build or
   temp path, and NEVER move a build between target directories — each switch
-  costs a full rebuild and splits the cache across mounts. Out of space: SAY so
-  and stop; freeing or resizing the directory is the maintainer's call.
+  costs a full rebuild and splits the cache across mounts. Out of space: run
+  `diskclean`; still full, SAY so and stop — freeing what it kept, or resizing,
+  is the maintainer's call.
 - ALWAYS load `wisdom` before changing an instruction file — this file, an `AGENTS.md`, a
   skill, anything an agent reads as rules — by any route: edit tool, shell or git plumbing.
 - ALWAYS sync `~/.claude/` edits into the tools repo (`kronael/sync`; LOCAL.md).
