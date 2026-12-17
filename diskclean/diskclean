@@ -16,7 +16,7 @@ Level 2 also runs the tool prunes.
   -2        level 2: level 1, then global toolchains, tool caches and images
   -k kinds  only these kinds (comma list); -k list prints the kinds table
   -d AGE    only candidates not used for AGE: 30d, 8w, 6m, 1y (bare number
-            is days); default 30d at level 1, 0 at level 2
+            is days); default 3d at level 1, 0 at level 2
   dir...    roots for level 1 (default ~), resolved with realpath; never
             candidates: .git, .claude, .codex, .agents, .diary, specs, plans,
             docs at any depth, and hidden dirs directly under ~; a root
@@ -408,7 +408,7 @@ do
     done
     roots+=("$root")
 done
-min_age=${min_age:-$(( level == 1 ? 30 * 86400 : 0 ))}
+min_age=${min_age:-$(( level == 1 ? 3 * 86400 : 0 ))}
 mounts=()
 while IFS= read -r mount
 do

@@ -275,6 +275,11 @@ check "the run exits 0 and removes what it can" \
 check "removal runs rm within one filesystem" \
     test "$(grep -c -- '-rf --one-file-system' "$rmstub/rm.log")" = 3
 
+mk_node "$work/four"
+age_tree "$work/four" 4
+./diskclean "$work/four" >/dev/null
+check "the default age removes a four-day-old cache" test ! -e "$work/four/node_modules"
+
 mk_node "$work/octal"
 age_tree "$work/octal" 9
 ./diskclean -d 010d "$work/octal" >/dev/null
@@ -299,8 +304,8 @@ lu_run() {
 }
 out=$(lu_run)
 check "default age removes the stale project" has " lu/a/node_modules" "$out"
-check "a read keeps a cache" has "skip: lu/b/node_modules (used within 30d)" "$out"
-check "a fresh project is kept" has "skip: lu/c/node_modules (used within 30d)" "$out"
+check "a read keeps a cache" has "skip: lu/b/node_modules (used within 3d)" "$out"
+check "a fresh project is kept" has "skip: lu/c/node_modules (used within 3d)" "$out"
 out=$(MNT_OPTS=rw,noatime lu_run)
 check "noatime ignores reads" test -n "$(row '^node_modules +lu/b/node_modules$')"
 check "-d filters by age, bare number is days" test "$(order_of "$(lu_run -d 350)")" = "lu/a/node_modules "
@@ -508,8 +513,8 @@ kept() { [[ -e $repo/.$1/.git && $out == *"skip: wt/repo/.$1 ($2)"* ]]; }
 for pair in dirty:"local changes" untracked:"local changes" local:"unpushed HEAD" \
     scratch:"ignored files" \
     inner:"holds .git" rootdeploy:"holds target/deploy" \
-    nesteddeploy:"holds target/deploy" recent:"used within 30d" \
-    fresh:"used within 30d" rootwt:"a root" \
+    nesteddeploy:"holds target/deploy" recent:"used within 3d" \
+    fresh:"used within 3d" rootwt:"a root" \
     submod:"cannot prove worktree"
 do
     check "worktree keeps ${pair%%:*} (${pair#*:})" kept "${pair%%:*}" "${pair#*:}"

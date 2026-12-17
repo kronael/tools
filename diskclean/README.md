@@ -15,12 +15,12 @@ diskclean -k list
   The last level flag wins.
 - `-k`: only these kinds. `-k list` prints them. `-2 -k prunes` runs only the prunes.
 - `-d AGE`: keep anything used within AGE: a number plus `d`, `w`, `m` (30 days)
-  or `y` (365 days); bare means days. Default 30 days at `-1`, 0 at `-2`. A limit
+  or `y` (365 days); bare means days. Default 3 days at `-1`, 0 at `-2`. A limit
   of 0 skips every age check.
 
 A removal prints its kind and path. Anything missing, unreadable, unprovable or
 failing prints `skip: <path> (<reason>)`, such as
-`skip: app/node_modules (used within 30d)`, and the run goes on. One `N removed`
+`skip: app/node_modules (used within 3d)`, and the run goes on. One `N removed`
 line precedes the prunes. Exit status is 0, or 2 for bad usage: unknown option,
 missing option argument, bad age, unknown kind, or a root inside an excluded dir.
 
