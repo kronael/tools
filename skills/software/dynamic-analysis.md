@@ -95,15 +95,20 @@ Targets: `miri`, `test-san`, `fuzz`, `mutants`.
   (`--memory`, default 4G), `--max-children 4` and `nice -n 19`, in batches of
   `--batch` files (default 8, one mutmut run each, the survivors merged into
   one report), then restores
-  `pyproject.toml` byte for byte and moves `mutants/` to a temp directory it
-  names. It lists the survivors on changed lines only — added lines and the
-  neighbours of a deletion — each with `mutmut show`. A survivor is any status
+  `pyproject.toml` byte for byte and deletes `mutants/`. It lists the
+  survivors on changed lines only — added lines and the neighbours of a
+  deletion — each with `mutmut show`. A survivor is any status
   but `killed`, `skipped` and `caught by type check`; `not checked` fails the
   check. Exit 0: none; 1: survivors listed; 2: failed check. `scope empty`
   exits 0 and mutated nothing.
   - NEVER run bare `mutmut run` on a package — ALWAYS the script: mutmut 3
     takes no scope on its command line, and generating every mutant of a large
     `source_paths` ran past a 6 GB cgroup.
+  - ALWAYS delete a `mutants/` a killed run left in the tree, once no mutmut
+    process runs there: `find <component dir>/mutants -depth -delete`. This
+    rule is the owner's standing delete order for WISDOM § Shell; `diskclean`
+    removes the stale ones. NEVER put a symlink to a parent directory under a
+    path mutmut copies: the copy follows it until the disk is full.
   - ALWAYS settle each survivor as a test that fails with the mutant's diff
     applied, or as `equivalent` with the reason no input tells it apart, named
     in the closing report. NEVER a bare `# pragma: no mutate`.
