@@ -240,8 +240,12 @@ a base image ID and has a sparse `upper.raw` ext4 disk, sized by `QEMUBOX_DISK`
 (default 40G). Writes allocate host disk blocks; ext4 discard releases
 deleted blocks. The base image stays while current or referenced.
 `rm` deletes a box's upper, key, config, known-hosts,
-port, network mode and idle and stopped stamps. `QEMUBOX_SOURCE` selects the tools source repository.
-`QEMUBOX_DOCKER` is the Docker command a build runs, default `docker`.
+port, network mode and idle and stopped stamps.
+
+`make image` uses the source checkout containing the Makefile. For a direct
+`qemubox build-base` from an installed launcher, set `QEMUBOX_SOURCE` to the
+tools checkout. `QEMUBOX_DOCKER` selects the Docker command for either build and
+defaults to `docker`.
 `QEMUBOX_QEMU` selects the qemu binary, default `qemu-system-x86_64`.
 
 ## Memory

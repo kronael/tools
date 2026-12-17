@@ -17,8 +17,9 @@ test-native:
 image:
 	QEMUBOX_SOURCE="$(abspath ..)" bash ./$(name) build-base
 
-install: image
-	install -m 755 $(name) $(PREFIX)/$(name)
+install:
+	install -Dm755 $(name) "$(PREFIX)/$(name)"
+	$(MAKE) image
 
 clean:
 	rm -f $(PREFIX)/$(name)
