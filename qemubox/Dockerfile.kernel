@@ -31,8 +31,7 @@ RUN scripts/kconfig/merge_config.sh -m firecracker.config kernel.fragment \
     && install -Dm644 arch/x86/boot/bzImage /out/bzImage \
     && install -m644 .config /out/kernel.config
 COPY qemubox/initrd-init /initrd/init
-RUN mkdir -p /initrd/bin \
-    && install -m755 /bin/busybox /initrd/bin/busybox \
+RUN install -Dm755 /bin/busybox /initrd/bin/busybox \
     && chmod 755 /initrd/init \
     && busybox sh -n /initrd/init \
     && cd /initrd \

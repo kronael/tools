@@ -254,8 +254,8 @@ COPY qemubox/qemubox-codex-bridge /usr/local/bin/qemubox-codex-bridge
 COPY qemubox/guest-init /usr/local/bin/qemubox-init
 COPY qemubox/mzshrc /etc/zsh/mobile/.zshrc
 RUN chmod 755 /usr/local/bin/qemubox-init /usr/local/bin/qemubox-codex-bridge \
-    && touch /opt/qemubox/memory-hotplug
-RUN uv cache clean \
+    && touch /opt/qemubox/memory-hotplug \
+    && uv cache clean \
     && go clean -cache -modcache \
     && npm cache clean --force \
     && cd "$BUN_INSTALL/install/global" && bun pm cache rm
