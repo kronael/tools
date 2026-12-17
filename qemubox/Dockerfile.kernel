@@ -2,7 +2,8 @@ FROM debian@sha256:913f6706df59a68922d1dd08f78c2476560a8d367897200a6005b00e5f67c
 SHELL ["/bin/bash", "-Eeuo", "pipefail", "-c"]
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential bc bison flex libelf-dev libssl-dev perl curl \
-    ca-certificates xz-utils cpio gzip busybox-static
+    ca-certificates xz-utils cpio gzip busybox-static \
+    && apt-get clean && rm -f /var/lib/apt/lists/*_*
 ARG LINUX_VERSION=6.12.114
 ARG LINUX_SHA256=7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3
 ARG FIRECRACKER_REF=95f868c8e345b1cc8faccd1a3c910b4989dc3f58

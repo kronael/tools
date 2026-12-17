@@ -4,6 +4,17 @@ How a VM boots, where the boot time goes, and how gpg signing reaches the
 guest. Usage and flags: [README](README.md). Lifecycle, mounts, settings and
 memory: [reference](reference.md).
 
+## The VM build installs system packages before tools and source
+
+```text
+[APT packages] ──► [Toolchains and agents] ──► [Local tools and guest files]
+```
+
+One Docker stage produces the VM rootfs. APT, NVM, Go, uv, npm and Bun clear
+their download or build caches within the install layers. The build copies
+local source after the downloaded tools so local edits reuse those layers.
+The pinned kernel and initrd have their own build and cache.
+
 ## Boot runs launcher, systemd units, QEMU, then guest-init
 
 ```
