@@ -1,5 +1,20 @@
 # Changelog
 
+## [v0.5.45] — 20261217
+
+> kronael v0.5.45 — diskclean keeps 3 days and removes mutants
+>
+> diskclean removes caches unused for 3 days, and agents clean the spool and mutation copies themselves.
+>
+> • diskclean — the level 1 default age is 3 days instead of 30
+> • diskclean — a `mutants` dir holding mutmut `.py.meta` results is a rebuildable kind, aged by its own files
+> • research — sweep every spool tag no PR carries and no write touched for 3 days: numbers to the diary, then delete
+> • software — `mut_changed.py` deletes `mutants/` after each batch instead of keeping a temp copy
+> • software — delete a `mutants/` a killed run left; never symlink a parent under a path mutmut copies
+> • global — out of space: run `diskclean` first, then report what it kept
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.44] — 20261216
 
 > kronael v0.5.44 — research names when to delete a spool dir
