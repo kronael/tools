@@ -21,8 +21,8 @@ RUN curl -fsSL --connect-timeout 15 --max-time 300 \
         -o firecracker.config
 RUN printf '%s  %s\n' \
         "$LINUX_SHA256" linux.tar.xz \
-        "$FIRECRACKER_SHA256" firecracker.config | sha256sum -c -
-RUN tar -xf linux.tar.xz --strip-components=1
+        "$FIRECRACKER_SHA256" firecracker.config | sha256sum -c - \
+    && tar -xf linux.tar.xz --strip-components=1
 COPY qemubox/kernel.fragment .
 RUN scripts/kconfig/merge_config.sh -m firecracker.config kernel.fragment \
     && make olddefconfig \
