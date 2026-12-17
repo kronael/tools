@@ -11,7 +11,6 @@ import shutil
 import signal
 import subprocess
 import sys
-import tempfile
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -260,14 +259,6 @@ def memory_cap(memory: str) -> list[str]:
     return [] if probe.returncode else cap
 
 
-def move_aside(path: Path) -> Path | None:
-    if not path.exists():
-        return None
-    target = Path(tempfile.mkdtemp(prefix='mutants-')) / path.name
-    shutil.move(path, target)
-    return target
-
-
 def write_pyproject(path: Path, data: bytes) -> None:
     part = path.with_name(path.name + '.part')
     part.write_bytes(data)
@@ -291,9 +282,7 @@ def check(base: str, memory: str, max_children: int, batch: int) -> int:
     check_parse(scope)
     original = pyproject.read_bytes()
     stat = pyproject.stat()
-    previous = move_aside(Path('mutants'))
-    if previous:
-        print(f'moved the previous mutants/ to {previous}')
+    shutil.rmtree('mutants', ignore_errors=True)
     cap = memory_cap(memory)
     if not cap:
         print('no systemd user scope: running without a memory cap', file=sys.stderr)
@@ -302,7 +291,6 @@ def check(base: str, memory: str, max_children: int, batch: int) -> int:
     hits: list[Mutant] = []
     survivors: list[Mutant] = []
     unchecked: list[Mutant] = []
-    kept: list[Path | None] = []
     try:
         for files in batches:
             print('mutating ' + ', '.join(str(path) for path in files), flush=True)
@@ -320,7 +308,7 @@ def check(base: str, memory: str, max_children: int, batch: int) -> int:
                     print(f'\n{mutant.path}:{lines}: {mutant.name} {mutant.status}')
                     print(run_uv('mutmut', 'show', mutant.name).rstrip())
             finally:
-                kept.append(move_aside(Path('mutants')))
+                shutil.rmtree('mutants', ignore_errors=True)
             mutants += found
             hits += hit
             survivors += dead
@@ -331,7 +319,6 @@ def check(base: str, memory: str, max_children: int, batch: int) -> int:
     if pyproject.read_bytes() != original:
         raise CheckError('pyproject.toml was not restored')
     elsewhere = sum(m.status not in NOT_SURVIVED for m in mutants) - len(survivors)
-    print('\nthis run kept its mutants/ in ' + ', '.join(str(k) for k in kept if k))
     print(
         f'{len(survivors)} survivors on changed lines of {len(scope)} files: '
         f'{len(hits)} of {len(mutants)} mutants fall on changed lines, '

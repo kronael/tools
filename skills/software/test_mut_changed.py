@@ -120,6 +120,7 @@ def test_without_the_section_killed_changed_lines_pass_and_the_project_is_untouc
     assert (project / 'uv.lock').read_bytes() == lock
     assert site_packages(project) == packages
     assert not any('mutmut' in p for p in packages)
+    assert not (project / 'mutants').exists()
     assert git_status(project) == ' M src/fees.py\n'
 
 
