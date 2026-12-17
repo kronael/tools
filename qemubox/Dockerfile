@@ -231,9 +231,8 @@ RUN for key in DEVCONTAINER SHELL EDITOR VISUAL DISABLE_AUTOUPDATER \
       printf '%s="%s"\n' "$key" "$value" >> /etc/environment; \
       printf 'export %s="%s"\n' "$key" "$value" >> /etc/profile.d/dev-tools.sh; \
     done \
-    && echo '. /etc/profile.d/dev-tools.sh' >> /etc/zsh/zshenv
-
-RUN printf '%s\n' 'PasswordAuthentication no' 'KbdInteractiveAuthentication no' \
+    && echo '. /etc/profile.d/dev-tools.sh' >> /etc/zsh/zshenv \
+    && printf '%s\n' 'PasswordAuthentication no' 'KbdInteractiveAuthentication no' \
        'PermitRootLogin no' 'StreamLocalBindUnlink yes' \
        'HostKey /etc/ssh/ssh_host_ed25519_key' \
        > /etc/ssh/sshd_config.d/qemubox.conf \
