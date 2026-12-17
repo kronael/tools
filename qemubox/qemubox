@@ -697,10 +697,6 @@ ssh_plain_box() {
     ssh "${ssh_opts[@]}" "$GUEST_USER@127.0.0.1" "$@"
 }
 
-quote() {
-    printf "%q" "$1"
-}
-
 validate_mount_paths() {
     local path
     for path in "$@"
@@ -1845,15 +1841,11 @@ for warning in "${warnings[@]}"; do
     note "$warning"
 done
 
-cd_workdir="cd $(quote "$primary")"
-[ -z "$tmp_session" ] || cd_workdir="mkdir -p $(quote "$primary") && $cd_workdir"
+printf -v workdir '%q' "$primary"
+cd_workdir="cd $workdir"
+[ -z "$tmp_session" ] || cd_workdir="mkdir -p $workdir && $cd_workdir"
 
-remote=""
-for arg in "${cmd[@]}" "${args[@]}"; do
-    printf -v q "%q" "$arg"
-    remote="$remote $q"
-done
-
+printf -v remote ' %q' "${cmd[@]}" "${args[@]}"
 rc=0
 remote=". $env_file && rm -f $env_file && $cd_workdir && exec$remote"
 note "running in qemubox-$name:$primary"
