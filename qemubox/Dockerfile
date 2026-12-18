@@ -88,8 +88,8 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
   /opt/dev-tools/cargo/bin/rustup component add rust-analyzer clippy rustfmt
 
 RUN curl -sSL https://git.io/g-install | sh -s -- -y && \
-  /opt/dev-tools/goroot/bin/go install golang.org/x/tools/gopls@latest && \
-  /opt/dev-tools/goroot/bin/go install golang.org/x/vuln/cmd/govulncheck@latest && \
+  CGO_ENABLED=0 /opt/dev-tools/goroot/bin/go install golang.org/x/tools/gopls@latest && \
+  CGO_ENABLED=0 /opt/dev-tools/goroot/bin/go install golang.org/x/vuln/cmd/govulncheck@latest && \
   go clean -cache -modcache
 
 ARG NU_VERSION=0.115.0
@@ -176,7 +176,7 @@ RUN echo "agents cachebust: $AGENTS_CACHEBUST" \
   && cd "$BUN_INSTALL/install/global" && bun pm cache rm
 
 COPY udfix/ /tmp/udfix/
-RUN make -C /tmp/udfix install PREFIX=/usr/local/bin \
+RUN CGO_ENABLED=0 make -C /tmp/udfix install PREFIX=/usr/local/bin \
   && find /tmp/udfix -delete && go clean -cache -modcache
 
 COPY ship/ /tmp/ship/
