@@ -10,16 +10,14 @@ ALWAYS Read `../software/code.md` before the first edit — naming, comments,
 design and the boring-code rules live there. Below are shell-specific additions.
 
 ## Structure
-- ALWAYS `set -Eeuo pipefail` at top, NEVER rely on `set -e` alone for pipelines
+- ALWAYS `set -Eeuo pipefail` at top
 - ALWAYS `tmp=$(mktemp -d)` + `trap 'rm -rf -- "$tmp"' EXIT` for transient files; NEVER hand-roll `/tmp/script-$$`
-- ALWAYS iterate `find` output with `while IFS= read -r -d ''` < <(find ... -print0) or `mapfile -t arr < <(cmd)`; NEVER `for f in $(find ...)` or `for f in $(ls)`
 - `do`/`then`/`else` on own line, NEVER after `;` or `&&`
 - Functions for repeated logic, plain sequence otherwise
 - Script location: `../software/code.md` § Layout and formatting (fixed
   working directory, NEVER `basename $0`)
 
 ## Variables
-- `"${VAR:-default}"` for optional, `"${VAR:?msg}"` for required
 - ALWAYS quote: `"$VAR"` not `$VAR`
 - Uppercase for env/config, lowercase for locals
 
@@ -30,7 +28,6 @@ design and the boring-code rules live there. Below are shell-specific additions.
 
 ## Loops
 - ALWAYS `shopt -s globstar` + `**/*.ext` over `find` for simple recursion
-- NEVER pipe into `while` when loop body sets variables (subshell loses state)
 
 ## Process
 - `trap 'cleanup' INT TERM` for graceful shutdown
