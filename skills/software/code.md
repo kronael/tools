@@ -46,14 +46,8 @@ your diff against every `##` heading here before calling an edit done.
   `parse_tokens(symbol)`.
 - ALWAYS make the verb match the behaviour, and rename the moment they diverge —
   a `finish_task()` that cancels, or a `get_*()` that mutates, is a lie.
-- ALWAYS name an API-visible function — `pub`/`pub(crate)`, called across
-  modules, or reading as part of the surface — by a verb phrase: the verb is
-  the action, the type it returns is the verb's object.
-  `snapshots_with_resolved_withdraw()` → `filter_resolved_snapshots()`.
 - NEVER name a small local or inline helper after a structure it builds
   internally or a nearby map — it may take the noun of the type it returns.
-- ALWAYS change a genuinely wrong name everywhere it occurs — NEVER coin a
-  second name that competes with it.
 - NEVER let a rename rewrite prose: the same word can be a variable in code and
   a domain term in a comment, and a blind rename corrupts the comment.
 - ALWAYS discard with a bare `_`, NEVER a named binding — the name labels a
@@ -138,9 +132,7 @@ your diff against every `##` heading here before calling an edit done.
 - ALWAYS name a variant by what happens at the use site — the action or effect
   — NEVER an interpretive label the reader has to decode:
   `Notify::Partners`/`Notify::Silent` → `Notify::Send`/`Notify::Skip`.
-- ALWAYS plain functions in modules; reach for a struct or object only to hold
-  state or inject dependencies — functions compose better and leak less. An
-  object that holds state to aggregate updates — an order book, a kline
+- An object that holds state to aggregate updates — an order book, a kline
   accumulator — carries the operations that change it as methods
   (`book.apply_delta(delta)`, `klines.add_trade(trade)`), NEVER as functions
   beside it; a value that travels — a trade, a stored record — stays a frozen
@@ -212,7 +204,9 @@ your diff against every `##` heading here before calling an edit done.
   module, stage, helper or knob is the plan's or the owner's decision, NEVER
   the executor's. If the original is wrong, fix it or say so; NEVER route
   around it.
-- ALWAYS copy the repo's framework, routes, config loader, logging and `main` idioms.
+- ALWAYS read the nearest working entry point or build recipe before changing
+  wiring, and copy the repo's framework, routes, config loader, logging and
+  `main` idioms; name each deviation in review.
   NEVER add a dependency that duplicates a role the repo already covers.
 - ALWAYS fail loud, to the user: an error on a user-facing path MUST surface
   (thrown, non-2xx, delivered), not just logged. NEVER swallow it, and NEVER
@@ -222,8 +216,6 @@ your diff against every `##` heading here before calling an edit done.
   detached task, a bare catch — replace it with one that propagates; NEVER keep
   it and bolt on counters and collectors to recover the drops: more code, less
   reported.
-- ALWAYS prefer the cause fix to the loud log — make the bad state impossible
-  by construction.
 - NEVER improve beyond what the task asks — no drive-by cleanup, rename or
   feature in the same change; park it (`next`, `bugs`).
 - ALWAYS retry inside a job or request only a failure that returns fast —
@@ -303,9 +295,6 @@ your diff against every `##` heading here before calling an edit done.
   `"checking..."`, `"Failed: ..."`. Where the language's linter requires
   lowercase errors (Go: staticcheck ST1005), the linter wins — NEVER suppress it.
 - ALWAYS the Unix log format: `Sep 18 10:34:26 INFO subsystem: message`.
-- ALWAYS write logs from services and CLI entrypoints to stdout/stderr only —
-  NEVER a file log handler or a log-file path passed through application code;
-  the supervisor, container runtime, CI or top-level runner persists them.
 
 ## House conventions
 

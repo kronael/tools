@@ -286,9 +286,11 @@ reads to pick the agent type.
 
 - ALWAYS measure, never eyeball: `awk 'length > 80'` over the changed code
   lines, a multi-line expression inside an `if` condition, two imports on one
-  line, a file log handler or log-file path in application code (§ Layout and
-  formatting). A path derived from the module's or binary's location is
-  `refine/diff.md` § Module-relative paths, run in main context at step 3.
+  line (§ Layout and formatting). A path derived from the module's or binary's
+  location is `refine/diff.md` § Module-relative paths, run in main context at
+  step 3.
+- ALWAYS flag a file log handler or a log-file path in application code: a
+  service or CLI logs to stdout/stderr and its supervisor persists them.
 - ALWAYS inspect changed component trees for same-name nesting, redundant `api/` wrappers and nested utility modules.
   ALWAYS flag wrappers violating `readme/topology.md` § Files.
 
