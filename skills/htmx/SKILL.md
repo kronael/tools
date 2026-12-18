@@ -19,21 +19,14 @@ State lives on the server; DOM is a projection. For React, use `tsx`.
 - NEVER reach for vite/webpack/JSX — if you find yourself wanting them, you're building React, use `tsx`
 
 ## Server
-- ALWAYS return HTML fragments, NEVER JSON for swap routes
 - ALWAYS detect `HX-Request: true` header — fragment if present, full page otherwise (every endpoint works as nav fallback)
-- `HX-Trigger: eventName` (or JSON map) response header fires client events post-swap (close modal, refresh sibling list)
-- `HX-Redirect: /url` for full redirects, `HX-Refresh: true` to reload, `HX-Location` for client-side nav
-- 4xx/5xx are NOT swapped by default — use `hx-target-4xx` (response-targets extension) or global `htmx:responseError` listener
 
 ## DOM & swapping
 - Swapped fragments are auto-processed for `hx-*`; no rebinding needed
-- `hx-swap="outerHTML"` replaces the element itself — use when behaviour changes (Edit → Save button)
-- `hx-swap-oob="true"` swaps an out-of-band element by id elsewhere on the page in same response
 - `hx-preserve="true"` keeps an element across swaps (open details panel)
 
 ## Forms
 - `hx-post` sends `application/x-www-form-urlencoded` (or multipart) — NEVER JSON
-- Validation errors re-render the same form fragment with inline messages — no client-side validation duplication
 - ALWAYS `hx-disabled-elt="this"` (or selector) to disable submit while in flight
 
 ## Progressive enhancement
@@ -41,13 +34,11 @@ State lives on the server; DOM is a projection. For React, use `tsx`.
 - `hx-boost="true"` on parent makes child `<a>`/`<form>` use AJAX swaps with `hx-push-url`
 
 ## Accessibility
-- Swaps don't move focus — handle in response template (`autofocus`) or `hx-on::after-swap`
 - Wrap async-updated content in `<div aria-live="polite">` for screen readers
 - `hx-confirm` uses native `confirm()` (accessible); custom dialogs use `<dialog>` opened via `HX-Trigger`
 
 ## Performance
 - Cache fragment GETs with normal HTTP cache headers — htmx respects them
-- Debounced search: `hx-trigger="keyup changed delay:500ms"`
 - Lazy-load: `hx-trigger="revealed"`; polling: `hx-trigger="every 10s"` (prefer SSE/WebSocket for real-time)
 
 ## Styling
