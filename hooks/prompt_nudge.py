@@ -59,6 +59,7 @@ SKILL_KEYWORDS = {
     'eval': '/eval',
     'fin': '/fin',
     'flowchart': '/diagrams',
+    'grill': '/grill-me',
     'humanize': '/humanize',
     'improve': '/improve',
     'learn': '/learn',

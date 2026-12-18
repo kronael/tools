@@ -86,7 +86,8 @@ the authoritative entry. The categories:
   transcript/audio/video via `yt-dlp`) is adapted from
   [steipete/agent-scripts](https://github.com/steipete/agent-scripts).
 - **Workflow** (e.g. `solve`, `commit`, `diary`, `refine`, `review`, `ship`,
-  `release`, `specs`, `merge`, `squash`, `bugs`, `recall-memories`, `wisdom`) — triage, multi-pass refinement, git flow,
+  `release`, `specs`, `grill-me`, `merge`, `squash`, `bugs`, `recall-memories`,
+  `wisdom`) — triage, design decisions, multi-pass refinement, git flow,
   memory, scaffolding, codifying public best practice.
 - **Delegation** (`dispatch`, `claude`, `codex`, `agy`, `pi`) — `dispatch` owns task
   definitions, model/effort choices and capacity. Provider skills own native
@@ -134,7 +135,7 @@ Side-channels (escalation, communication) fire at any stage.
 └──────────────┬──────────────┘
                │
 ┌─ planning ───▼──────────────┐
-│ specs ship                  │
+│ grill-me specs ship         │
 └──────────────┬──────────────┘
                │
 ┌─ coding ─────▼──────────────┐         ┌─ delegation ────────┐

@@ -215,6 +215,11 @@ def test_eval_lens_words_route_to_eval(word) -> None:
     assert explicit_route(f'run a {word} pass on the dashboard') == '/eval'
 
 
+def test_grill_routes_to_grill_me() -> None:
+    for prompt in ('grill me on this plan', 'grill this design'):
+        assert explicit_route(prompt) == '/grill-me', prompt
+
+
 def test_ship_phrasings_route_to_ship() -> None:
     for prompt in ('ship this', 'ship it', "let's ship", 'and ship it'):
         assert explicit_route(prompt) == '/ship', prompt

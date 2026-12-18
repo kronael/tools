@@ -54,6 +54,10 @@ Built on (paths under skills/):
     © 2026 Peter Steinberger (MIT)
     https://github.com/steipete/agent-scripts
 
+  grill-me — adapted from mattpocock/skills `grilling` and `grill-me`
+    © 2026 Matt Pocock (MIT, skills/grill-me/LICENSE)
+    https://github.com/mattpocock/skills
+
 Built on (other paths):
   skills/caveman/SKILL.md — multi-turn / low-cognitive-load output
     patterns adapted from i-have-adhd © 2026 Ayoub Ghriss (@ayghri) (MIT)
