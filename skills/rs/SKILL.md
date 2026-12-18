@@ -46,7 +46,6 @@ cargo-fuzz, cargo-mutants, nextest). Below are Rust-specific additions.
 - Arc<Self> when spawned tasks need self reference
 
 ## State Management
-- Document lock acquisition order to prevent deadlocks
 - DB status/type columns as smallint, `#[repr(i16)]` enum in code
 
 ## Testing
@@ -68,7 +67,6 @@ cargo-fuzz, cargo-mutants, nextest). Below are Rust-specific additions.
   what keeps `foo`'s private items (private fns, private struct fields, consts)
   reachable from the test. A sibling module cannot see them — that is why the
   file must be wired this way and not declared from the parent.
-- Integration tests (cross-crate, external API surface) go in `tests/`
 - Inside `src/<module>_test.rs` use `crate::` paths, not `super::*`
 - ALWAYS follow `../software/testing.md` § Testcontainers for shared container setup.
 - Testcontainers: dynamic port via `.get_host_port_ipv4()`
@@ -78,20 +76,13 @@ cargo-fuzz, cargo-mutants, nextest). Below are Rust-specific additions.
 - Document exact core assignments in AGENTS.md
 - Generic services: set a panic handler `std::panic::set_hook(Box::new(|_| std::process::exit(0)));`. NEVER where the project bans `process::exit` — graceful-shutdown-sensitive code (e.g. trading engines that must cancel orders first) must signal the shutdown path instead.
 
-## CLI with Clap
-- ALWAYS derive API, never builder
-- Subcommands as enum variants with `#[command]`
-
 ## Error Handling
 - `eyre` + `color-eyre` for new projects; keep `anyhow` if already present
-- Libraries: `thiserror` for typed errors
 - ALWAYS `color_eyre::install()?` before tracing init
 - `.wrap_err("context")` not `.context()` (avoids trait ambiguity)
 - NEVER `let _ = call_that_returns_result()`. Silent drops have caused real correctness bugs. Use `?`, `if let Err(e) = ...`, or fail loud.
 
 ## Tracing
-- ALWAYS `tracing` over `log`
-- ALWAYS `EnvFilter` from RUST_LOG for subscriber init
 - NEVER `#[instrument]` on hot-path functions (overhead)
 
 ## Production Binary Patterns
@@ -135,7 +126,7 @@ fn main() -> eyre::Result<()> {
 - Mutex: `.lock().unwrap_or_else(|e| e.into_inner())` to recover poison
 
 ## Unsafe
-- ALWAYS `cargo +nightly miri test` on modules with `unsafe` blocks; NEVER ship `unsafe` without a `// SAFETY:` invariant comment
+- ALWAYS `cargo +nightly miri test` on modules with `unsafe` blocks
 - **`// SAFETY:` is RESERVED for justifying `unsafe`** — it documents the
   invariants that make an unsafe block sound, and is the audit signal a reader
   greps when reviewing `unsafe`. NEVER put `// SAFETY:` on SAFE code to justify a
@@ -149,11 +140,6 @@ fn main() -> eyre::Result<()> {
   ```rust
   let Some(value) = details.get("count").and_then(|v| v.as_u64()) else { continue };
   ```
-
-## Copy/Clone
-- NEVER derive Copy unless trivially copyable (i32, u64, bool, enum)
-- Newtypes over primitives (Price, Qty) may derive Copy
-- Clone only when you actually need an owned duplicate
 
 ## Async Spawn
 - ALWAYS pass `rs-no-anon-spawn`.
