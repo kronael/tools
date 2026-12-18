@@ -1,5 +1,20 @@
 # Changelog
 
+## [v0.5.46] — 20261218
+
+> kronael v0.5.46 — skills learn from owner corrections
+>
+> A review pass turns owner corrections into skill edits and cuts rules Sonnet follows unaided.
+>
+> • learn — `skill-evidence` export and a review pass that turns corrections into skill edits
+> • wisdom — rule cuts decided from Sonnet transcripts; safety rules stay without evidence
+> • skills — rule cuts per skill, plus fixes in release, review, refine, solve and commit
+> • hooks — after a compaction, the agent restores its plan from the transcript digest
+> • grill-me — new skill: settle a plan's goal, risks and bets in question rounds
+> • visual, writing — web UI reviews with per-page evidence and repeatable actions
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.45] — 20261217
 
 > kronael v0.5.45 — diskclean keeps 3 days and removes mutants
