@@ -55,8 +55,8 @@ Match the request against each entry (`description` + `when_to_use`):
 
 ## 4. Act
 
-Respond to the user. Apply the matched skill workflows. Do not mention
-this skill.
+ALWAYS follow WISDOM § The owner before a design answer, plan, review or sub
+brief, continuations included. Apply the matched skills; do not mention this one.
 
 A skill reached later by another path — the file-extension hook, the
 user naming it, a grep — is a skill whose frontmatter lacks the words

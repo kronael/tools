@@ -53,8 +53,8 @@ Simplified Technical English (ASD-STE100) in short form. Documents follow
 - Keep articles and full grammar: "run the test", not "run test". Noun stacks of at most 3 words.
 - Repeat the noun when "it", "this" or "they" could mean more than one thing. Put a warning before the action it guards.
 
-Before sending: check the count and the tier, and that the TL;DR alone says
-what happened and what to do.
+Before sending any reply, a progress update included: ALWAYS count its words and
+lines against the tier, and check the TL;DR alone says what happened and what to do.
 
 ## Measure a session
 

@@ -61,12 +61,13 @@ Fixup: `fixup: <exact HEAD subject>` — correction to the immediately preceding
 
 1. `git status` + `git diff` + `git log --oneline -5`
 2. Commit: `git commit -m "msg" -- file1 file2`
-3. If pre-commit reformats, retry once; NEVER skip the checks (`--no-verify`)
+3. If pre-commit reformats, retry once; fix any other failed check first. NEVER `--no-verify`
 4. If index.lock: `rm -f .git/index.lock`, retry once
 
 ## Rules
 
-- NEVER `git commit` without `-m "msg" -- file1 file2` (no staging, explicit files)
+- NEVER `git commit` without `-m "msg" -- file1 file2` (explicit files); a new
+  file takes `git add <path>` first. `squash` and `merge` alone commit a staged index
 - ALWAYS hold every commit to WISDOM § Git — it owns the history and branch rules
 - NEVER commit if unrelated dirty files exist alongside the cohesive chunk
 - Ignore other agents' uncommitted changes

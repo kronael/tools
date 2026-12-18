@@ -23,7 +23,9 @@ version, CHANGELOG and tag.
    Apply found overrides before proceeding. If the section is absent, use
    skill defaults throughout.
 
-1. **Detect scope** — `git tag --list` + `git log` since last tag.
+1. **Detect scope** — ALWAYS fetch origin and merge `origin/<default head>`
+   (`merge`) first; NEVER cut a release from a tree behind origin. Then
+   `git tag --list` + `git log` since last tag.
    - No prior tags → first release. Default `v0.1.0` (matches pyproject's
      usual default); skip the bump step if pyproject already says it.
 1.5. **Refine** — ALWAYS run `/refine` over `git diff <last>..HEAD` (the whole

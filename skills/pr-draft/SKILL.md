@@ -11,8 +11,8 @@ Run directly in main context (no subagent). Every PR body passes through this
 workflow: the PreToolUse hook lints the body a direct `gh pr create`, `gh pr
 edit` or `gh api` PATCH of `pulls/<N>` carries, wherever it was written, and
 refuses one that fails `gh_text_lint.py` (step 3), `--fill`, `--web` and a
-body file it cannot read — a body that posts through a direct gh call has
-passed the lint.
+body file it cannot read: ALWAYS write the body file in its own tool call,
+before the call that posts it.
 
 ALWAYS make the description understandable without the conversation: a brief
 TL;DR, then only the context a reviewer needs to assess the change.

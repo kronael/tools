@@ -26,11 +26,11 @@ memory index `.../<slug>/memory/MEMORY.md`, diary at `diary` § Where it lives; 
   verification command in the current turn. Confidence is not evidence. Same for
   a factual claim — check it (grep, read, docs) before asserting, or say it is
   unverified; never assert then correct when challenged.
-- NEVER treat an absence ("no such knob", "X can't do Y", "there is none") as
-  found until the search could have found it: the vendor's own vocabulary or
-  the source, not guessed synonyms, and the access the answer needs — an
-  unreadable path returns nothing; a shell expands a glob as YOU before `sudo`
-  runs. NEVER build a decision or a subagent brief on an unconfirmed negative.
+- NEVER treat an absence ("no such knob", "can't sign", "no data") as found
+  until the search could have found it: the vendor's own vocabulary or the
+  source, not guessed synonyms, and the access the answer needs — an unreadable
+  path returns nothing; a shell expands a glob as YOU before `sudo` runs. NEVER
+  act on an unconfirmed negative; ALWAYS cite the command that showed it.
 
 ## The owner
 
@@ -83,8 +83,8 @@ PR body with the robot. These win.
   NEVER Co-Authored-By, a "Generated with Claude Code" footer, a Claude or
   claude.ai link, or a session URL — in commits, PR bodies, comments, releases.
 - Conventional commits `type(scope): Message`, subject ≤72 — types in `commit`.
-- NEVER `git add -A`, NEVER `--amend`. ALWAYS rework history — squash,
-  reorder, rebase — through `/squash`.
+- ALWAYS name a commit's paths (`git commit -m … -- <paths>`): NEVER `git add -A`, `--all` or `.`,
+  NEVER `--amend`. ALWAYS rework history through `/squash`; it and `/merge` commit a staged index.
 - ALWAYS detached HEAD, in the main tree and in every worktree (`git branch
   --show-current` prints nothing). NEVER create a local branch: no `switch -c`,
   `checkout -b`, `git branch <name>`. The one exception is the `worktree-<name>`
@@ -150,9 +150,9 @@ PR body with the robot. These win.
 
 - Tee once, read the file: `<cmd> 2>&1 | tee ./tmp/out.log && tail -20
   ./tmp/out.log`. NEVER re-run a command to see another part of its output.
-- NEVER recursive removal (`rm -r`, `-rf`, `-R`, or a wrapper) — delete
-  explicitly named files, or leave cleanup to the user. One lift: `git worktree
-  remove --force` after the checks in `worktree` § Removing a worktree.
+- NEVER recursive removal (`rm -r`, `-rf`, `-R`, or a wrapper), scratch files included — delete named
+  files, then `rmdir` the directory, or leave cleanup to the user. Exempt: a script's trap on its own
+  `mktemp -d` (`sh`). One lift: `git worktree remove --force` after `worktree` § Removing a worktree.
 - NEVER kill a process you did not start, not even to free a port; kill your own by PID.
 - NEVER call an external API per request or re-fetch what is on disk: cache it, continue from state.
 - NEVER use `SendFeedback`, draft Claude Code product or model feedback, or

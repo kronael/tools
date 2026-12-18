@@ -19,9 +19,9 @@ ALWAYS re-verify each finding against the CURRENT code before classifying —
 it may be stale, already-fixed, or refuted outright. Never take a finding's
 claim on faith.
 
-ALWAYS name which items are still unclear after that and wait for answers
-before implementing any one — findings are often related, so a partial
-reading produces a wrong fix to the items you did understand.
+ALWAYS classify an item still unclear after that as (b). An (a) fix that
+would settle a (b) item waits with it in the report — findings are often
+related, so a partial reading produces a wrong fix.
 
 - **(a) actionable code bug** — a concrete fix the diff should carry
 - **(b) design / product decision** — reverses a product choice, changes scope,
@@ -38,9 +38,10 @@ project's typecheck and tests, capturing once: `make test 2>&1 | tee ./tmp/test.
 
 ## 4. Surface (b), never guess
 
-For every design/product decision, STOP and present it — never unilaterally
-reverse a product decision. List each with the source text and what deciding
-either way would mean.
+ALWAYS finish every (a) fix, then list each (b) design/product decision in
+the final report with its source text and what deciding either way would
+mean. NEVER reverse a product decision, and NEVER end the run waiting for an
+answer.
 
 ## GitHub PR (gh)
 
@@ -85,6 +86,6 @@ re-review request run once that push has landed.
 - ALWAYS make minimal edits one at a time and VERIFY with typecheck + tests in the same pass
 - ALWAYS re-verify a finding against current code before editing — report
   refuted/already-fixed findings, NEVER edit around them
-- NEVER unilaterally act on a design/product decision — surface it and wait
+- NEVER unilaterally act on a design/product decision — list it in the report (§ 4)
 - NEVER post to a PR, push, or run a `gh pr` action from here — ALWAYS
   through `gh-comment` and WISDOM § Git, which own those gates

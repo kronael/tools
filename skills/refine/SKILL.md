@@ -108,9 +108,9 @@ code, deployment, specs or data; documents also carry claims to verify.
    `dispatch`, for both tags. ALWAYS obey its capacity limits and queue when
    needed. Provider skills own native/CLI selection and explicit overrides.
    NEVER let a same-model shortcut replace a required fresh reviewer.
-   For a small change, the whole-change audit can cover every context without
-   separate review workers, only when its brief carried each context's
-   lenses; ALWAYS record that coverage explicitly.
+   ALWAYS record which lenses the whole-change audit covered before this
+   step, and launch a context review only for a lens it left uncovered; a
+   small change whose audit brief carried every lens needs none.
    A context worker reviews its assigned context itself; NEVER delegate that
    same review again. Instruction-file checks may use one Rules review. A context without a tag runs as `correctness`.
    The subs report findings with commands and outputs and NEVER edit.
