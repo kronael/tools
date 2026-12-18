@@ -23,9 +23,6 @@ Read on demand, in this directory — ALWAYS before the first edit its row names
 NEVER read `refine.md` before an edit — ALWAYS leave it to the `refine` skill,
 whose Python lens it is.
 
-## Verify before claiming
-- ANY syntax or type question: run `python3 -c "import ast; ast.parse(...)"`, `uv run pyright`, or `ruff check` — NEVER speculate or hedge.
-
 ## Version
 - ALWAYS target Python 3.13+, use newest language features
 - `type Alias = int | str` (PEP 695), not `TypeAlias`
@@ -36,8 +33,6 @@ whose Python lens it is.
 - NEVER move imports into type-only branches; ALWAYS keep them available at runtime,
   including compound or negated `TYPE_CHECKING` guards.
 - ALWAYS pass `py-no-type-checking-imports` and `py-no-lambda-default-factory`.
-- NEVER reflexively add `| None` — if a field is always set at construction give it a real default (`x: float = 0.0`), not `x: float | None = None`. `| None` is for genuine sentinels / optional deps / nullable returns only; a return whose None cannot happen raises instead
-- ALWAYS `typing.Protocol` for duck-typed interfaces; use `abc.ABC` only when runtime `isinstance` is required
 - ALWAYS declare a `Protocol`'s data members as read-only `@property`s — a plain class then satisfies it with plain assignments (`name = 'x'`, `lists = ()`, `server = Server()`). NEVER a bare `name: str` or `ClassVar` member in a protocol a class implements by assignment, unless code reads it off the class itself: a mutable member is invariant, so a subtype value fails.
 - ALWAYS name a `Protocol` by the plain noun of the thing it describes (`Venue`, `Job`, `Server`); an implementation is often `<Qualifier><Noun>` (`BinanceVenue`) but takes any fitting name. `<Verb>able` when it promises one or a few methods and nothing else (`Runnable`: `run()`). NEVER a suffix or prefix that only says it is a protocol: `VenueLike`, `VenueProtocol`, `VenueInterface`, `IVenue`
 - NEVER introduce `Protocol` or broad duck typing only for tests/fakes — ALWAYS type production code from production contracts
@@ -46,7 +41,6 @@ whose Python lens it is.
 - ALWAYS pass `py-no-enum-auto`.
 - Forward a pass-through `**kwargs` as plain `**kwargs: Any` to a callee that owns the real typed signature, with the narrow suppressions in `../software/strict-typing.md` — NEVER `Unpack` over a kwargs `TypedDict` (§ Named Data Structures bans declaring one anyway): the machinery costs more than the duplication it removes
 - NEVER widen an annotation to `object` to silence a checker complaint — ALWAYS read what the values actually are and name that (`Mapping[str, str]`, never `Mapping[str, object]`). A dodge annotation switches the checker off at the one place it was working. `object` is right only for a value genuinely never inspected, such as a discarded callback return
-- NEVER answer a container-invariance error by widening the value type — ALWAYS take `Mapping` or `Sequence`, which are covariant, and keep the precise value type
 
 ## Naming
 `software/code.md` § Naming owns names. Python additions:
@@ -82,9 +76,6 @@ whose Python lens it is.
   on one `Protocol` or small base; dispatch with `isinstance(sample, Quote)` / `case Quote():`.
   NEVER dispatch application records through a string-keyed callable table or `KIND`/`VERSION` `ClassVar`: the stored
   format's version is its module's name, `depth_v1.py`.
-- ALWAYS confine pydantic to the input/output boundary that needs validation or coercion —
-  external API JSON, HTTP bodies, config files; NEVER a pydantic model for a value born inside
-  the program: the validation costs and catches nothing there.
 - ALWAYS build a pydantic `TypeAdapter` once as a module-level constant (`FRAME = TypeAdapter(Frame)`); lint `py-typeadapter-module-level`.
 - Except for upstream codecs (`software/code.md` § Design), ALWAYS use the project's `from_dict`/`to_dict`, the program's
   own stored JSON (a row's `contents`) included; NEVER add a `TypeAdapter`, dacite, cattrs or hand-written `cls(**d)` beside it.
@@ -126,7 +117,7 @@ whose Python lens it is.
 - ALWAYS pass `py-no-tuple-assignment` and `py-no-dict-call`.
 - ALWAYS write the None guard of a nullable return first — `if not row: return None`,
   then `return StoredObservation(**row)` — NEVER `return X if cond else None`; lint
-  `py-no-conditional-none-return`. Whether the return may be None at all: § Type Annotations
+  `py-no-conditional-none-return`.
 - Emptiness by truthiness: `if not xs` / `if xs`, NEVER `len(xs) == 0` / `len(xs) > 0` (works for any `__len__`/`__bool__` type)
 - NEVER rewrite an expression into an equivalent form for its own sake (`Field(None)` → `Field(default=None)`, adding/removing a redundant `# noqa`) — keep diffs to real changes
 - For small fixed sequences used only by a `for` loop, prefer comma iteration: `for x in A, B:` not `for x in [A, B]` or `for x in (A, B)`

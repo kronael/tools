@@ -2,6 +2,14 @@
 
 ## Bundle
 
+- **PY-LOG-NAME-RULE-OMITS-THE-NAME** (LOW, docs) — found 2026-12-17,
+  subtraction pass. `skills/py/SKILL.md` § Logging says the binding name is
+  "enforced by `py-log-name`" and never states it; the lint
+  (`skills/py/lints/rules.yml`) accepts only `log`. A model with no
+  instructions writes `logger = logging.getLogger(__name__)`, so the skill
+  alone leads to a lint failure. **Fix:** write the rule as
+  `log = logging.getLogger(__name__)`. No test — docs.
+
 - **RECALL-AGY-DIGEST-PARSES-ALL** (LOW, performance) — found 2026-12-14,
   release audit. `recall.py` `print_agents` parses every agy transcript to
   find one parent's children, though `agy_meta` already holds the parent ids.
