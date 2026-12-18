@@ -16,7 +16,7 @@ contract in `eval/design/web.md`.
 Screenshots fill a context fast. Invoked in the main thread, ALWAYS hand the
 loop to a coding worker through `dispatch` and keep the conversation here.
 An unresolved product choice goes to spec; detailed code design goes to planning.
-The worker loads this skill and follows its render loop. Give the files, the
+The worker loads this skill and follows § Before and after. Give the files, the
 URL or render command, and what done looks like. A subagent that loaded this
 skill runs the loop itself.
 
