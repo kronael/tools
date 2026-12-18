@@ -50,8 +50,7 @@ dictionary, Issue 9, 2025, asd-ste100.org).
   and pages of one repeated shape, such as every example page, reuse the
   same section names.
 - ALWAYS introduce a program, account, role or term before the prose uses it —
-  a plain definition at first use in a doc, its own box on a page — and ALWAYS
-  use one name for it throughout; NEVER cycle synonyms (humanize #11).
+  a plain definition at first use in a doc, its own box on a page.
 - ALWAYS order a list the way the reader meets its items — by index, in the
   user's flow — and keep one order for the same items, the roles or the steps,
   in every doc.
@@ -84,9 +83,6 @@ dictionary, Issue 9, 2025, asd-ste100.org).
   read as separate items, and put the full path or test name in the href or
   title. In a document, citations go in the section's one sources note
   (`page.md` § Sources and links), NEVER inside the explanation.
-- ALWAYS make a link or button name what the reader gets on the click,
-  "[Read the disclosures]"; NEVER "Learn more" or "Click here" (NN/g,
-  better link labels).
 - ALWAYS finish longer prose with the `humanize` pass: it strips AI-isms and
   restores voice. For informational and technical prose, ALWAYS keep the
   shared language rules when that pass suggests fragments, idioms, or slang.
