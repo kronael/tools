@@ -788,7 +788,7 @@ session_tty() {
 }
 
 start_box() {
-    local virtiofsd fs_units=() access=()
+    local virtiofsd unit ready_timeout fs_units=() access=()
     name="$(box_name "$1")"
     missing_deps
     dir="$(box_dir "$name")"
@@ -838,6 +838,8 @@ start_box() {
     fi
     note "waiting for guest setup on 127.0.0.1:$port"
     virtiofsd=$(find_virtiofsd) || return 1
+    unit=$(box_unit "$name")
+    ready_timeout=${QEMUBOX_READY_TIMEOUT:-180}
     for i in "${!mount_tags[@]}"
     do
         tag="${mount_tags[$i]}"
@@ -852,7 +854,7 @@ start_box() {
         rm -f "$dir/$tag.sock"
         if ! systemd-run --user --collect --quiet --service-type=exec \
             --expand-environment=no \
-            --unit="${fs_units[-1]}" -p "PartOf=$(box_unit "$name")" \
+            --unit="${fs_units[-1]}" -p "PartOf=$unit" \
             -p LimitNOFILE=infinity \
             -p "ExecStopPost=:/usr/bin/rm -f \"$dir/$tag.sock\" \"$dir/$tag.sock.pid\"" \
             "$virtiofsd" --socket-path="$dir/$tag.sock" \
@@ -862,9 +864,9 @@ start_box() {
             return 1
         fi
     done
-    systemd-run --user --collect --quiet --unit="$(box_unit "$name")" \
+    systemd-run --user --collect --quiet --unit="$unit" \
         -p "BindsTo=${fs_units[*]}" -p "After=${fs_units[*]}" \
-        -p TimeoutStartSec="${QEMUBOX_READY_TIMEOUT:-180}" \
+        -p TimeoutStartSec="$ready_timeout" \
         -p TimeoutStopSec=10 -p TimeoutStopFailureMode=kill \
         -p "ExecStartPost=/bin/bash \"$SELF\" _ready $name" \
         -p "ExecStop=/bin/bash \"$SELF\" _stop $name" \
@@ -872,7 +874,7 @@ start_box() {
         -E QEMUBOX_HOME="$ROOT" -E QEMUBOX_MEM="$MEM" -E QEMUBOX_CPUS="$CPUS" \
         -E QEMUBOX_QEMU="$QEMU" -E QEMUBOX_LINGER="$LINGER" -E PATH="$PATH" \
         -E QEMUBOX_RESUME_FREE="$RESUME_FREE" \
-        -E QEMUBOX_READY_TIMEOUT="${QEMUBOX_READY_TIMEOUT:-180}" \
+        -E QEMUBOX_READY_TIMEOUT="$ready_timeout" \
         /bin/bash "$SELF" _vm "$name" || {
             systemctl --user stop "${fs_units[@]}" ||
                 note "cannot stop every share of qemubox-$name"
@@ -916,13 +918,10 @@ run_qemu() {
             'virtio-mem-pci,id=vm0,memdev=vmem,requested-size=0,dynamic-memslots=on,prealloc=off')
     fi
     kernel_id=$(cat "$ROOT/base/kernel/current")
+    deadline=$((SECONDS + ${QEMUBOX_READY_TIMEOUT:-180}))
     while IFS=$'\t' read -r tag _
     do
         mount_tags+=("$tag")
-    done < "$dir/config/mounts"
-    deadline=$((SECONDS + ${QEMUBOX_READY_TIMEOUT:-180}))
-    for tag in "${mount_tags[@]}"
-    do
         until [ -S "$dir/$tag.sock" ]
         do
             [ "$SECONDS" -lt "$deadline" ] || {
@@ -931,7 +930,7 @@ run_qemu() {
             }
             sleep 0.1
         done
-    done
+    done < "$dir/config/mounts"
     mapfile -t mounts < <(qemu_mount_args)
     qemu_acceleration
     [ "$(cat "$dir/net")" = off ] || restrict=""
