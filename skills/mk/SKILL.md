@@ -41,16 +41,16 @@ $(TOOL_B): SHA := def456...
 $(TOOL_B): EXTRACT = tar -xzf "$$t" -C $(CURDIR)/.hooks --strip-components=1 b
 
 $(TOOLS):
-	@t=$$(mktemp); curl -sL "$(URL)" -o "$$t"; \
-		echo "$(SHA)  $$t" | sha256sum -c --quiet; \
-		$(EXTRACT); rm -f "$$t"
+	t=$$(mktemp) && trap 'rm -f "$$t"' EXIT && curl -sL "$(URL)" -o "$$t" && \
+		echo "$(SHA)  $$t" | sha256sum -c --quiet && \
+		$(EXTRACT)
 ```
 
 NOT this:
 
 ```
 define DOWNLOAD
-	@t=$$$$(mktemp); curl -sL "$(1)" -o "$$$$t"; ...
+	t=$$$$(mktemp) && curl -sL "$(1)" -o "$$$$t" && ...
 endef
 
 $(TOOL_A): ; $(call DOWNLOAD,https://...,abc...,...)
@@ -78,8 +78,9 @@ $(TOOL_A): ; $(call DOWNLOAD,https://...,abc...,...)
 
 ## Tool downloads
 
-- ALWAYS pin SHA256 alongside URL.
-- Verify with `sha256sum -c --quiet` before extracting.
+- ALWAYS pin the SHA-256 beside the URL and verify it with `sha256sum -c
+  --quiet` before extracting. ALWAYS chain download, check and extraction with
+  `&&`, NEVER `;`: after `;` a failed check still reaches the extraction.
 - A downloaded tool is a generated file (§ Generated files): its file target
   (e.g. `.hooks/kustomize`) skips the download when it exists.
 
@@ -95,11 +96,6 @@ $(TOOL_A): ; $(call DOWNLOAD,https://...,abc...,...)
 | `clean`     | Remove build artifacts                       |
 
 CI pipelines call these targets by name — keep them consistent across components.
-
-## .PHONY
-
-- For non-file targets only: `lint`, `test`, `install`, `clean`, etc.
-- NEVER `.PHONY` a target that produces a file on disk. It defeats caching.
 
 ## No help target
 
