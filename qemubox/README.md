@@ -16,10 +16,10 @@ cd qemubox
 make install
 ```
 
-`make install` copies the launcher to `~/.local/bin` by default, then runs
-`make image` to build and export the VM rootfs. If the build fails or is
-interrupted, the launcher is already installed. Run `make image` to retry the
-build on its own. The rootfs directory is named by its Docker image ID.
+`make install` copies the launcher to `~/.local/bin` by default, then builds
+and exports the VM rootfs. If the build fails or is interrupted, the launcher
+is already installed. Run `make image` to retry the build on its own. The
+rootfs directory is named by its Docker image ID.
 The pinned kernel and initrd use a separate cache named by the hash of
 `Dockerfile.kernel`, `kernel.fragment` and `initrd-init`.
 `qemubox build-base -f` or `--force` refreshes the agent CLI build layer.
