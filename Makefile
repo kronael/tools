@@ -68,6 +68,7 @@ test: $(addprefix test-,$(PROJECTS))
 	$(PYTEST) -q skills/refine/test_assertions.py
 	$(PYTEST) -q skills/software/test_mut_changed.py
 	$(PYTEST) -q skills/caveman/test_check.py
+	$(PYTEST) -q skills/wisdom/test_model_calls.py
 	@echo "all tests passed ($(PROJECTS))"
 
 clean: $(addprefix clean-,$(PROJECTS))

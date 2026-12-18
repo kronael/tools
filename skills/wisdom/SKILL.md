@@ -70,6 +70,7 @@ argument-hint: "<question>"   # optional — shown after /name
 - ALWAYS keep the body within `skills/AGENTS.md` § Length cap; a body loads in full on every invocation. Lint: skill-length (warn).
 - NEVER add obvious code examples LLMs already know.
 - NEVER duplicate content between skills or with the global wisdom file — one rule lives in the skill that owns it; the others point.
+- ALWAYS write a rule at the scope the owner stated, checked against the owner's latest instruction on it: NEVER widen a preference into a NEVER or rewrite a neighbouring rule unasked — ALWAYS put build status or an unverified claim in `BUGS.md` or `TODO.md`, never in a rule file.
 - ALWAYS push overflow (anything >50 lines — API docs, tables, deep dives) into adjacent sibling files linked from the SKILL.md, loaded on demand; SKILL.md stays workflow-only. The SKILL.md MAY tell the LLM to force-read a sibling when it's mandatory, not optional.
 - ALWAYS run `make skills-frontmatter` (repo root) after an edit; pre-commit runs the same lint.
 - For example/context-budget and subagent effort defaults, follow
@@ -84,56 +85,42 @@ with one lint-id pointer. Keep uncovered judgment as prose and refine lenses.
 This is executable enforcement, not a cut based on model knowledge; no clean-room
 measurement is needed. NEVER duplicate a native check or promote a noisy heuristic.
 
-A rule in an always-loaded file costs every session; it earns that only when a
-capable model would not already behave that way. NEVER judge that from memory
-— measure it. `subtraction.md` in this directory owns the procedure: the clean
-room, the prompts, the file order, the verdict table and where findings go.
-ALWAYS read it before a measurement.
+A rule in an always-loaded file costs every session; it earns that only when
+the agent the skills serve — Sonnet at medium effort — would not behave that way
+unaided. NEVER judge that from memory, and NEVER from the model's own account —
+measure it. `subtraction.md` in this directory owns the procedure: the clean
+room, the prompt, the transcript search, the file order, the verdict table and
+where findings go. ALWAYS read it before a measurement.
 
-- Reproduced by the clean model → candidate CUT, not a verdict. See below.
-- Contradicted by it, or marked `[NEEDS TELLING]` → KEEP, highest value.
-  Overriding a strong prior is the one thing guidance can do that training
-  cannot.
-- Produced by neither → KEEP.
-- Local facts it cannot guess (paths, house conventions, tool and skill
+- Local facts the agent cannot guess (paths, house conventions, tool and skill
   names), workflows, and rules that deliberately OVERRIDE the harness → KEEP,
   the override labelled in place. ALWAYS scope the test to normative content —
   wisdom, style, judgment; a workflow runbook encodes a chosen procedure and is
   not measurable this way.
+- The blank agent does not produce the rule, states it vaguely or contradicts
+  it → KEEP: guidance is the only place it can come from.
+- The blank agent states the rule clearly → a candidate, and real transcripts
+  decide: sessions without the rule break it in 3 or more files or 15% of the
+  files it applies to, or an owner correction names it → KEEP; they follow it
+  → CUT; no evidence either way → CUT, listed as cut without evidence.
+- A rule whose breach loses data or funds or runs unverified code → KEEP,
+  with or without evidence: one breach costs more than the rule.
 - A survivor the system prompt or the active output style already states → CUT.
 - Real engineering content that is not always needed → MOVE to the skill that
   owns it, loaded on demand, after checking it is not already there; NEVER
   delete it.
 
-**Reproduction measures knowledge, not compliance.** A model will write a rule
-out cleanly and then break it unprompted. ALWAYS ask the clean room the
-behaviour question too — how it actually behaves on a task with no
-instructions, its real defaults including the wrong ones — and KEEP anything
-it confesses to violating: comments that narrate the change, done declared on
-a green test run, a partial result worded as complete, a subagent's summary
-trusted unchecked. ALWAYS ask it per candidate rule, NEVER once for the whole
-sweep: one confession list answers the rules it happens to name and says
-nothing about the rest, and treating it as global licence cuts rules no
-evidence ever covered.
+**A self-report NEVER decides a cut.** The clean room only sorts rules into
+candidates: a model writes a rule out cleanly and breaks it unprompted, and
+confesses drifts its sessions do not show. ALWAYS take the verdict from what
+the agent did — its tool calls in real transcripts, a hook denial, the owner's
+correction. ALWAYS KEEP a drift the owner observes, whatever the search says,
+and stress it where code is checked — a lint, a `refine` hunt.
 
-**A self-report NEVER proves compliance.** A rule the clean room recites and
-does not confess can still break in every session — it recites the `is_`/`has_`
-prefix and "clarity over cleverness", and sessions break both. ALWAYS CUT only
-on behavioural evidence: a search of real transcripts or diffs showing the
-default followed, or the owner's report. ALWAYS KEEP a drift the owner
-observes, whatever the clean room says, and stress it where code is checked —
-a lint, a `refine` hunt — rather than cut it.
-
-Empirically, almost nothing survives. Across error handling, testing and
-comments, every freely reproduced rule was one the models confess to breaking:
-swallowing an error whose recovery is unclear, degrading where crashing is
-correct, a second logging path, over-mocking, a comment above every block.
-EXPECT a nearly empty cut list; a long one means the evidence step was skipped.
-
-When the criterion changes mid-sweep — and it will, because each pass exposes
-how the last one was fooled — ALWAYS re-examine every cut already made under
-the old criterion, including the ones that still look right. Correcting only
-the convenient ones leaves the rest standing on reasoning you have abandoned.
+When the criterion changes mid-sweep, ALWAYS re-examine every cut already made
+under the old criterion, including the ones that still look right. Correcting
+only the convenient ones leaves the rest standing on reasoning you have
+abandoned.
 
 A check that has never failed has not been tested. ALWAYS run a probe you
 expect to FAIL before trusting one that passes — a clean room that cannot leak,

@@ -2,8 +2,8 @@
 # Ask a model that sees none of this machine's guidance, then prove it from the
 # run's own transcript.
 #
-# usage: clean-room.sh <model-id> <prompt-file>  run in a fresh room, then check
-#        clean-room.sh check <model-id> <room>   check an existing room
+# usage: clean-room.sh <model-id> <prompt-file> [effort]  run in a fresh room, then check
+#        clean-room.sh check <model-id> <room>           check an existing room
 #
 # <model-id> is a full ID such as claude-opus-5-5: the check compares it
 # verbatim with the model of every assistant record. A run needs
@@ -47,7 +47,7 @@ check() {
 }
 
 run() {
-    local model=$1 prompt_file=$2
+    local model=$1 prompt_file=$2 effort=${3:-}
     local prompt bin room
     local status=0
     prompt=$(<"$prompt_file")
@@ -61,7 +61,8 @@ run() {
         CLAUDE_CODE_OAUTH_TOKEN="${CLAUDE_CODE_OAUTH_TOKEN:-}" \
         ANTHROPIC_API_KEY="${ANTHROPIC_API_KEY:-}" \
         claude -p --tools "" --safe-mode --disable-slash-commands \
-        --model "$model" "$prompt" < /dev/null || status=$?
+        --model "$model" ${effort:+--effort "$effort"} "$prompt" \
+        < /dev/null || status=$?
     check "$model" "$room" || status=1
     return "$status"
 }
@@ -71,7 +72,7 @@ check)
     check "${2:?usage: clean-room.sh check <model-id> <room>}" "${3:?room}"
     ;;
 *)
-    run "${1:?usage: clean-room.sh <model-id> <prompt-file>}" \
-        "${2:?prompt-file}"
+    run "${1:?usage: clean-room.sh <model-id> <prompt-file> [effort]}" \
+        "${2:?prompt-file}" "${3:-}"
     ;;
 esac
