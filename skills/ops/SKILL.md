@@ -10,7 +10,6 @@ ALWAYS apply `../software/code.md` § System changes to runtime/deployment edits
 
 ## Docker
 
-- ALWAYS pin image versions (NEVER :latest)
 - ALWAYS multi-stage if intermediate layers >100MB
 - ENTRYPOINT for production, CMD for development
 - Layer order: base+system deps -> lang deps (Cargo.toml, requirements.txt) -> fetch deps -> copy source -> build
@@ -23,7 +22,6 @@ ALWAYS apply `../software/code.md` § System changes to runtime/deployment edits
 
 - ALWAYS USER non-root in final stage
 - ALWAYS HEALTHCHECK when the container exposes a liveness endpoint
-- Use `--init` (or dumb-init) for app images that fork children — proper PID 1 signal/reaping semantics
 
 ## Configuration
 
