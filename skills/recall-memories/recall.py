@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 import argparse
+import ast
+import hashlib
 import json
 import os
 import re
@@ -74,6 +76,13 @@ TOOL_GROUPS = {
     'agent': {'agent', 'task', 'spawn_agent', 'invoke_subagent'},
 }
 SCOPED = {'sessions', 'results', 'prompts'}
+SKILL_FILE_RE = re.compile(r'/skills/([^/]+)/')
+BASH_SKILL_RE = re.compile(r'(?<![\w-])skills/([\w-]+)/[\w./-]*\.md\b')
+SKILL_READERS = {'cat', 'head', 'tail', 'sed', 'less', 'more', 'bat', 'nl'}
+INJECTED_SKILL_RE = re.compile(r'Base directory for this skill: (\S+)')
+READ_PART_RE = re.compile(r'[|;&\n]+')
+EVIDENCE_TURNS = 2
+EVIDENCE_CALLS = 40
 VIEWER_WORDS = (
     '[ [[ awk basename cat cd column cut date df diff dirname du echo export file find grep '
     'head jq less ls nl printf ps pwd read readlink realpath rg sed set sleep sort stat tail '
@@ -103,6 +112,8 @@ class Call:
     cwd: str = ''
     output: str = ''
     error: bool = False
+    answered: bool = False
+    done: str = ''
     status: str = ''
     note: str = ''
     task: str = ''
@@ -148,6 +159,7 @@ class Transcript:
     prs: list[str] = field(default_factory=list)
     edited: dict[str, None] = field(default_factory=dict)
     notes: list[dict[str, str]] = field(default_factory=list)
+    injected: list[Note] = field(default_factory=list)
 
 
 @dataclass
@@ -302,7 +314,7 @@ def mark_time(t: Transcript, ts: str) -> None:
 
 
 def add_prompt(t: Transcript, ts: str, text: str, *, mid: bool = False) -> None:
-    if text and not (t.turns and t.turns[-1].prompt == text):
+    if text and not (t.turns and (t.turns[-1].ts, t.turns[-1].prompt) == (ts, text)):
         t.turns.append(Turn(ts, text, mid))
 
 
@@ -389,6 +401,10 @@ def take_results(t: Transcript, r: dict, results: list[dict], calls: dict[str, C
             continue
         c.output = flatten(b.get('content'))
         c.error = bool(b.get('is_error'))
+        c.answered = True
+        c.done = r.get('timestamp', '')
+        if c.tool == 'SendUserMessage' and not c.error and isinstance(c.inp, dict):
+            add_reply(t, c.ts, str(c.inp.get('message', '')))
         saved = SAVED_RE.search(c.output)
         if saved:
             c.saved = saved.group(1)
@@ -400,6 +416,12 @@ def take_results(t: Transcript, r: dict, results: list[dict], calls: dict[str, C
         diff = extra.get('bashEditDiff')
         for f in diff.get('files', []) if isinstance(diff, dict) else []:
             t.edited[f.get('filePath', '')] = None
+
+
+def typed_by_human(r: dict) -> bool:
+    origin = r.get('origin')
+    kind = origin.get('kind') if isinstance(origin, dict) else 'human'
+    return kind == 'human' and not r.get('isMeta')
 
 
 def take_user(t: Transcript, r: dict, calls: dict[str, Call], notes: list[dict[str, str]]) -> None:
@@ -416,9 +438,12 @@ def take_user(t: Transcript, r: dict, calls: dict[str, Call], notes: list[dict[s
         take_results(t, r, results, calls)
         return
     text = flatten(content)
+    injected = INJECTED_SKILL_RE.match(text.lstrip())
+    if injected:
+        t.injected.append(Note(ts, injected[1].rstrip('/').rsplit('/', 1)[-1]))
     if is_notification(r, text):
         notes.extend(parse_notes(text, ts))
-    elif not r.get('isMeta'):
+    elif typed_by_human(r):
         add_prompt(t, ts, clean_prompt(text))
 
 
@@ -429,7 +454,7 @@ def take_attachment(t: Transcript, r: dict, notes: list[dict[str, str]]) -> None
     text = flatten(att.get('prompt'))
     if att.get('commandMode') == 'task-notification' or is_notification(att, text):
         notes.extend(parse_notes(text, r.get('timestamp', '')))
-    elif att.get('commandMode') == 'prompt':
+    elif att.get('commandMode') == 'prompt' and typed_by_human(att):
         add_prompt(t, r.get('timestamp', ''), clean_prompt(text), mid=True)
 
 
@@ -559,6 +584,11 @@ def take_response(t: Transcript, p: dict, ts: str, n: int, pending: dict[str, Ca
         if c is not None:
             out = p.get('output')
             c.output = out if isinstance(out, str) else flatten(out)
+            c.answered = True
+            if c.tool == 'update_plan':
+                c.error = not c.output.startswith('Plan updated')
+            elif c.tool == 'exec':
+                c.error = c.output.startswith('Script failed')
 
 
 def parse_codex(path: Path) -> Transcript:
@@ -592,7 +622,7 @@ def parse_codex(path: Path) -> Transcript:
         elif kind == 'event_msg' and sub == 'task_complete':
             add_reply(t, ts, str(p.get('last_agent_message') or ''))
     if any(c.tool == 'CommandExecution' for c in t.calls):
-        t.calls = [c for c in t.calls if c.tool not in CODEX_SHELL_TOOLS]
+        t.calls = [c for c in t.calls if c.tool not in CODEX_SHELL_TOOLS or exec_plans(str(c.inp))]
     home = next(iter(t.cwds), '')
     for c in t.calls:
         c.session = t.session
@@ -838,6 +868,114 @@ def print_turns(t: Transcript, full: bool, tail: int) -> None:
             print_text('<', reply, 800, full)
 
 
+TASK_ID_RE = re.compile(r'#(\d+)')
+JS_STRING = r'"(?:[^"\\]|\\.)*"' + r"|'(?:[^'\\]|\\.)*'"
+PLAN_OBJECT_RE = re.compile(rf'\{{(?:[^{{}}"\']|{JS_STRING})*\}}')
+PLAN_STEP_RE = re.compile(rf"""["']?step["']?\s*:\s*({JS_STRING})""")
+PLAN_STATUS_RE = re.compile(rf"""["']?status["']?\s*:\s*({JS_STRING})""")
+PLAN_CALL = 'tools.update_plan('
+
+
+def js_string(literal: str) -> str:
+    try:
+        return str(ast.literal_eval(literal))
+    except (ValueError, SyntaxError):
+        return ''
+
+
+def plan_calls(script: str) -> list[int]:
+    starts = []
+    quote = ''
+    i = 0
+    while i < len(script):
+        ch = script[i]
+        if quote:
+            if ch == '\\':
+                i += 1
+            elif ch == quote:
+                quote = ''
+        elif ch in '"\'`':
+            quote = ch
+        elif script.startswith(PLAN_CALL, i):
+            starts.append(i + len(PLAN_CALL))
+        i += 1
+    return starts
+
+
+def literal_end(script: str, begin: int) -> int:
+    depth = 0
+    quote = ''
+    i = begin
+    while i < len(script):
+        ch = script[i]
+        if quote:
+            if ch == '\\':
+                i += 1
+            elif ch == quote:
+                quote = ''
+        elif ch in '"\'`':
+            quote = ch
+        elif ch == '{':
+            depth += 1
+        elif ch == '}':
+            depth -= 1
+            if not depth:
+                return i + 1
+        i += 1
+    return -1
+
+
+def exec_plans(script: str) -> list[list[tuple[str, str]]]:
+    plans = []
+    for start in plan_calls(script):
+        begin = len(script) - len(script[start:].lstrip())
+        end = literal_end(script, begin) if script.startswith('{', begin) else -1
+        if end < 0:
+            continue
+        steps = []
+        for obj in PLAN_OBJECT_RE.finditer(script, begin, end):
+            step, status = PLAN_STEP_RE.search(obj[0]), PLAN_STATUS_RE.search(obj[0])
+            if step and status:
+                steps.append((js_string(step[1]), js_string(status[1])))
+        if steps:
+            plans.append(steps)
+    return plans
+
+
+def task_list(t: Transcript) -> list[str]:
+    tasks: dict[str, list[str]] = {}
+    for c in t.calls:
+        if c.error:
+            continue
+        inp = c.inp
+        if c.tool == 'update_plan' and isinstance(inp, str):
+            if not c.output.startswith('Plan updated'):
+                continue
+            try:
+                plan = json.loads(inp).get('plan', [])
+            except (ValueError, AttributeError):
+                continue
+            tasks = {
+                str(i): [str(p.get('step', '')), str(p.get('status', ''))]
+                for i, p in enumerate(plan)
+            }
+        elif c.tool == 'exec' and isinstance(inp, str):
+            for steps in exec_plans(inp):
+                tasks = {str(i): [step, status] for i, (step, status) in enumerate(steps)}
+        elif not isinstance(inp, dict) or not c.answered:
+            continue
+        elif c.tool == 'TaskCreate' and (m := TASK_ID_RE.search(c.output)):
+            tasks[m.group(1)] = [str(inp.get('subject', '')), 'pending']
+        elif c.tool == 'TaskUpdate' and str(inp.get('taskId', '')) in tasks:
+            key = str(inp['taskId'])
+            if inp.get('status') == 'deleted':
+                del tasks[key]
+                continue
+            tasks[key][0] = str(inp.get('subject') or tasks[key][0])
+            tasks[key][1] = str(inp.get('status') or tasks[key][1])
+    return [f'{subject} [{status}]' for subject, status in tasks.values()]
+
+
 def print_agents(t: Transcript, homes: Homes) -> None:
     if t.source == 'claude':
         runs = [c for c in t.calls if c.tool in ('Agent', 'Task')]
@@ -904,6 +1042,10 @@ def print_digest(homes: Homes, key: str, full: bool, tail: int) -> int:
         print(f'recap {stamp(note.ts)}: {note.text.strip()}')
     print_turns(t, full, tail)
     print_agents(t, homes)
+    tasks = task_list(t)
+    print(f'tasks ({len(tasks)}):')
+    for task in tasks:
+        print(f'  {squash(task, 200)}')
     print(f'edited ({len(t.edited)}):')
     for target in t.edited:
         print(f'  {target}')
@@ -1220,6 +1362,74 @@ def cmd_prompts(args: argparse.Namespace, homes: Homes) -> int:
     return 0
 
 
+def skills_of(c: Call) -> list[str]:
+    if c.error or not c.answered or not isinstance(c.inp, dict):
+        return []
+    if c.tool == 'Skill':
+        return [str(c.inp.get('skill', ''))]
+    if c.tool == 'Bash':
+        found = []
+        for part in READ_PART_RE.split(str(c.inp.get('command', ''))[:400]):
+            words = part.split()
+            if words and words[0] in SKILL_READERS:
+                found += [m[1] for m in BASH_SKILL_RE.finditer(part) if m[1] not in found]
+        return found
+    found = SKILL_FILE_RE.search(str(c.inp.get('file_path', '')))
+    if c.tool == 'Read' and found and str(c.inp['file_path']).endswith('.md'):
+        return [found.group(1)]
+    return []
+
+
+def evidence_rows(t: Transcript) -> list[dict]:
+    owner = [turn for turn in t.turns if turn.prompt]
+    loads = [(c.ts, c.done, skill) for c in t.calls for skill in skills_of(c)]
+    loads += [(n.ts, n.ts, n.text) for n in t.injected]
+    rows = []
+    for j, turn in enumerate(owner):
+        accesses = []
+        starts = []
+        for began, done, skill in loads:
+            since = j - sum(x.ts <= done for x in owner) + 1
+            if 1 <= since <= EVIDENCE_TURNS:
+                accesses.append({'skill': skill, 'ts': done, 'turns_since_load': since})
+                starts.append(began)
+        if not accesses:
+            continue
+        start = min(starts)
+        calls = [
+            {'name': c.tool, 'input': squash(render_input(c.tool, c.inp), 200)}
+            | ({'error': True} if c.error else {})
+            for c in t.calls
+            if start <= c.ts < turn.ts
+        ]
+        replies = [r for x in t.turns[: t.turns.index(turn)] for r in x.replies]
+        rows.append(
+            {
+                'event_id': hashlib.sha256(f'{turn.ts}\0{turn.prompt}'.encode()).hexdigest()[:16],
+                'ts': turn.ts,
+                'project': Path(t.path).parent.name,
+                'session': t.session,
+                'owner_text': turn.prompt[:1500],
+                'before': owner[j - 1].prompt[:600] if j else '',
+                'assistant_last': replies[-1][:1500] if replies else '',
+                'skill_accesses': accesses,
+                'calls': calls[-EVIDENCE_CALLS:],
+            }
+        )
+    return rows
+
+
+def cmd_skill_evidence(args: argparse.Namespace, homes: Homes) -> int:
+    for path, session, agent in claude_files(homes):
+        if agent:
+            continue
+        t = parse_claude(path, session, '')
+        if in_scope(t.cwds, args.roots):
+            for row in evidence_rows(t):
+                print(json.dumps(row, ensure_ascii=False))
+    return 0
+
+
 def find_roots(path: str) -> list[str]:
     probe = git(path, 'worktree', 'list', '--porcelain')
     if probe.returncode != 0:
@@ -1271,6 +1481,11 @@ def build_parser() -> argparse.ArgumentParser:
     digest.add_argument('session', help='session id or a unique prefix')
     digest.add_argument('--full', action='store_true', help='no truncation')
     digest.add_argument('--tail', type=int, default=0, help='last N turns only')
+    evidence = sub.add_parser(
+        'skill-evidence', help='JSONL of owner messages within 2 turns after a skill load'
+    )
+    evidence.add_argument('-p', '--project', help='any path in the repo (default: the cwd)')
+    evidence.add_argument('-a', '--all', action='store_true', help='every project')
     show = sub.add_parser('show', help='full record of one call or agent')
     show.add_argument('id', help='tool call id, agent id or session id')
     show.add_argument('--max', type=int, default=30000, help='chars per body, 0 = all')
@@ -1289,6 +1504,7 @@ def main(argv: list[str] | None = None) -> int:
         args.terms = [t.lower() for t in args.terms]
         input_only = args.cmd == 'results' and args.input
         args.query = Query(args.terms, any_term=args.any, input_only=input_only, line=args.line)
+    if args.cmd in SCOPED | {'skill-evidence'}:
         project = os.path.abspath(args.project or os.getcwd())
         args.roots = None if args.all else find_roots(project)
     commands = {
@@ -1297,6 +1513,7 @@ def main(argv: list[str] | None = None) -> int:
         'prompts': cmd_prompts,
         'digest': cmd_digest,
         'show': cmd_show,
+        'skill-evidence': cmd_skill_evidence,
     }
     return commands[args.cmd](args, homes)
 

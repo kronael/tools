@@ -672,6 +672,77 @@ def test_digest_codex_session(run):
     assert 'Keep three findings' in out
 
 
+def test_digest_codex_plans_from_exec_and_ignore_rejected_updates(tmp_path, capsys):
+    sid = '0f0f0f0f-aaaa-4bbb-8ccc-0123456789ab'
+    script = (
+        'text(await tools.update_plan({explanation:"go",plan:['
+        '{step:"write parser",status:"in_progress"},'
+        "{step:'ship it',status:'pending'}]}))"
+    )
+
+    def response(payload):
+        return {'timestamp': TS, 'type': 'response_item', 'payload': payload}
+
+    def call(kind, call_id, name, field, body):
+        return response({'type': kind, 'call_id': call_id, 'name': name, field: body})
+
+    def output(kind, call_id, body):
+        return response({'type': kind, 'call_id': call_id, 'output': body})
+
+    shell = {'type': 'CommandExecution', 'id': 'x1', 'command': ['/bin/sh', '-c', 'true']}
+    rejected = '{"plan":[{"step":"bogus","status":"completed"}]}'
+    write_jl(
+        tmp_path / 'codex' / 'sessions' / '2026' / f'rollout-2026-10-02T04-51-56-{sid}.jsonl',
+        [
+            {'timestamp': TS, 'type': 'session_meta', 'payload': {'id': sid, 'cwd': PROJECT}},
+            call('custom_tool_call', 'c1', 'exec', 'input', script),
+            output('custom_tool_call_output', 'c1', 'Script completed'),
+            event({'type': 'item_completed', 'item': shell}),
+            call('function_call', 'c2', 'update_plan', 'arguments', rejected),
+            output('function_call_output', 'c2', 'failed to parse function arguments'),
+        ],
+    )
+    code = recall.main(['--codex-dir', str(tmp_path / 'codex'), 'digest', sid])
+    out = capsys.readouterr().out
+    assert code == 0
+    assert 'tasks (2):\n  write parser [in_progress]\n  ship it [pending]' in out
+    assert 'bogus' not in out
+
+
+def test_exec_plans_skip_a_call_whose_argument_is_not_a_literal():
+    script = (
+        'const plan = [{step:"x",status:"pending"}];'
+        'await tools.update_plan(plan);'
+        'const rest = [{step:"y",status:"pending"}];'
+        'await tools.update_plan({plan:[{step:"a",status:"completed"}]})'
+    )
+    assert recall.exec_plans(script) == [[('a', 'completed')]]
+
+
+def test_exec_plans_take_status_first_and_skip_printed_calls():
+    script = (
+        "console.log(\"tools.update_plan({plan:[{step:'x',status:'done'}]})\");"
+        'await tools.update_plan({plan:[{status:"pending",step:"a b"},'
+        '{step:"c",status:"completed"}]})'
+    )
+    assert recall.exec_plans(script) == [[('a b', 'pending'), ('c', 'completed')]]
+
+
+def test_digest_codex_update_plan_without_a_result_changes_nothing(tmp_path, capsys):
+    sid = '0f0f0f0f-aaaa-4bbb-8ccc-0123456789ac'
+    plan = '{"plan":[{"step":"unconfirmed","status":"pending"}]}'
+    payload = {'type': 'function_call', 'call_id': 'c1', 'name': 'update_plan', 'arguments': plan}
+    write_jl(
+        tmp_path / 'codex' / 'sessions' / '2026' / f'rollout-2026-10-02T04-51-56-{sid}.jsonl',
+        [
+            {'timestamp': TS, 'type': 'session_meta', 'payload': {'id': sid, 'cwd': PROJECT}},
+            {'timestamp': TS, 'type': 'response_item', 'payload': payload},
+        ],
+    )
+    assert recall.main(['--codex-dir', str(tmp_path / 'codex'), 'digest', sid]) == 0
+    assert 'unconfirmed' not in capsys.readouterr().out
+
+
 def test_codex_goals_take_the_newest_store(run, tmp_path):
     write_goal(tmp_path / 'codex', 'goals_10.sqlite', 'active')
     _, out, _ = run('digest', CODEX_ID[:8])
@@ -979,3 +1050,333 @@ def test_agy_meta_reads_a_table_without_preview_or_title(tmp_path) -> None:
     con.close()
     homes = recall.Homes(claude=tmp_path / 'c', codex=tmp_path / 'x', agy=tmp_path)
     assert recall.agy_meta(homes) == {'a': ('', [], '')}
+
+
+def evidence_session(tmp_path, sid, steps):
+    records = []
+    for i, (kind, body, *flags) in enumerate(steps):
+        ts = f'2026-09-20T10:{i:02}:00.000Z'
+        if kind == 'owner':
+            records.append(user(ts, body))
+        elif kind == 'queued':
+            records.append(queued(ts, body, 'prompt', **(flags[0] if flags else {})))
+        elif kind == 'injected':
+            records.append(user(ts, [{'type': 'text', 'text': body}]) | {'isMeta': True})
+        elif kind == 'reply':
+            records.append(assistant(ts, text(body)))
+        else:
+            records.append(assistant(ts, tool_use(f'tu{i}', kind, body)))
+            if 'unanswered' not in flags:
+                records.append(user(ts, [tool_result(f'tu{i}', 'ok')]))
+    write_jl(tmp_path / 'claude' / 'projects' / 'p' / f'{sid}.jsonl', records)
+
+
+def evidence(tmp_path, capsys, *argv):
+    code = recall.main(['--claude-dir', str(tmp_path / 'claude'), 'skill-evidence', *argv])
+    assert code == 0
+    return [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+
+
+def test_evidence_window_is_two_owner_turns(tmp_path, capsys):
+    evidence_session(
+        tmp_path,
+        SID,
+        [
+            ('owner', 'start'),
+            ('Skill', {'skill': 'demo'}),
+            ('reply', 'loaded'),
+            ('owner', 'first'),
+            ('owner', 'second'),
+            ('owner', 'third'),
+        ],
+    )
+    rows = evidence(tmp_path, capsys, '-a')
+    assert [r['owner_text'] for r in rows] == ['first', 'second']
+    assert rows[1]['skill_accesses'] == [
+        {'skill': 'demo', 'ts': '2026-09-20T10:01:00.000Z', 'turns_since_load': 2}
+    ]
+    assert rows[0]['before'] == 'start'
+    assert rows[0]['assistant_last'] == 'loaded'
+    assert rows[1]['assistant_last'] == 'loaded'
+
+
+def test_evidence_ignores_a_load_with_no_result(tmp_path, capsys):
+    evidence_session(
+        tmp_path,
+        SID,
+        [
+            ('owner', 'start'),
+            ('Skill', {'skill': 'demo'}, 'unanswered'),
+            ('Read', {'file_path': '/x/skills/other/SKILL.md'}, 'unanswered'),
+            ('owner', 'next'),
+        ],
+    )
+    assert evidence(tmp_path, capsys, '-a') == []
+
+
+def test_evidence_counts_skill_file_read_and_lists_calls(tmp_path, capsys):
+    evidence_session(
+        tmp_path,
+        SID,
+        [
+            ('owner', 'start'),
+            ('Read', {'file_path': '/x/skills/demo/SKILL.md'}),
+            ('Bash', {'command': 'ls'}),
+            ('reply', 'done it'),
+            ('queued', 'no, wrong'),
+        ],
+    )
+    (row,) = evidence(tmp_path, capsys, '-a')
+    assert row['skill_accesses'][0]['skill'] == 'demo'
+    assert [c['name'] for c in row['calls']] == ['Read', 'Bash']
+    assert row['calls'][1]['input'] == 'ls'
+    assert row['assistant_last'] == 'done it'
+
+
+def test_evidence_counts_a_slash_command_load(tmp_path, capsys):
+    evidence_session(
+        tmp_path,
+        SID,
+        [
+            ('owner', 'start'),
+            ('injected', 'Base directory for this skill: /x/skills/demo\n\n# Demo'),
+            ('owner', 'next'),
+        ],
+    )
+    (row,) = evidence(tmp_path, capsys, '-a')
+    assert [(a['skill'], a['turns_since_load']) for a in row['skill_accesses']] == [('demo', 1)]
+
+
+def test_evidence_counts_a_bash_read_of_a_skill_file(tmp_path, capsys):
+    evidence_session(
+        tmp_path,
+        SID,
+        [
+            ('owner', 'start'),
+            ('Bash', {'command': 'ls skills/other/SKILL.md'}),
+            ('Bash', {'command': 'cat ~/.claude/skills/demo/SKILL.md | head -5'}),
+            ('owner', 'next'),
+        ],
+    )
+    (row,) = evidence(tmp_path, capsys, '-a')
+    assert [a['skill'] for a in row['skill_accesses']] == ['demo']
+
+
+def test_evidence_lists_every_skill_a_bash_command_read(tmp_path, capsys):
+    command = 'cat skills/a/SKILL.md; sed -n 1,9p skills/b/SKILL.md skills/a/notes.md'
+    evidence_session(
+        tmp_path,
+        SID,
+        [('owner', 'start'), ('Bash', {'command': command}), ('owner', 'next')],
+    )
+    (row,) = evidence(tmp_path, capsys, '-a')
+    assert [a['skill'] for a in row['skill_accesses']] == ['a', 'b']
+
+
+def test_evidence_ignores_a_skill_script_read(tmp_path, capsys):
+    evidence_session(
+        tmp_path,
+        SID,
+        [
+            ('owner', 'start'),
+            ('Bash', {'command': 'cat skills/a/tool.py'}),
+            ('Read', {'file_path': '/x/skills/a/tool.py'}),
+            ('owner', 'next'),
+        ],
+    )
+    assert evidence(tmp_path, capsys, '-a') == []
+
+
+def test_evidence_ignores_queued_messages_from_peers(tmp_path, capsys):
+    evidence_session(
+        tmp_path,
+        SID,
+        [
+            ('owner', 'start'),
+            ('Skill', {'skill': 'demo'}),
+            ('queued', '<agent-message>done</agent-message>', {'origin': {'kind': 'peer'}}),
+            ('queued', 'auto', {'origin': {'kind': 'auto-continuation'}}),
+            ('queued', 'meta', {'isMeta': True}),
+            ('queued', 'typed', {'origin': {'kind': 'human'}}),
+        ],
+    )
+    assert [r['owner_text'] for r in evidence(tmp_path, capsys, '-a')] == ['typed']
+
+
+def test_evidence_ignores_a_peer_user_record(tmp_path, capsys):
+    records = [
+        user('2026-09-20T10:00:00.000Z', 'start'),
+        assistant('2026-09-20T10:01:00.000Z', tool_use('s1', 'Skill', {'skill': 'demo'})),
+        user('2026-09-20T10:02:00.000Z', [tool_result('s1', 'ok')]),
+        user(
+            '2026-09-20T10:03:00.000Z', '<agent-message>hi</agent-message>', origin={'kind': 'peer'}
+        ),
+        user('2026-09-20T10:04:00.000Z', 'real', origin={'kind': 'human'}),
+    ]
+    write_jl(tmp_path / 'claude' / 'projects' / 'p' / f'{SID}.jsonl', records)
+    assert [r['owner_text'] for r in evidence(tmp_path, capsys, '-a')] == ['real']
+
+
+def test_evidence_dates_a_load_from_its_result(tmp_path, capsys):
+    records = [
+        user('2026-09-20T10:00:00.000Z', 'start'),
+        assistant('2026-09-20T10:01:00.000Z', tool_use('s1', 'Skill', {'skill': 'demo'})),
+        user('2026-09-20T10:02:00.000Z', 'early'),
+        user('2026-09-20T10:03:00.000Z', [tool_result('s1', 'ok')]),
+        user('2026-09-20T10:04:00.000Z', 'late'),
+    ]
+    write_jl(tmp_path / 'claude' / 'projects' / 'p' / f'{SID}.jsonl', records)
+    rows = evidence(tmp_path, capsys, '-a')
+    assert [(r['owner_text'], r['skill_accesses'][0]['turns_since_load']) for r in rows] == [
+        ('late', 1)
+    ]
+
+
+def test_evidence_caps_text_and_calls(tmp_path, capsys):
+    steps = [('owner', 'start'), ('Skill', {'skill': 'demo'})]
+    steps += [('Bash', {'command': 'x' * 500})] * 45
+    steps.append(('owner', 'y' * 3000))
+    evidence_session(tmp_path, SID, steps)
+    (row,) = evidence(tmp_path, capsys, '-a')
+    assert len(row['owner_text']) == 1500
+    assert len(row['calls']) == 40
+    assert len(row['calls'][1]['input']) == 200
+
+
+def test_evidence_id_matches_across_sessions(tmp_path, capsys):
+    steps = [('Skill', {'skill': 'demo'}), ('owner', 'stop doing that')]
+    evidence_session(tmp_path, SID, steps)
+    evidence_session(tmp_path, FORK, steps)
+    rows = evidence(tmp_path, capsys, '-a')
+    assert len(rows) == 2
+    assert rows[0]['event_id'] == rows[1]['event_id']
+    assert rows[0]['session'] != rows[1]['session']
+
+
+def test_evidence_id_differs_for_repeated_words(tmp_path, capsys):
+    steps = [
+        ('Skill', {'skill': 'demo'}),
+        ('owner', 'fin'),
+        ('owner', 'go'),
+        ('Skill', {'skill': 'demo'}),
+        ('owner', 'fin'),
+    ]
+    evidence_session(tmp_path, SID, steps)
+    first, _, last = evidence(tmp_path, capsys, '-a')
+    assert first['event_id'] != last['event_id']
+
+
+def test_evidence_scopes_to_the_project(tmp_path, capsys):
+    evidence_session(tmp_path, SID, [('Skill', {'skill': 'demo'}), ('owner', 'hi')])
+    assert evidence(tmp_path, capsys, '-p', OTHER) == []
+    assert len(evidence(tmp_path, capsys, '-p', PROJECT)) == 1
+
+
+def test_evidence_skips_notifications_and_non_prompt_queue(tmp_path, capsys):
+    evidence_session(
+        tmp_path,
+        SID,
+        [
+            ('Skill', {'skill': 'demo'}),
+            ('owner', PREFIX + 'background task done'),
+            ('queued', '<task-notification></task-notification>'),
+        ],
+    )
+    assert evidence(tmp_path, capsys, '-a') == []
+
+
+def test_digest_lists_tasks_with_latest_status(tmp_path, capsys):
+    def create(i, tid, subject):
+        return [
+            assistant(
+                f'2026-09-20T10:0{i}:00.000Z', tool_use(tid, 'TaskCreate', {'subject': subject})
+            ),
+            user(
+                f'2026-09-20T10:0{i}:01.000Z',
+                [tool_result(tid, f'Task #{i} created successfully: {subject}')],
+            ),
+        ]
+
+    def update(i, tid, answered=True, **inp):
+        records = [assistant(f'2026-09-20T10:1{i}:00.000Z', tool_use(tid, 'TaskUpdate', inp))]
+        if answered:
+            records.append(user(f'2026-09-20T10:1{i}:01.000Z', [tool_result(tid, 'Updated task')]))
+        return records
+
+    records = [user('2026-09-20T10:00:00.000Z', 'plan it')]
+    records += create(1, 'a', 'write the parser') + create(2, 'b', 'drop me')
+    records += update(1, 'u1', taskId='1', status='completed')
+    records += update(2, 'u2', taskId='2', status='deleted')
+    records += update(3, 'u3', answered=False, taskId='1', status='pending')
+    write_jl(tmp_path / 'claude' / 'projects' / 'p' / f'{SID}.jsonl', records)
+    code = recall.main(['--claude-dir', str(tmp_path / 'claude'), 'digest', SID])
+    out = capsys.readouterr().out
+    assert code == 0
+    assert 'tasks (1):\n  write the parser [completed]' in out
+    assert 'drop me' not in out
+
+
+@pytest.mark.parametrize(('rejected', 'last'), [(False, 'visible answer'), (True, '')])
+def test_evidence_counts_only_a_delivered_user_message_as_the_reply(
+    tmp_path, capsys, rejected, last
+):
+    stamp = '2026-09-20T10:{:02}:00.000Z'
+    send = tool_use('m1', 'SendUserMessage', {'message': 'visible answer'})
+    write_jl(
+        tmp_path / 'claude' / 'projects' / 'p' / f'{SID}.jsonl',
+        [
+            user(stamp.format(0), 'start'),
+            assistant(stamp.format(1), tool_use('s1', 'Skill', {'skill': 'demo'}), send),
+            user(
+                stamp.format(2),
+                [tool_result('m1', 'sent', is_error=rejected), tool_result('s1', 'ok')],
+            ),
+            user(stamp.format(3), 'next'),
+        ],
+    )
+    (row,) = evidence(tmp_path, capsys, '-a')
+    assert row['assistant_last'] == last
+
+
+def test_evidence_keeps_consecutive_identical_messages_and_collapses_copies(tmp_path, capsys):
+    stamp = '2026-09-20T10:{:02}:00.000Z'
+    write_jl(
+        tmp_path / 'claude' / 'projects' / 'p' / f'{SID}.jsonl',
+        [
+            user(stamp.format(0), 'again'),
+            assistant(stamp.format(1), tool_use('s1', 'Skill', {'skill': 'demo'})),
+            user(stamp.format(1), [tool_result('s1', 'ok')]),
+            user(stamp.format(2), 'again'),
+            user(stamp.format(2), 'again'),
+        ],
+    )
+    rows = evidence(tmp_path, capsys, '-a')
+    assert [r['owner_text'] for r in rows] == ['again']
+    assert rows[0]['skill_accesses'][0]['turns_since_load'] == 1
+
+
+def test_evidence_ignores_failed_loads_and_marks_errors(tmp_path, capsys):
+    path = tmp_path / 'claude' / 'projects' / 'p' / f'{SID}.jsonl'
+    ts = '2026-09-20T10:{:02}:00.000Z'
+    read = tool_use('r1', 'Read', {'file_path': '/x/skills/gone/SKILL.md'})
+    skill = tool_use('s1', 'Skill', {'skill': 'demo'})
+    bad = tool_use('b1', 'Bash', {'command': 'false'})
+    write_jl(
+        path,
+        [
+            user(ts.format(0), 'start'),
+            assistant(ts.format(1), read),
+            user(ts.format(2), [tool_result('r1', 'missing', is_error=True)]),
+            assistant(ts.format(3), skill, bad),
+            user(
+                ts.format(4),
+                [tool_result('s1', 'ok'), tool_result('b1', 'denied', is_error=True)],
+            ),
+            user(ts.format(5), 'next'),
+        ],
+    )
+    (row,) = evidence(tmp_path, capsys, '-a')
+    assert [a['skill'] for a in row['skill_accesses']] == ['demo']
+    flags = {c['name']: c.get('error') for c in row['calls']}
+    assert flags['Bash'] is True
+    assert flags['Skill'] is None
