@@ -79,7 +79,6 @@ whose TypeScript lens it is.
 - ALWAYS use discriminated unions for mutually exclusive state; NEVER force a union onto independent results — ALWAYS use a named result object with one field per result
 - For fixed-shape result objects, ALWAYS use required `T | undefined` fields; NEVER use optional fields unless key presence carries meaning
 - ALWAYS use `value != null` for an intentionally nullish guard; NEVER expand it into separate null and undefined checks
-- ALWAYS exhaust discriminated-union switches with `default: const _:never = x`
 - NEVER `any` — use `unknown` and narrow. ALWAYS `import type { T }` for type-only imports.
 
 ## Design
