@@ -1,7 +1,7 @@
 ---
 name: learn
 description: /learn — turn session history into memory entries, skills, or lint rules. NOT for writing a skill from scratch (use wisdom).
-when_to_use: "learn from sessions, learn from this session, save this pattern, extract reusable patterns, session memory check, save memory, remember this, make this correction a rule, check whether the workflow ran, check recall routing"
+when_to_use: "learn from sessions, learn from this session, review skill evidence, save this pattern, extract reusable patterns, session memory check, save memory, remember this, make this correction a rule, check whether the workflow ran, check recall routing"
 user-invocable: true
 ---
 
@@ -69,6 +69,12 @@ ALWAYS use the shared evidence check above in every pass.
 
 The nudge runs the memory pass. "Learn from this session" runs the skill
 pass, then the lint pass.
+
+ALWAYS read the one matching file for a request below.
+
+| Skill pass request | Read |
+|---|---|
+| Review skill evidence across sessions and propose skill edits from `recall.py skill-evidence` | [Skill-evidence review](skill-evidence.md) |
 
 ## What qualifies
 
