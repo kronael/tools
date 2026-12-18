@@ -25,8 +25,7 @@ Read the sibling file that matches the work:
 ## Layout
 
 - ALWAYS `lib.rs` = `declare_id!` plus the `#[program]` module, every handler a
-  one-line delegation to `instructions::<name>::handler`. ALWAYS one file per
-  instruction, its `#[derive(Accounts)]` struct beside its handler.
+  one-line delegation to `instructions::<name>::handler`.
 - ALWAYS put account types, their impls, the constants, and the `#[error_code]`
   enum in a separate `state` crate, so off-chain clients depend on the layouts
   without pulling in the program. `#[account]` derives the discriminator from the
@@ -43,9 +42,6 @@ Read the sibling file that matches the work:
 
 ## Versions
 
-- ALWAYS the newest — framework, toolchain, CLI, every crate — that **unifies
-  with the framework's own dependency graph**, NEVER the newest published. Two
-  majors of one crate link happily, and then `Pubkey` is two incompatible types.
 - ALWAYS pin exact (`=1.1.2`) in a program's `Cargo.toml`, NEVER caret.
 - ALWAYS read the framework's own `deps` out of the sparse index before bumping
   anything it depends on — `deps.md` has the recipe and the current numbers.
