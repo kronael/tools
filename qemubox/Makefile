@@ -27,4 +27,4 @@ install-launcher:
 	install -Dm755 $(name) "$(PREFIX)/$(name)"
 
 clean:
-	rm -f $(PREFIX)/$(name)
+	rm -f "$(PREFIX)/$(name)"
