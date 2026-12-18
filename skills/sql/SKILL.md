@@ -78,11 +78,12 @@ whose SQL lens it is.
   them on every start. A changed rule is an edit to the file — NEVER a new
   version, NEVER new runner code.
 - Params: `_param` suffix, locals: `_var` suffix
-- Dynamic SQL: `format()` with `%I` (identifiers), `%s` (values)
 
 ## Migrations
 - User adds indexes (remind, don't add yourself)
-- One migration per change, never modify existing
+- ALWAYS one versioned migration per change; NEVER modify one that has been
+  applied — it never runs again, so the edit reaches only a fresh database.
+  A correction is the next version.
 - ALWAYS tables only — a function goes in its own file (§ Functions).
 - ALWAYS one `DO $migration$ BEGIN ... END; $migration$;` block per file, so
   one transaction: return unless `max(version)` is N-1, change, record N.
@@ -100,8 +101,6 @@ whose SQL lens it is.
   before it decides.
 - ALWAYS compute a content hash in the application and compare it in SQL —
   NEVER hash in the statement.
-- ALWAYS retry the whole call on a deadlock, a bounded number of times — NEVER
-  one statement of it.
 
 ## Lints
 - No ast-grep pack: ast-grep has no SQL grammar. Enforce the style above with
