@@ -70,7 +70,7 @@ RUN mkdir -p "$NVM_DIR" "$NPM_CONFIG_PREFIX" \
   && corepack enable && corepack prepare pnpm@latest --activate \
   && npx -y playwright install chromium \
   && chmod -R o+rx /opt/playwright-browsers \
-  && npm cache clean --force && npm cache npx rm --force
+  && npm cache clean --force
 
 ARG GIT_DELTA_VERSION=0.19.2
 RUN ARCH=$(dpkg --print-architecture) && \
