@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.5.49] — 20261219
+
+> kronael v0.5.49 — live edits carried into the repo
+>
+> Three edits made in the installed bundle now live in the source, so a sync keeps them.
+>
+> • caveman — a terminal reply may run to 16 lines; mobile stays at 6
+> • software — `mut_changed.py` takes a lock, so only one mutation run per host fills the disk
+> • worktree — the read-the-diff section goes; WISDOM § Agents already requires it
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.48] — 20261219
 
 > kronael v0.5.48 — v0.5.46 and v0.5.47 on one line
