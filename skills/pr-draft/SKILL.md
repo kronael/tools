@@ -118,13 +118,16 @@ a one-line fix is the lead and a one-row size table):
   adds and removes, from `git diff --numstat $BASE..HEAD`, split into source
   (config and build files included), tests and docs, with a `Data` column
   after `Docs` when the diff carries generated or pinned data (golden files,
-  fixtures), posted unfenced. ALWAYS give a feature larger than a reviewer
-  would expect one sentence under the table saying why:
+  fixtures), posted unfenced. ALWAYS write a cell `+added/-removed`, the
+  larger count in bold, a one-sided cell as its bare count: `**+42**/-8`,
+  `+3/**-71**`, `+61`; NEVER `+42 -8`, which reads as one number. ALWAYS give
+  a feature larger than a reviewer would expect one sentence under the table
+  saying why:
   ```
   | Feature | Source | Tests | Docs |
   |---|---|---|---|
-  | retry on 429 | +42 -8 | +61 | +4 -1 |
-  | `max_wait` config key | +12 -3 | +18 | +6 |
+  | retry on 429 | **+42**/-8 | +61 | **+4**/-1 |
+  | `max_wait` config key | **+12**/-3 | +18 | +6 |
 
   Retry outgrows the fix: the backoff clock moved into the client.
   ```
