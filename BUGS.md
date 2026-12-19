@@ -600,11 +600,25 @@
   to `hooks/statusline.py:27-38`: model, context used, five-hour and weekly quota.
   Codex CLI 0.162.1 shows quota remaining, without reset times or Claude's compact
   model names, labels and separators. Its status line accepts built-in identifiers,
-  with no command renderer for the shared Python logic. **Fix:** requires upstream
-  support for reset fields or a command renderer; use `/status` for reset times.
+  with no command renderer for the shared Python logic. Codex CLI 0.174.0's
+  schema adds `tui.status_line_provider`, which names an MCP server and tool as
+  the provider; `codex features list` shows `tui_extensions_statusline` as
+  `experimental` and off. Owner decision, no test. **Options:** (a) keep the
+  native items and use `/status` for reset times; (b) render the bundle's
+  format through an MCP status-line provider once the feature is stable, which
+  needs a registered MCP server. **Default if nothing is decided:** (a).
   Sources: [config reference](https://developers.openai.com/codex/config-reference#tui-status_line),
   [schema](https://developers.openai.com/codex/config-schema.json),
   [built-in items](https://developers.openai.com/codex/cli/slash-commands#configure-footer-items-with-statusline).
+
+- **CODEX-HOOKS-STALE-AFTER-NON-CODEX-SYNC** (MEDIUM, sync) — owner
+  decision, no test — procedure. `kronael/sync/SKILL.md` step 6 runs the full
+  Codex bridge only from Codex or on request; any other sync refreshes only the
+  global guidance. A Claude or agy sync therefore leaves `~/.codex/hooks.json`
+  without hook entries that `codex-hooks.json` adds, such as the memory nudge
+  registrations. **Options:** (a) refresh `~/.codex/hooks.json` on every sync
+  that finds the Kronael block; (b) keep it Codex-only and say so in the
+  release notes. **Default if nothing is decided:** (b).
 
 - **CODEX-SKILL-SIGIL-AT-VS-DOLLAR** (LOW, docs) — owner decision, no test —
   docs. Codex's own skill instructions say a user names a skill "with
@@ -628,12 +642,20 @@
   the first checkout's project context and is recalled under it. **Fix:** use
   the command's `Cwd` in both. Test: two checkouts, one command in each.
 
-- **BRIDGES-MISS-MEMORY-NUDGE** (LOW, coverage) — found 2026-12-13, release
-  audit. agy's first prompt runs only `local` and `prompt_nudge`
-  (`hooks/agy_hook.py` `pre_invocation`), and pi emits `PostCompact` where the
-  bundle wires `memory_nudge.py` to `SessionStart` with source `compact`. Under
-  both, the memory reminder never fires. **Fix:** add `memory_nudge` to agy's
-  first prompt; map pi's compaction to the compact `SessionStart`.
+- **PI-MISS-MEMORY-NUDGE** (LOW, coverage) — found 2026-12-13, release
+  audit. pi emits `PostCompact` where the bundle wires `memory_nudge.py` to
+  `SessionStart` with source `compact`, so the compaction recovery text never
+  fires under pi. **Fix:** map pi's compaction to the compact `SessionStart`.
+
+- **AGY-SUBAGENT-REPLY-REPEATS-PROMPT** (LOW, correctness) — found 2026-12-19,
+  live agy 1.5.25 run. When a subagent's reply wakes the parent conversation,
+  agy sends it a `PreInvocation` with `invocationNum` 0 and an unchanged
+  `lastUserInput`. `hooks/agy_hook.py` `pre_invocation` treats every invocation
+  zero as a new user prompt, so `prompt_nudge.py` runs again on the same prompt
+  and the memory nudge's prompt count advances without a typed prompt. Whether
+  `prompt_nudge.py` prints a second nudge is unverified. **Fix:** skip an
+  invocation zero whose conversation and `lastUserInput` match the previous
+  one. Test: two invocation-zero payloads with one prompt give one nudge.
 
 - **AGY-NO-COMPACTION-HOOK** (LOW, design) — open (record only), no test —
   design. The Antigravity CLI 1.5.25 hook event list has no compaction
@@ -1173,6 +1195,24 @@
   place of `--force`, as in `ship/Makefile`. No test — ops.
 
 ## qemubox
+
+- **GUEST-INIT-AGY-RULE-PAST-24000-BYTES** (LOW, correctness) — found
+  2026-12-19. `qemubox/guest-init` writes the box note plus the wisdom file as
+  one Antigravity rule, `~/.gemini/config/rules/qemubox.md`. Antigravity cuts a
+  rule file at 24,000 bytes on a line boundary (its rules documentation, size
+  limits). The box note lists every box-only dependency mount, so the file
+  grows with that list; past the cap the end of the wisdom is dropped with no
+  error. **Fix:** write the box note and the wisdom as two rule files. Test: a
+  long box note plus the wisdom both arrive whole in the rule text agy loads.
+
+- **QEMUBOX-DOCKER-CLI-TEST-SIGPIPE** (LOW, tests) — found 2026-12-19.
+  `qemubox/test-image.sh` `docker_cli_test` runs `sed '/^FROM qemubox AS
+  vm/,$d' Dockerfile | grep -qw docker-cli`. The Dockerfile has no `FROM
+  qemubox AS vm` line, so `sed` deletes nothing and writes the whole file;
+  `grep -qw` exits at its first match while `sed` is still writing. Under
+  `test.sh`'s `pipefail` and machine load `sed` dies of SIGPIPE and the test
+  fails: on some full `make test-qemubox` runs on a loaded machine, never in
+  isolation. **Fix:** `grep -qw docker-cli "$here/Dockerfile"`.
 
 - **QEMUBOX-MZSH-ON-OLD-IMAGE** (LOW, usability) — found 2026-12-14, release
   audit. A box keeps the image it was created on, so `qemubox mzsh` in a box
