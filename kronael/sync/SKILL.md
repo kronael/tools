@@ -131,7 +131,7 @@ Later syncs skip the questionnaire and apply step 5's always-apply set. ALWAYS c
    step 0. Why: hooks fire at any moment, in any session, and one whose
    script is missing blocks its call — a split swap cannot even finish.
    Completion criterion: it printed `swap ok`; § Classify now shows only
-   `same` and `kept`; manifest `gitCommit` = `git -C "$SRC" rev-parse HEAD`.
+   `same`, `kept` and `junk`; manifest `gitCommit` = `git -C "$SRC" rev-parse HEAD`.
 
 5. **Merge settings.** Copy `settings.json` and `~/.claude.json` into `RUN`
    first. Apply `reference.md` § Settings — the always-apply keys, the

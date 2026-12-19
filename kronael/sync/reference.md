@@ -284,6 +284,7 @@ conflict blocks there to resolve with the owner. Then write it into the repo —
 for `CLAUDE.md`, behind the original frontmatter:
 
 ```sh
+P=<path>; S=$P; [ "$P" = CLAUDE.md ] && S=skills/global/SKILL.md
 if [ "$P" = CLAUDE.md ]; then
   { awk '{print} /^---$/ && ++n==2 {exit}' "$SRC/$S"; echo; cat "$RUN/merge/repo"; } > "$RUN/merge/global"
   mv "$RUN/merge/global" "$SRC/$S"
@@ -460,7 +461,7 @@ No local key opts out of model training: the owner sets it once per account, at 
 Apply the set (an absent `settings.json` starts as `{}`):
 
 ```sh
-S=~/.claude/settings.json
+S=$(readlink -f ~/.claude/settings.json)  # keep a symlinked file a link
 [ -e "$S" ] || echo '{}' > "$S"
 jq -s '(.[0].permissions.deny // []) as $d
   | .[0].hooks = ((.[0].hooks // {}) + .[1].hooks)
@@ -503,8 +504,8 @@ jq -rn --slurpfile r "$SRC/settings-recommended.json" --slurpfile l ~/.claude/se
 keeping every other key; they apply on the next Claude Code start:
 
 ```sh
-jq '.diffSidebarOpen = false | .diffTool = "terminal"' ~/.claude.json > ~/.claude.json.new \
-  && mv ~/.claude.json.new ~/.claude.json
+J=$(readlink -f ~/.claude.json)
+jq '.diffSidebarOpen = false | .diffTool = "terminal"' "$J" > "$J.new" && mv "$J.new" "$J"
 ```
 
 ## Codex bridge (step 6)
