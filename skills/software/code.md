@@ -45,7 +45,13 @@ your diff against every `##` heading here before calling an edit done.
   suffixes it already supplies: `parse_tokens_from_symbol()` →
   `parse_tokens(symbol)`.
 - ALWAYS make the verb match the behaviour, and rename the moment they diverge —
-  a `finish_task()` that cancels, or a `get_*()` that mutates, is a lie.
+  a `finish_task()` that cancels, or a `get_*()` that mutates, is a lie. ALWAYS
+  name a function that changes state it holds or was handed by a verb of change
+  (`set_`, `add_`, `remove_`, `reset_`, `apply_`), with the thing changed as
+  the receiver or in the name, so the call site says a write happens and to
+  what; NEVER a verb for the business event that leaves the write in the body:
+  `reward_login(ctx, user)`, which raises `user.streak_days`, →
+  `user.add_streak_day(ctx)`.
 - NEVER name a small local or inline helper after a structure it builds
   internally or a nearby map — it may take the noun of the type it returns.
 - NEVER let a rename rewrite prose: the same word can be a variable in code and
