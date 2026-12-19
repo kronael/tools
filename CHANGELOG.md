@@ -1,5 +1,20 @@
 # Changelog
 
+## [v0.5.51] — 20261219
+
+> kronael v0.5.51 — agy joins Codex as a full worker
+>
+> agy now signs in with your Google plan, runs without permission prompts and gets the same hooks and status line as Codex.
+>
+> • agy — sync and qemubox set `toolPermission: always-proceed`; the shared deny rules still apply
+> • agy — sync and qemubox delete `modelProvider`, so the plan sign-in works; rebuild the qemubox image
+> • dispatch — an agy column: Helium for light and coding work, Neon for judgment, Carbon on request
+> • dispatch — a general audit runs at xhigh; a security or code audit stays at high
+> • hooks — Codex and agy get the memory nudge; agy gets the bundle's status line
+> • Codex — run the sync from Codex once to install the new memory nudge hooks
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.50] — 20261219
 
 > kronael v0.5.50 — qemubox builds in one phase and installs first
