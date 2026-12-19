@@ -1,7 +1,10 @@
 # pyright: basic
+import io
+import json
 from datetime import datetime
 from datetime import timezone
 
+import statusline
 from statusline import render
 
 RESETS = 1738857600
@@ -110,3 +113,59 @@ def test_agy_quota_used_survives_float_subtraction() -> None:
 def test_agy_without_model_or_quota_still_prints() -> None:
     assert render({'product': 'antigravity', 'model': None}) == ''
     assert render({'product': 'antigravity'}) == ''
+
+
+def run_main(monkeypatch, capsys, tmp_path, payload):
+    monkeypatch.setattr(statusline, 'STATE_DIR', tmp_path / 'state')
+    monkeypatch.setattr(statusline, 'CODEX_SESSIONS', tmp_path / 'sessions')
+    monkeypatch.setattr('sys.stdin', io.StringIO(json.dumps(payload)))
+    statusline.main()
+    return capsys.readouterr().out.strip()
+
+
+def codex_log(tmp_path, record):
+    day = tmp_path / 'sessions' / '2026' / '01' / '09'
+    day.mkdir(parents=True)
+    lines = [{'type': 'event_msg', 'payload': {'type': 'token_count', 'rate_limits': record}}]
+    (day / 'rollout-a.jsonl').write_text('\n'.join(json.dumps(x) for x in lines) + '\n')
+
+
+def test_each_tool_line_shows_the_other_tools_plans(monkeypatch, capsys, tmp_path) -> None:
+    """agy saves its quota; Claude's line then carries it, with Codex's from its session log."""
+    future = 4102444800
+    codex_log(
+        tmp_path, {'primary': {'used_percent': 20.0, 'window_minutes': 10080, 'resets_at': future}}
+    )
+    agy = {**AGY, 'quota': {'gemini-5h': {'remaining_fraction': 0.75, 'reset_in_seconds': 0}}}
+    assert run_main(monkeypatch, capsys, tmp_path, agy) == 'Helium-l · c12% · 5h25% · cx w20%'
+    claude = {
+        'model': {'display_name': 'Opus 5.5'},
+        'rate_limits': {'five_hour': {'used_percentage': 9}},
+    }
+    assert run_main(monkeypatch, capsys, tmp_path, claude) == 'O5.5 · 5h9% · cx w20% · ag 5h25%'
+    assert run_main(monkeypatch, capsys, tmp_path, agy).endswith(' · cl 5h9% · cx w20%')
+
+
+def test_a_window_past_its_reset_shows_zero(monkeypatch, capsys, tmp_path) -> None:
+    codex_log(tmp_path, {'primary': {'used_percent': 80.0, 'window_minutes': 300, 'resets_at': 1}})
+    assert run_main(monkeypatch, capsys, tmp_path, {}) == 'cx 5h0%'
+
+
+def test_bad_peer_data_drops_only_that_field(monkeypatch, capsys, tmp_path) -> None:
+    (tmp_path / 'state').mkdir()
+    (tmp_path / 'state' / 'statusline-agy.json').write_text('{"rate_limits": {"five_hour": "x"}}')
+    codex_log(
+        tmp_path, {'limit_id': 'other', 'primary': {'used_percent': 99.0, 'window_minutes': 300}}
+    )
+    claude = {
+        'model': {'display_name': 'Opus 5.5'},
+        'rate_limits': {'five_hour': {'used_percentage': 9}},
+    }
+    assert run_main(monkeypatch, capsys, tmp_path, claude) == 'O5.5 · 5h9%'
+
+
+def test_agy_saves_its_gemini_pool_under_any_model(monkeypatch, capsys, tmp_path) -> None:
+    agy = agy_with('Claude Opus 5.5 (High)', 'high')
+    run_main(monkeypatch, capsys, tmp_path, agy)
+    saved = json.loads((tmp_path / 'state' / 'statusline-agy.json').read_text())
+    assert saved['rate_limits']['five_hour']['used_percentage'] == 25

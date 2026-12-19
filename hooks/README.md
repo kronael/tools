@@ -21,7 +21,8 @@ supplies it. [Host sync steps](../kronael/sync/reference.md#external-tool-comman
 `statusline.py` is the status-line command `settings-recommended.json` sets:
 model, context use, and the 5-hour and weekly limits in whole percent. It
 reads both Claude Code's session JSON and agy's (`product` is `antigravity`) on
-stdin and prints the same line for either.
+stdin and prints the same line for either, plus the other plans' use from
+`~/.claude/state` and Codex's newest session log: `cl`, `ag` (Gemini pool), `cx`.
 
 `skill_frontmatter_lint.py` also lives in `hooks/` and runs on demand, not from
 a lifecycle event: from `make skills-frontmatter` and pre-commit. The spec
