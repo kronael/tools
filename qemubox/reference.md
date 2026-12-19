@@ -242,10 +242,9 @@ deleted blocks. The base image stays while current or referenced.
 `rm` deletes a box's upper, key, config, known-hosts,
 port, network mode and idle and stopped stamps.
 
-`make image` uses the source checkout containing the Makefile. For a direct
-`qemubox build-base` from an installed launcher, set `QEMUBOX_SOURCE` to the
-tools checkout. `QEMUBOX_DOCKER` selects the Docker command for either build and
-defaults to `docker`.
+`make image` builds from its checkout. For `qemubox build-base` from an installed
+launcher, set `QEMUBOX_SOURCE` to the tools checkout. `QEMUBOX_DOCKER` selects the
+Docker command and defaults to `docker`.
 `QEMUBOX_QEMU` selects the qemu binary, default `qemu-system-x86_64`.
 
 ## Memory

@@ -10,10 +10,13 @@ memory: [reference](reference.md).
 [APT packages] ──► [Toolchains and agents] ──► [Local tools and guest files]
 ```
 
-One Docker stage produces the VM rootfs. APT, NVM, Go, uv, npm and Bun clear
-their download or build caches within the install layers. The build copies
-local source after the downloaded tools so local edits reuse those layers.
-The pinned kernel and initrd have their own build and cache.
+One Docker stage produces the VM image. APT, NVM, Go, uv, npm and Bun clear
+their caches within their install layers. Local source comes last so edits
+reuse the downloaded tool layers. The launcher exports the rootfs to a
+directory named by the Docker image ID.
+
+The launcher caches the pinned kernel and initrd by a hash of
+`Dockerfile.kernel`, `kernel.fragment` and `initrd-init`.
 
 ## Boot runs launcher, systemd units, QEMU, then guest-init
 
