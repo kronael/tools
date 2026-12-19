@@ -46,6 +46,9 @@ whose Python lens it is.
 `software/code.md` § Naming owns names. Python additions:
 - ALWAYS call `datetime.now(UTC)` and `.date()` directly — NEVER add a `now()`/`today()` wrapper.
 - ALWAYS name item-iteration helpers `iter_<items>`; preserve framework-required names.
+- ALWAYS name a local after the parameter it fills when nothing else fixes its
+  name, so the call reads `resize(old_width=old_width, width=width)`;
+  NEVER bind `prev`/`curr` only to pass them on — the reader maps two names to one value.
 
 ## Properties and accessor overrides
 - NEVER use `@property`, `@x.setter`, or `__getattr__`/`__setattr__` overrides — they are code smell
