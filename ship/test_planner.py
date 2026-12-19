@@ -13,8 +13,10 @@ from unittest.mock import patch
 import pytest
 from click.testing import CliRunner
 
+from ship.__main__ import STATE_FILES
 from ship.__main__ import _reeval_spec_change
 from ship.__main__ import _spec_hash
+from ship.__main__ import _wipe_state
 from ship.__main__ import run
 from ship.claude_code import ClaudeCodeClient
 from ship.claude_code import ClaudeError
@@ -1938,3 +1940,52 @@ def test_cli_spec_check_limit_exits_75_and_keeps_state(tmp_path, monkeypatch):
     assert sorted(st.tasks) == ["a", "b"]
     assert st.work is not None
     assert st.work.spec_hash != _spec_hash(spec.read_text().strip())
+
+
+def test_wipe_state_keeps_foreign_files_log_and_lock(tmp_path):
+    data = tmp_path / "data"
+    (data / "log").mkdir(parents=True)
+    (data / "nested").mkdir()
+    for name in "app.db", "ship.lock", "log/ship.log", "nested/other.json":
+        (data / name).write_text("x")
+    for name in STATE_FILES:
+        (data / name).write_text("x")
+
+    _wipe_state(data)
+
+    assert sorted(p.relative_to(data).as_posix() for p in data.rglob("*")) == [
+        "app.db",
+        "log",
+        "log/ship.log",
+        "nested",
+        "nested/other.json",
+        "ship.lock",
+    ]
+
+
+def test_cli_fresh_run_keeps_app_data_in_data_dir(tmp_path, monkeypatch):
+    spec = _setup_run(tmp_path, monkeypatch)
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "app.db").write_text("precious")
+    spawn, _ = _spawn_claude(_limit)
+
+    with patch("asyncio.create_subprocess_exec", side_effect=spawn):
+        CliRunner().invoke(run, ["-f", str(spec)])
+        CliRunner().invoke(run, [str(spec)])
+
+    assert (data / "app.db").read_text() == "precious"
+
+
+def test_cli_inline_run_keeps_per_spec_state(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("DATA_DIR", raising=False)
+    per_spec = tmp_path / ".ship" / "spec"
+    per_spec.mkdir(parents=True)
+    (per_spec / "tasks.json").write_text("[]")
+    spawn, _ = _spawn_claude(_limit)
+
+    with patch("asyncio.create_subprocess_exec", side_effect=spawn):
+        CliRunner().invoke(run, ["add a health check endpoint"])
+
+    assert (per_spec / "tasks.json").read_text() == "[]"

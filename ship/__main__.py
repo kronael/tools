@@ -7,7 +7,6 @@ import importlib.metadata
 import json
 import logging
 import os
-import shutil
 import signal
 import sys
 from pathlib import Path
@@ -34,8 +33,21 @@ def _has_real_state(data_dir: Path) -> bool:
     return (data_dir / "work.json").exists() and (data_dir / "tasks.json").exists()
 
 
+STATE_FILES = (
+    "work.json",
+    "tasks.json",
+    "validated",
+    "PLAN.md",
+    "PROJECT.md",
+    "PROGRESS.md",
+    "REJECTION.md",
+    "LOG.md",
+)
+
+
 def _wipe_state(data_dir: Path) -> None:
-    shutil.rmtree(data_dir, ignore_errors=True)
+    for name in STATE_FILES:
+        (data_dir / name).unlink(missing_ok=True)
 
 
 def _spec_hash(text: str) -> str:
