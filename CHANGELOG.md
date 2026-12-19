@@ -1,5 +1,19 @@
 # Changelog
 
+## [v0.5.54] — 20261219
+
+> kronael v0.5.54 — five setup bugs fixed
+>
+> Codex, agy, pi and qemubox now get every hook and rule the bundle ships, without repeats or cut text.
+>
+> • sync — every sync that finds the Kronael block refreshes `~/.codex/hooks.json`
+> • agy — a subagent reply no longer counts as a new prompt for the nudges
+> • pi — compaction runs the compact `SessionStart` hooks, so the memory nudge reaches pi
+> • qemubox — the box note and the wisdom are two agy rules, so the wisdom is never cut
+> • qemubox — the docker-cli image test no longer fails at random under load
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.53] — 20261219
 
 > kronael v0.5.53 — a shorter status line
