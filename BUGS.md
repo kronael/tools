@@ -596,8 +596,8 @@
 ## Codex bridge
 
 - **CODEX-STATUSLINE-PARITY-LIMITS** (LOW, config) — deliberate limit,
-  no test — config. `codex/config.toml:2` selects the closest native fields
-  to `hooks/statusline.py:27-38`: model, context used, five-hour and weekly quota.
+  no test — config. `codex/config.toml:19` selects the closest native fields
+  to `hooks/statusline.py:27-38`: model, context used and weekly quota.
   Codex CLI 0.162.1 shows quota remaining, without reset times or Claude's compact
   model names, labels and separators. Its status line accepts built-in identifiers,
   with no command renderer for the shared Python logic. Codex CLI 0.174.0's

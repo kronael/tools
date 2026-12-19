@@ -64,10 +64,7 @@ def from_agy(data):
     return {
         'label': agy_label(model, model.get('effort')),
         'context_window': data.get('context_window'),
-        'rate_limits': {
-            'five_hour': agy_window(quota, f'{pool}-5h'),
-            'seven_day': agy_window(quota, f'{pool}-weekly'),
-        },
+        'rate_limits': {'seven_day': agy_window(quota, f'{pool}-weekly')},
     }
 
 
@@ -79,22 +76,16 @@ def render(data):
     if ctx is not None:
         parts.append(f'c{int(ctx)}%')
     limits = data.get('rate_limits') or {}
-    for key, label, when in ('five_hour', '5h', ' → %H:%M'), ('seven_day', 'w', ' → %a %-d. %H:%M'):
-        text = window(limits, key, label, when)
-        if text:
-            parts.append(text)
-    return ' · '.join(p for p in parts if p)
+    parts.append(window(limits, 'seven_day', 'w', '→%-d %H:%M'))
+    return ' '.join(p for p in parts if p)
 
 
 def own_limits(data):
     """The rendering tool's name and its plan limits; agy's are its Gemini pool, whatever model runs."""
     if data.get('product') == 'antigravity':
         quota = data.get('quota') or {}
-        return 'agy', {
-            'five_hour': agy_window(quota, 'gemini-5h'),
-            'seven_day': agy_window(quota, 'gemini-weekly'),
-        }
-    return 'claude', data.get('rate_limits') or {}
+        return 'agy', {'seven_day': agy_window(quota, 'gemini-weekly')}
+    return 'claude', {'seven_day': (data.get('rate_limits') or {}).get('seven_day')}
 
 
 def save(tool, limits):
@@ -180,8 +171,9 @@ def codex_windows(found):
     for bucket in (found.get('primary'), found.get('secondary')):
         if not bucket or bucket.get('used_percent') is None:
             continue
-        key = 'five_hour' if (bucket.get('window_minutes') or 0) <= 300 else 'seven_day'
-        limits[key] = {
+        if bucket.get('window_minutes') != 7 * 24 * 60:
+            continue
+        limits['seven_day'] = {
             'used_percentage': bucket['used_percent'],
             'resets_at': bucket.get('resets_at'),
         }
@@ -189,17 +181,14 @@ def codex_windows(found):
 
 
 def brief(tool, limits, now):
-    """'cx 5h3% w40%': another tool's plan used; a window past its reset counts as 0%."""
-    parts = []
-    for key, label in ('five_hour', '5h'), ('seven_day', 'w'):
-        bucket = limits.get(key) or {}
-        pct = bucket.get('used_percentage')
-        if pct is None:
-            continue
-        if bucket.get('resets_at') and bucket['resets_at'] <= now:
-            pct = 0
-        parts.append(f'{label}{int(pct)}%')
-    return f'{TAGS[tool]} ' + ' '.join(parts) if parts else None
+    """'cx w40%': another tool's weekly plan use; a week past its reset counts as 0%."""
+    bucket = limits.get('seven_day') or {}
+    pct = bucket.get('used_percentage')
+    if pct is None:
+        return None
+    if bucket.get('resets_at') and bucket['resets_at'] <= now:
+        pct = 0
+    return f'{TAGS[tool]} w{int(pct)}%'
 
 
 def peer(other, now):
@@ -228,7 +217,7 @@ def main():
         extra = others(tool, time.time())
     except Exception:
         extra = []
-    print(' · '.join(p for p in [line, *extra] if p))
+    print(' '.join(p for p in [line, *extra] if p))
 
 
 if __name__ == '__main__':
