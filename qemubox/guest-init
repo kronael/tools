@@ -316,12 +316,19 @@ fi
 agy_dir="$home_dir/.gemini/antigravity-cli"
 agy_rules="$home_dir/.gemini/config/rules"
 runuser -u "$username" -- install -d -m 700 "$agy_dir"
+agy_rule() {
+    {
+        printf '%s\n' '---' 'trigger: always_on' 'description: qemubox and Kronael' '---'
+        cat "$2"
+    } | runuser -u "$username" -- tee "$agy_rules/$1" >/dev/null
+}
 {
     runuser -u "$username" -- install -d -m 700 "$agy_rules" &&
-        {
-            printf '%s\n' '---' 'trigger: always_on' 'description: qemubox and Kronael' '---'
-            cat "$context"
-        } | runuser -u "$username" -- tee "$agy_rules/qemubox.md" >/dev/null
+        agy_rule qemubox.md /etc/claude-code/CLAUDE.md &&
+        if [[ "$mode" = trusted && -f "$wisdom" ]]
+        then
+            agy_rule qemubox-wisdom.md "$wisdom"
+        fi
 } || echo 'qemubox-init: agy rule not written' >&2
 agy_merge() {
     runuser -u "$username" -- bash -c '

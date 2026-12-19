@@ -122,10 +122,11 @@ Default host access includes:
    reads the box note plus the Kronael guidance from `/etc/qemubox/AGENTS.md`.
    `~/.gemini` is never mounted: Antigravity keeps its history and login on the guest
    disk, so `qemubox agy --continue` resumes in the same box only. Boot writes the box note
-   plus the Kronael guidance as the Antigravity rule `~/.gemini/config/rules/qemubox.md`
+   and the Kronael guidance as two Antigravity rules, `~/.gemini/config/rules/qemubox.md`
+   and `qemubox-wisdom.md` (Antigravity cuts a rule file at 24,000 bytes, so each stays apart)
    and merges `"showFeedbackSurvey": false` and `"toolPermission": "always-proceed"` into
    the guest `settings.json`, keeping its other keys, so Antigravity runs tools without
-   permission prompts. A read-only rules mount skips the rule with a warning
+   permission prompts. A read-only rules mount skips the rules with a warning
    instead of stopping boot. In trusted mode, boot also merges the bundle's `kronael` group
    from `~/.claude/hooks/agy-hooks.json` into `~/.gemini/config/hooks.json`, keeping other
    groups, and sets Antigravity's `statusLine` to the bundle's `~/.claude/hooks/statusline.py`

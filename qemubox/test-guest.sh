@@ -72,7 +72,11 @@ guest_home_test() {
     mkdir -p "$dir/home/.claude/sessions"
     chmod 700 "$dir/home/.claude/sessions"
     printf 'public key\n' > "$dir/config/authorized_keys"
-    printf 'guest guidance\n' > "$dir/config/CLAUDE.md"
+    {
+        printf 'guest guidance\n'
+        head -c 30000 /dev/zero | tr '\0' x
+        printf '\n'
+    } > "$dir/config/CLAUDE.md"
     for rel in .claude.json .gitconfig .gnupg/pubring.kbx
     do
         printf 'host config\n' > "$dir/mnt/qemubox-home/$rel"
@@ -132,8 +136,13 @@ guest_home_test() {
     grep -Fxq 'guest guidance' "$dir/etc/qemubox/AGENTS.md"
     [[ "$(readlink "$dir/home/.pi/agent/AGENTS.md")" = \
         "$dir/etc/qemubox/AGENTS.md" ]]
-    grep -Fxq wisdom "$dir/home/.gemini/config/rules/qemubox.md"
-    grep -Fxq 'trigger: always_on' "$dir/home/.gemini/config/rules/qemubox.md"
+    local rules="$dir/home/.gemini/config/rules"
+    grep -Fxq 'guest guidance' "$rules/qemubox.md"
+    if grep -Fxq wisdom "$rules/qemubox.md"; then return 1; fi
+    grep -Fxq 'trigger: always_on' "$rules/qemubox.md"
+    grep -Fxq 'trigger: always_on' "$rules/qemubox-wisdom.md"
+    [[ "$(tail -n +5 "$rules/qemubox-wisdom.md")" = wisdom ]]
+    [[ "$(stat -c %s "$rules/qemubox-wisdom.md")" -lt 24000 ]]
     [[ "$(stat -c %a "$dir/home/.gemini/antigravity-cli/settings.json")" = 600 ]]
     [[ "$(jq -c . "$dir/home/.gemini/antigravity-cli/settings.json")" = \
         '{"showFeedbackSurvey":false,"toolPermission":"always-proceed"}' ]]
