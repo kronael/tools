@@ -123,18 +123,21 @@ Default host access includes:
    `~/.gemini` is never mounted: Antigravity keeps its history and login on the guest
    disk, so `qemubox agy --continue` resumes in the same box only. Boot writes the box note
    plus the Kronael guidance as the Antigravity rule `~/.gemini/config/rules/qemubox.md`
-   and, once, a guest `settings.json` holding `{"modelProvider": "gemini",
-   "showFeedbackSurvey": false}`. A read-only rules mount skips the rule with a warning
+   and merges `"showFeedbackSurvey": false` and `"toolPermission": "always-proceed"` into
+   the guest `settings.json`, keeping its other keys, so Antigravity runs tools without
+   permission prompts. A read-only rules mount skips the rule with a warning
    instead of stopping boot. In trusted mode, boot also merges the bundle's `kronael` group
    from `~/.claude/hooks/agy-hooks.json` into `~/.gemini/config/hooks.json`, keeping other
-   groups. The host's Antigravity settings are never copied: that file can hold a proxy
-   password. Antigravity shows its first-run consent box at its first run in a box.
+   groups, and sets Antigravity's `statusLine` to the bundle's `~/.claude/hooks/statusline.py`
+   when that script exists. The host's Antigravity settings are never copied: that file can hold a proxy
+   password. Antigravity asks for a Google account sign-in at its first run in a box; the
+   sign-in stays on the box's disk. It also shows its first-run consent box then.
 3. **Your agent tokens** — `CLAUDE_CODE_OAUTH_TOKEN`, `OPENAI_API_KEY` and `CODEX_API_KEY`,
    when set on the host, reach each session's environment. Automatic forwarding sends
-   `GEMINI_API_KEY` to `pi` and `agy` sessions only and `ANTHROPIC_API_KEY` to `pi` sessions
-   only, so neither changes Claude's or Codex's authentication. An explicit `-e NAME=value`
+   `GEMINI_API_KEY` and `ANTHROPIC_API_KEY` to `pi` sessions only, so neither changes
+   Claude's, Codex's or Antigravity's authentication. An explicit `-e NAME=value`
    is the caller's choice: it reaches any tool and wins over that automatic forwarding. First run in a box: Pi uses a shared `~/.pi` login
-   or one of those keys; Antigravity uses `GEMINI_API_KEY`. The image sets
+   or one of those keys. The image sets
    `AGY_CLI_DISABLE_AUTO_UPDATE=true`; `qemubox build-base -f` updates agy. It also sets
    `PI_OFFLINE=1`, which stops Pi's version check and `/bug` upload. Pi and
    Claude read the shared `~/.pi` and `~/.claude` settings, so their telemetry settings

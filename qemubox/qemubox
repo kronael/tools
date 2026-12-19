@@ -1811,8 +1811,7 @@ name="$(box_name "${name_override:-${primary##*/}}")"
 for var in "${agent_tokens[@]}"
 do
     case "$var" in
-        ANTHROPIC_API_KEY) [ "${cmd[0]:-}" = pi ] || continue ;;
-        GEMINI_API_KEY) [[ "${cmd[0]:-}" = pi || "${cmd[0]:-}" = agy ]] || continue ;;
+        ANTHROPIC_API_KEY|GEMINI_API_KEY) [ "${cmd[0]:-}" = pi ] || continue ;;
     esac
     [ -n "${!var:-}" ] || continue
     case " ${envs[*]%%=*} " in

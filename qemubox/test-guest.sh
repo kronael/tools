@@ -136,7 +136,7 @@ guest_home_test() {
     grep -Fxq 'trigger: always_on' "$dir/home/.gemini/config/rules/qemubox.md"
     [[ "$(stat -c %a "$dir/home/.gemini/antigravity-cli/settings.json")" = 600 ]]
     [[ "$(jq -c . "$dir/home/.gemini/antigravity-cli/settings.json")" = \
-        '{"modelProvider":"gemini","showFeedbackSurvey":false}' ]]
+        '{"showFeedbackSurvey":false,"toolPermission":"always-proceed"}' ]]
     [[ "$(jq -c '[.kronael, .other]' \
         "$dir/home/.gemini/config/hooks.json")" = \
         '[{"Stop":[]},{"Stop":[]}]' ]]
@@ -148,6 +148,9 @@ guest_home_test() {
     rm "$dir/mounts.bridge"
     mkdir -p "$dir/untrusted/.claude/hooks"
     cp "$dir/home/.claude/hooks/agy-hooks.json" "$dir/untrusted/.claude/hooks/"
+    mkdir -p "$dir/untrusted/.gemini/antigravity-cli"
+    printf '{"modelProvider":"gemini"}\n' \
+        > "$dir/untrusted/.gemini/antigravity-cli/settings.json"
     username=guest user_uid=$(id -u) user_gid=$(id -g) \
         home_dir="$dir/untrusted" mode=untrusted bash -e "$dir/home-init"
     [[ ! -e "$dir/untrusted/.claude/sessions" ]]
@@ -159,8 +162,11 @@ guest_home_test() {
     grep -Fxq 'guest guidance' "$dir/etc/qemubox/AGENTS.md"
     [[ "$(jq -r '.model // "none"' \
         "$dir/untrusted/.gemini/antigravity-cli/settings.json")" = none ]]
-    [[ "$(jq -r .modelProvider \
-        "$dir/untrusted/.gemini/antigravity-cli/settings.json")" = gemini ]]
+    [[ "$(jq -r '.modelProvider // "none"' \
+        "$dir/untrusted/.gemini/antigravity-cli/settings.json")" = none ]]
+    [[ "$(jq -r .toolPermission \
+        "$dir/untrusted/.gemini/antigravity-cli/settings.json")" = \
+        always-proceed ]]
     mkdir -p "$dir/rohome/.gemini/config"
     chmod 555 "$dir/rohome/.gemini/config"
     local warned
@@ -176,11 +182,35 @@ guest_home_test() {
     ln -s "$dir/managed/hooks.json" "$dir/linkhome/.gemini/config/hooks.json"
     username=guest user_uid=$(id -u) user_gid=$(id -g) \
         home_dir="$dir/linkhome" mode=trusted bash -e "$dir/home-init"
+    mkdir -p "$dir/linkhome/.gemini/antigravity-cli"
+    printf '{"keep":1,"toolPermission":"ask"}\n' > "$dir/managed/settings.json"
+    rm "$dir/linkhome/.gemini/antigravity-cli/settings.json"
+    ln -s "$dir/managed/settings.json" \
+        "$dir/linkhome/.gemini/antigravity-cli/settings.json"
+    username=guest user_uid=$(id -u) user_gid=$(id -g) \
+        home_dir="$dir/linkhome" mode=trusted bash -e "$dir/home-init"
+    [[ "$(readlink "$dir/linkhome/.gemini/antigravity-cli/settings.json")" = \
+        "$dir/managed/settings.json" ]]
+    [[ "$(jq -c '[.keep, .toolPermission]' "$dir/managed/settings.json")" = \
+        '[1,"always-proceed"]' ]]
+    [[ "$(stat -c %a "$dir/managed/settings.json")" = 600 ]]
+    [[ "$(jq -c 'has("statusLine")' "$dir/managed/settings.json")" = false ]]
+    [[ "$(jq -c 'has("statusLine")' \
+        "$dir/untrusted/.gemini/antigravity-cli/settings.json")" = false ]]
+    mkdir -p "$dir/statushome/.claude/hooks"
+    : > "$dir/statushome/.claude/hooks/statusline.py"
+    username=guest user_uid=$(id -u) user_gid=$(id -g) \
+        home_dir="$dir/statushome" mode=trusted bash -e "$dir/home-init"
+    [[ "$(jq -c .statusLine \
+        "$dir/statushome/.gemini/antigravity-cli/settings.json")" = \
+        '{"type":"command","command":"python3 ~/.claude/hooks/statusline.py"}' ]]
+    [[ "$(jq -c 'has("statusLine")' \
+        "$dir/home/.gemini/antigravity-cli/settings.json")" = false ]]
     [[ "$(readlink "$dir/linkhome/.gemini/config/hooks.json")" = \
         "$dir/managed/hooks.json" ]]
     [[ "$(jq -c '[.kronael, .other]' "$dir/managed/hooks.json")" = \
         '[{"Stop":[]},{"Stop":[]}]' ]]
-    [[ -z "$(ls "$dir/managed" | grep -v '^hooks.json$')" ]]
+    [[ -z "$(ls "$dir/managed" | grep -v '^hooks.json$\|^settings.json$')" ]]
 }
 regression 'guest home shares guidance and history, with private sessions' \
     guest_home_test

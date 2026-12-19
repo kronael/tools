@@ -153,7 +153,7 @@ What it does **not** give you — do **not** run genuinely hostile code here:
   Without either, the path for exfiltration is open.
 - **In-guest agents run with permission checks bypassed**
   (`--dangerously-skip-permissions` / `--dangerously-bypass-approvals-and-sandbox`;
-  Pi and Antigravity keep their own policy)
+  Antigravity through `"toolPermission": "always-proceed"`; Pi keeps its own policy)
   and the guest user has passwordless sudo.
 
 ## Reference
