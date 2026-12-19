@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.5.47] — 20261219
+
+> kronael v0.5.47 — qemubox /tmp no longer runs out of files
+>
+> The guest /tmp tmpfs now allows 2 million files instead of a limit set by the boot RAM.
+>
+> • qemubox — /tmp mounts with a fixed `nr_inodes=2m` instead of the kernel default
+> • qemubox — the default followed boot RAM, so a guest grown by virtio-mem kept a tiny limit
+> • qemubox — run `make install`, then start a new box: an existing box keeps its old base
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.45] — 20261217
 
 > kronael v0.5.45 — diskclean keeps 3 days and removes mutants
