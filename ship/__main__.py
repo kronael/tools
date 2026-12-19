@@ -368,6 +368,16 @@ async def _main(
 
     data_dir = Path(cfg.data_dir)
 
+    # exclusive non-blocking lock: bail if another ship owns this data_dir
+    lock_path = data_dir / "ship.lock"
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    _lock_fd = lock_path.open("w")
+    try:
+        fcntl.flock(_lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        display.error(f"error: ship already running in {cfg.data_dir}")
+        sys.exit(1)
+
     # state detection: implicit continuation / spec-change / fresh
     _auto_cont = False
     _spec_changed = False
@@ -430,16 +440,6 @@ async def _main(
         state = StateManager(cfg.data_dir)
     except RuntimeError as e:
         display.error(f"error: {e}")
-        sys.exit(1)
-
-    # exclusive non-blocking lock: bail if another ship owns this data_dir
-    lock_path = data_dir / "ship.lock"
-    lock_path.parent.mkdir(parents=True, exist_ok=True)
-    _lock_fd = lock_path.open("w")
-    try:
-        fcntl.flock(_lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        display.error(f"error: ship already running in {cfg.data_dir}")
         sys.exit(1)
 
     try:

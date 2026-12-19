@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import fcntl
 import json
 import subprocess
 from pathlib import Path
@@ -1989,3 +1990,17 @@ def test_cli_inline_run_keeps_per_spec_state(tmp_path, monkeypatch):
         CliRunner().invoke(run, ["add a health check endpoint"])
 
     assert (per_spec / "tasks.json").read_text() == "[]"
+
+
+def test_cli_held_lock_blocks_before_state_wipe(tmp_path, monkeypatch):
+    spec = _setup_run(tmp_path, monkeypatch)
+    _seed_pending_run(tmp_path, spec, _two_tasks())
+    lock = (tmp_path / "data" / "ship.lock").open("w")
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    with lock:
+        result = CliRunner().invoke(run, ["-f", str(spec)])
+
+    assert result.exit_code == 1, result.output
+    assert "ship already running" in result.output
+    assert (tmp_path / "data" / "tasks.json").exists()
