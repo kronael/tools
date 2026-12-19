@@ -901,6 +901,15 @@
   body naming either is refused with the wrong reason. **Proposal:** skip a
   match inside backticks. No test yet.
 
+- **GH-LINT-MARKETING-REFUSES-DOMAIN-TERMS** (LOW, hooks) — PROPOSAL, found
+  2026-12-19, red team. `MARKETING` in `hooks/gh_text_lint.py:63-66` refuses
+  "leverage" and "robust" even as domain terms: a body saying "Cap position
+  leverage at 3x" or "fit with a robust regression" fails with `marketing word`,
+  and the rewrite names the concept wrongly ("margin multiple"). **Options:**
+  (a) drop `leverag\w*` and `robust` from the list; (b) skip a match inside
+  backticks, as GH-LINT-FLAGS-RANGES-AND-FLAG-NAMES proposes, which still
+  refuses a plain domain word. The word-list choice is the owner's. No test yet.
+
 - **PRETOOL-IMPORTS-OUTSIDE-SUPPRESS** (LOW, hooks) — CONFIRMED at HEAD
   2026-10-08. `hooks/pretool_nudge.py:16-17` imports `gh_text_lint` and
   `lib.state` at module level, outside the `suppress(Exception)` around
