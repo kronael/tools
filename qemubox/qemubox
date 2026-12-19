@@ -1078,6 +1078,9 @@ build_base() (
         "${docker_cmd[@]}" rm "$container" >/dev/null || return
         container=""
     }
+    publish_file() {
+        printf '%s\n' "$2" > "$1.tmp" && mv "$1.tmp" "$1"
+    }
     cleanup_image() {
         rc=$?
         trap - EXIT
@@ -1140,13 +1143,10 @@ build_base() (
             tar -xp --no-same-owner --exclude=.dockerenv \
                 --exclude=./.dockerenv -C "$base/rootfs" || exit
         remove_container || exit
-        printf 'complete\n' > "$base/exported.tmp" || exit
-        mv "$base/exported.tmp" "$base/exported" || exit
+        publish_file "$base/exported" complete || exit
     fi
-    printf '%s\n' "$kernel_id" > "$ROOT/base/kernel/current.tmp" || exit
-    mv "$ROOT/base/kernel/current.tmp" "$ROOT/base/kernel/current" || exit
-    printf '%s\n' "$image_id" > "$ROOT/base/current.tmp" || exit
-    mv "$ROOT/base/current.tmp" "$ROOT/base/current" || exit
+    publish_file "$ROOT/base/kernel/current" "$kernel_id" || exit
+    publish_file "$ROOT/base/current" "$image_id" || exit
     note "base ready: $base/rootfs"
 )
 
