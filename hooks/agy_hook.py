@@ -169,7 +169,7 @@ def pre_invocation(data: dict[str, Any]) -> dict | None:
             payload['hook_event_name'] = 'SubagentStart'
             targets = ['prompt_nudge']
         else:
-            targets = ['local', 'prompt_nudge']
+            targets = ['local', 'prompt_nudge', 'memory_nudge']
         parts += [context(run(t, payload)) for t in targets]
     text = '\n\n'.join(p for p in parts if p)
     return {'injectSteps': [{'systemMessage': {'systemMessage': text}}]} if text else None

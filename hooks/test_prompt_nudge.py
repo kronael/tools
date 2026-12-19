@@ -42,6 +42,9 @@ def test_code_does_not_route_to_codex() -> None:
         ('ask codex for a second opinion', '/dispatch'),
         ('use opus for a second opinion', '/dispatch'),
         ('ask Sol for a second opinion', '/dispatch'),
+        ('/neon review this plan', '/dispatch'),
+        ('@helium list the call sites', '/dispatch'),
+        ('/carbon audit this change', '/dispatch'),
         ('ask codex about this design', '/codex'),
         ('use claude for this task', '/claude'),
         ('ask agy about this design', '/agy'),
@@ -164,6 +167,8 @@ def test_every_route_names_a_bundled_skill(pytestconfig) -> None:
         'cd /claude',
         '/terra/data contains files',
         'sol configuration',
+        'replace the neon sign colors',
+        'carbon copy the list',
     ],
 )
 def test_model_like_names_and_paths_do_not_route(prompt) -> None:

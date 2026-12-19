@@ -10,6 +10,7 @@ import pytest
 from agy_hook import agy_skips_prompts
 from agy_hook import main
 from agy_hook import normalize
+from memory_nudge import NUDGE_TEXT
 from prompt_nudge import SOLVE_NUDGE
 from prompt_nudge import SUBAGENT_NUDGE
 
@@ -28,6 +29,7 @@ def sandbox(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, pytestconfig) -> No
     targets = {
         'local': ['python3', str(hooks / 'local.py')],
         'prompt_nudge': ['python3', str(hooks / 'prompt_nudge.py')],
+        'memory_nudge': ['python3', str(hooks / 'memory_nudge.py')],
         'pretool_nudge': ['python3', str(hooks / 'pretool_nudge.py')],
         'post_tool_nudge': ['bash', str(hooks / 'post_tool_nudge.sh')],
         'stop': ['python3', str(hooks / 'stop.py')],
@@ -75,6 +77,26 @@ def test_subagent_invocation_gets_subagent_nudge(monkeypatch, capsys, tmp_path) 
     text = injected(out)
     assert SUBAGENT_NUDGE in text
     assert SOLVE_NUDGE not in text
+
+
+def test_fourth_top_level_invocation_zero_injects_the_memory_nudge(
+    monkeypatch, capsys, tmp_path
+) -> None:
+    for _ in range(3):
+        out = fire(monkeypatch, capsys, tmp_path, 'PreInvocation', invocationNum=0)
+        assert NUDGE_TEXT not in json.dumps(out)
+    out = fire(monkeypatch, capsys, tmp_path, 'PreInvocation', invocationNum=0)
+    assert NUDGE_TEXT in injected(out)
+
+
+def test_subagent_invocation_zero_never_injects_the_memory_nudge(
+    monkeypatch, capsys, tmp_path
+) -> None:
+    for _ in range(5):
+        out = fire(
+            monkeypatch, capsys, tmp_path, 'PreInvocation', invocationNum=0, conversationId='sub'
+        )
+        assert NUDGE_TEXT not in json.dumps(out)
 
 
 def test_unsafe_command_is_denied(monkeypatch, capsys, tmp_path) -> None:
@@ -575,7 +597,7 @@ def step(text: str) -> dict:
     return {'injectSteps': [{'systemMessage': {'systemMessage': text}}]}
 
 
-def test_pre_invocation_first_turn_runs_local_then_prompt_nudge(monkeypatch) -> None:
+def test_pre_invocation_first_turn_runs_local_prompt_and_memory_nudge(monkeypatch) -> None:
     fake = FakeRun({'local': say('L'), 'prompt_nudge': say('P')})
     monkeypatch.setattr(agy_hook, 'run', fake)
     data = {'invocationNum': 0, 'conversationId': 'c', 'lastUserInput': 'hi'}
@@ -584,6 +606,7 @@ def test_pre_invocation_first_turn_runs_local_then_prompt_nudge(monkeypatch) -> 
     assert [(t, p['hook_event_name'], s) for t, p, s in fake.calls] == [
         ('local', 'UserPromptSubmit', False),
         ('prompt_nudge', 'UserPromptSubmit', False),
+        ('memory_nudge', 'UserPromptSubmit', False),
     ]
     assert fake.calls[0][1]['prompt'] == 'hi'
 
@@ -596,7 +619,7 @@ def test_pre_invocation_root_conversation_is_not_a_subagent(monkeypatch, root) -
     if root:
         data['rootConversationId'] = root
     assert agy_hook.pre_invocation(data) is None
-    assert [t for t, _, _ in fake.calls] == ['local', 'prompt_nudge']
+    assert [t for t, _, _ in fake.calls] == ['local', 'prompt_nudge', 'memory_nudge']
 
 
 def test_pre_invocation_subagent_runs_only_the_prompt_nudge(monkeypatch) -> None:

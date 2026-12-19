@@ -14,6 +14,25 @@
             "command": "python3 ~/.claude/hooks/codex_hook.py UserPromptSubmit prompt_nudge",
             "timeout": 5,
             "statusMessage": "Checking Kronael prompt nudges"
+          },
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/codex_hook.py UserPromptSubmit memory_nudge",
+            "timeout": 5,
+            "statusMessage": "Checking Kronael memory nudge"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "^compact$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/codex_hook.py SessionStart memory_nudge",
+            "timeout": 5,
+            "statusMessage": "Checking Kronael memory nudge"
           }
         ]
       }
