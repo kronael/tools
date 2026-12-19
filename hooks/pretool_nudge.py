@@ -32,15 +32,21 @@ TOOLS_OF_INTEREST = frozenset({'Read', 'Edit', 'Write', 'NotebookEdit', 'MultiEd
 COMMAND_TOOLS = frozenset({'Bash', 'exec_command'})
 SETTINGS_PATH = '~/.claude/settings.json'
 UNSAFE_COMMAND_PATTERNS = (
-    (r'(?<!\S)git\s+reset\s+--hard\b', 'git reset --hard'),
-    (r'(?<!\S)git\s+add\s+(?:-A|--all)\b', 'broad git add'),
-    (r'(?<!\S)git\s+commit\b[^\n;|&]*\s--amend\b', 'git commit --amend'),
-    (r'(?<!\S)git\s+commit\b[^\n;|&]*\s--no-verify\b', 'git commit --no-verify'),
-    (r'(?<!\S)git\s+commit\b[\s\S]*(?i:co-authored-by)', 'Co-Authored-By trailer'),
-    (r'(?<!\S)git\s+merge\b[^\n;|&]*\s--squash\b', 'git merge --squash'),
-    (r'(?<!\S)git\s+rebase\b[^\n;|&]*\s(?:-i|--interactive)\b', 'git rebase -i'),
-    (r'(?<!\S)git\s+(?:checkout|switch)\b[^\n;|&]*\s-[bBcC]\b', 'git branch creation'),
-    (r'(?<!\S)git\s+worktree\s+add\b(?![^\n;|&]*--detach)', 'git worktree add without --detach'),
+    (r'(?<!\S)git\s+(?:-C\s+\S+\s+)?reset\s+--hard\b', 'git reset --hard'),
+    (r'(?<!\S)git\s+(?:-C\s+\S+\s+)?add\s+(?:-A|--all)\b', 'broad git add'),
+    (r'(?<!\S)git\s+(?:-C\s+\S+\s+)?commit\b[^\n;|&]*\s--amend\b', 'git commit --amend'),
+    (r'(?<!\S)git\s+(?:-C\s+\S+\s+)?commit\b[^\n;|&]*\s--no-verify\b', 'git commit --no-verify'),
+    (r'(?<!\S)git\s+(?:-C\s+\S+\s+)?commit\b[\s\S]*(?i:co-authored-by)', 'Co-Authored-By trailer'),
+    (r'(?<!\S)git\s+(?:-C\s+\S+\s+)?merge\b[^\n;|&]*\s--squash\b', 'git merge --squash'),
+    (r'(?<!\S)git\s+(?:-C\s+\S+\s+)?rebase\b[^\n;|&]*\s(?:-i|--interactive)\b', 'git rebase -i'),
+    (
+        r'(?<!\S)git\s+(?:-C\s+\S+\s+)?(?:checkout|switch)\b[^\n;|&]*\s-[bBcC]\b',
+        'git branch creation',
+    ),
+    (
+        r'(?<!\S)git\s+(?:-C\s+\S+\s+)?worktree\s+add\b(?![^\n;|&]*--detach)',
+        'git worktree add without --detach',
+    ),
     (r'(?<!\S)git\s+(?:-C\s+\S+\s+)?remote\s+(?:add|set-url)\b[^\n;|&]*https://', 'HTTPS remote'),
     (r'(?<!\S)git\s+(?:-C\s+\S+\s+)?config[^\n;|&]*\sremote\.\S+url\s+\S*https://', 'HTTPS remote'),
     (r'(?<!\S)killall\b', 'killall'),

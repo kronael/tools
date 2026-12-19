@@ -203,6 +203,15 @@ BLOCK_CASES = [
     'cd /repo && git remote set-url origin https://github.com/owner/repo',
     'git -C /repo remote add fork "https://github.com/owner/repo.git"',
     'git config remote.origin.pushurl https://github.com/owner/repo.git',
+    'git -C /repo reset --hard origin/master',
+    'git -C /repo add -A',
+    'git -C /repo commit --amend --no-edit',
+    'git -C /repo commit -m x --no-verify',
+    'git -C /repo merge --squash feature',
+    'git -C /repo rebase -i HEAD~3',
+    'git -C /repo checkout -b feature',
+    'git -C /repo switch -c feature',
+    'git -C /repo worktree add ../x origin/master',
     'killall node',
     'rm -rf tmp/build',
     'rm -fr tmp/build',
@@ -220,6 +229,9 @@ NONBLOCK_CASES = [
     'git remote set-url origin git@github.com:owner/repo.git',
     'git config --get remote.origin.url && curl https://example.test',
     'git status',
+    'git -C /repo status',
+    'git -C /repo log',
+    'git -C /repo worktree add --detach ../x origin/master',
 ]
 
 
