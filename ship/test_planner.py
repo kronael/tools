@@ -2038,3 +2038,20 @@ def test_cli_full_run_exits_1_when_every_task_failed(tmp_path, monkeypatch):
 
     assert result.exit_code == 1, result.output
     assert "done. 0/1 completed, 1 failed" in result.output
+
+
+@pytest.mark.asyncio
+async def test_refiner_prompt_carries_progress_from_data_dir(config):
+    state = StateManager(config.data_dir)
+    await state.add_task(
+        Task(id="a", description="build x", files=[], status=TaskStatus.COMPLETED)
+    )
+    progress = Path(config.data_dir) / "PROGRESS.md"
+    progress.write_text("- judge: VERDICT-MARKER\n")
+    judge = _halting_judge(config, state)
+    execute = AsyncMock(return_value="<tasks></tasks>")
+
+    with patch.object(judge.refiner.codex, "execute", execute):
+        await judge.refiner.refine()
+
+    assert "VERDICT-MARKER" in execute.call_args.args[0]

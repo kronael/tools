@@ -71,6 +71,7 @@ class Judge:
             state,
             project_context,
             verbosity=cfg.verbosity,
+            progress_path=progress_path,
         )
         self.replanner = Replanner(
             cfg,

@@ -18,8 +18,10 @@ class Refiner:
         state: StateManager,
         project_context: str = "",
         verbosity: int = 1,
+        progress_path: str = "PROGRESS.md",
     ):
         self.state = state
+        self.progress_path = progress_path
         self.project_context = project_context
         self.verbosity = verbosity
         self.codex = CodexClient()
@@ -33,7 +35,7 @@ class Refiner:
             return []
 
         try:
-            progress = Path("PROGRESS.md").read_text()
+            progress = Path(self.progress_path).read_text()
         except OSError:
             progress = ""
 
