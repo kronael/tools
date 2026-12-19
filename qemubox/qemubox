@@ -748,8 +748,9 @@ stage_host_cfg() {
 }
 
 qemu_mount_args() {
-    for i in "${!mount_tags[@]}"; do
-        tag="${mount_tags[$i]}"
+    local tag
+    for tag in "${mount_tags[@]}"
+    do
         printf '%s\n' -chardev "socket,id=$tag,path=$tag.sock" \
             -device "vhost-user-fs-pci,queue-size=1024,chardev=$tag,tag=$tag"
     done
@@ -899,8 +900,7 @@ cleanup_box() {
 
 run_qemu() {
     local restrict=",restrict=on" mounts tag deadline kernel_id append
-    local MEM extra boot memory growth=()
-    local mount_tags=()
+    local MEM extra boot memory growth=() mount_tags=()
     name="$(box_name "$1")"
     dir="$(box_dir "$name")"
     {
@@ -918,10 +918,13 @@ run_qemu() {
             'virtio-mem-pci,id=vm0,memdev=vmem,requested-size=0,dynamic-memslots=on,prealloc=off')
     fi
     kernel_id=$(cat "$ROOT/base/kernel/current")
-    deadline=$((SECONDS + ${QEMUBOX_READY_TIMEOUT:-180}))
     while IFS=$'\t' read -r tag _
     do
         mount_tags+=("$tag")
+    done < "$dir/config/mounts"
+    deadline=$((SECONDS + ${QEMUBOX_READY_TIMEOUT:-180}))
+    for tag in "${mount_tags[@]}"
+    do
         until [ -S "$dir/$tag.sock" ]
         do
             [ "$SECONDS" -lt "$deadline" ] || {
@@ -930,7 +933,7 @@ run_qemu() {
             }
             sleep 0.1
         done
-    done < "$dir/config/mounts"
+    done
     mapfile -t mounts < <(qemu_mount_args)
     qemu_acceleration
     [ "$(cat "$dir/net")" = off ] || restrict=""
