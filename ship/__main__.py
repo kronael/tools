@@ -227,6 +227,7 @@ def run(
         raise KeyboardInterrupt()
 
     signal.signal(signal.SIGTERM, _sigterm)
+    signal.signal(signal.SIGHUP, _sigterm)
 
     if check and skip_validation:
         click.echo("error: -k and -s are mutually exclusive", err=True)
@@ -679,8 +680,8 @@ async def _main(
         all_async = [judge_task, *worker_tasks]
 
         loop = asyncio.get_running_loop()
-        loop.add_signal_handler(signal.SIGINT, lambda: [t.cancel() for t in all_async])
-        loop.add_signal_handler(signal.SIGTERM, lambda: [t.cancel() for t in all_async])
+        for sig in signal.SIGINT, signal.SIGTERM, signal.SIGHUP:
+            loop.add_signal_handler(sig, lambda: [t.cancel() for t in all_async])
 
         try:
             await judge_task

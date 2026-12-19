@@ -6,6 +6,7 @@ import asyncio
 import dataclasses
 import fcntl
 import json
+import signal
 import subprocess
 from pathlib import Path
 from unittest.mock import AsyncMock
@@ -2055,3 +2056,19 @@ async def test_refiner_prompt_carries_progress_from_data_dir(config):
         await judge.refiner.refine()
 
     assert "VERDICT-MARKER" in execute.call_args.args[0]
+
+
+def test_cli_handles_sighup_like_sigterm(tmp_path, monkeypatch):
+    spec = _setup_run(tmp_path, monkeypatch)
+    before = signal.getsignal(signal.SIGHUP)
+
+    try:
+        with patch("ship.__main__.Config.load", side_effect=RuntimeError("stop")):
+            CliRunner().invoke(run, [str(spec)])
+        handler = signal.getsignal(signal.SIGHUP)
+        assert handler is signal.getsignal(signal.SIGTERM)
+        with pytest.raises(KeyboardInterrupt):
+            handler(signal.SIGHUP, None)
+    finally:
+        signal.signal(signal.SIGHUP, before)
+        signal.signal(signal.SIGTERM, signal.SIG_DFL)
