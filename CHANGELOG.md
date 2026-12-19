@@ -1,5 +1,18 @@
 # Changelog
 
+## [v0.5.50] — 20261219
+
+> kronael v0.5.50 — qemubox builds in one phase and installs first
+>
+> The qemubox image keeps every tool, builds in fewer layers that clean their own caches, and install copies the launcher first.
+>
+> • qemubox — the image builds in 20 `RUN` steps instead of 32, each clearing its download caches
+> • qemubox — `make install` copies the launcher first, so a failed image build keeps the new launcher
+> • qemubox — the launcher and guest-init drop duplicate flag handling, helpers and shutdown waits
+> • qemubox — run `make -C qemubox install`, then start a new box: an existing box keeps its old base
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.49] — 20261219
 
 > kronael v0.5.49 — live edits carried into the repo
