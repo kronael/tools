@@ -1408,8 +1408,12 @@ cleanup_capture() {
     dir=$(box_dir "$1")
     [[ -f "$dir/capture-stage" ]] || return 0
     IFS= read -r stage < "$dir/capture-stage" || return
-    [[ "${stage##*/}" = .qemubox-capture.???????? &&
-        -d "$stage" && ! -L "$stage" ]] || return 1
+    [[ "${stage##*/}" = .qemubox-capture.???????? ]] || return 1
+    if [[ ! -e "$stage" && ! -L "$stage" ]]; then
+        rm -- "$dir/capture-stage"
+        return 0
+    fi
+    [[ -d "$stage" && ! -L "$stage" ]] || return 1
     rm -f -- "$stage/capture.png" || return
     rmdir -- "$stage" || return
     rm -- "$dir/capture-stage"

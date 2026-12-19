@@ -167,6 +167,13 @@ capture_test() {
     reset_mounts
     stage_capture vm "$fixture/absent-capture"
     [[ "${#mount_tags[@]}" = 0 ]]
+    printf '%s\n' "$fixture/capture-source/.qemubox-capture.gone0000" > "$ROOT/vm/capture-stage"
+    cleanup_capture vm
+    [[ ! -e "$ROOT/vm/capture-stage" ]]
+    printf '%s\n' "$fixture/capture-source/not-a-stage" > "$ROOT/vm/capture-stage"
+    ! cleanup_capture vm
+    [[ -e "$ROOT/vm/capture-stage" ]]
+    rm "$ROOT/vm/capture-stage"
     if QEMUBOX_HOME="$ROOT" bash -c '
         QEMUBOX_LIB=1 source "$1"
         name=vm
