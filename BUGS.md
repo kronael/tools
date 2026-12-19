@@ -1174,6 +1174,22 @@
 
 ## qemubox
 
+- **QEMUBOX-PROJECT-RC-MOUNTS-CREDENTIAL-DIRS** (HIGH, security, needs
+  sign-off) — found 2026-12-19, red-team round. A repo-shipped
+  `.qemuboxrc` line `-v ./../../.config/gh:rw` mounts the host's GitHub
+  credentials read-write on a plain trusted launch: `is_sensitive` refuses
+  only `/`, a top-level dir, `$HOME`, an ancestor or a hidden dir directly in
+  `$HOME`, so `~/.config/*`, `~/.local/*`, `~/.gnupg/private-keys-v1.d` and
+  the qemubox state dir pass. The untrusted repo, not the user, picks the
+  path. **Options:** a project rc `-v` must resolve inside the project tree,
+  or the project rc loses `-v`; both change documented, tested behavior.
+
+- **QEMUBOX-JOIN-IGNORES-H-U** (LOW, usability) — found 2026-12-19,
+  red-team round. Joining a running box with `-H` or `-U` keeps its boot
+  network and trust with no notice; only `-c`, `-m` and `--swap` warn.
+  **Fix:** compare the requested `net`/`trust` with the recorded ones and add
+  one `warnings+=` line.
+
 - **QEMUBOX-MZSH-ON-OLD-IMAGE** (LOW, usability) — found 2026-12-14, release
   audit. A box keeps the image it was created on, so `qemubox mzsh` in a box
   older than `qemubox/mzshrc` starts plain zsh with no message. **Fix:** test
