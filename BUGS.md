@@ -1611,6 +1611,20 @@
   (SHIP-CODE-OUTSIDE-RUFF). **Fix:** there, drop the attribute and its prompt
   section, or have the scheduler honour it. No test yet.
 
+- **SHIP-PROMPT-ARGV-LIMIT** (LOW, design) — PROPOSAL, CONFIRMED 2026-12-19
+  by a run with a fake `claude`. `ship/claude_code.py:130-133` passes the whole
+  prompt as one argv string, and Linux caps one argument at 128 KiB
+  (`MAX_ARG_STRLEN`). The validator and worker prompts embed the full spec
+  text (`ship/validator.py:39-42`, `ship/worker.py:103`), so `ship <dir>` over
+  about 128 KiB of spec text dies with `OSError: [Errno 7] Argument list too
+  long: 'claude'` and a traceback, and a worker hitting it burns its 10
+  retries. Reproduce: eight `.md` files of about 18 KiB in one directory,
+  `ship -k <dir>`. **Options:** (a) send the prompt on stdin, as
+  `ship/codex_cli.py:89-100` does, which changes every call on the daily
+  path; (b) keep. **Default if
+  nothing is decided:** (b). Waits for the owner. Regression test: none
+  until decided.
+
 ## Ruled not a defect
 
 - **CAVEMAN-BUDGET-HAS-NO-HOOK** (LOW, design) — not a defect. No hook
