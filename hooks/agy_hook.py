@@ -167,11 +167,12 @@ def repeats_prompt(session: str, prompt: str) -> bool:
     if not path:
         return False
     try:
-        last = Path(path).read_text(encoding='utf-8')
+        with open(path, encoding='utf-8', newline='') as f:
+            last = f.read()
     except OSError:
         last = None
-    with contextlib.suppress(OSError):
-        Path(path).write_text(prompt, encoding='utf-8')
+    with contextlib.suppress(OSError), open(path, 'w', encoding='utf-8', newline='') as f:
+        f.write(prompt)
     return last == prompt
 
 

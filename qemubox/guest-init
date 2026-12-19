@@ -328,6 +328,8 @@ agy_rule() {
         if [[ "$mode" = trusted && -f "$wisdom" ]]
         then
             agy_rule qemubox-wisdom.md "$wisdom"
+        else
+            runuser -u "$username" -- rm -f "$agy_rules/qemubox-wisdom.md"
         fi
 } || echo 'qemubox-init: agy rule not written' >&2
 agy_merge() {

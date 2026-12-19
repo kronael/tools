@@ -626,6 +626,18 @@
 
 ## Hooks
 
+- **PI-COMPACT-TEXT-MISSES-OVERFLOW-RETRY** (LOW, timing) — found 2026-12-19,
+  release audit. `hooks/pi-claude-hooks/extensions/claude-hooks.ts` queues the
+  compact `SessionStart` text for `before_agent_start`; pi's automatic
+  compaction retries inside the running turn, so that retry runs without the
+  text and the next prompt gets it. **Fix:** deliver the text on the retry.
+
+- **HOOKS-CI-SKIPS-PI-TEST** (LOW, tests) — found 2026-12-19. CI runs
+  `make -C hooks test`, which runs pytest only, so
+  `hooks/pi-claude-hooks/test/compact.test.ts` runs only by hand
+  (`node --test 'test/**/*.test.ts'`). **Fix:** add the node run to the target
+  once CI has node.
+
 - **AGY-HOOK-USES-EVENT-CWD** (LOW, correctness) — found 2026-12-13, release
   audit. `hooks/agy_hook.py` `normalize` takes the event's directory, and
   `skills/recall-memories/recall.py` gives every agy call the first workspace
@@ -1171,6 +1183,12 @@
   place of `--force`, as in `ship/Makefile`. No test — ops.
 
 ## qemubox
+
+- **QEMUBOX-BOX-NOTE-PAST-24000-BYTES** (LOW, correctness) — found
+  2026-12-19. `qemubox/guest-init` writes the box note as its own agy rule; agy
+  cuts a rule at 24,000 bytes, and the note grows with the mount list, so a very
+  long list loses its last lines in agy. **Fix:** split the mount list into its
+  own rule or shorten it.
 
 - **QEMUBOX-MZSH-ON-OLD-IMAGE** (LOW, usability) — found 2026-12-14, release
   audit. A box keeps the image it was created on, so `qemubox mzsh` in a box
