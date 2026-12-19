@@ -104,11 +104,17 @@ Targets: `miri`, `test-san`, `fuzz`, `mutants`.
   - NEVER run bare `mutmut run` on a package — ALWAYS the script: mutmut 3
     takes no scope on its command line, and generating every mutant of a large
     `source_paths` ran past a 6 GB cgroup.
+  - ALWAYS run one mutation run per host at a time. Each run copies its
+    source tree to `mutants/`, so parallel runs fill the disk. The script
+    takes a lock in the temp directory, and a second run waits for it. ALWAYS
+    run `df -h` before a run, and remove the previous run's worktree first.
+  - NEVER add a symlink so that a test finds a file outside `source_paths`.
+    mutmut follows the link into `mutants/`, and a link to `.` copies
+    forever. ALWAYS list the file in `also_copy`, or deselect the test.
   - ALWAYS delete a `mutants/` a killed run left in the tree, once no mutmut
     process runs there: `find <component dir>/mutants -depth -delete`. This
     rule is the owner's standing delete order for WISDOM § Shell; `diskclean`
-    removes the stale ones. NEVER put a symlink to a parent directory under a
-    path mutmut copies: the copy follows it until the disk is full.
+    removes the stale ones.
   - ALWAYS settle each survivor as a test that fails with the mutant's diff
     applied, or as `equivalent` with the reason no input tells it apart, named
     in the closing report. NEVER a bare `# pragma: no mutate`.
