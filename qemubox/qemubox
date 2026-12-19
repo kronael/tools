@@ -730,7 +730,8 @@ stage_host_cfg() {
     mkdir -p "$cfg/.gnupg"
     chmod 700 "$cfg"
     for rel in "${host_cfg_files[@]}"; do
-        if [ -f "$HOME/$rel" ]; then
+        if [ -f "$HOME/$rel" ] && { [ "$rel" != .claude/CLAUDE.md ] || [ ! -L "$HOME/$rel" ]; }
+        then
             mkdir -p "$(dirname -- "$cfg/$rel")"
             cp -pL "$HOME/$rel" "$cfg/$rel"
         else
