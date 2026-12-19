@@ -265,7 +265,7 @@ class ClaudeCodeClient:
                     session_id=session_id,
                 )
 
-        if proc.returncode != 0:
+        if failed:
             error = stderr_text or result_text or f"exit {proc.returncode}"
             self._trace(
                 len(prompt),

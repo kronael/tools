@@ -2004,3 +2004,13 @@ def test_cli_held_lock_blocks_before_state_wipe(tmp_path, monkeypatch):
     assert result.exit_code == 1, result.output
     assert "ship already running" in result.output
     assert (tmp_path / "data" / "tasks.json").exists()
+
+
+@pytest.mark.asyncio
+async def test_error_result_on_exit_zero_raises_claude_error():
+    fake = _failed_result("API Error: 500 internal server error", returncode=0)
+
+    with patch("asyncio.create_subprocess_exec", return_value=fake):
+        with pytest.raises(ClaudeError, match="API Error: 500"):
+            await ClaudeCodeClient().execute("test")
+
