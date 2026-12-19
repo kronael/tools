@@ -2014,3 +2014,27 @@ async def test_error_result_on_exit_zero_raises_claude_error():
         with pytest.raises(ClaudeError, match="API Error: 500"):
             await ClaudeCodeClient().execute("test")
 
+
+def test_cli_full_run_exits_1_when_every_task_failed(tmp_path, monkeypatch):
+    spec = _setup_run(tmp_path, monkeypatch)
+    _seed_pending_run(tmp_path, spec, _two_tasks()[:1])
+
+    def respond(role, prompt):
+        reply = "<tasks></tasks>"
+        if role.startswith("worker"):
+            reply = "<status>partial</status>"
+        return FakeProcess([_result_line(reply)])
+
+    def fast_judge(*args, **kwargs):
+        return Judge(*args, poll_seconds=0.01, **kwargs)
+
+    spawn, _ = _spawn_claude(respond)
+
+    with (
+        patch("asyncio.create_subprocess_exec", side_effect=spawn),
+        patch("ship.__main__.Judge", side_effect=fast_judge),
+    ):
+        result = CliRunner().invoke(run, [str(spec)])
+
+    assert result.exit_code == 1, result.output
+    assert "done. 0/1 completed, 1 failed" in result.output

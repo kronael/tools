@@ -721,6 +721,8 @@ async def _main(
         )
         if halted is None:
             display.event(f"done. {counts}")
+            if failed > 0:
+                sys.exit(1)
             return
         logging.info(f"stopped ({halted.code}): {halted.reason}")
         stopped = f"stopped: {halted.reason}. {counts}; run again to continue"
