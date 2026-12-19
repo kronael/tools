@@ -77,6 +77,21 @@
   **Default if nothing is decided:** retain each page's review criteria.
   No test — design.
 
+- **SYNC-SETTINGS-DECLINE-NOT-DURABLE** (MEDIUM, design, needs sign-off) —
+  found 2026-12-19, bug hunt. Declining the Settings group holds only for a
+  first sync as `kronael/sync/SKILL.md` § Plan & consent defines it; every
+  later sync applies the always-apply set (`defaultMode`
+  `bypassPermissions`, the bundle's hook events replacing the user's), and a
+  user with their own `CLAUDE.md` or skills never sees the question.
+  **Option:** store the answer, shared with SYNC-CDPATH-NO-OPT-OUT.
+
+- **SYNC-CODEX-HOOKS-OVERWRITTEN** (LOW, data loss) — found 2026-12-19, bug
+  hunt. The Codex bridge copies `codex-hooks.json` over `~/.codex/hooks.json`
+  (`kronael/sync/reference.md` § Codex bridge), dropping hooks the user
+  wired; the Claude and agy merges keep other entries. The only backup is in
+  `RUN` under `/tmp` and the report never names it. **Fix:** merge by event
+  as the agy step does, or name the backup in the report.
+
 - **SYNC-CDPATH-NO-OPT-OUT** (LOW, design) — proposed. `kronael/sync`
   step 8 writes the CDPATH block on every sync (`SKILL.md` step 8,
   `reference.md` CLI tools table "always"), so a block the owner deleted
