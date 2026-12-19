@@ -85,7 +85,8 @@ Only directories present at launch are overmounted.
 `-B` backs them with the guest disk, keyed by canonical path. Without `-B`
 they are backed by directories under `/tmp/qemubox-builds`, keyed the same way.
 
-`/tmp` is a tmpfs capped at 75% of guest RAM and active guest swap combined.
+`/tmp` is a tmpfs capped at 75% of guest RAM and active guest swap combined,
+with a fixed 2m (2,097,152) inodes.
 Without `-B`, the build directories, `/tmp/cargo-target` and every other file
 in `/tmp` share that cap. A full `/tmp` fails with ENOSPC.
 Process memory also needs RAM or swap, so the cap does not prevent every OOM.
