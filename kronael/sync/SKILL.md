@@ -155,11 +155,12 @@ Later syncs skip the questionnaire and apply step 5's always-apply set. ALWAYS c
    `reference.md` § Codex bridge, after copying
    `~/.codex/{AGENTS.md,AGENTS.override.md,config.toml,hooks.json}` into `RUN`.
    On any other sync with the Kronael block in `~/.codex/AGENTS.md`, ALWAYS
-   run its Global guidance script after that copy.
+   run its Global guidance script and copy `codex-hooks.json` →
+   `~/.codex/hooks.json` after that copy: hooks the bundle adds reach Codex.
    NEVER write the Kronael block into `~/.claude/CLAUDE.md`.
-   Completion criterion: the script printed `wisdom in block`; for the whole
-   bridge also the symlinks resolve and `~/.codex/hooks.json` equals
-   `codex-hooks.json`. Parsed as TOML, `~/.codex/config.toml` holds every
+   Completion criterion: the script printed `wisdom in block` and
+   `~/.codex/hooks.json` equals `codex-hooks.json`; for the whole bridge also
+   the symlinks resolve. Parsed as TOML, `~/.codex/config.toml` holds every
    `$SRC/codex/config.toml` value and `project_doc_max_bytes` ≥ 65536.
    Configuration alone does not prove tool exposure.
 

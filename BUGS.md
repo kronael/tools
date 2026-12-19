@@ -611,15 +611,6 @@
   [schema](https://developers.openai.com/codex/config-schema.json),
   [built-in items](https://developers.openai.com/codex/cli/slash-commands#configure-footer-items-with-statusline).
 
-- **CODEX-HOOKS-STALE-AFTER-NON-CODEX-SYNC** (MEDIUM, sync) — owner
-  decision, no test — procedure. `kronael/sync/SKILL.md` step 6 runs the full
-  Codex bridge only from Codex or on request; any other sync refreshes only the
-  global guidance. A Claude or agy sync therefore leaves `~/.codex/hooks.json`
-  without hook entries that `codex-hooks.json` adds, such as the memory nudge
-  registrations. **Options:** (a) refresh `~/.codex/hooks.json` on every sync
-  that finds the Kronael block; (b) keep it Codex-only and say so in the
-  release notes. **Default if nothing is decided:** (b).
-
 - **CODEX-SKILL-SIGIL-AT-VS-DOLLAR** (LOW, docs) — owner decision, no test —
   docs. Codex's own skill instructions say a user names a skill "with
   `$SkillName` or plain text" (the `codex` 0.162.0 binary's prompt text),
