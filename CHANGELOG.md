@@ -1,5 +1,18 @@
 # Changelog
 
+## [v0.5.52] — 20261219
+
+> kronael v0.5.52 — one status line shows every plan
+>
+> The shared status-line script now shows how much of your Claude, Codex and agy plans you have used, in Claude and in agy.
+>
+> • status line — Claude's line adds `cx` Codex and `ag` agy plan use; agy's adds `cl` and `cx`
+> • status line — a window past its reset shows 0%; bad data from one tool drops only its field
+> • pr-draft — a diff cell reads `+added/-removed` with the larger count in bold
+> • py — a local passed on takes the name of the parameter it fills
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.51] — 20261219
 
 > kronael v0.5.51 — agy joins Codex as a full worker
