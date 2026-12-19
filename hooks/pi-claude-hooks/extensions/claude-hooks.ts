@@ -290,6 +290,9 @@ export default function claudeHooks(pi: ExtensionAPI) {
 			trigger,
 			compaction_summary: event.compactionEntry?.summary ?? "",
 		});
+		// Claude Code reports a compaction as SessionStart with source "compact"; pi has no such event.
+		const outcome = await runEvent(ctx, "SessionStart", ["compact"], { source: "compact", model: ctx.model?.id });
+		if (outcome) pendingPromptContext.push(...outcome.context);
 	});
 
 	pi.registerCommand("claude-hooks", {

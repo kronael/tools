@@ -82,19 +82,43 @@ def test_subagent_invocation_gets_subagent_nudge(monkeypatch, capsys, tmp_path) 
 def test_fourth_top_level_invocation_zero_injects_the_memory_nudge(
     monkeypatch, capsys, tmp_path
 ) -> None:
-    for _ in range(3):
-        out = fire(monkeypatch, capsys, tmp_path, 'PreInvocation', invocationNum=0)
+    for i in range(3):
+        out = fire(
+            monkeypatch, capsys, tmp_path, 'PreInvocation', invocationNum=0, lastUserInput=f'p{i}'
+        )
         assert NUDGE_TEXT not in json.dumps(out)
-    out = fire(monkeypatch, capsys, tmp_path, 'PreInvocation', invocationNum=0)
+    out = fire(monkeypatch, capsys, tmp_path, 'PreInvocation', invocationNum=0, lastUserInput='p3')
+    assert NUDGE_TEXT in injected(out)
+
+
+def test_repeated_invocation_zero_for_one_prompt_nudges_and_counts_once(
+    monkeypatch, capsys, tmp_path
+) -> None:
+    first = fire(monkeypatch, capsys, tmp_path, 'PreInvocation', invocationNum=0)
+    assert SOLVE_NUDGE in injected(first)
+    for _ in range(5):
+        assert fire(monkeypatch, capsys, tmp_path, 'PreInvocation', invocationNum=0) is None
+    for i in range(2):
+        out = fire(
+            monkeypatch, capsys, tmp_path, 'PreInvocation', invocationNum=0, lastUserInput=f'p{i}'
+        )
+        assert NUDGE_TEXT not in json.dumps(out)
+    out = fire(monkeypatch, capsys, tmp_path, 'PreInvocation', invocationNum=0, lastUserInput='p2')
     assert NUDGE_TEXT in injected(out)
 
 
 def test_subagent_invocation_zero_never_injects_the_memory_nudge(
     monkeypatch, capsys, tmp_path
 ) -> None:
-    for _ in range(5):
+    for i in range(5):
         out = fire(
-            monkeypatch, capsys, tmp_path, 'PreInvocation', invocationNum=0, conversationId='sub'
+            monkeypatch,
+            capsys,
+            tmp_path,
+            'PreInvocation',
+            invocationNum=0,
+            conversationId='sub',
+            lastUserInput=f'p{i}',
         )
         assert NUDGE_TEXT not in json.dumps(out)
 

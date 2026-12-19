@@ -633,21 +633,6 @@
   the first checkout's project context and is recalled under it. **Fix:** use
   the command's `Cwd` in both. Test: two checkouts, one command in each.
 
-- **PI-MISS-MEMORY-NUDGE** (LOW, coverage) — found 2026-12-13, release
-  audit. pi emits `PostCompact` where the bundle wires `memory_nudge.py` to
-  `SessionStart` with source `compact`, so the compaction recovery text never
-  fires under pi. **Fix:** map pi's compaction to the compact `SessionStart`.
-
-- **AGY-SUBAGENT-REPLY-REPEATS-PROMPT** (LOW, correctness) — found 2026-12-19,
-  live agy 1.5.25 run. When a subagent's reply wakes the parent conversation,
-  agy sends it a `PreInvocation` with `invocationNum` 0 and an unchanged
-  `lastUserInput`. `hooks/agy_hook.py` `pre_invocation` treats every invocation
-  zero as a new user prompt, so `prompt_nudge.py` runs again on the same prompt
-  and the memory nudge's prompt count advances without a typed prompt. Whether
-  `prompt_nudge.py` prints a second nudge is unverified. **Fix:** skip an
-  invocation zero whose conversation and `lastUserInput` match the previous
-  one. Test: two invocation-zero payloads with one prompt give one nudge.
-
 - **AGY-NO-COMPACTION-HOOK** (LOW, design) — open (record only), no test —
   design. The Antigravity CLI 1.5.25 hook event list has no compaction
   event. `hooks/agy_hook.py:143-155` calls `local.py` on the prompt path,
@@ -1186,24 +1171,6 @@
   place of `--force`, as in `ship/Makefile`. No test — ops.
 
 ## qemubox
-
-- **GUEST-INIT-AGY-RULE-PAST-24000-BYTES** (LOW, correctness) — found
-  2026-12-19. `qemubox/guest-init` writes the box note plus the wisdom file as
-  one Antigravity rule, `~/.gemini/config/rules/qemubox.md`. Antigravity cuts a
-  rule file at 24,000 bytes on a line boundary (its rules documentation, size
-  limits). The box note lists every box-only dependency mount, so the file
-  grows with that list; past the cap the end of the wisdom is dropped with no
-  error. **Fix:** write the box note and the wisdom as two rule files. Test: a
-  long box note plus the wisdom both arrive whole in the rule text agy loads.
-
-- **QEMUBOX-DOCKER-CLI-TEST-SIGPIPE** (LOW, tests) — found 2026-12-19.
-  `qemubox/test-image.sh` `docker_cli_test` runs `sed '/^FROM qemubox AS
-  vm/,$d' Dockerfile | grep -qw docker-cli`. The Dockerfile has no `FROM
-  qemubox AS vm` line, so `sed` deletes nothing and writes the whole file;
-  `grep -qw` exits at its first match while `sed` is still writing. Under
-  `test.sh`'s `pipefail` and machine load `sed` dies of SIGPIPE and the test
-  fails: on some full `make test-qemubox` runs on a loaded machine, never in
-  isolation. **Fix:** `grep -qw docker-cli "$here/Dockerfile"`.
 
 - **QEMUBOX-MZSH-ON-OLD-IMAGE** (LOW, usability) — found 2026-12-14, release
   audit. A box keeps the image it was created on, so `qemubox mzsh` in a box

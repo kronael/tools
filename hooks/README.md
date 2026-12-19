@@ -182,7 +182,7 @@ qualifying durable memory only. It does not authorize skill or lint edits or
 prove that learn ran. Codex wires it on `UserPromptSubmit` and on `SessionStart`
 with matcher `^compact$`. agy runs it on invocation zero of each top-level
 turn (the adapter's prompt path) and never for a subagent: agy has no compaction
-event.
+event. Pi's `session_compact` also runs the `SessionStart` hooks that match `compact`.
 Delivery, timing and state: [memory nudge flow](flows.md#memory_nudgepy-sessionstart-compact--userpromptsubmit).
 
 ## Tests

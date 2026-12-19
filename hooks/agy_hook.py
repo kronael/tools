@@ -160,10 +160,27 @@ def translate_pretool(output: dict | None) -> dict | None:
     return {'decision': 'deny', 'reason': reason}
 
 
+def repeats_prompt(session: str, prompt: str) -> bool:
+    """True when invocation zero carries the prompt the conversation last saw: a subagent's
+    reply waking the parent, not a typed prompt. Records the prompt either way."""
+    path = session_state('agy-prompt', session)
+    if not path:
+        return False
+    try:
+        last = Path(path).read_text(encoding='utf-8')
+    except OSError:
+        last = None
+    with contextlib.suppress(OSError):
+        Path(path).write_text(prompt, encoding='utf-8')
+    return last == prompt
+
+
 def pre_invocation(data: dict[str, Any]) -> dict | None:
     session = data.get('conversationId') or 'agy'
     parts = [flush(session)]
-    if data.get('invocationNum') == 0:
+    if data.get('invocationNum') == 0 and not repeats_prompt(
+        session, data.get('lastUserInput') or ''
+    ):
         payload = normalize(data, 'UserPromptSubmit')
         if data.get('rootConversationId') not in (None, session):
             payload['hook_event_name'] = 'SubagentStart'
