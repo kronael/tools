@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.5.53] — 20261219
+
+> kronael v0.5.53 — a shorter status line
+>
+> The status line keeps only weekly plan use, joined by spaces, so it fits on one terminal line.
+>
+> • status line — fields join with one space: `O5.5h c12% w64%→30 09:00 cx w20% ag w75%`
+> • status line — the 5-hour window is gone in Claude, agy and the Codex footer
+> • status line — the weekly reset shows day and time; a payload without a week keeps the saved one
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.52] — 20261219
 
 > kronael v0.5.52 — one status line shows every plan
