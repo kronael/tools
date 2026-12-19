@@ -206,7 +206,7 @@ setup_swap
 read -r memory < /run/qemubox/config/memory
 tmp_kib=$(awk -v memory="$memory" '/^SwapTotal:/ {swap = $2}
     END {print int(3 * (memory * 1024 + swap) / 4)}' /proc/meminfo)
-mount -t tmpfs -o "rw,exec,mode=1777,size=${tmp_kib}k" tmpfs /tmp
+mount -t tmpfs -o "rw,exec,mode=1777,size=${tmp_kib}k,nr_inodes=2m" tmpfs /tmp
 install -d -o "$user_uid" -g "$user_gid" /tmp/cargo-target
 mode=untrusted
 while IFS=$'\t' read -r tag src dest access

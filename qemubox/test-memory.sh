@@ -148,16 +148,16 @@ guest_tmp_size_test() {
     echo 24576 > "$dir/memory"
     printf 'MemTotal: 1048576 kB\nSwapTotal: 4194304 kB\n' > "$dir/meminfo"
     [[ "$(bash -e "$dir/tmp-init")" = \
-        '-t tmpfs -o rw,exec,mode=1777,size=22020096k tmpfs /tmp' ]]
+        '-t tmpfs -o rw,exec,mode=1777,size=22020096k,nr_inodes=2m tmpfs /tmp' ]]
     echo 2177 > "$dir/memory"
     printf 'MemTotal: 1048577 kB\nSwapTotal: 0 kB\n' > "$dir/meminfo"
     [[ "$(bash -e "$dir/tmp-init")" = \
-        '-t tmpfs -o rw,exec,mode=1777,size=1671936k tmpfs /tmp' ]]
+        '-t tmpfs -o rw,exec,mode=1777,size=1671936k,nr_inodes=2m tmpfs /tmp' ]]
     echo 768 > "$dir/memory"
     [[ "$(bash -e "$dir/tmp-init")" = \
-        '-t tmpfs -o rw,exec,mode=1777,size=589824k tmpfs /tmp' ]]
+        '-t tmpfs -o rw,exec,mode=1777,size=589824k,nr_inodes=2m tmpfs /tmp' ]]
 }
-regression 'tmpfs uses configured RAM and active swap before growth in whole KiB' \
+regression 'tmpfs uses configured RAM and active swap before growth in whole KiB, 2m inodes' \
     guest_tmp_size_test
 
 guest_reclaim_test() {
