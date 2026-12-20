@@ -1,5 +1,22 @@
 # Changelog
 
+## [v0.5.58] — 20261220
+
+> kronael v0.5.58 — fixes from ten bug-hunt rounds
+>
+> Ten adversarial rounds over every tool and skill. Each fix has a repro; the redesigns wait in BUGS.md for sign-off.
+>
+> • qemubox — `ls` shows each box's main mount; `agents` in a box shell opens the agent view (rebuild the base)
+> • qemubox — a symlinked `~/.claude/CLAUDE.md` is no longer staged; a stale capture record no longer blocks a launch
+> • hooks — `git -C <dir>` no longer bypasses the git bans; `git -C … push` and `rip master` to the default head ask first
+> • rig — a bare `rip` without a terminal refuses to guess the branch
+> • ship — wipes only its own files, locks before reading state, exits 1 on a failed task, handles SIGHUP
+> • sync — the merge script sets its path; symlinked settings and `~/.claude.json` stay links
+> • kvs — `ls` lists keys with characters above U+FFFF
+> • skills — the squash force push carries the gh credential; merge § 0b finds its boundary after main moves
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.57] — 20261220
 
 > kronael v0.5.57 — weekday in the status line
