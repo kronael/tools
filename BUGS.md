@@ -1136,6 +1136,18 @@
   unrewritten HTTPS URL in the same setup, so the push side needs
   `git remote get-url --push` against a remote set to the URL.
 
+- **CLAUDE-SKILL-VS-SHIP-CLI-TOKEN-SCRAPE** (LOW, design) — owner decision.
+  `skills/claude/SKILL.md` says NEVER scrape a parent process's environment
+  for tokens; `skills/ship/cli.md` allows reading `/proc/$CLAUDE_PID/environ`
+  with the owner's OK to launch `claude -p` workers. The two order opposite
+  actions for one step. **Options:** (a) drop the ship exception; (b) name
+  it in the claude skill.
+- **GH-COMMENT-CLEAR-PENDING-DELETES-HUMAN-DRAFT** (LOW, design, not reproduced
+  live) — owner decision. `skills/gh-comment/SKILL.md` deletes any pending
+  review before posting; GitHub keeps one pending review per user per PR and
+  the agent posts with the owner's token, so a review the owner drafts in the
+  web UI is deleted with no prompt. **Options:** (a) list the pending review's
+  comments and ask before deleting one this task did not create; (b) keep it.
 - **UDFIX-CUTS-WALL-AT-MISDRAWN-CORNER** (LOW, design) — owner decision.
   `udfix/main.go` rewrites cells in place, row by row, so where two
   neighbouring glyphs disagree the one scanned first wins. A box whose bottom
