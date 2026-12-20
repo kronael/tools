@@ -120,8 +120,11 @@ class Model(Protocol):
         *,
         schema: dict[str, object] | None = None,
         reasoning_effort: ReasoningEffort = None,
+        prepared: tuple[str, str] | None = None,
     ) -> Reply:
         """Start one child; the caller owns deadlines, budgets and history.
+
+        `prepared` is the `prepare_messages` result, when the caller has it.
 
         ProviderError marks an unavailable or invalid result. RequestError marks
         invalid options or authentication. RefusalError marks explicit refusal.

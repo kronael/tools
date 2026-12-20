@@ -156,7 +156,7 @@ def make_chat(tmp_path):
 @pytest.fixture
 def clock(monkeypatch):
     clock = Clock()
-    monkeypatch.setattr(limits, 'time_ns', clock.time_ns)
+    monkeypatch.setattr(limits, 'monotonic_ns', clock.time_ns)
     monkeypatch.setattr(limits.asyncio, 'sleep', clock.sleep)
     return clock
 

@@ -27,6 +27,11 @@ def main():
         'cwd': os.getcwd(),
         'files': os.listdir(),
         'file_data': {name: Path(name).read_bytes().hex() for name in os.listdir()},
+        'system_file': (
+            Path(sys.argv[sys.argv.index('--system-prompt-file') + 1]).read_text()
+            if '--system-prompt-file' in sys.argv
+            else None
+        ),
         'pid': os.getpid(),
     }
     with (home / 'calls.jl').open('a') as stream:

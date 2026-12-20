@@ -127,9 +127,12 @@ The response contains the answer in `choices[0].message.content`.
 providers are not in cooldown, or 503 with an `unready` list. Readiness does not
 test credentials or provider connectivity.
 
-The endpoint accepts SDK-valid system, developer, user, assistant, tool and
-function messages. It supports `reasoning_effort` and, for Claude only,
-`max_tokens`. The pinned Claude CLI accepts `low`, `medium`, `high`, `xhigh`
+The endpoint accepts system, developer, user, assistant, tool and function
+messages that carry text or image content. It does not implement tool calling:
+a message without content, such as an assistant message that has only
+`tool_calls`, gets a 400 error, and tool-call fields (`tool_calls`,
+`tool_call_id`, `name`) on a message that has content are ignored. It
+supports `reasoning_effort` and, for Claude only, `max_tokens`. The pinned Claude CLI accepts `low`, `medium`, `high`, `xhigh`
 and `max`. It falls back to its default for `none` and `minimal`. Supported
 efforts also depend on the model and provider.
 

@@ -22,8 +22,24 @@ async def test_system_message_replaces_the_cli_default(fake_claude, fake_codex, 
     expected = system if system and system.strip() else 'Respond to the user request.'
     if provider == 'claude':
         args = call['argv']
-        assert args[args.index('--system-prompt') + 1] == expected
+        assert '--system-prompt' not in args
+        assert call['system_file'] == expected
         assert '--append-system-prompt' not in args
     else:
         assert call['instructions'] == expected
         assert not any(arg.startswith('developer_instructions=') for arg in call['argv'])
+
+
+async def test_claude_long_system_prompt_goes_in_a_file_and_the_file_is_removed(
+    fake_claude, tmp_path
+):
+    system = 'x' * 200_000
+    await Claude('sonnet', 'test-oauth', temp_dir=tmp_path).query(
+        [ChatMessage(Role.SYSTEM, system), ChatMessage(Role.USER, 'hello')]
+    )
+    (call,) = fake_claude.read_calls()
+    args = call['argv']
+    assert system not in args
+    assert max(map(len, args)) < 4096
+    assert call['system_file'] == system
+    assert not [p for p in tmp_path.iterdir() if p.name.startswith('model-claude-system-')]

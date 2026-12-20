@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from math import ceil
 from time import monotonic
-from time import time_ns
+from time import monotonic_ns
 
 from llm_server.backends.model_types import ChatMessage
 from llm_server.backends.model_types import Model
@@ -47,7 +47,9 @@ class ChatClient:
         self.plan = PLANS[ModelName.parse(config.name).provider]
         self.model = model
         self.credential = credential
-        self.bucket = LeakyBucket(time_ns(), config.bucket_burst, config.bucket_rate_seconds * 1e9)
+        self.bucket = LeakyBucket(
+            monotonic_ns(), config.bucket_burst, config.bucket_rate_seconds * 1e9
+        )
 
     async def query(
         self,
@@ -56,11 +58,11 @@ class ChatClient:
         max_tokens: int | None = None,
         reasoning_effort: ReasoningEffort = None,
     ) -> Reply:
-        prepare_messages(messages, schema)
+        prepared = prepare_messages(messages, schema)
         model = self.model.with_options(max_tokens)
         queued = monotonic()
         self.credential.check(self.plan)
-        now = time_ns()
+        now = monotonic_ns()
         backoff = self.bucket.get_backoff(now, 1.0) / 1e9
         if backoff > 0:
             raise RateLimitError(f'Request budget of {self.name} spent', max(1, ceil(backoff)))
@@ -73,6 +75,7 @@ class ChatClient:
                     messages,
                     schema=schema,
                     reasoning_effort=reasoning_effort,
+                    prepared=prepared,
                 )
                 diagnostics = reply.diagnostics
                 return reply

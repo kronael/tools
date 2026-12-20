@@ -280,7 +280,7 @@ async def test_sdk_options_and_text_parts_reach_the_cli(client, fake_claude):
     history = json.loads(call['stdin'])
     assert len(history) == 130
     assert history[-1] == {'role': 'assistant', 'content': 'answer'}
-    assert call['argv'][call['argv'].index('--system-prompt') + 1] == 'Use my prompt.'
+    assert call['system_file'] == 'Use my prompt.'
 
 
 @pytest.mark.parametrize('name', ['', 'a' * 65, 'answer.name'])
@@ -339,7 +339,7 @@ async def test_empty_bucket_returns_429_without_cli_or_cooldown_and_recovers(
     cfg, fake_claude, fake_codex, monkeypatch, model
 ):
     now = [0]
-    monkeypatch.setattr(limits, 'time_ns', lambda: now[0])
+    monkeypatch.setattr(limits, 'monotonic_ns', lambda: now[0])
     for config in cfg.model:
         config.bucket_burst = 1
         config.bucket_rate_seconds = 60.25

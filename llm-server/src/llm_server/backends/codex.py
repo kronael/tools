@@ -100,8 +100,9 @@ class Codex:
         *,
         schema: dict[str, object] | None = None,
         reasoning_effort: ReasoningEffort = None,
+        prepared: tuple[str, str] | None = None,
     ) -> Reply:
-        system, user = prepare_messages(messages, schema)
+        system, user = prepared or prepare_messages(messages, schema)
         images = [image for message in messages for image in message.images]
         generic_object = schema == {'type': 'object'}
         if generic_object:

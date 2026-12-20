@@ -295,8 +295,7 @@ async def test_two_rounds_replay_history_in_order_in_fresh_children(
     assert not Path(two['cwd']).exists()
     assert one['pid'] != two['pid']
     if provider is Provider.CLAUDE:
-        args = two['argv']
-        assert args[args.index('--system-prompt') + 1] == 'first\n\n---\n\nsecond'
+        assert two['system_file'] == 'first\n\n---\n\nsecond'
     else:
         assert two['instructions'] == 'first\n\n---\n\nsecond'
 

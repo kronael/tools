@@ -102,8 +102,6 @@ async def test_structured_request_preserves_prompts_restrictions_and_environment
         '2',
         '--tools',
         '',
-        '--system-prompt',
-        'rate quickly\n\n---\n\ncontext',
         '--no-session-persistence',
         '--safe-mode',
         '--restricted',
@@ -116,7 +114,12 @@ async def test_structured_request_preserves_prompts_restrictions_and_environment
         'none',
         '--json-schema',
         json.dumps(SCHEMA),
+        '--system-prompt-file',
+        call['argv'][-1],
     ]
+    assert Path(call['argv'][-1]).parent == tmp_path
+    assert not Path(call['argv'][-1]).exists()
+    assert call['system_file'] == 'rate quickly\n\n---\n\ncontext'
     assert call['stdin'] == 'the article\n\n---\n\nextra'
     assert call['files'] == []
     assert Path(call['cwd']).parent == tmp_path

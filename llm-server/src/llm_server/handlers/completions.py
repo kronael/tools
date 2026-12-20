@@ -53,7 +53,9 @@ def parse_completion_request(
         images: list[Image] = []
         if not isinstance(content, str):
             if content is None:
-                raise web.HTTPBadRequest(text='Messages must contain text or images')
+                raise web.HTTPBadRequest(
+                    text='Messages must contain text or images; tool calls are not supported'
+                )
             parts: list[str] = []
             for part in content:
                 if part['type'] == 'text':

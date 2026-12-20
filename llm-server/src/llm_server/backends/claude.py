@@ -7,6 +7,7 @@ from dataclasses import field
 from dataclasses import replace
 from enum import Enum
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from tempfile import TemporaryDirectory
 from time import monotonic
 from typing import Literal
@@ -123,8 +124,9 @@ class Claude:
         *,
         schema: dict[str, object] | None = None,
         reasoning_effort: ReasoningEffort = None,
+        prepared: tuple[str, str] | None = None,
     ) -> Reply:
-        system, user = prepare_messages(messages, schema)
+        system, user = prepared or prepare_messages(messages, schema)
         images = [image for message in messages for image in message.images]
         max_turns = (2 if schema is not None else 1) + len(images)
         if images:
@@ -143,8 +145,6 @@ class Claude:
             str(max_turns),
             '--tools',
             'Read' if images else '',
-            '--system-prompt',
-            system if system.strip() else 'Respond to the user request.',
             '--no-session-persistence',
             '--safe-mode',
             '--restricted',
@@ -171,7 +171,15 @@ class Claude:
         if self.max_tokens is not None:
             env['CLAUDE_CODE_MAX_OUTPUT_TOKENS'] = str(self.max_tokens)
         started = monotonic()
-        with TemporaryDirectory(prefix='model-claude-', dir=self.temp_dir) as cwd:
+        with (
+            TemporaryDirectory(prefix='model-claude-', dir=self.temp_dir) as cwd,
+            NamedTemporaryFile(
+                'w', encoding='utf-8', prefix='model-claude-system-', dir=self.temp_dir
+            ) as system_file,
+        ):
+            system_file.write(system if system.strip() else 'Respond to the user request.')
+            system_file.flush()
+            args.extend(('--system-prompt-file', system_file.name))
             for image in images:
                 image_path = Path(cwd) / image.name
                 image_path.write_bytes(image.data)
