@@ -1418,7 +1418,7 @@ cleanup_capture() {
     [[ "${stage##*/}" = .qemubox-capture.???????? ]] || return 1
     if [[ ! -e "$stage" && ! -L "$stage" ]]; then
         rm -- "$dir/capture-stage"
-        return 0
+        return
     fi
     [[ -d "$stage" && ! -L "$stage" ]] || return 1
     rm -f -- "$stage/capture.png" || return

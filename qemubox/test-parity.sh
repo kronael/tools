@@ -184,6 +184,11 @@ capture_test() {
     printf '%s\n' "$fixture/capture-source/.qemubox-capture.gone0000" > "$ROOT/vm/capture-stage"
     cleanup_capture vm
     [[ ! -e "$ROOT/vm/capture-stage" ]]
+    printf '%s\n' "$fixture/capture-source/.qemubox-capture.gone0000" > "$ROOT/vm/capture-stage"
+    if (rm() { return 1; }; cleanup_capture vm); then
+        return 1
+    fi
+    rm "$ROOT/vm/capture-stage"
     printf '%s\n' "$fixture/capture-source/not-a-stage" > "$ROOT/vm/capture-stage"
     if cleanup_capture vm; then
         return 1
