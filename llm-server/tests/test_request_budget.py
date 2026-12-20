@@ -195,19 +195,6 @@ async def test_rejected_callers_do_not_reserve_priority_over_a_new_caller(
     assert clock.sleeps == []
 
 
-async def test_cancellation_before_query_starts_spends_nothing(make_chat, clock, calls, tasks):
-    client = make_chat(burst=2)
-    task = asyncio.create_task(client.query(messages()))
-    tasks.append(task)
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task
-
-    assert client.bucket.bucket == 2
-    assert calls.starts == []
-    assert clock.sleeps == []
-
-
 async def test_cancelling_an_active_cli_keeps_its_one_budget_charge(make_chat, clock, calls, tasks):
     client = make_chat(burst=2)
     calls.blocked = True

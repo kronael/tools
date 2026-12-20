@@ -162,7 +162,9 @@ Use `{"type":"json_object"}` to require a JSON object without a custom schema.
   models.
 - HTTP 400 reports invalid requests, unsupported CLI options, authentication
   errors or refusals. HTTP 502 reports provider or result failures. HTTP 503
-  reports an unavailable executable or service. HTTP 504 reports a timeout.
+  reports an unavailable executable, service or overloaded provider; overload
+  starts no cooldown. HTTP 504 reports a timeout. A Claude text answer cut at
+  `max_tokens` returns with `finish_reason` `length`.
   Check server logs and provider login when a request fails.
 
 ## License

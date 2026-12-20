@@ -16,6 +16,7 @@ from jsonschema.exceptions import ValidationError
 from jsonschema.protocols import Validator
 from llm_server.backends.model_types import ChatMessage
 from llm_server.backends.model_types import Diagnostics
+from llm_server.backends.model_types import OverloadedError
 from llm_server.backends.model_types import ProviderError
 from llm_server.backends.model_types import Reply
 from llm_server.backends.model_types import RequestError
@@ -279,10 +280,11 @@ class Codex:
                     'rate limit',
                     'usage limit',
                     'too many requests',
-                    'overloaded',
                 )
             ):
                 raise ProviderError('Usage limit or unavailable provider', diagnostics)
+            if any('overloaded' in error for error in errors):
+                raise OverloadedError('Provider overloaded', diagnostics)
             if any(status in {400, 401, 402, 403, 404, 422} for status in statuses) or any(
                 code in error
                 for error in errors

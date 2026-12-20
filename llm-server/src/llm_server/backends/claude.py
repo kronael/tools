@@ -19,6 +19,7 @@ from jsonschema.exceptions import ValidationError
 from jsonschema.protocols import Validator
 from llm_server.backends.model_types import ChatMessage
 from llm_server.backends.model_types import Diagnostics
+from llm_server.backends.model_types import OverloadedError
 from llm_server.backends.model_types import ProviderError
 from llm_server.backends.model_types import RefusalError
 from llm_server.backends.model_types import Reply
@@ -59,6 +60,7 @@ class _ErrorCode(Enum):
 class _StopReason(Enum):
     UNKNOWN = 'unknown'
     END_TURN = 'end_turn'
+    MAX_TOKENS = 'max_tokens'
     STOP_SEQUENCE = 'stop_sequence'
     REFUSAL = 'refusal'
     TOOL_USE = 'tool_use'
@@ -230,7 +232,16 @@ class Claude:
         status = result.api_error_status
         if status in {408, 429} or (status is not None and status >= 500):
             raise ProviderError(f'API status {status}', diagnostics)
-        transient = set(_ErrorCode) - {_ErrorCode.UNKNOWN, _ErrorCode.EMPTY}
+        if (
+            result.code is _ErrorCode.OVERLOADED_ERROR
+            or result.error == _ErrorCode.OVERLOADED_ERROR.value
+        ):
+            raise OverloadedError('Provider overloaded', diagnostics)
+        transient = set(_ErrorCode) - {
+            _ErrorCode.UNKNOWN,
+            _ErrorCode.EMPTY,
+            _ErrorCode.OVERLOADED_ERROR,
+        }
         if result.code in transient or result.error in {code.value for code in transient}:
             raise ProviderError('Usage or rate limit', diagnostics)
         if status in {400, 401, 402, 403, 404, 422}:
@@ -256,7 +267,12 @@ class Claude:
                     _StopReason.TOOL_USE,
                 }
                 if schema is not None
-                else {None, _StopReason.END_TURN, _StopReason.STOP_SEQUENCE}
+                else {
+                    None,
+                    _StopReason.END_TURN,
+                    _StopReason.STOP_SEQUENCE,
+                    _StopReason.MAX_TOKENS,
+                }
             )
             or (result.num_turns is not None and not 1 <= result.num_turns <= max_turns)
         ):
@@ -273,4 +289,5 @@ class Claude:
             return Reply(text, diagnostics)
         if not result.result.strip():
             raise ProviderError('Missing text result', diagnostics)
-        return Reply(result.result, diagnostics)
+        finish_reason = 'length' if result.stop_reason is _StopReason.MAX_TOKENS else 'stop'
+        return Reply(result.result, diagnostics, finish_reason)

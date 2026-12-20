@@ -756,3 +756,23 @@ async def test_local_schema_reference_accepts_valid_output(client, fake_claude, 
     )
     assert response.status == 200
     assert json.loads((await response.json())['choices'][0]['message']['content']) == {'answer': 4}
+
+
+async def test_max_tokens_text_reports_finish_reason_length(client, fake_claude):
+    fake_claude.configure(response={'stop_reason': 'max_tokens', 'result': 'partial'})
+    response = await client.post('/v1/chat/completions', json=body('claude/sonnet'))
+    assert response.status == 200
+    out = await response.json()
+    assert out['choices'][0]['message']['content'] == 'partial'
+    assert out['choices'][0]['finish_reason'] == 'length'
+
+
+async def test_overload_returns_503_and_keeps_models_ready(client, fake_claude):
+    fake_claude.configure(response={'is_error': True, 'code': 'overloaded_error'})
+    for model in 'claude/sonnet', 'claude/haiku':
+        response = await client.post('/v1/chat/completions', json=body(model))
+        assert response.status == 503
+        assert (await response.json())['error']['code'] == 'overloaded'
+    assert len(fake_claude.read_calls()) == 2
+    response = await client.get('/ready')
+    assert response.status == 200

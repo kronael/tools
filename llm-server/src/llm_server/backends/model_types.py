@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from dataclasses import field
 from enum import Enum
 from pathlib import Path
+from typing import Literal
 from typing import Protocol
 from typing import Self
 
@@ -83,12 +84,17 @@ class Diagnostics:
 class Reply:
     text: str
     diagnostics: Diagnostics
+    finish_reason: Literal['stop', 'length'] = 'stop'
 
 
 class ProviderError(Exception):
     def __init__(self, message: str, diagnostics: Diagnostics | None = None) -> None:
         super().__init__(message)
         self.diagnostics = diagnostics
+
+
+class OverloadedError(ProviderError):
+    pass
 
 
 class RequestError(ValueError):

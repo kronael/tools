@@ -2,6 +2,7 @@ from collections.abc import Awaitable
 from collections.abc import Callable
 
 from aiohttp import web
+from llm_server.backends.model_types import OverloadedError
 from llm_server.backends.model_types import ProviderError
 from llm_server.backends.model_types import RefusalError
 from llm_server.backends.model_types import RequestError
@@ -58,6 +59,13 @@ def create_app() -> web.Application:
                 'Model unavailable',
                 'server_error',
                 'unavailable',
+            )
+        except OverloadedError:
+            status, message, kind, code = (
+                503,
+                'Model overloaded',
+                'server_error',
+                'overloaded',
             )
         except ProviderError, OSError:
             status, message, kind, code = (

@@ -423,3 +423,10 @@ async def test_text_response_rejects_tool_use_stop_reason(fake_claude):
     fake_claude.configure(response={'stop_reason': 'tool_use'})
     with pytest.raises(ProviderError):
         await ask(fake_claude)
+
+
+async def test_text_response_at_max_tokens_returns_partial_text_as_length(fake_claude):
+    fake_claude.configure(response={'stop_reason': 'max_tokens', 'result': 'partial'})
+    reply = await ask(fake_claude)
+    assert reply.text == 'partial'
+    assert reply.finish_reason == 'length'

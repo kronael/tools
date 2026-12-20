@@ -99,7 +99,7 @@ async def completions(request: web.Request) -> web.Response:
             Choice(
                 index=0,
                 message=ChatCompletionMessage(role='assistant', content=reply.text),
-                finish_reason='stop',
+                finish_reason=reply.finish_reason,
                 logprobs=None,
             )
         ],

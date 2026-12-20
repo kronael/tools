@@ -2,6 +2,7 @@
 import pytest
 from conftest import messages
 from llm_server import limits
+from llm_server.backends.model_types import OverloadedError
 from llm_server.backends.model_types import ProviderError
 from llm_server.limits import COOLDOWN_SECONDS
 from llm_server.limits import RateLimitError
@@ -91,3 +92,15 @@ async def test_retry_after_budget_refusal_checks_new_cooldown_before_charging(
     clock.advance(60)
     assert (await client.query(messages())).text == 'because'
     assert len(fake_claude.read_calls()) == 2
+
+
+@pytest.mark.parametrize('provider', ['claude', 'codex'])
+async def test_overload_does_not_start_credential_cooldown(make_chat, fake_cli, provider):
+    if provider == 'claude':
+        fake_cli.configure(response={'is_error': True, 'error': 'overloaded_error'})
+    else:
+        fake_cli.configure(events=[{'type': 'error', 'message': 'Selected model is overloaded'}])
+    client = make_chat(provider=provider)
+    with pytest.raises(OverloadedError):
+        await client.query(messages())
+    assert client.credential.until == 0
