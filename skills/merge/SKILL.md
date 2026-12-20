@@ -75,11 +75,11 @@ When your line was squash-merged to the default head and local has diverged,
 the head already holds.
 
 - ALWAYS rebase only the post-merge commits: find the boundary (the local
-  commit whose tree matches `origin/<default head>`), then
+  commit whose tree matches the squash commit that landed your line), then
   `git rebase --onto origin/<default head> <boundary> HEAD`. Usually zero
   conflicts.
 - Find the boundary by tree, not by eyeballing:
-  `t=$(git rev-parse 'origin/<default head>^{tree}'); for c in $(git rev-list --first-parent
+  `t=$(git rev-parse '<squash commit>^{tree}'); for c in $(git rev-list --first-parent
   HEAD); do [ "$(git rev-parse $c^{tree})" = "$t" ] && echo "$c" && break; done`
 - ALWAYS prove nothing was lost: `git diff --quiet <old-tip> HEAD` (exit 0 =
   identical tree). The old tip stays in reflog — NEVER trust the replay blind.
