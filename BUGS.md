@@ -1136,6 +1136,15 @@
   unrewritten HTTPS URL in the same setup, so the push side needs
   `git remote get-url --push` against a remote set to the URL.
 
+- **RIG-PUSH-PUBLISHES-ALL-TAGS** (LOW, design) — owner decision. A plain
+  `rip`/`rig push` adds `--tags` (`rig/rig`, `cmd_push`), so `rip <dated head>`
+  runs with no prompt and publishes every local tag, an unvetted release tag
+  or one a parallel session made included; a local tag that differs from
+  origin's makes the push exit 1 after the branch already went out. `rip -g`
+  passes `--no-follow-tags` and is not affected. Neither `rig/README.md` nor
+  `rig/reference.md` says plain `rip` pushes tags. **Options:** (a)
+  `--follow-tags` in place of `--tags`; (b) drop the flag; (c) one README line
+  that names the behaviour.
 - **RIG-FETCH-G-REFSPEC-UNCHECKED** (LOW, design) — owner decision. The refspec
   shape check in `cmd_gh_op` runs only for push (`rig/rig:272`), so `rif -g`
   forwards any refspec: `rif -g -n ':refs/heads/x'`, `'+refs/heads/*:refs/heads/*'`
