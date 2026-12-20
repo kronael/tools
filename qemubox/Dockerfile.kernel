@@ -2,7 +2,8 @@ FROM debian@sha256:913f6706df59a68922d1dd08f78c2476560a8d367897200a6005b00e5f67c
 SHELL ["/bin/bash", "-Eeuo", "pipefail", "-c"]
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential bc bison flex libelf-dev libssl-dev perl curl \
-    ca-certificates xz-utils cpio gzip busybox-static
+    ca-certificates xz-utils cpio gzip busybox-static \
+    && apt-get clean && rm -f /var/lib/apt/lists/*_*
 ARG LINUX_VERSION=6.12.114
 ARG LINUX_SHA256=7a8589912bd7a8adb07fed074283652cf482a35facef8954554654f0154b4af3
 ARG FIRECRACKER_REF=95f868c8e345b1cc8faccd1a3c910b4989dc3f58
@@ -21,8 +22,8 @@ RUN curl -fsSL --connect-timeout 15 --max-time 300 \
         -o firecracker.config
 RUN printf '%s  %s\n' \
         "$LINUX_SHA256" linux.tar.xz \
-        "$FIRECRACKER_SHA256" firecracker.config | sha256sum -c -
-RUN tar -xf linux.tar.xz --strip-components=1
+        "$FIRECRACKER_SHA256" firecracker.config | sha256sum -c - \
+    && tar -xf linux.tar.xz --strip-components=1
 COPY qemubox/kernel.fragment .
 RUN scripts/kconfig/merge_config.sh -m firecracker.config kernel.fragment \
     && make olddefconfig \
@@ -31,8 +32,7 @@ RUN scripts/kconfig/merge_config.sh -m firecracker.config kernel.fragment \
     && install -Dm644 arch/x86/boot/bzImage /out/bzImage \
     && install -m644 .config /out/kernel.config
 COPY qemubox/initrd-init /initrd/init
-RUN mkdir -p /initrd/bin \
-    && install -m755 /bin/busybox /initrd/bin/busybox \
+RUN install -Dm755 /bin/busybox /initrd/bin/busybox \
     && chmod 755 /initrd/init \
     && busybox sh -n /initrd/init \
     && cd /initrd \

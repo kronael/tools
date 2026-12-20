@@ -87,7 +87,9 @@ SKILL_KEYWORDS = {
     'writing': '/writing',
 }
 
-MODEL_COMMAND_PATTERN = r'^\s*[/@](?:astra|sol|luna|terra|haiku|sonnet|opus|fable)(?![\w/.-])'
+MODEL_COMMAND_PATTERN = (
+    r'^\s*[/@](?:astra|sol|helium|neon|carbon|luna|terra|haiku|sonnet|opus|fable)(?![\w/.-])'
+)
 
 MODEL_PATTERNS = [
     (MODEL_COMMAND_PATTERN, '/dispatch'),

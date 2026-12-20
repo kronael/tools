@@ -37,12 +37,6 @@ git diff <fork-base> <sub-tip> -- <sub-owned-files> | git apply --3way
 - NEVER proceed past a `git apply --3way` that reports conflicts — ALWAYS stop,
   resolve the rejects by hand, then continue.
 
-## Trust the diff, not the report
-
-- NEVER act on a sub's "done / green / committed" claim — ALWAYS read its diff
-  (`git diff --name-only <fork-base> <sub-tip>`) and confirm the claimed change
-  is actually there.
-
 ## Creating a worktree by hand
 
 ALWAYS resolve the base to a commit SHA, then create the sub's checkout:

@@ -19,31 +19,37 @@ docs are documentation; a challenge to the contract or plan is a review or
 audit. Skill text and shared library code follow the same distinction as other
 artifacts.
 
-| Task | Requested output and boundary | Claude model / effort | Codex model / effort | Group |
-|---|---|---|---|---|
-| Sweep | List every call site, reference or match, or collect text that only feeds another agent; no conclusion of its own | Haiku / medium, or Sonnet / low for a wide tree | `gpt-6-luna` / medium | Lightweight |
-| Mechanical | Named-file inventories, searches, one-file summaries, bounded exact edits outside docs, or merges and rebases with stated conflict rules; no unresolved judgment | Haiku / medium | `gpt-6-luna` / medium | Lightweight |
-| Coding | Implement settled code or test changes beyond Mechanical, resolve semantic conflicts, investigate a bug or gather nontrivial facts | Sonnet / medium | `gpt-6.1-terra` / medium | Implementation |
-| Algorithm | Find or solve an algorithm — a search, an optimization, a numeric or concurrency design — even when the output is code | Opus / high | `gpt-6.2-sol` / high | Judgment |
-| Documentation | Write, restructure or sync docs — README, ARCHITECTURE, CHANGELOG, AGENTS.md, skill text, docs pages, diagrams, a shipped spec folded into docs | Opus / high | `gpt-6.2-sol` / high | Judgment |
-| Planning | Inspect current code; name files, symbols, code excerpts, edits, dependencies and verification gates; write or complete the spec's module map (`plan.md` § Module map) | Opus / high | `gpt-6.2-sol` / high | Judgment |
-| Review | Judge code, specs or detailed plans for correctness and consistency; verify claims against the implementation; systemic risks use Audit | Opus / high | `gpt-6.2-sol` / high | Judgment |
-| Rules review | Check changed paths against the instruction files that govern them (`AGENTS.md`, skills), quoting each broken rule; compliance only, no judgment of behavior | Sonnet / high | `gpt-6.1-terra` / high | Implementation |
-| Audit | Challenge a whole change, release or plan; assess systemic assumptions, CEO/CTO concerns, security or red-team risks | Fable / high | `gpt-6.2-astra` / high | Judgment |
-| Spec | Define high-level product purpose, users, behavior, contracts, scope and acceptance; leave code edits to planning | Opus / high | `gpt-6.2-sol` / high | Judgment |
+| Task | Requested output and boundary | Claude model / effort | Codex model / effort | agy model / effort | Group |
+|---|---|---|---|---|---|
+| Sweep | List every call site, reference or match, or collect text that only feeds another agent; no conclusion of its own | Haiku / medium, or Sonnet / low for a wide tree | `gpt-6-luna` / medium | `gemini-helium` / low | Lightweight |
+| Mechanical | Named-file inventories, searches, one-file summaries, bounded exact edits outside docs, or merges and rebases with stated conflict rules; no unresolved judgment | Haiku / medium | `gpt-6-luna` / medium | `gemini-helium` / low | Lightweight |
+| Coding | Implement settled code or test changes beyond Mechanical, resolve semantic conflicts, investigate a bug or gather nontrivial facts | Sonnet / medium | `gpt-6.1-terra` / medium | `gemini-helium` / medium | Implementation |
+| Algorithm | Find or solve an algorithm — a search, an optimization, a numeric or concurrency design — even when the output is code | Opus / high | `gpt-6.2-sol` / high | `gemini-4-neon` / high | Judgment |
+| Documentation | Write, restructure or sync docs — README, ARCHITECTURE, CHANGELOG, AGENTS.md, skill text, docs pages, diagrams, a shipped spec folded into docs | Opus / high | `gpt-6.2-sol` / high | `gemini-4-neon` / high | Judgment |
+| Planning | Inspect current code; name files, symbols, code excerpts, edits, dependencies and verification gates; write or complete the spec's module map (`plan.md` § Module map) | Opus / high | `gpt-6.2-sol` / high | `gemini-4-neon` / high | Judgment |
+| Review | Judge code, specs or detailed plans for correctness and consistency; verify claims against the implementation; systemic risks use Audit | Opus / high | `gpt-6.2-sol` / high | `gemini-4-neon` / high | Judgment |
+| Rules review | Check changed paths against the instruction files that govern them (`AGENTS.md`, skills), quoting each broken rule; compliance only, no judgment of behavior | Sonnet / high | `gpt-6.1-terra` / high | `gemini-helium` / high | Implementation |
+| Audit | Challenge a whole change, release or plan; assess systemic assumptions, CEO/CTO concerns, security or red-team risks | Fable / xhigh | `gpt-6.2-astra` / xhigh | `gemini-4-neon` / xhigh | Judgment |
+| Spec | Define high-level product purpose, users, behavior, contracts, scope and acceptance; leave code edits to planning | Opus / high | `gpt-6.2-sol` / high | `gemini-4-neon` / high | Judgment |
 
 - A Judgment task ALWAYS runs one effort level above Coding: high while Coding
   is medium. ALWAYS move every Judgment row with a change to Coding's effort.
+- An Audit ALWAYS runs at xhigh, one level above the other Judgment rows; a
+  security audit or an audit of code runs at high.
 - A Rules review is the one Implementation row at high: it quotes rules
-  against paths and judges no behavior, so Sonnet or Terra suffice.
+  against paths and judges no behavior, so Sonnet, Terra or Helium suffice.
 - On Claude, Fable runs ONLY Audit, the task whose judgment rests on a whole
   change's context; every other Judgment task runs on Opus.
+- On agy, Helium runs every Lightweight and Implementation row and Neon every
+  Judgment row; `gemini-4-carbon` runs ONLY when the owner names it, and its
+  highest effort is high.
 - When the owner names Fable for implementation, Fable ALWAYS plans and hands
   each step to a Sonnet Coding worker; NEVER let Fable make the edits.
 - When the owner asks for xhigh on research or analysis, the worker is ALWAYS
   Fable at xhigh.
-- ONLY a Sonnet sweep runs at low, because its list is input that the next
-  agent checks; a sweep errs toward including more.
+- On Claude, ONLY a Sonnet sweep runs at low, because its list is input that
+  the next agent checks; a sweep errs toward including more. agy has no model
+  lighter than Helium, so its two Lightweight rows run Helium at low.
 
 ALWAYS keep Luna within Sweep or Mechanical and doc edits within Documentation.
 ALWAYS reclassify when the requested output changes, before continuing.
@@ -52,10 +58,9 @@ return to Planning. Algorithm work uses Algorithm.
 
 Unless the owner names another provider or model, ALWAYS use the Codex column
 and launch through `codex` for Documentation, Review and Audit from every
-harness. For every other task, ALWAYS use the running harness's column:
-Claude Code → Claude, Codex → Codex, agy → Codex until the owner's signed-in
-`agy models` names models for its rows (then agy's own models, launched through
-`agy`), pi → the column of its current provider. ALWAYS take the task's model and effort from
+harness, except security and red-team audits, which ALWAYS route to Fable
+through `claude` at high. For every other task, ALWAYS use the running harness's column:
+Claude Code → Claude, Codex → Codex, agy → agy, pi → the column of its current provider. ALWAYS take the task's model and effort from
 an explicitly named provider's column.
 
 On pi, ALWAYS use the current provider (`PI_PROVIDER` / `PI_MODEL` in
@@ -94,7 +99,7 @@ ALWAYS count active workers by task group across providers and launch methods:
 at most 2 Lightweight, 2 Implementation and 1 Judgment worker. Algorithm,
 planning, review, audit, spec and documentation share the Judgment slot. Native workers,
 CLI processes and built-in agents all count; a stricter runtime limit also
-applies. An Opus lead and the Fable subagent it launches count as one
+applies. A Haiku relay and the Fable subagent it launches count as one
 Judgment worker.
 
 Only the owner lifts a cap, explicitly for a named task after seeing the
@@ -128,9 +133,10 @@ built, a change before it merges, a claim before it is reported, or an approach
 that stalls. NEVER use it for a lookup or a fact the parent can verify itself.
 
 - ALWAYS run it as an independent Audit on a model family other than the
-  artifact author's: for an artifact a Codex model wrote, Documentation
-  included, ALWAYS Fable / high through `claude`; for any other,
-  `gpt-6.2-astra` / high through `codex`. ALWAYS honor an owner-named
+  artifact author's: for a security or red-team audit, or for an artifact a
+  Codex model wrote, Documentation included, ALWAYS Fable through `claude`; for
+  any other, `gpt-6.2-astra` through `codex`. It runs at the Audit effort: xhigh, or high
+  when the artifact is code or the question is security. ALWAYS honor an owner-named
   provider, model or effort. NEVER use the author's own model.
 - ALWAYS ask what breaks or what is missing, NEVER "is this correct?". Give the
   artifacts and the goal, NEVER your suspected flaw or reasoning.

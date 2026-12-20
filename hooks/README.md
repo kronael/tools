@@ -19,7 +19,10 @@ supplies it. [Host sync steps](../kronael/sync/reference.md#external-tool-comman
 · [Guest setup](../qemubox/reference.md#what-crosses-into-the-vm).
 
 `statusline.py` is the status-line command `settings-recommended.json` sets:
-model, context use, and the 5-hour and weekly limits in whole percent.
+model, context use and the weekly limit in whole percent. It
+reads both Claude Code's session JSON and agy's (`product` is `antigravity`) on
+stdin and prints the same line for either, plus the other plans' use from
+`~/.claude/state` and Codex's newest session log: `cl`, `ag` (Gemini pool), `cx`.
 
 `skill_frontmatter_lint.py` also lives in `hooks/` and runs on demand, not from
 a lifecycle event: from `make skills-frontmatter` and pre-commit. The spec
@@ -78,7 +81,7 @@ sets it. `claude --brief` and `"defaultView": "chat"` work only on an account
 that has Claude Code's `tengu_kairos_brief` gate. The hook counts the words and non-empty lines of
 the call's `message` outside code fences, a link by its text, and measures each table's drawn width.
 The ceiling is the hard ceiling of `../skills/caveman/SKILL.md` § Budget for the screen
-`CAVEMAN_SCREEN` names: `terminal` (the default) 120 words and 8 lines, `mobile` 50 words and 6
+`CAVEMAN_SCREEN` names: `terminal` (the default) 120 words and 16 lines, `mobile` 50 words and 6
 lines. A qemubox session gets the variable through `-e CAVEMAN_SCREEN`, from the command line or
 `~/.qemuboxrc`. The words get
 20% slack on the words for the agent's own miscount, and 80 columns for a table. A longer message is
@@ -176,7 +179,10 @@ event counts as a prompt, a message queued mid-turn and a background
 subagent's report included. The request asks for the pass before that turn's
 work and for the turn to end on the answer to the user. The request covers
 qualifying durable memory only. It does not authorize skill or lint edits or
-prove that learn ran. Codex does not wire this hook.
+prove that learn ran. Codex wires it on `UserPromptSubmit` and on `SessionStart`
+with matcher `^compact$`. agy runs it on invocation zero of each top-level
+turn (the adapter's prompt path) and never for a subagent: agy has no compaction
+event. Pi's `session_compact` also runs the `SessionStart` hooks that match `compact`.
 Delivery, timing and state: [memory nudge flow](flows.md#memory_nudgepy-sessionstart-compact--userpromptsubmit).
 
 ## Tests

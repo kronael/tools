@@ -132,13 +132,13 @@ def test_the_terminal_screen_and_the_default_lift_the_ceiling(home, monkeypatch,
     else:
         monkeypatch.delenv('CAVEMAN_SCREEN')
     assert check(payload(words(144)), home) is None
-    assert check(payload('\n'.join(['line'] * 8)), home) is None
+    assert check(payload('\n'.join(['line'] * 16)), home) is None
 
     out = check(payload(words(145)), home)
 
     assert reason_text(out).startswith('Too long: 145 words, limit 144. Cut it')
-    assert reason_text(check(payload('\n'.join(['line'] * 9)), home)).startswith(
-        'Too long: 9 lines, limit 8. Cut it'
+    assert reason_text(check(payload('\n'.join(['line'] * 17)), home)).startswith(
+        'Too long: 17 lines, limit 16. Cut it'
     )
 
 

@@ -20,6 +20,18 @@ tool_cmd gpt
 eq "astra pins high effort" "${cmd[*]}" \
     'codex -m gpt-6.2-astra -c model_reasoning_effort=high'
 args=()
+tool_cmd agents
+eq "agents opens the agent view with opus at high" "${cmd[*]}" \
+    'claude agents --model claude-opus-5-5 --effort high'
+tool_cmd neon
+eq "neon runs agy on Neon at high" "${cmd[*]}" 'agy --model gemini-4-neon-high'
+tool_cmd helium
+eq "helium runs agy on Helium at medium" "${cmd[*]}" 'agy --model gemini-helium-medium'
+tool_cmd carbon
+eq "carbon runs agy on Carbon at high" "${cmd[*]}" 'agy --model gemini-4-carbon-high'
+args=(--model gemini-4-neon-low); tool_cmd helium
+eq "a session --model replaces the agy alias model" "${cmd[*]}" agy
+args=()
 for tool in pi agy; do
     tool_cmd "$tool"
     eq "$tool starts with its own model" "${cmd[*]}" "$tool"
@@ -40,6 +52,8 @@ for tool in claude haiku sonnet opus fable; do
 done
 tool_cmd codex; resume_session
 eq "codex does not use Claude resume" "${cmd[1]}" -m
+tool_cmd agents; resume_session
+eq "agents does not resume a session" "${cmd[1]}" agents
 primary="$fixture/no-sessions"
 tool_cmd claude; resume_session
 eq "claude starts fresh without sessions" "${cmd[1]}" --model

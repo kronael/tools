@@ -16,10 +16,9 @@ cd qemubox
 make install
 ```
 
-`make install` builds the `vm` target from [Dockerfile](Dockerfile), exports it
-into a rootfs directory named by its Docker image ID, then installs the script.
-The pinned kernel and initrd use a separate cache named by the hash of
-`Dockerfile.kernel`, `kernel.fragment` and `initrd-init`.
+`make install` copies the launcher to `~/.local/bin` by default, then runs the
+same VM build as `make image`, even with parallel Make. If the build fails or
+is interrupted, run `make image` to retry it.
 `qemubox build-base -f` or `--force` refreshes the agent CLI build layer.
 `build-base` and `rm` remove each base that is not current and that no VM uses.
 
@@ -79,6 +78,8 @@ qemubox haiku ~/src/repo   # pick a Claude model alias
 qemubox codex ~/src/repo   # run Codex instead
 qemubox pi ~/src/repo      # run Pi (qemubox pi --continue resumes)
 qemubox agy ~/src/repo     # run Antigravity (qemubox agy --continue resumes)
+qemubox neon ~/src/repo    # agy on a Gemini model: helium, neon or carbon
+qemubox agents ~/src/repo  # Claude Code agent view; jobs stop when the box idles out
 qemubox cargo test .       # run any command in the mounted dir
 qemubox zsh                # shell into the project's VM (-n name for a separate box)
 qemubox mzsh               # zsh for a phone: host name prompt, history search on Up, suggestions
@@ -91,8 +92,9 @@ qemubox -c 8 -m 16G -z 80G .    # size the VM: --cpus, --mem, --disk (--swap MiB
 
 `qemubox [tool] [dirs] [args]`. The first bare (non-path) argument is the tool:
 `claude` (default, opus @ high), `haiku` / `sonnet` / `opus` / `fable` for
-Claude models, `codex` / `gpt` / `mini` / `spark` for Codex, `pi` and `agy` with
-their own default models and resume arguments, `bash` / `zsh` for
+Claude models, `agents` for Claude Code's agent view, `codex` / `gpt` / `mini` /
+`spark` for Codex, `pi` and `agy` with their own default models and resume
+arguments, `helium` (medium) / `neon` / `carbon` (high) for agy on a Gemini model, `bash` / `zsh` for
 a login shell, or any binary in the VM. `exec <cmd>` passes every later argument
 through untouched. The default VM name is the project dir basename; `-n name` gives a separate box.
 
@@ -154,7 +156,7 @@ What it does **not** give you — do **not** run genuinely hostile code here:
   Without either, the path for exfiltration is open.
 - **In-guest agents run with permission checks bypassed**
   (`--dangerously-skip-permissions` / `--dangerously-bypass-approvals-and-sandbox`;
-  Pi and Antigravity keep their own policy)
+  Antigravity through `"toolPermission": "always-proceed"`; Pi keeps its own policy)
   and the guest user has passwordless sudo.
 
 ## Reference

@@ -51,7 +51,7 @@ of `run_command` to a Bash command and reads file paths from `Path`,
 The map includes Gemini API file tools, whose hook payloads are unverified.
 
 ```text
-PreInvocation  ─► local.py + prompt_nudge.py on invocation zero ─► injectSteps
+PreInvocation  ─► local.py + prompt_nudge.py + memory_nudge.py on invocation zero ─► injectSteps
 PreToolUse     ─► pretool_nudge.py ────────────────────────────► deny / force_ask
 PostToolUse    ─► post_tool_nudge.sh
 Tool context   ─► pending text by conversation ─► next PreInvocation ─► injectSteps
@@ -60,7 +60,11 @@ Stop           ─► stop.py on NO_TOOL_CALL ───────────�
 
 On invocation zero, if `rootConversationId` is present and differs from
 `conversationId`, the adapter calls only `prompt_nudge.py` as `SubagentStart`.
-The fixture covers this branch. Live subagent IDs are unverified.
+The fixture covers this branch. A top-level invocation zero runs `local.py`,
+`prompt_nudge.py` and `memory_nudge.py` in that order. An invocation zero whose
+`lastUserInput` equals the conversation's previous one is a subagent reply waking
+the parent, not a prompt: the adapter skips it, remembering the last prompt in
+`agy-prompt-<conversationId>` under the state directory.
 
 `PreInvocation` drains pending text and sends it as a system message in
 `injectSteps`. The Stop adapter treats a nonzero `executionNum` or a true
@@ -76,6 +80,8 @@ It searches `/proc` for the agy ancestor and checks `--dangerously-skip-permissi
 When it finds the process, it also reads `toolPermission` from `--settings` or
 `~/.gemini/antigravity-cli/settings.json`. If it detects the skip flag,
 `always-proceed` or `proceed-in-sandbox`, it returns `deny` for an ask.
+Sync and the qemubox guest set `always-proceed`, so a bridged agy receives
+`deny` for every ask.
 The `proceed-in-sandbox` runtime behavior is unverified.
 
 ### prompt_nudge.py (UserPromptSubmit + SubagentStart)

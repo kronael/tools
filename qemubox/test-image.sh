@@ -43,7 +43,7 @@ host_key_test() {
 regression "guest sshd serves only its Ed25519 host key" host_key_test
 
 docker_cli_test() {
-    sed '/^FROM qemubox AS vm/,$d' "$here/Dockerfile" | grep -qw docker-cli
+    grep -qw docker-cli "$here/Dockerfile"
 }
 regression "guest image installs docker-cli" docker_cli_test
 

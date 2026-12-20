@@ -1,15 +1,11 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Resource settings come from, highest first: a flag, an exported variable, the
-# project .qemuboxrc, ~/.qemuboxrc. rc files hold KEY=value lines like .env.
 RC_PROJECT_KEYS=(QEMUBOX_CPUS QEMUBOX_MEM QEMUBOX_SWAP QEMUBOX_DISK)
 declare -A rc_vars=() env_set=() flag_res=()
 from_home_rc=""
 declare -A RES_KEY=([c]=QEMUBOX_CPUS [m]=QEMUBOX_MEM [z]=QEMUBOX_DISK)
 
-# read_rc FILE: KEY=value lines fill rc_vars (later lines win); every other
-# line is split into whitespace-separated flag tokens in rc_tokens.
 read_rc() {
     local line key value
     rc_tokens=()
@@ -65,7 +61,6 @@ GUEST_USER="$(id -un)"
 GUEST_HOME="$(getent passwd "$(id -u)" | cut -d: -f6)"
 QEMU="${QEMUBOX_QEMU:-qemu-system-x86_64}"
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
-EPHEMERAL_DIRS=(node_modules .venv .next .turbo .cache)
 TMP_WORKDIR=/tmp/work
 agent_tokens=(CLAUDE_CODE_OAUTH_TOKEN OPENAI_API_KEY CODEX_API_KEY
     ANTHROPIC_API_KEY GEMINI_API_KEY)
@@ -114,16 +109,20 @@ Tools (first positional arg -- no leading dash):
     sonnet          Claude Code --model claude-sonnet-5-5 --effort high
     opus            Claude Code --model claude-opus-5-5 --effort high
     fable           Claude Code --model claude-fable-5-2 --effort high
+    agents          Claude Code agent view (claude agents), opus @ high for dispatched sessions
     gpt             Codex -m gpt-6.2-astra @ high
     mini            Codex -m gpt-6-luna
     spark           Codex -m gpt-5.3-codex-spark
     pi              Pi, its own default model (resume: pi --continue)
     agy             Antigravity CLI, its own default model (resume: agy --continue)
+    helium          agy --model gemini-helium-medium
+    neon            agy --model gemini-4-neon-high
+    carbon          agy --model gemini-4-carbon-high
     zsh|sh|bash     Interactive login shell (sh is an alias for zsh)
     mzsh            zsh for a phone: history search, suggestions, menu completion
     exec <cmd>      Run <cmd> in the box, every later arg passed through
     <any cmd>       Any binary installed in the VM
-    A --model/-m after the tool replaces the alias's model and effort.
+    A --model after the tool (or -m for claude and codex) replaces the alias's model and effort.
 
 Options:
     -n name    Override VM name (default: the project dir name)
@@ -344,8 +343,6 @@ set_resource() {
     esac
 }
 
-# A size from ~/.qemuboxrc is a default under the environment and the project
-# rc; only a command-line size goes to flag_res, which overrides both.
 put_res() {
     if [ -n "$from_home_rc" ]; then
         [ -n "${env_set[$1]:-}" ] || set_resource "$1" "$2"
@@ -703,10 +700,6 @@ ssh_plain_box() {
     ssh "${ssh_opts[@]}" "$GUEST_USER@127.0.0.1" "$@"
 }
 
-quote() {
-    printf "%q" "$1"
-}
-
 validate_mount_paths() {
     local path
     for path in "$@"
@@ -759,28 +752,24 @@ stage_host_cfg() {
 }
 
 qemu_mount_args() {
-    for i in "${!mount_tags[@]}"; do
-        tag="${mount_tags[$i]}"
+    local tag
+    for tag in "${mount_tags[@]}"
+    do
         printf '%s\n' -chardev "socket,id=$tag,path=$tag.sock" \
             -device "vhost-user-fs-pci,queue-size=1024,chardev=$tag,tag=$tag"
     done
 }
 
 stage_ephemeral() {
-    local output="$1" d name
-    local mode=tmpfs find_expr=()
+    local output="$1" d mode=tmpfs
     [ -z "$eph_no_tmpfs" ] || mode=disk
     printf '%s\0' "$mode" > "$output"
     [ -z "$persist_builds" ] || return 0
-    for name in "${EPHEMERAL_DIRS[@]}"
-    do
-        [ "${#find_expr[@]}" -eq 0 ] || find_expr+=(-o)
-        find_expr+=(-name "$name")
-    done
     for d in "${dirs[@]}"
     do
         find "$d" -maxdepth 4 -type d \
-            \( "${find_expr[@]}" \) -prune -print0 >> "$output"
+            \( -name node_modules -o -name .venv -o -name .next \
+                -o -name .turbo -o -name .cache \) -prune -print0 >> "$output"
     done
 }
 
@@ -804,7 +793,7 @@ session_tty() {
 }
 
 start_box() {
-    local virtiofsd fs_units=() access=()
+    local virtiofsd unit ready_timeout fs_units=() access=()
     name="$(box_name "$1")"
     missing_deps
     dir="$(box_dir "$name")"
@@ -854,6 +843,8 @@ start_box() {
     fi
     note "waiting for guest setup on 127.0.0.1:$port"
     virtiofsd=$(find_virtiofsd) || return 1
+    unit=$(box_unit "$name")
+    ready_timeout=${QEMUBOX_READY_TIMEOUT:-180}
     for i in "${!mount_tags[@]}"
     do
         tag="${mount_tags[$i]}"
@@ -868,7 +859,7 @@ start_box() {
         rm -f "$dir/$tag.sock"
         if ! systemd-run --user --collect --quiet --service-type=exec \
             --expand-environment=no \
-            --unit="${fs_units[-1]}" -p "PartOf=$(box_unit "$name")" \
+            --unit="${fs_units[-1]}" -p "PartOf=$unit" \
             -p LimitNOFILE=infinity \
             -p "ExecStopPost=:/usr/bin/rm -f \"$dir/$tag.sock\" \"$dir/$tag.sock.pid\"" \
             "$virtiofsd" --socket-path="$dir/$tag.sock" \
@@ -878,9 +869,9 @@ start_box() {
             return 1
         fi
     done
-    systemd-run --user --collect --quiet --unit="$(box_unit "$name")" \
+    systemd-run --user --collect --quiet --unit="$unit" \
         -p "BindsTo=${fs_units[*]}" -p "After=${fs_units[*]}" \
-        -p TimeoutStartSec="${QEMUBOX_READY_TIMEOUT:-180}" \
+        -p TimeoutStartSec="$ready_timeout" \
         -p TimeoutStopSec=10 -p TimeoutStopFailureMode=kill \
         -p "ExecStartPost=/bin/bash \"$SELF\" _ready $name" \
         -p "ExecStop=/bin/bash \"$SELF\" _stop $name" \
@@ -888,7 +879,7 @@ start_box() {
         -E QEMUBOX_HOME="$ROOT" -E QEMUBOX_MEM="$MEM" -E QEMUBOX_CPUS="$CPUS" \
         -E QEMUBOX_QEMU="$QEMU" -E QEMUBOX_LINGER="$LINGER" -E PATH="$PATH" \
         -E QEMUBOX_RESUME_FREE="$RESUME_FREE" \
-        -E QEMUBOX_READY_TIMEOUT="${QEMUBOX_READY_TIMEOUT:-180}" \
+        -E QEMUBOX_READY_TIMEOUT="$ready_timeout" \
         /bin/bash "$SELF" _vm "$name" || {
             systemctl --user stop "${fs_units[@]}" ||
                 note "cannot stop every share of qemubox-$name"
@@ -911,21 +902,9 @@ cleanup_box() {
     touch "$dir/stopped"
 }
 
-read_mounts() {
-    local tag src dest mode
-    mount_tags=(); mount_srcs=(); mount_dests=(); mount_modes=()
-    while IFS=$'\t' read -r tag src dest mode
-    do
-        mount_tags+=("$tag")
-        mount_srcs+=("$src")
-        mount_dests+=("$dest")
-        mount_modes+=("$mode")
-    done < "$1"
-}
-
 run_qemu() {
     local restrict=",restrict=on" mounts tag deadline kernel_id append
-    local MEM extra boot memory growth=()
+    local MEM extra boot memory growth=() mount_tags=()
     name="$(box_name "$1")"
     dir="$(box_dir "$name")"
     {
@@ -943,7 +922,10 @@ run_qemu() {
             'virtio-mem-pci,id=vm0,memdev=vmem,requested-size=0,dynamic-memslots=on,prealloc=off')
     fi
     kernel_id=$(cat "$ROOT/base/kernel/current")
-    read_mounts "$dir/config/mounts"
+    while IFS=$'\t' read -r tag _
+    do
+        mount_tags+=("$tag")
+    done < "$dir/config/mounts"
     deadline=$((SECONDS + ${QEMUBOX_READY_TIMEOUT:-180}))
     for tag in "${mount_tags[@]}"
     do
@@ -1096,13 +1078,17 @@ build_base() (
     exec 8>"$ROOT/base/.lock" || exit
     flock 8 || exit
     container=""
+    remove_container() {
+        "${docker_cmd[@]}" rm "$container" >/dev/null || return
+        container=""
+    }
+    publish_file() {
+        printf '%s\n' "$2" > "$1.tmp" && mv "$1.tmp" "$1"
+    }
     cleanup_image() {
         rc=$?
         trap - EXIT
-        if [ -n "$container" ]
-        then
-            "${docker_cmd[@]}" rm "$container" >/dev/null || rc=1
-        fi
+        [ -z "$container" ] || remove_container || rc=1
         exit "$rc"
     }
     trap cleanup_image EXIT
@@ -1128,8 +1114,7 @@ build_base() (
             [ -s "$kernel/$file.tmp" ] || exit 1
             mv "$kernel/$file.tmp" "$kernel/$file" || exit
         done
-        "${docker_cmd[@]}" rm "$container" >/dev/null || exit
-        container=""
+        remove_container || exit
     fi
     build_args=()
     [ -z "$force" ] || build_args+=(--build-arg "AGENTS_CACHEBUST=$(date +%s)")
@@ -1161,15 +1146,11 @@ build_base() (
         "${docker_cmd[@]}" export "$container" |
             tar -xp --no-same-owner --exclude=.dockerenv \
                 --exclude=./.dockerenv -C "$base/rootfs" || exit
-        "${docker_cmd[@]}" rm "$container" >/dev/null || exit
-        container=""
-        printf 'complete\n' > "$base/exported.tmp" || exit
-        mv "$base/exported.tmp" "$base/exported" || exit
+        remove_container || exit
+        publish_file "$base/exported" complete || exit
     fi
-    printf '%s\n' "$kernel_id" > "$ROOT/base/kernel/current.tmp" || exit
-    mv "$ROOT/base/kernel/current.tmp" "$ROOT/base/kernel/current" || exit
-    printf '%s\n' "$image_id" > "$ROOT/base/current.tmp" || exit
-    mv "$ROOT/base/current.tmp" "$ROOT/base/current" || exit
+    publish_file "$ROOT/base/kernel/current" "$kernel_id" || exit
+    publish_file "$ROOT/base/current" "$image_id" || exit
     note "base ready: $base/rootfs"
 )
 
@@ -1484,8 +1465,7 @@ apply_flag() {
                 envs+=("GITHUB_TOKEN=$GITHUB_TOKEN")
             fi ;;
         G) gcloud_creds=1 ;;
-        \?) echo "qemubox: unknown option -$2" >&2; usage >&2; exit 2 ;;
-        *) usage >&2; exit 2 ;;
+        *) echo "qemubox: unknown option -$1" >&2; usage >&2; exit 2 ;;
     esac
 }
 
@@ -1516,6 +1496,8 @@ project_rc() {
             A|T|n|d)
                 echo "qemubox: ignoring -$opt in project .qemuboxrc" \
                     "(use ~/.qemuboxrc)" >&2 ;;
+            :) usage >&2; exit 2 ;;
+            \?) apply_flag "$OPTARG" ;;
             *) apply_flag "$opt" "${OPTARG:-}" ;;
         esac
     done
@@ -1524,7 +1506,7 @@ project_rc() {
 resume_session() {
     local slug="${primary//[^A-Za-z0-9]/-}" sessions
     [ -z "$new_session" ] || return 0
-    [ "${cmd[0]}" = claude ] || return 0
+    [ "${cmd[0]}" = claude ] && [ "${cmd[1]:-}" != agents ] || return 0
     sessions=("$HOME/.claude/projects/$slug/"*.jsonl)
     if [ -f "${sessions[0]}" ]
     then
@@ -1541,6 +1523,10 @@ tool_cmd() {
         sonnet) cmd=(claude); opts=(--model claude-sonnet-5-5 --effort high) ;;
         opus) cmd=(claude); opts=(--model claude-opus-5-5 --effort high) ;;
         fable) cmd=(claude); opts=(--model claude-fable-5-2 --effort high) ;;
+        agents) cmd=(claude agents); opts=(--model claude-opus-5-5 --effort high) ;;
+        helium) cmd=(agy); opts=(--model gemini-helium-medium) ;;
+        neon) cmd=(agy); opts=(--model gemini-4-neon-high) ;;
+        carbon) cmd=(agy); opts=(--model gemini-4-carbon-high) ;;
         gpt) cmd=(codex); opts=(-m gpt-6.2-astra -c model_reasoning_effort=high) ;;
         mini) cmd=(codex); opts=(-m gpt-6-luna) ;;
         spark) cmd=(codex); opts=(-m gpt-5.3-codex-spark) ;;
@@ -1725,16 +1711,13 @@ validate_resume || exit 2
 cli_n=$#
 set -- "${rc_tokens[@]}" "$@"
 
-# Launcher options, long and short, in one left-to-right pass; they end at the
-# first word that is not an option (the tool name, a path or exec), so a guest
-# argument is never consumed and the last spelling of a resource wins.
 while [ "$#" -gt 0 ]; do
     from_home_rc=""
     [ "$#" -le "$cli_n" ] || from_home_rc=1
     case "$1" in
         --) shift; break ;;
-        --no-ephemeral) persist_builds=1 ;;
-        --untrusted) untrusted=1; network="" ;;
+        --no-ephemeral) apply_flag P ;;
+        --untrusted) apply_flag U ;;
         --mount-sensitive) mount_sensitive=1 ;;
         --cpus|--mem|--swap|--disk)
             [ "$#" -ge 2 ] || { echo "qemubox: $1 needs a value" >&2; exit 2; }
@@ -1749,14 +1732,13 @@ while [ "$#" -gt 0 ]; do
                 case "$opt" in
                     [ndevcmz])
                         if [ -z "$cluster" ]; then
-                            [ "$#" -ge 2 ] || apply_flag : "$opt"
+                            [ "$#" -ge 2 ] || { usage >&2; exit 2; }
                             cluster="$2"
                             shift
                         fi
                         apply_flag "$opt" "$cluster"
                         cluster="" ;;
-                    [HUAgGPBTN]) apply_flag "$opt" "" ;;
-                    *) apply_flag '?' "$opt" ;;
+                    *) apply_flag "$opt" ;;
                 esac
             done ;;
         *) break ;;
@@ -1837,8 +1819,7 @@ name="$(box_name "${name_override:-${primary##*/}}")"
 for var in "${agent_tokens[@]}"
 do
     case "$var" in
-        ANTHROPIC_API_KEY) [ "${cmd[0]:-}" = pi ] || continue ;;
-        GEMINI_API_KEY) [[ "${cmd[0]:-}" = pi || "${cmd[0]:-}" = agy ]] || continue ;;
+        ANTHROPIC_API_KEY|GEMINI_API_KEY) [ "${cmd[0]:-}" = pi ] || continue ;;
     esac
     [ -n "${!var:-}" ] || continue
     case " ${envs[*]%%=*} " in
@@ -1863,15 +1844,11 @@ for warning in "${warnings[@]}"; do
     note "$warning"
 done
 
-cd_workdir="cd $(quote "$primary")"
-[ -z "$tmp_session" ] || cd_workdir="mkdir -p $(quote "$primary") && $cd_workdir"
+printf -v workdir '%q' "$primary"
+cd_workdir="cd $workdir"
+[ -z "$tmp_session" ] || cd_workdir="mkdir -p $workdir && $cd_workdir"
 
-remote=""
-for arg in "${cmd[@]}" "${args[@]}"; do
-    printf -v q "%q" "$arg"
-    remote="$remote $q"
-done
-
+printf -v remote ' %q' "${cmd[@]}" "${args[@]}"
 rc=0
 remote=". $env_file && rm -f $env_file && $cd_workdir && exec$remote"
 note "running in qemubox-$name:$primary"

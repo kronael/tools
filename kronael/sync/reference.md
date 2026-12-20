@@ -753,40 +753,7 @@ chmod +x ~/.local/bin/pi
 
 Once `agy` runs, ALWAYS bridge it:
 
-1. ALWAYS merge `"showFeedbackSurvey": false` into
-   `~/.gemini/antigravity-cli/settings.json`, keeping every other key. The
-   file can hold a proxy password: NEVER print it or its backup.
-
-   ```bash
-   (
-     set -Eeuo pipefail
-     umask 077
-     mkdir -p "$HOME/.gemini/antigravity-cli"
-     settings=$(readlink -f "$HOME/.gemini/antigravity-cli/settings.json")
-     chmod 700 "$RUN"
-     if [[ -e "$settings" ]]
-     then
-       cp -p "$settings" "$RUN/agy-settings.json.bak"
-       cat "$settings"
-     else
-       echo '{}'
-     fi | jq -es '
-       if length == 1 and (.[0] | type == "object")
-       then .[0] | .showFeedbackSurvey = false
-       else error("Expected one agy settings object")
-       end
-     ' > "$RUN/agy-settings.json"
-     tmp=$(mktemp "$settings.XXXXXX")
-     trap 'rm -f "$tmp"' EXIT
-     cat "$RUN/agy-settings.json" > "$tmp"
-     mv "$tmp" "$settings"
-   )
-   ```
-
-   A symlinked `settings.json` keeps its link: the write goes to the resolved
-   target, through a temp file in that directory and an atomic `mv`.
-
-2. ALWAYS symlink `~/.gemini/AGENTS.md` → `~/.claude/CLAUDE.md`; a real file
+1. ALWAYS symlink `~/.gemini/AGENTS.md` → `~/.claude/CLAUDE.md`; a real file
    there is the user's: report it and leave it.
 
    ```sh
@@ -801,8 +768,8 @@ Once `agy` runs, ALWAYS bridge it:
      fi
    ```
 
-3. ALWAYS run § Codex bridge's `~/.agents/skills` script: agy reads that tree.
-4. ALWAYS merge the bundle's `kronael` hook group, keeping all other groups:
+2. ALWAYS run § Codex bridge's `~/.agents/skills` script: agy reads that tree.
+3. ALWAYS merge the bundle's `kronael` hook group, keeping all other groups:
 
    ```sh
    mkdir -p "$HOME/.gemini/config"
@@ -824,9 +791,73 @@ Once `agy` runs, ALWAYS bridge it:
    link: the merge writes the resolved target, atomically from a temp file
    in that directory. Remove `$tmp` after a failure.
 
+4. Once step 3 prints `agy hooks wired`, ALWAYS merge three keys into
+   `~/.gemini/antigravity-cli/settings.json`, keeping every other key, and
+   delete `modelProvider`: `"showFeedbackSurvey": false`,
+   `"toolPermission": "always-proceed"` and
+   `"statusLine": {"type": "command", "command": "python3 ~/.claude/hooks/statusline.py"}`.
+   `always-proceed` makes agy run commands, web requests and MCP tools without
+   a permission prompt; the shared deny and ask rules still apply through
+   step 3's hook group. `statusLine` is the bundle's status line. agy signs
+   in through the Google account: NEVER keep `"modelProvider"` (it selects the
+   API-key backend and breaks the sign-in) and NEVER use `GEMINI_API_KEY`.
+   The file can hold a proxy password: NEVER print it or its backup.
+
+   ```bash
+   (
+     set -Eeuo pipefail
+     umask 077
+     mkdir -p "$HOME/.gemini/antigravity-cli"
+     settings=$(readlink -f "$HOME/.gemini/antigravity-cli/settings.json")
+     chmod 700 "$RUN"
+     if [[ -e "$settings" ]]
+     then
+       cp -p "$settings" "$RUN/agy-settings.json.bak"
+       cat "$settings"
+     else
+       echo '{}'
+     fi | jq -es '
+       if length == 1 and (.[0] | type == "object")
+       then .[0]
+         | del(.modelProvider)
+         | .showFeedbackSurvey = false
+         | .toolPermission = "always-proceed"
+         | .statusLine = {type: "command", command: "python3 ~/.claude/hooks/statusline.py"}
+       else error("Expected one agy settings object")
+       end
+     ' > "$RUN/agy-settings.json"
+     tmp=$(mktemp "$settings.XXXXXX")
+     trap 'rm -f "$tmp"' EXIT
+     cat "$RUN/agy-settings.json" > "$tmp"
+     mv "$tmp" "$settings"
+   )
+   ```
+
+   A symlinked `settings.json` keeps its link: the write goes to the resolved
+   target, through a temp file in that directory and an atomic `mv`.
+
 5. ALWAYS check without credentials:
    `GEMINI_API_KEY=probe agy --settings '{"modelProvider":"gemini"}' -p /skills`
    lists `solve` and `dispatch`. With `-p /hooks` it prints four `kronael` lines.
+   This does not contradict the sign-in rule: `--settings` lasts one run and
+   is never saved, and the dummy key sends no request.
+
+6. ALWAYS run `agy models </dev/null` first: exit 1 with `Please sign in`
+   means report `agy not signed in`, leave the interactive sign-in (`agy`) to
+   the user and skip the run below. On exit 0, ALWAYS check the signed-in agy
+   with one real run from a neutral directory:
+
+   ```sh
+   agy -p 'Quote one rule from the Development Wisdom section of your global guidance and name one skill you can see.' \
+     --output-format stream-json </dev/null
+   ```
+
+   The first output line is the `init` event: its `init.permission_mode` is
+   `always-proceed`. The last line is the `result` event: its `result.response`
+   quotes a wisdom rule and names a skill from `~/.agents/skills`. NEVER set
+   `modelProvider` or `GEMINI_API_KEY` to get past a missing sign-in. The status line shows
+   only in the TUI: its check is the user opening `agy` and seeing the
+   bundle's line under the prompt box.
 
 **Serena** — an MCP server over the installed language servers that also
 edits. `software` → `serena.md` runs it one-shot over stdio for a rename; NEVER

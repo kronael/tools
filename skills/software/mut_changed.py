@@ -3,6 +3,7 @@ import argparse
 import ast
 import collections
 import difflib
+import fcntl
 import fnmatch
 import json
 import os
@@ -11,6 +12,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -329,6 +331,10 @@ def check(base: str, memory: str, max_children: int, batch: int) -> int:
     return 1 if survivors else 0
 
 
+# One run per host: each copies its source tree to mutants/.
+LOCK_PATH = os.path.join(tempfile.gettempdir(), 'mut_changed.lock')
+
+
 def stop(signum: int, _frame: object) -> None:
     raise CheckError(f'stopped by signal {signum}')
 
@@ -351,7 +357,13 @@ def main() -> int:
     args = parser.parse_args()
     signal.signal(signal.SIGTERM, stop)
     os.chdir(args.dir)
-    return check(args.base, args.memory, args.max_children, max(args.batch, 1))
+    with open(LOCK_PATH, 'w') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print(f'Waiting: another run holds {LOCK_PATH}', file=sys.stderr, flush=True)
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        return check(args.base, args.memory, args.max_children, max(args.batch, 1))
 
 
 if __name__ == '__main__':

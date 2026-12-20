@@ -156,10 +156,10 @@ shape.
   `pi list` names the bundle's `pi-claude-hooks` path and no npm source, and `/claude-hooks` in a session lists
   the `~/.claude/settings.json` hooks.
 - agy RUNS when `agy --version` succeeds. To prove it is BRIDGED, ALWAYS run
-  the credential-free `/skills` and `/hooks` probes in
-  `kronael/sync/reference.md` § External tool commands and verify that
-  a request's `systemInstruction` contains `# Development Wisdom` with
-  wisdom linked only through `~/.gemini/AGENTS.md`.
+  the credential-free `/skills` and `/hooks` probes and the signed-in run in
+  `kronael/sync/reference.md` § External tool commands: the reply quotes a
+  wisdom rule and names a skill, and `permission_mode` is `always-proceed`.
+  The wisdom is linked only through `~/.gemini/AGENTS.md`.
 
 NEVER report a bridge installed on the strength of a symlink existing —
 the wiring being right and the tool running are different claims.

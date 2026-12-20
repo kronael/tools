@@ -25,9 +25,9 @@ Opus/xhigh, ALWAYS use the `spec` agent binding when the native tool cannot
 explicitly override effort. NEVER select the high-effort `opus` binding and
 claim prompt text raises it to xhigh.
 
-ALWAYS launch Fable through and from Opus: launch an Opus lead and brief it to
-launch Fable as its own subagent, check Fable's result against the source and
-return it. NEVER launch Fable directly from the parent session. The Opus lead
+ALWAYS launch Fable through a Haiku relay: launch Haiku and brief it to
+launch Fable as its own subagent and relay the brief and Fable's result
+verbatim. NEVER launch Fable directly from the parent session. The Haiku relay
 NEVER does Fable's task itself: when it cannot launch a subagent, it stops and
 reports.
 
@@ -123,7 +123,7 @@ retry with a fallback model or lower effort outside an owner-approved
 alternative; `dispatch` § Task routing holds the standing one for a usage
 limit.
 
-On a Fable safety refusal, the Opus lead ALWAYS relaunches Fable with a
+On a Fable safety refusal, the Haiku relay ALWAYS relaunches Fable with a
 task-only brief; after three refusals in a row of the same launch, it ALWAYS
 stops that launch and reports the request ids. A launch Fable answers resets
 the count: NEVER sum refusals across review rounds or tasks. When safeguards
@@ -145,6 +145,6 @@ selection is reported without a silent substitution.
 
 - ALWAYS preserve dispatch's task, model, effort and capacity accounting.
 - ALWAYS inspect native pins or verify the subprocess CLI and auth separately.
-- ALWAYS launch Fable as the subagent of an Opus lead, NEVER directly.
+- ALWAYS launch Fable as the subagent of a Haiku relay, NEVER directly.
 - ALWAYS use fresh contexts, explicit effort and the assigned detached cwd.
 - ALWAYS verify the result and retain limitations in the final report.

@@ -1,7 +1,7 @@
 name = qemubox
 PREFIX ?= $(HOME)/.local/bin
 
-.PHONY: test test-native image install clean
+.PHONY: test test-native image install install-launcher clean
 
 test:
 	bash -n $(name)
@@ -17,8 +17,14 @@ test-native:
 image:
 	QEMUBOX_SOURCE="$(abspath ..)" bash ./$(name) build-base
 
-install: image
-	install -m 755 $(name) $(PREFIX)/$(name)
+ifneq ($(filter install,$(MAKECMDGOALS)),)
+image: | install-launcher
+endif
+
+install: install-launcher image
+
+install-launcher:
+	install -Dm755 $(name) "$(PREFIX)/$(name)"
 
 clean:
-	rm -f $(PREFIX)/$(name)
+	rm -f "$(PREFIX)/$(name)"

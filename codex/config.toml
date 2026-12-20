@@ -16,4 +16,4 @@ daemon_auto_start = false
 enabled = true
 
 [tui]
-status_line = ["model-name", "context-used", "five-hour-limit", "weekly-limit"]
+status_line = ["model-name", "context-used", "weekly-limit"]

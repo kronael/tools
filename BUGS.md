@@ -2,6 +2,15 @@
 
 ## Bundle
 
+- **DISPATCH-FABLE-ROUTE-PRECEDENCE** (MEDIUM, docs) — owner decision, no
+  test — skill text. `skills/dispatch/SKILL.md` § Task routing sends security
+  and red-team audits to Fable at high, while § Second opinion requires a model
+  family other than the author's and runs a non-code, non-security audit at
+  xhigh. A security second opinion on a Fable-written artifact, and a red-team
+  review of a plan, have two answers. **Options:** (a) the security route wins
+  except for a Fable-written artifact, which goes to Astra; (b) the second-opinion
+  rule wins. **Default if nothing is decided:** (a).
+
 - **PY-LOG-NAME-RULE-OMITS-THE-NAME** (LOW, docs) — found 2026-12-17,
   subtraction pass. `skills/py/SKILL.md` § Logging says the binding name is
   "enforced by `py-log-name`" and never states it; the lint
@@ -596,12 +605,17 @@
 ## Codex bridge
 
 - **CODEX-STATUSLINE-PARITY-LIMITS** (LOW, config) — deliberate limit,
-  no test — config. `codex/config.toml:2` selects the closest native fields
-  to `hooks/statusline.py:27-38`: model, context used, five-hour and weekly quota.
+  no test — config. `codex/config.toml:19` selects the closest native fields
+  to `hooks/statusline.py:27-38`: model, context used and weekly quota.
   Codex CLI 0.162.1 shows quota remaining, without reset times or Claude's compact
   model names, labels and separators. Its status line accepts built-in identifiers,
-  with no command renderer for the shared Python logic. **Fix:** requires upstream
-  support for reset fields or a command renderer; use `/status` for reset times.
+  with no command renderer for the shared Python logic. Codex CLI 0.174.0's
+  schema adds `tui.status_line_provider`, which names an MCP server and tool as
+  the provider; `codex features list` shows `tui_extensions_statusline` as
+  `experimental` and off. Owner decision, no test. **Options:** (a) keep the
+  native items and use `/status` for reset times; (b) render the bundle's
+  format through an MCP status-line provider once the feature is stable, which
+  needs a registered MCP server. **Default if nothing is decided:** (a).
   Sources: [config reference](https://developers.openai.com/codex/config-reference#tui-status_line),
   [schema](https://developers.openai.com/codex/config-schema.json),
   [built-in items](https://developers.openai.com/codex/cli/slash-commands#configure-footer-items-with-statusline).
@@ -621,19 +635,24 @@
 
 ## Hooks
 
+- **PI-COMPACT-TEXT-MISSES-OVERFLOW-RETRY** (LOW, timing) — found 2026-12-19,
+  release audit. `hooks/pi-claude-hooks/extensions/claude-hooks.ts` queues the
+  compact `SessionStart` text for `before_agent_start`; pi's automatic
+  compaction retries inside the running turn, so that retry runs without the
+  text and the next prompt gets it. **Fix:** deliver the text on the retry.
+
+- **HOOKS-CI-SKIPS-PI-TEST** (LOW, tests) — found 2026-12-19. CI runs
+  `make -C hooks test`, which runs pytest only, so
+  `hooks/pi-claude-hooks/test/compact.test.ts` runs only by hand
+  (`node --test 'test/**/*.test.ts'`). **Fix:** add the node run to the target
+  once CI has node.
+
 - **AGY-HOOK-USES-EVENT-CWD** (LOW, correctness) — found 2026-12-13, release
   audit. `hooks/agy_hook.py` `normalize` takes the event's directory, and
   `skills/recall-memories/recall.py` gives every agy call the first workspace
   URI. agy sends `run_command.args.Cwd`, so a command in a second checkout gets
   the first checkout's project context and is recalled under it. **Fix:** use
   the command's `Cwd` in both. Test: two checkouts, one command in each.
-
-- **BRIDGES-MISS-MEMORY-NUDGE** (LOW, coverage) — found 2026-12-13, release
-  audit. agy's first prompt runs only `local` and `prompt_nudge`
-  (`hooks/agy_hook.py` `pre_invocation`), and pi emits `PostCompact` where the
-  bundle wires `memory_nudge.py` to `SessionStart` with source `compact`. Under
-  both, the memory reminder never fires. **Fix:** add `memory_nudge` to agy's
-  first prompt; map pi's compaction to the compact `SessionStart`.
 
 - **AGY-NO-COMPACTION-HOOK** (LOW, design) — open (record only), no test —
   design. The Antigravity CLI 1.5.25 hook event list has no compaction
@@ -1173,6 +1192,12 @@
   place of `--force`, as in `ship/Makefile`. No test — ops.
 
 ## qemubox
+
+- **QEMUBOX-BOX-NOTE-PAST-24000-BYTES** (LOW, correctness) — found
+  2026-12-19. `qemubox/guest-init` writes the box note as its own agy rule; agy
+  cuts a rule at 24,000 bytes, and the note grows with the mount list, so a very
+  long list loses its last lines in agy. **Fix:** split the mount list into its
+  own rule or shorten it.
 
 - **QEMUBOX-MZSH-ON-OLD-IMAGE** (LOW, usability) — found 2026-12-14, release
   audit. A box keeps the image it was created on, so `qemubox mzsh` in a box

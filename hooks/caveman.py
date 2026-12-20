@@ -8,7 +8,7 @@ import sys
 from lib.state import session_state
 
 TOOL = 'SendUserMessage'
-SCREENS = {'mobile': (50, 6), 'terminal': (120, 8)}
+SCREENS = {'mobile': (50, 6), 'terminal': (120, 16)}
 DEFAULT_SCREEN = 'terminal'
 SLACK = 1.2
 COLUMNS = 80

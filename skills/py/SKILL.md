@@ -47,7 +47,7 @@ whose Python lens it is.
 - ALWAYS call `datetime.now(UTC)` and `.date()` directly — NEVER add a `now()`/`today()` wrapper.
 - ALWAYS name item-iteration helpers `iter_<items>`; preserve framework-required names.
 - ALWAYS name a local after the parameter it fills when nothing else fixes its
-  name, so the call reads `f(previous_equity=previous_equity, equity=equity)`;
+  name, so the call reads `resize(old_width=old_width, width=width)`;
   NEVER bind `prev`/`curr` only to pass them on — the reader maps two names to one value.
 
 ## Properties and accessor overrides
