@@ -58,7 +58,8 @@ return to Planning. Algorithm work uses Algorithm.
 
 Unless the owner names another provider or model, ALWAYS use the Codex column
 and launch through `codex` for Documentation, Review and Audit from every
-harness. For every other task, ALWAYS use the running harness's column:
+harness, except security and red-team audits, which ALWAYS route to Fable
+through `claude` at high. For every other task, ALWAYS use the running harness's column:
 Claude Code → Claude, Codex → Codex, agy → agy, pi → the column of its current provider. ALWAYS take the task's model and effort from
 an explicitly named provider's column.
 
@@ -98,7 +99,7 @@ ALWAYS count active workers by task group across providers and launch methods:
 at most 2 Lightweight, 2 Implementation and 1 Judgment worker. Algorithm,
 planning, review, audit, spec and documentation share the Judgment slot. Native workers,
 CLI processes and built-in agents all count; a stricter runtime limit also
-applies. An Opus lead and the Fable subagent it launches count as one
+applies. A Haiku relay and the Fable subagent it launches count as one
 Judgment worker.
 
 Only the owner lifts a cap, explicitly for a named task after seeing the
@@ -132,9 +133,9 @@ built, a change before it merges, a claim before it is reported, or an approach
 that stalls. NEVER use it for a lookup or a fact the parent can verify itself.
 
 - ALWAYS run it as an independent Audit on a model family other than the
-  artifact author's: for an artifact a Codex model wrote, Documentation
-  included, ALWAYS Fable through `claude`; for any other,
-  `gpt-6.2-astra` through `codex`. It runs at the Audit effort: xhigh, or high
+  artifact author's: for a security or red-team audit, or for an artifact a
+  Codex model wrote, Documentation included, ALWAYS Fable through `claude`; for
+  any other, `gpt-6.2-astra` through `codex`. It runs at the Audit effort: xhigh, or high
   when the artifact is code or the question is security. ALWAYS honor an owner-named
   provider, model or effort. NEVER use the author's own model.
 - ALWAYS ask what breaks or what is missing, NEVER "is this correct?". Give the
