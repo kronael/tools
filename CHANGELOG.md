@@ -1,5 +1,20 @@
 # Changelog
 
+## [v0.5.60] — 20261220
+
+> kronael v0.5.60 — llm-server joins the toolkit
+>
+> llm-server serves Claude Code and Codex completions over an OpenAI-style HTTP API, so agents and scripts can call your plan's models.
+>
+> • llm-server — new tool: `uv tool install ./llm-server`, then `llm-server config.toml`; MIT licensed
+> • llm-server — text, images and JSON-schema answers; a per-model request budget and a shared quota cooldown
+> • llm-server — an overload answers 503 without a cooldown; a reply cut at `max_tokens` returns as `length`
+> • licensing — the Unlicense stays the default; a tool with its own LICENSE uses that
+> • hooks — the push gate no longer catches `rig pull main` or `rip maintenance`
+> • qemubox — the box `agents` command passes its flags once; a failed capture cleanup is reported
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.58] — 20261220
 
 > kronael v0.5.58 — fixes from ten bug-hunt rounds
