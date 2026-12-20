@@ -2,6 +2,15 @@
 
 ## Bundle
 
+- **DISPATCH-FABLE-ROUTE-PRECEDENCE** (MEDIUM, docs) — owner decision, no
+  test — skill text. `skills/dispatch/SKILL.md` § Task routing sends security
+  and red-team audits to Fable at high, while § Second opinion requires a model
+  family other than the author's and runs a non-code, non-security audit at
+  xhigh. A security second opinion on a Fable-written artifact, and a red-team
+  review of a plan, have two answers. **Options:** (a) the security route wins
+  except for a Fable-written artifact, which goes to Astra; (b) the second-opinion
+  rule wins. **Default if nothing is decided:** (a).
+
 - **PY-LOG-NAME-RULE-OMITS-THE-NAME** (LOW, docs) — found 2026-12-17,
   subtraction pass. `skills/py/SKILL.md` § Logging says the binding name is
   "enforced by `py-log-name`" and never states it; the lint
