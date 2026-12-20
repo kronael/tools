@@ -2,6 +2,16 @@
 
 ## Bundle
 
+- **MERGE-SQUASH-BOUNDARY-MISSES-UPSTREAM-CHANGES** (MEDIUM, correctness) —
+  proposal, found 2026-12-20, release audit. `skills/merge/SKILL.md` § 0b finds
+  the rebase boundary by comparing each first-parent tree with the tree of
+  `origin/<default head>`. When upstream changed other files before the squash
+  landed, no local tree equals the head tree and the loop prints nothing. A
+  fallback restricted to the paths the line touched is ambiguous, because a
+  later local commit can match those paths too. **Fix:** needs an unambiguous
+  boundary rule, such as a recorded squashed head or a patch-id comparison;
+  not chosen. Test: a fixture repo where upstream edits another file first.
+
 - **DISPATCH-FABLE-ROUTE-PRECEDENCE** (MEDIUM, docs) — owner decision, no
   test — skill text. `skills/dispatch/SKILL.md` § Task routing sends security
   and red-team audits to Fable at high, while § Second opinion requires a model
@@ -1474,6 +1484,16 @@
   drop the bridge line from the Codex wrapper (`test-image.sh`
   `codex_wrapper_test` substitutes that line); (b) keep. **Default if nothing
   is decided:** (b).
+
+## llm-server
+
+- **LLM-SERVER-SCHEMA-OVER-ARGV-LIMIT** (LOW, correctness) — proposal, found
+  2026-12-20, release audit. The Claude backend passes the `--json-schema`
+  value as one argv element. A schema over the OS limit for one argument
+  (about 128 KiB on Linux) makes the spawn fail and the request returns 502,
+  though the body limit is 32 MiB. **Fix:** reject an oversized schema with
+  400 before the spawn, or lower the documented schema size; not chosen.
+  Test: a 200 KiB schema request.
 
 ## Root Makefile
 
