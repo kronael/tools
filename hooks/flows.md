@@ -329,8 +329,12 @@ emission, not delivery or completion of learn: a prompt that another hook
 blocks, or that the user interrupts during the check, takes the request with
 it. Pure script, no LLM call. Never blocks or pushes.
 
-The Codex adapter has no `memory_nudge` target, and `codex-hooks.json` does
-not wire this hook. The shared skills do not imply automatic Codex delivery.
+The Codex adapter has a `memory_nudge` target, and `codex-hooks.json` wires it
+on `UserPromptSubmit` and on `SessionStart` with matcher `^compact$`; the adapter
+rewrites `/learn` and `/recall-memories` to `@learn` and `@recall-memories`.
+The agy adapter runs it on a top-level conversation's invocation zero, after
+`local.py` and `prompt_nudge.py`, so only the prompt path exists there: agy has
+no compaction event, and a subagent's invocation zero does not run it.
 
 ## Error Handling
 

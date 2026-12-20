@@ -1,5 +1,93 @@
 # Changelog
 
+## [v0.5.57] — 20261220
+
+> kronael v0.5.57 — weekday in the status line
+>
+> The status line names the day of the weekly limit reset, so a reset reads as a weekday, not a date.
+>
+> • status line — the weekly reset shows weekday and time: `w41%→Sun 14:00`
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+## [v0.5.56] — 20261220
+
+> kronael v0.5.56 — a function that writes says so
+>
+> A coding rule asks that a function made to change state name the change and what it changes.
+>
+> • software — a state-changing function takes a verb of change: `set_`, `add_`, `reset_`, `apply_`
+> • software — `user.add_streak_day(ctx)` over `reward_login(ctx, user)`: the call shows the write
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+## [v0.5.55] — 20261220
+
+> kronael v0.5.55 — launch agents and agy models by name
+>
+> qemubox gains shortcuts that open Claude's agent view or agy on a chosen Gemini model in a project dir.
+>
+> • qemubox — `qemubox agents <dir>` opens `claude agents` with opus at high for new sessions
+> • qemubox — `qemubox helium|neon|carbon <dir>` runs agy on that Gemini model
+> • claude — a Haiku relay launches Fable and returns its result verbatim
+> • dispatch — security and red-team audits go to Fable through `claude` at high
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+## [v0.5.54] — 20261219
+
+> kronael v0.5.54 — five setup bugs fixed
+>
+> Codex, agy, pi and qemubox now get every hook and rule the bundle ships, without repeats or cut text.
+>
+> • sync — every sync that finds the Kronael block refreshes `~/.codex/hooks.json`
+> • agy — a subagent reply no longer counts as a new prompt for the nudges
+> • pi — compaction runs the compact `SessionStart` hooks, so the memory nudge reaches pi
+> • qemubox — the box note and the wisdom are two agy rules, so the wisdom is never cut
+> • qemubox — the docker-cli image test no longer fails at random under load
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+## [v0.5.53] — 20261219
+
+> kronael v0.5.53 — a shorter status line
+>
+> The status line keeps only weekly plan use, joined by spaces, so it fits on one terminal line.
+>
+> • status line — fields join with one space: `O5.5h c12% w64%→30 09:00 cx w20% ag w75%`
+> • status line — the 5-hour window is gone in Claude, agy and the Codex footer
+> • status line — the weekly reset shows day and time; a payload without a week keeps the saved one
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+## [v0.5.52] — 20261219
+
+> kronael v0.5.52 — one status line shows every plan
+>
+> The shared status-line script now shows how much of your Claude, Codex and agy plans you have used, in Claude and in agy.
+>
+> • status line — Claude's line adds `cx` Codex and `ag` agy plan use; agy's adds `cl` and `cx`
+> • status line — a window past its reset shows 0%; bad data from one tool drops only its field
+> • pr-draft — a diff cell reads `+added/-removed` with the larger count in bold
+> • py — a local passed on takes the name of the parameter it fills
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+## [v0.5.51] — 20261219
+
+> kronael v0.5.51 — agy joins Codex as a full worker
+>
+> agy now signs in with your Google plan, runs without permission prompts and gets the same hooks and status line as Codex.
+>
+> • agy — sync and qemubox set `toolPermission: always-proceed`; the shared deny rules still apply
+> • agy — sync and qemubox delete `modelProvider`, so the plan sign-in works; rebuild the qemubox image
+> • dispatch — an agy column: Helium for light and coding work, Neon for judgment, Carbon on request
+> • dispatch — a general audit runs at xhigh; a security or code audit stays at high
+> • hooks — Codex and agy get the memory nudge; agy gets the bundle's status line
+> • Codex — run the sync from Codex once to install the new memory nudge hooks
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.50] — 20261219
 
 > kronael v0.5.50 — qemubox builds in one phase and installs first

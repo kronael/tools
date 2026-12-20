@@ -274,3 +274,64 @@ def test_command_path_runs_hook_and_preserves_decision(
     )
     assert command in result['permissionDecisionReason']
     assert 'Run directly' not in result['permissionDecisionReason']
+
+
+def run_memory_nudge(monkeypatch, capsys, tmp_path, pytestconfig, event, **fields):
+    hook = pytestconfig.rootpath / 'memory_nudge.py'
+    monkeypatch.setenv('KRONAEL_HOOK_STATE', str(tmp_path / 'state'))
+    monkeypatch.setitem(TARGETS, 'memory_nudge', [sys.executable, str(hook)])
+    monkeypatch.setattr(sys, 'argv', ['codex_hook.py', event, 'memory_nudge'])
+    payload = {'cwd': str(tmp_path), 'session_id': 'cx', **fields}
+    monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps(payload)))
+    main()
+    out = capsys.readouterr().out
+    return json.loads(out) if out.strip() else None
+
+
+def test_memory_nudge_reaches_codex_on_the_fourth_prompt_with_codex_skill_names(
+    monkeypatch, capsys, tmp_path, pytestconfig
+) -> None:
+    (tmp_path / 'skills').mkdir()
+    install_skills(monkeypatch, tmp_path / 'skills', 'learn', 'recall-memories')
+    outputs = [
+        run_memory_nudge(monkeypatch, capsys, tmp_path, pytestconfig, 'UserPromptSubmit')
+        for _ in range(4)
+    ]
+    assert outputs[:3] == [None] * 3
+    result = outputs[3]['hookSpecificOutput']
+    assert result['hookEventName'] == 'UserPromptSubmit'
+    assert '@learn' in result['additionalContext']
+    assert '/learn' not in result['additionalContext']
+
+
+def test_memory_nudge_reaches_codex_on_session_start_compact(
+    monkeypatch, capsys, tmp_path, pytestconfig
+) -> None:
+    (tmp_path / 'skills').mkdir()
+    install_skills(monkeypatch, tmp_path / 'skills', 'learn', 'recall-memories')
+    out = run_memory_nudge(
+        monkeypatch, capsys, tmp_path, pytestconfig, 'SessionStart', source='compact'
+    )
+    result = out['hookSpecificOutput']
+    assert result['hookEventName'] == 'SessionStart'
+    assert '@recall-memories' in result['additionalContext']
+    assert '@learn' in result['additionalContext']
+    assert '/recall-memories' not in result['additionalContext']
+
+
+def test_memory_nudge_is_silent_on_session_start_startup(
+    monkeypatch, capsys, tmp_path, pytestconfig
+) -> None:
+    out = run_memory_nudge(
+        monkeypatch, capsys, tmp_path, pytestconfig, 'SessionStart', source='startup'
+    )
+    assert out is None
+
+
+def test_memory_nudge_is_wired_for_prompt_and_compact(pytestconfig) -> None:
+    hooks = json.loads((pytestconfig.rootpath / '..' / 'codex-hooks.json').read_text())['hooks']
+    prompt = [h['command'] for g in hooks['UserPromptSubmit'] for h in g['hooks']]
+    assert 'python3 ~/.claude/hooks/codex_hook.py UserPromptSubmit memory_nudge' in prompt
+    (group,) = hooks['SessionStart']
+    assert group['matcher'] == '^compact$'
+    assert group['hooks'][0]['command'].endswith('codex_hook.py SessionStart memory_nudge')

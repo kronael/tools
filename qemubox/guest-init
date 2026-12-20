@@ -316,36 +316,53 @@ fi
 agy_dir="$home_dir/.gemini/antigravity-cli"
 agy_rules="$home_dir/.gemini/config/rules"
 runuser -u "$username" -- install -d -m 700 "$agy_dir"
+agy_rule() {
+    {
+        printf '%s\n' '---' 'trigger: always_on' 'description: qemubox and Kronael' '---'
+        cat "$2"
+    } | runuser -u "$username" -- tee "$agy_rules/$1" >/dev/null
+}
 {
     runuser -u "$username" -- install -d -m 700 "$agy_rules" &&
-        {
-            printf '%s\n' '---' 'trigger: always_on' 'description: qemubox and Kronael' '---'
-            cat "$context"
-        } | runuser -u "$username" -- tee "$agy_rules/qemubox.md" >/dev/null
+        agy_rule qemubox.md /etc/claude-code/CLAUDE.md &&
+        if [[ "$mode" = trusted && -f "$wisdom" ]]
+        then
+            agy_rule qemubox-wisdom.md "$wisdom"
+        else
+            runuser -u "$username" -- rm -f "$agy_rules/qemubox-wisdom.md"
+        fi
 } || echo 'qemubox-init: agy rule not written' >&2
-if [[ ! -e "$agy_dir/settings.json" && ! -L "$agy_dir/settings.json" ]]
+agy_merge() {
+    runuser -u "$username" -- bash -c '
+        set -Eeuo pipefail
+        target=$(readlink -f "$1")
+        expr=$2
+        shift 2
+        mkdir -p "$(dirname "$target")"
+        tmp=$(mktemp "$target.XXXXXX")
+        trap "rm -f \"$tmp\"" EXIT
+        if [[ -s "$target" ]]; then cat "$target"; else echo "{}"; fi |
+            jq -s "$@" "
+                if length == 1 and (.[0] | type == \"object\")
+                then .[0] | $expr
+                else error(\"Expected one JSON object\")
+                end
+            " > "$tmp"
+        mv "$tmp" "$target"
+    ' _ "$@"
+}
+agy_settings='del(.modelProvider) + {showFeedbackSurvey: false, toolPermission: "always-proceed"}'
+if [[ "$mode" = trusted && -f "$home_dir/.claude/hooks/statusline.py" ]]
 then
-    jq -n '{modelProvider: "gemini", showFeedbackSurvey: false}' | runuser -u "$username" -- tee "$agy_dir/settings.json" >/dev/null
-    chmod 600 "$agy_dir/settings.json"
+    agy_settings+=' + {statusLine: {type: "command", command: "python3 ~/.claude/hooks/statusline.py"}}'
 fi
+agy_merge "$agy_dir/settings.json" "$agy_settings" ||
+    echo 'qemubox-init: agy settings not merged' >&2
 agy_hooks="$home_dir/.claude/hooks/agy-hooks.json"
 if [[ "$mode" = trusted && -f "$agy_hooks" ]]
 then
-    runuser -u "$username" -- bash -c '
-        set -Eeuo pipefail
-        hooks=$(readlink -f "$1/hooks.json")
-        mkdir -p "$(dirname "$hooks")"
-        tmp=$(mktemp "$hooks.XXXXXX")
-        trap "rm -f \"$tmp\"" EXIT
-        if [[ -s "$hooks" ]]; then cat "$hooks"; else echo "{}"; fi |
-            jq -s --slurpfile w "$2" "
-                if length == 1 and (.[0] | type == \"object\")
-                then .[0] + \$w[0]
-                else error(\"Expected one agy hooks object\")
-                end
-            " > "$tmp"
-        mv "$tmp" "$hooks"
-    ' _ "$home_dir/.gemini/config" "$agy_hooks" ||
+    agy_merge "$home_dir/.gemini/config/hooks.json" '. + $w[0]' \
+        --slurpfile w "$agy_hooks" ||
         echo 'qemubox-init: agy hooks not merged' >&2
 fi
 [[ -f /etc/ssh/ssh_host_ed25519_key ]] ||
