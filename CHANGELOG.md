@@ -1,5 +1,16 @@
 # Changelog
 
+## [v0.5.56] — 20261220
+
+> kronael v0.5.56 — a function that writes says so
+>
+> A coding rule asks that a function made to change state name the change and what it changes.
+>
+> • software — a state-changing function takes a verb of change: `set_`, `add_`, `reset_`, `apply_`
+> • software — `user.add_streak_day(ctx)` over `reward_login(ctx, user)`: the call shows the write
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.55] — 20261220
 
 > kronael v0.5.55 — launch agents and agy models by name
