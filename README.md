@@ -15,10 +15,11 @@ Command-line utilities and Claude Code configuration.
 - [dc-fetch](dc-fetch/) — Discord channel archiver (discum, `DISCORD_TOKEN` env)
 - [gloww](gloww/) — read markdown with glow at the terminal's real width
 - [speclint](speclint/) — check spec numbering, status, index agreement and code pointers; run through uvx
+- [llm-server](llm-server/) — HTTP chat service for Claude Code and Codex
 - [ship](ship/) — unattended harness for coding agents: planner-worker-judge on the command line
 - [socksium](socksium/) — chromium on a throwaway profile through a SOCKS5 proxy (default port 1080)
 
-Makefile tools (`udfix`, `kvs`, `rig`, `bhctl`, `diskclean`, `qemubox`, `gloww`, `speclint`, `ship`, `socksium`):
+Makefile tools (`llm-server`, `udfix`, `kvs`, `rig`, `bhctl`, `diskclean`, `qemubox`, `gloww`, `speclint`, `ship`, `socksium`):
 `cd <tool> && make install`. PEP 723 scripts (`tw-fetch`, `tg-fetch`,
 `dc-fetch`): `uv run main.py`.
 
@@ -101,6 +102,12 @@ Troubleshooting:
   wiring from `settings-recommended.json`.
 - Codex says `Skipped loading ... invalid SKILL.md`: run
   `make skills-frontmatter-fix`, re-sync with `@kronael-sync`, start a new thread.
+
+## License
+
+The root [Unlicense](LICENSE) is the default. A tool with its own LICENSE uses
+that license for its directory. [llm-server](llm-server/LICENSE) uses MIT.
+Third-party notices are in [NOTICE](NOTICE).
 
 ## Documentation
 

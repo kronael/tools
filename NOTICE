@@ -1,7 +1,9 @@
 kronael toolkit — by kronael
-Unlicense (public domain). No warranty. Attribution appreciated but not required.
+The root Unlicense is the default for this repository. A tool with its own
+LICENSE uses that license for its directory. llm-server uses the MIT license.
+See llm-server/LICENSE. Third-party notices follow.
 
-If you build on this toolkit — say so:
+Optional attribution for the toolkit:
   Built on kronael/tools (https://github.com/kronael/tools) by kronael.
 
 Built on (paths under skills/):

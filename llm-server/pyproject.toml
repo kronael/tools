@@ -1,0 +1,31 @@
+[project]
+name = "llm-server"
+version = "0.1.3"
+description = "HTTP service for Claude Code and Codex"
+readme = "README.md"
+requires-python = ">=3.14"
+license = "MIT"
+dependencies = ["aiohttp>=3.7.4", "orjson>=3.9.4", "jsonschema>=4.26.0", "referencing>=0.28.4", "pydantic>=2.0", "openai>=2.0"]
+
+[project.scripts]
+llm-server = "llm_server.main:main"
+
+[dependency-groups]
+dev = ["pytest-asyncio>=0.24", "pyright>=1.1.0", "ruff==0.12.1", "types-jsonschema>=4.26.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.pyright]
+include = ["src"]
+typeCheckingMode = "strict"
+reportMissingTypeStubs = false
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/llm_server"]

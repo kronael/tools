@@ -1,0 +1,12 @@
+[server]
+host = "127.0.0.1"
+port = 49200
+
+[paths]
+key_dir = "key/llm_server"
+
+[[model]]
+name = "claude/sonnet"
+
+[[model]]
+name = "codex/gpt-6.1-sol"
