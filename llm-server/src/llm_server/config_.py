@@ -65,7 +65,7 @@ def prefix_path(path: str) -> str:
     return os.path.join(os.getenv('PREFIX', str(Path.home() / '.local/share/llm-server')), path)
 
 
-def load_config(config_class: type[Configuration], path: str) -> Configuration:
+def load_config(path: str) -> Configuration:
     base = Path(path)
     fragments = sorted(base.with_suffix('.d').glob('*.toml'))
     if not base.is_file() and not fragments:
@@ -93,4 +93,4 @@ def load_config(config_class: type[Configuration], path: str) -> Configuration:
             )
         except tomllib.TOMLDecodeError:
             raise ValueError('Secrets file is not valid TOML') from None
-    return config_class.model_validate(config)
+    return Configuration.model_validate(config)

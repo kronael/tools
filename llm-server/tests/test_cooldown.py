@@ -104,3 +104,19 @@ async def test_overload_does_not_start_credential_cooldown(make_chat, fake_cli, 
     with pytest.raises(OverloadedError):
         await client.query(messages())
     assert client.credential.until == 0
+
+
+@pytest.mark.parametrize('provider', ['claude', 'codex'])
+async def test_overload_with_http_status_is_still_overload(make_chat, fake_cli, provider):
+    if provider == 'claude':
+        fake_cli.configure(
+            response={'is_error': True, 'error': 'overloaded_error', 'api_error_status': 529}
+        )
+    else:
+        fake_cli.configure(
+            events=[{'type': 'error', 'message': 'HTTP 503: Selected model is overloaded'}]
+        )
+    client = make_chat(provider=provider)
+    with pytest.raises(OverloadedError):
+        await client.query(messages())
+    assert client.credential.until == 0

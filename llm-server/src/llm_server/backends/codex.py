@@ -273,6 +273,8 @@ class Codex:
                     else {}
                 ),
             )
+            if any('overloaded' in error for error in errors):
+                raise OverloadedError('Provider overloaded', diagnostics)
             if transient_status is not None or any(
                 code in error
                 for error in errors
@@ -283,8 +285,6 @@ class Codex:
                 )
             ):
                 raise ProviderError('Usage limit or unavailable provider', diagnostics)
-            if any('overloaded' in error for error in errors):
-                raise OverloadedError('Provider overloaded', diagnostics)
             if any(status in {400, 401, 402, 403, 404, 422} for status in statuses) or any(
                 code in error
                 for error in errors

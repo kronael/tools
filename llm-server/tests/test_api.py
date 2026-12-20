@@ -265,7 +265,6 @@ async def test_sdk_options_and_text_parts_reach_the_cli(client, fake_claude):
             temperature=0,
             stream=None,
             tools=[],
-            n=2,
             response_format={'type': 'text'},
             messages=[
                 {'role': 'developer', 'content': 'Use my prompt.'},
@@ -489,7 +488,7 @@ async def test_startup_loads_key_dir_secrets(cfg, tmp_path, fake_claude):  # noq
         '[[model]]\nname="claude/sonnet"\n'
     )
     (tmp_path / 'secrets.toml').write_text('claude_code_oauth_token="from-key-dir"\n')
-    config = load_config(Configuration, str(path))
+    config = load_config(str(path))
     app = create_app()
     app.cleanup_ctx.append(app_main_task(config))
     async with TestClient(TestServer(app)) as client:
@@ -506,7 +505,7 @@ async def test_example_config_loads_secrets_and_derives_codex_login_home(
     key_dir = tmp_path / 'key/llm_server'
     key_dir.mkdir(parents=True)
     (key_dir / 'secrets.toml').write_text('claude_code_oauth_token="from-key-dir"\n')
-    config = load_config(Configuration, str(pytestconfig.rootpath / 'config.example.toml'))
+    config = load_config(str(pytestconfig.rootpath / 'config.example.toml'))
     assert 'from-key-dir' not in repr(config)
     assert 'from-key-dir' not in config.model_dump_json()
     app = create_app()
@@ -691,7 +690,7 @@ def test_config_dropins_merge_in_sorted_order(tmp_path):
     fragments.mkdir()
     (fragments / '20-last.toml').write_text('[server]\nport=3000\n')
     (fragments / '10-first.toml').write_text('[server]\nport=2000\n[[model]]\nname="codex/test"\n')
-    cfg = load_config(Configuration, str(base))
+    cfg = load_config(str(base))
     assert cfg.server.host == '127.0.0.1'
     assert cfg.server.port == 3000
     assert [model.name for model in cfg.model] == ['codex/test']
@@ -765,6 +764,13 @@ async def test_max_tokens_text_reports_finish_reason_length(client, fake_claude)
     out = await response.json()
     assert out['choices'][0]['message']['content'] == 'partial'
     assert out['choices'][0]['finish_reason'] == 'length'
+
+
+async def test_n_above_one_is_rejected_before_any_call(client, fake_claude):
+    response = await client.post('/v1/chat/completions', json=body(n=2))
+    assert response.status == 400
+    assert 'n=1' in (await response.json())['error']['message']
+    assert fake_claude.read_calls() == []
 
 
 async def test_overload_returns_503_and_keeps_models_ready(client, fake_claude):

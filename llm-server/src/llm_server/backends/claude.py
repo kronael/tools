@@ -230,13 +230,13 @@ class Claude:
             tuple(models),
         )
         status = result.api_error_status
-        if status in {408, 429} or (status is not None and status >= 500):
-            raise ProviderError(f'API status {status}', diagnostics)
         if (
             result.code is _ErrorCode.OVERLOADED_ERROR
             or result.error == _ErrorCode.OVERLOADED_ERROR.value
         ):
             raise OverloadedError('Provider overloaded', diagnostics)
+        if status in {408, 429} or (status is not None and status >= 500):
+            raise ProviderError(f'API status {status}', diagnostics)
         transient = set(_ErrorCode) - {
             _ErrorCode.UNKNOWN,
             _ErrorCode.EMPTY,

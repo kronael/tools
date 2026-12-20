@@ -83,6 +83,8 @@ def parse_completion_request(
 
 async def completions(request: web.Request) -> web.Response:
     body, messages, schema = parse(parse_completion_request, await request.read())
+    if body.get('n', 1) != 1:
+        raise RequestError('Only n=1 is supported')
     client = require_client(request, body['model'])
     reply = await client.query(
         messages, schema, body.get('max_tokens'), body.get('reasoning_effort')

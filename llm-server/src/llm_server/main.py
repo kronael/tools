@@ -48,7 +48,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description='Serve configured models over HTTP')
     parser.add_argument('config', metavar='CONFIG', help='TOML configuration file')
     args = parser.parse_args()
-    cfg = load_config(Configuration, args.config)
+    cfg = load_config(args.config)
     app = create_app()
     app.cleanup_ctx.append(app_main_task(cfg))
     web.run_app(app, host=cfg.server.host, port=cfg.server.port, handler_cancellation=True)
