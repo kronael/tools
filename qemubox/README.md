@@ -75,6 +75,7 @@ theirs. A running share takes the limit with
 qemubox                    # mount current dir, run claude in the VM
 qemubox ~/src/repo         # mount a repo, run claude there
 qemubox haiku ~/src/repo   # pick a Claude model alias
+qemubox agents             # Claude agent view; `agents` in a box shell runs it too
 qemubox codex ~/src/repo   # run Codex instead
 qemubox pi ~/src/repo      # run Pi (qemubox pi --continue resumes)
 qemubox agy ~/src/repo     # run Antigravity (qemubox agy --continue resumes)
@@ -90,9 +91,9 @@ qemubox -c 8 -m 16G -z 80G .    # size the VM: --cpus, --mem, --disk (--swap MiB
 
 `qemubox [tool] [dirs] [args]`. The first bare (non-path) argument is the tool:
 `claude` (default, opus @ high), `haiku` / `sonnet` / `opus` / `fable` for
-Claude models, `codex` / `gpt` / `mini` / `spark` for Codex, `pi` and `agy` with
-their own default models and resume arguments, `bash` / `zsh` for
-a login shell, or any binary in the VM. `exec <cmd>` passes every later argument
+Claude models, `agents` for the Claude agent view (opus @ high), `codex` /
+`gpt` / `mini` / `spark` for Codex, `pi` and `agy` with their own default
+models and resume arguments, `bash` / `zsh` for a login shell, or any binary in the VM. `exec <cmd>` passes every later argument
 through untouched. The default VM name is the project dir basename; `-n name` gives a separate box.
 
 `-T` starts a temporary session: qemubox mounts no project dir, and the

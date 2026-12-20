@@ -219,6 +219,10 @@ unset NPM_CONFIG_PREFIX\n\
 exec /opt/dev-tools/bun/bin/claude --dangerously-skip-permissions --settings '\''{"sandbox":{"enabled":false}}'\'' "$@"\n' \
        > /usr/local/bin/claude \
     && chmod 755 /usr/local/bin/claude \
+    && printf '%s\n' '#!/bin/sh' \
+       'exec claude agents --dangerously-skip-permissions --settings '\''{"sandbox":{"enabled":false}}'\'' "$@"' \
+       > /usr/local/bin/agents \
+    && chmod 755 /usr/local/bin/agents \
     && chmod -R a+rwX /opt/dev-tools "$NPM_CONFIG_PREFIX" /workspace
 
 COPY codex/AGENTS.md /opt/qemubox/codex-AGENTS.md

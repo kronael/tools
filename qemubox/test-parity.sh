@@ -16,6 +16,9 @@ eq "a model flag inside a prompt keeps the alias model" "${cmd[*]}" \
 args=(); tool_cmd fable
 eq "fable pins high effort" "${cmd[*]}" \
     'claude --model claude-fable-5-2 --effort high'
+tool_cmd agents
+eq "agents opens the agent view on opus at high effort" "${cmd[*]}" \
+    'agents --model claude-opus-5-5 --effort high'
 tool_cmd gpt
 eq "astra pins high effort" "${cmd[*]}" \
     'codex -m gpt-6.2-astra -c model_reasoning_effort=high'
@@ -38,6 +41,8 @@ for tool in claude haiku sonnet opus fable; do
     resume_session
     eq "$tool selects existing session" "${cmd[1]}" --resume
 done
+tool_cmd agents; resume_session
+eq "agents does not use Claude resume" "${cmd[1]}" --model
 tool_cmd codex; resume_session
 eq "codex does not use Claude resume" "${cmd[1]}" -m
 primary="$fixture/no-sessions"

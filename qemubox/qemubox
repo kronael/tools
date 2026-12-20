@@ -109,6 +109,7 @@ Tools (first positional arg -- no leading dash):
     sonnet          Claude Code --model claude-sonnet-5-5 --effort high
     opus            Claude Code --model claude-opus-5-5 --effort high
     fable           Claude Code --model claude-fable-5-2 --effort high
+    agents          Claude Code agent view (claude agents), opus @ high
     gpt             Codex -m gpt-6.2-astra @ high
     mini            Codex -m gpt-6-luna
     spark           Codex -m gpt-5.3-codex-spark
@@ -1524,6 +1525,7 @@ tool_cmd() {
         sonnet) cmd=(claude); opts=(--model claude-sonnet-5-5 --effort high) ;;
         opus) cmd=(claude); opts=(--model claude-opus-5-5 --effort high) ;;
         fable) cmd=(claude); opts=(--model claude-fable-5-2 --effort high) ;;
+        agents) cmd=(agents); opts=(--model claude-opus-5-5 --effort high) ;;
         gpt) cmd=(codex); opts=(-m gpt-6.2-astra -c model_reasoning_effort=high) ;;
         mini) cmd=(codex); opts=(-m gpt-6-luna) ;;
         spark) cmd=(codex); opts=(-m gpt-5.3-codex-spark) ;;
@@ -1562,7 +1564,7 @@ apply_untrusted() {
     envs=("${kept[@]}")
     [ -n "$dropped" ] && warnings+=("-U: dropping credential forwarding (-A/-G/-g, gpg-agent) and agent tokens; untrusted mode injects nothing")
     case "${cmd[0]:-}" in
-        claude|codex|pi|agy)
+        claude|agents|codex|pi|agy)
             warnings+=("-U: no credentials injected; the agent cannot authenticate -- use bash/build/test") ;;
     esac
 }
