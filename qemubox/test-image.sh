@@ -42,6 +42,11 @@ host_key_test() {
 }
 regression "guest sshd serves only its Ed25519 host key" host_key_test
 
+agents_wrapper_test() {
+    grep -qF "'exec claude agents \"\$@\"'" "$here/Dockerfile"
+}
+regression "guest agents wrapper defers its flags to the claude wrapper" agents_wrapper_test
+
 docker_cli_test() {
     grep -qw docker-cli "$here/Dockerfile"
 }
