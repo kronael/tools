@@ -1,5 +1,18 @@
 # Changelog
 
+## [v0.5.55] — 20261220
+
+> kronael v0.5.55 — launch agents and agy models by name
+>
+> qemubox gains shortcuts that open Claude's agent view or agy on a chosen Gemini model in a project dir.
+>
+> • qemubox — `qemubox agents <dir>` opens `claude agents` with opus at high for new sessions
+> • qemubox — `qemubox helium|neon|carbon <dir>` runs agy on that Gemini model
+> • claude — a Haiku relay launches Fable and returns its result verbatim
+> • dispatch — security and red-team audits go to Fable through `claude` at high
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.54] — 20261219
 
 > kronael v0.5.54 — five setup bugs fixed
