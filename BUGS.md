@@ -660,6 +660,15 @@
 
 ## Hooks
 
+- **HOOK-TEST-MATCHER-DIFFERS-FROM-HOOK** (MEDIUM, tests) — proposal, found
+  2026-12-20, release audit. `hooks/test_pretool_nudge.py` `rule_matches` models
+  Claude Code's permission matcher, where a trailing ` *` also matches the bare
+  command, for every rule. `pretool_nudge.py` `rule_matches` (`:432`) applies
+  that only to a rule with exactly one `*`; `show * page *` needs the trailing
+  word. A green test does not pin the hook's ask/deny decision. **Fix:** have
+  the tests call the hook's `rule_matches` on the shipped settings; not chosen.
+  Test: a rule with two wildcards and a command without the trailing part.
+
 - **PI-COMPACT-TEXT-MISSES-OVERFLOW-RETRY** (LOW, timing) — found 2026-12-19,
   release audit. `hooks/pi-claude-hooks/extensions/claude-hooks.ts` queues the
   compact `SessionStart` text for `before_agent_start`; pi's automatic
@@ -1487,6 +1496,13 @@
 
 ## llm-server
 
+- **LLM-SERVER-SCHEMA-INTEGER-ROUNDING** (LOW, correctness) — proposal, found
+  2026-12-20, release audit. The request parser (orjson) rounds JSON-schema
+  integers above 2^64, so a `const` beyond that range no longer equals the
+  caller's value and a non-conforming answer can pass the schema. **Fix:**
+  reject schemas holding integers outside the 64-bit range with 400, or parse
+  them exactly; not chosen. Test: a schema with `const: 18446744073709551617`.
+
 - **LLM-SERVER-SCHEMA-OVER-ARGV-LIMIT** (LOW, correctness) — proposal, found
   2026-12-20, release audit. The Claude backend passes the `--json-schema`
   value as one argv element. A schema over the OS limit for one argument
@@ -1494,6 +1510,15 @@
   though the body limit is 32 MiB. **Fix:** reject an oversized schema with
   400 before the spawn, or lower the documented schema size; not chosen.
   Test: a 200 KiB schema request.
+
+## kvs
+
+- **KVS-LIST-OMITS-KEYS-AT-UPPER-BOUND** (LOW, correctness) — proposal, found
+  2026-12-20, release audit. `kvs ls` with prefix `p` queries
+  `key >= p AND key < p||U+10FFFF` (`kvs/store.go` `List`). The upper bound is
+  exclusive, so keys equal to or beginning with `p` + U+10FFFF are omitted.
+  **Fix:** a `substr(key, 1, length(p)) = p` check, which gives up the index
+  bound; not chosen. Test: a key `p` + U+10FFFF listed under prefix `p`.
 
 ## Root Makefile
 
