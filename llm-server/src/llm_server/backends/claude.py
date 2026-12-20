@@ -233,6 +233,7 @@ class Claude:
         if (
             result.code is _ErrorCode.OVERLOADED_ERROR
             or result.error == _ErrorCode.OVERLOADED_ERROR.value
+            or status == 529
         ):
             raise OverloadedError('Provider overloaded', diagnostics)
         if status in {408, 429} or (status is not None and status >= 500):

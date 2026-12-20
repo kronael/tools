@@ -273,7 +273,7 @@ class Codex:
                     else {}
                 ),
             )
-            if any('overloaded' in error for error in errors):
+            if any('overloaded' in error or 'at capacity' in error for error in errors):
                 raise OverloadedError('Provider overloaded', diagnostics)
             if transient_status is not None or any(
                 code in error

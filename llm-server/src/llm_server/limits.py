@@ -9,6 +9,7 @@ from time import monotonic_ns
 from llm_server.backends.model_types import ChatMessage
 from llm_server.backends.model_types import Model
 from llm_server.backends.model_types import ModelName
+from llm_server.backends.model_types import OverloadedError
 from llm_server.backends.model_types import Provider
 from llm_server.backends.model_types import ProviderError
 from llm_server.backends.model_types import RefusalError
@@ -79,6 +80,9 @@ class ChatClient:
                 )
                 diagnostics = reply.diagnostics
                 return reply
+        except OverloadedError as exc:
+            diagnostics = exc.diagnostics
+            raise
         except ProviderError as exc:
             diagnostics = exc.diagnostics
             status = diagnostics.api_status if diagnostics is not None else None

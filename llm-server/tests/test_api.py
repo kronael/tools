@@ -782,3 +782,9 @@ async def test_overload_returns_503_and_keeps_models_ready(client, fake_claude):
     assert len(fake_claude.read_calls()) == 2
     response = await client.get('/ready')
     assert response.status == 200
+
+
+@pytest.mark.parametrize('n', [None, 1])
+async def test_n_null_or_one_means_one_choice(client, fake_claude, n):  # noqa: ARG001 -- fixture starts fake executable
+    response = await client.post('/v1/chat/completions', json=body(n=n))
+    assert response.status == 200
