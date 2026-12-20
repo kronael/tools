@@ -1136,6 +1136,14 @@
   unrewritten HTTPS URL in the same setup, so the push side needs
   `git remote get-url --push` against a remote set to the URL.
 
+- **UDFIX-CUTS-WALL-AT-MISDRAWN-CORNER** (LOW, design) — owner decision.
+  `udfix/main.go` rewrites cells in place, row by row, so where two
+  neighbouring glyphs disagree the one scanned first wins. A box whose bottom
+  corner is misdrawn next to a `├───►` branch comes out with the wall cut
+  (`│ api  └───►`) and the corner still missing, and `udfix -lint` passes the
+  output. Over one example layout, 4 of 198 single-glyph slips come out wrong.
+  **Options:** (a) iterate to a fixed point; (b) let a junction's own arm win
+  the tie. Either changes what every rewrite produces.
 - **RIG-PUSH-PUBLISHES-ALL-TAGS** (LOW, design) — owner decision. A plain
   `rip`/`rig push` adds `--tags` (`rig/rig`, `cmd_push`), so `rip <dated head>`
   runs with no prompt and publishes every local tag, an unvetted release tag
