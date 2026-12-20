@@ -299,6 +299,8 @@ for name in f fetch; do
 done
 true_ 'rip -n without -g stays on the plain origin push' \
     '[[ $(cd "$tmp/gh" && rip -n main:abc) == "git push origin abc:refs/heads/main --tags" ]]'
+false_ 'bare rip without a terminal refuses to guess the branch' \
+    '(cd "$tmp/gh" && rip -n </dev/null)'
 true_ 'rif -n prints a plain fetch of origin' \
     '[[ $(cd "$tmp/gh" && rif -n master) == "git fetch origin master " ]]'
 : > "$RIG_LOG"

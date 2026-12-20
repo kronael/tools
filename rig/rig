@@ -176,6 +176,7 @@ EOF
     if [[ "$branch" == "?" ]]; then
         branch=$(pick_branch "?")
     elif [[ -z "$branch" ]]; then
+        [[ -t 0 ]] || { echo "error: name the branch: rip <branch>" >&2; exit 1; }
         branch=$(get_current_branch 2>/dev/null) || branch=$(pick_branch "?")
     fi
 
