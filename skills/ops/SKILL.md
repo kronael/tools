@@ -48,6 +48,14 @@ ALWAYS apply `../software/code.md` § System changes to runtime/deployment edits
 - ALWAYS write a service's config before the task that first starts it, and
   restart it through `notify`. NEVER `meta: flush_handlers` unless a later
   task needs the restarted service.
+- ALWAYS write a play as the host's desired state: each task checks what is
+  there and creates or corrects only what is missing, so every run converges.
+  NEVER add a one-time task for what an older version left behind (purge a
+  retired package, delete an old config file, move data) — ALWAYS hand that
+  cleanup to the owner as a one-off command in the reply.
+- ALWAYS check how the owner runs a play before removing its entry point
+  (an on-host `provision`/`ansible-local`, a local inventory): a disabled flag
+  in the defaults does not prove the path is unused.
 
 ## CI/CD
 
