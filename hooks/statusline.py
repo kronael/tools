@@ -76,7 +76,7 @@ def render(data):
     if ctx is not None:
         parts.append(f'c{int(ctx)}%')
     limits = data.get('rate_limits') or {}
-    parts.append(window(limits, 'seven_day', 'w', '→%-d %H:%M'))
+    parts.append(window(limits, 'seven_day', 'w', '→%a %H:%M'))
     return ' '.join(p for p in parts if p)
 
 

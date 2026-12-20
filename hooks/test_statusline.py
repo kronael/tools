@@ -25,7 +25,7 @@ def local(fmt: str) -> str:
 
 def test_the_line_is_model_context_and_week() -> None:
     """Model initial and version, whole percents and the weekly reset; the 5-hour window is left out."""
-    assert render(FULL) == f'O5.5x c23% w41%→{local("%-d %H:%M")}'
+    assert render(FULL) == f'O5.5x c23% w41%→{local("%a %H:%M")}'
 
 
 def test_low_weekly_usage_still_shows() -> None:
@@ -81,7 +81,7 @@ def agy_with(display_name, effort=None, **extra):
 
 def test_agy_payload_renders_like_claude() -> None:
     """Gemini model: effort letter after a hyphen, quota used from the gemini buckets."""
-    assert render(AGY) == (f'Helium-l c12% w60%→{agy_local(AGY_WEEK_RESET, "%-d %H:%M")}')
+    assert render(AGY) == (f'Helium-l c12% w60%→{agy_local(AGY_WEEK_RESET, "%a %H:%M")}')
 
 
 def test_agy_claude_model_uses_claude_label_and_3p_buckets() -> None:
