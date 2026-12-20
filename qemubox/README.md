@@ -78,6 +78,8 @@ qemubox haiku ~/src/repo   # pick a Claude model alias
 qemubox codex ~/src/repo   # run Codex instead
 qemubox pi ~/src/repo      # run Pi (qemubox pi --continue resumes)
 qemubox agy ~/src/repo     # run Antigravity (qemubox agy --continue resumes)
+qemubox neon ~/src/repo    # agy on a Gemini model: helium, neon or carbon
+qemubox agents ~/src/repo  # Claude Code agent view; jobs stop when the box idles out
 qemubox cargo test .       # run any command in the mounted dir
 qemubox zsh                # shell into the project's VM (-n name for a separate box)
 qemubox mzsh               # zsh for a phone: host name prompt, history search on Up, suggestions
@@ -90,8 +92,9 @@ qemubox -c 8 -m 16G -z 80G .    # size the VM: --cpus, --mem, --disk (--swap MiB
 
 `qemubox [tool] [dirs] [args]`. The first bare (non-path) argument is the tool:
 `claude` (default, opus @ high), `haiku` / `sonnet` / `opus` / `fable` for
-Claude models, `codex` / `gpt` / `mini` / `spark` for Codex, `pi` and `agy` with
-their own default models and resume arguments, `bash` / `zsh` for
+Claude models, `agents` for Claude Code's agent view, `codex` / `gpt` / `mini` /
+`spark` for Codex, `pi` and `agy` with their own default models and resume
+arguments, `helium` (medium) / `neon` / `carbon` (high) for agy on a Gemini model, `bash` / `zsh` for
 a login shell, or any binary in the VM. `exec <cmd>` passes every later argument
 through untouched. The default VM name is the project dir basename; `-n name` gives a separate box.
 
