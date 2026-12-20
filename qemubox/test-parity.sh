@@ -185,7 +185,9 @@ capture_test() {
     cleanup_capture vm
     [[ ! -e "$ROOT/vm/capture-stage" ]]
     printf '%s\n' "$fixture/capture-source/not-a-stage" > "$ROOT/vm/capture-stage"
-    ! cleanup_capture vm
+    if cleanup_capture vm; then
+        return 1
+    fi
     [[ -e "$ROOT/vm/capture-stage" ]]
     rm "$ROOT/vm/capture-stage"
     if QEMUBOX_HOME="$ROOT" bash -c '
