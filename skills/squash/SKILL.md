@@ -146,7 +146,9 @@ A user's ask to squash or rebase a head that is already pushed IS the ask to
 force-push it. `rip -g` refuses force, so:
 
 - ALWAYS rewrite with the steps above, then push by SHA with a lease on the
-  head's old SHA: `git push --force-with-lease=refs/heads/<h>:<old-sha>
-  "$(rip -g -u)" <new-sha>:refs/heads/<h>`. NEVER a bare `--force`.
+  head's old SHA, through the credential `rip -g` uses: `git -c
+  credential.helper= -c 'credential.helper=!gh auth git-credential' push
+  --force-with-lease=refs/heads/<h>:<old-sha> "$(rip -g -u)"
+  <new-sha>:refs/heads/<h>`. NEVER a bare `--force`.
 - NEVER force-push the default head. ALWAYS name the refspec and both SHAs in
   the reply.
