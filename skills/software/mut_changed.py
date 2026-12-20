@@ -356,6 +356,7 @@ def main() -> int:
     )
     args = parser.parse_args()
     signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGHUP, stop)
     os.chdir(args.dir)
     with open(LOCK_PATH, 'w') as lock:
         try:
