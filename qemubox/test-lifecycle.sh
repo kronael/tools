@@ -501,7 +501,10 @@ exits 2 'remove_boxes --stopped 2 one' "rm --stopped takes no names"
     grep -qx 'systemctl --user show -p MemoryCurrent --value qemubox@vm.service' "$systemd_log"
     unset -f ssh_plain_box
     output=$(list_boxes)
-    [[ "$output" = NAME$'\t'STATUS$'\t'USE$'\t'RAM$'\t'USED$'\t'CACHE$'\t'TMPFS$'\t'DISK$'\t'PATH* ]]
+    [[ "$output" = NAME$'\t'STATUS$'\t'USE$'\t'RAM$'\t'USED$'\t'CACHE$'\t'TMPFS$'\t'DISK$'\t'MOUNT* ]]
+    [[ "$output" = *$'\t-' ]]
+    mkdir -p "$ROOT/vm/config"; printf '%s\n' /src/proj > "$ROOT/vm/config/workdir"
+    [[ "$(list_boxes)" = *$'\t/src/proj' ]]
     session_count() { echo 0; }
     memory_current='[not set]'
     [[ "$(list_boxes)" = *$'running\tidle\t?\t'* ]]

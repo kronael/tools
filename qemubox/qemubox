@@ -816,6 +816,7 @@ start_box() {
         printf '%s\t%s\t%s\t%s\n' "${mount_tags[$i]}" "${mount_srcs[$i]}" \
             "${mount_dests[$i]}" "${mount_modes[$i]}"
     done > "$dir/config/mounts"
+    printf '%s\n' "$primary" > "$dir/config/workdir"
     guest_note "$HOSTNAME" "$dir/config/ephemeral" > "$dir/config/CLAUDE.md"
     rm -f "$dir/known_hosts"
     port="$(port_for "$name")"
@@ -1030,7 +1031,7 @@ remove_box() {
     cleanup_capture "$name" || return
     rm -f "$dir/config/identity" "$dir/config/authorized_keys" "$dir/config/ephemeral" \
         "$dir/config/mounts" "$dir/config/CLAUDE.md" "$dir/config/swap" \
-        "$dir/config/memory" \
+        "$dir/config/memory" "$dir/config/workdir" \
         "$dir/net" \
         "$dir/trust" "$dir/image-id" "$dir/stopped" "$dir/ready"
     if [ -d "$dir/config" ]
@@ -1153,14 +1154,14 @@ build_base() (
 )
 
 list_boxes() {
-    local dir name state use ram disk found="" mem used cache tmpfs count
+    local dir name state use ram disk found="" mem used cache tmpfs count workdir
     mkdir -p "$ROOT"
     for dir in "$ROOT"/*
     do
         [ -d "$dir" ] || continue
         [ "${dir##*/}" = base ] && continue
         [ -n "$found" ] ||
-            printf "NAME\tSTATUS\tUSE\tRAM\tUSED\tCACHE\tTMPFS\tDISK\tPATH\n"
+            printf "NAME\tSTATUS\tUSE\tRAM\tUSED\tCACHE\tTMPFS\tDISK\tMOUNT\n"
         found=1
         name="${dir##*/}"
         use=idle; ram=0; used=-; cache=-; tmpfs=-
@@ -1193,9 +1194,11 @@ list_boxes() {
         then
             disk=$(du -k "$dir/upper.raw" | cut -f1) || disk="?"
         fi
+        workdir=-
+        [ -s "$dir/config/workdir" ] && workdir=$(head -1 "$dir/config/workdir")
         printf "qemubox-%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n" "$name" "$state" \
             "$use" "$(human_kib "$ram")" "$used" "$cache" "$tmpfs" \
-            "$(human_kib "$disk")" "$dir"
+            "$(human_kib "$disk")" "$workdir"
     done
     [ -n "$found" ] || echo "no qemubox VMs"
 }
