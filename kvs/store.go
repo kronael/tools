@@ -212,7 +212,7 @@ func (s *Store) List(scope Scope, prefix string) ([]Entry, error) {
 	rows, err := s.db.Query(
 		`SELECT key, value FROM kv WHERE project = ? AND session = ? AND key >= ? AND key < ?
 		 AND (expires IS NULL OR expires > ?) ORDER BY key`,
-		scope.Project, scope.Session, prefix, prefix+"￿", time.Now().Unix(),
+		scope.Project, scope.Session, prefix, prefix+"\U0010FFFF", time.Now().Unix(),
 	)
 	if err != nil {
 		return nil, err

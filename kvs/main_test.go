@@ -183,6 +183,15 @@ func TestTTL(t *testing.T) {
 	}
 }
 
+func TestListAstralKeys(t *testing.T) {
+	h := newHarness(t)
+	h.want([]string{"set", "a1", "x"}, "", exitOK)
+	h.want([]string{"set", "a\U0001F600", "y"}, "", exitOK)
+	h.want([]string{"set", "\U0001F600k", "z"}, "", exitOK)
+	h.want([]string{"ls", "a"}, "a1\tx\na\U0001F600\ty", exitOK)
+	h.want([]string{"ls"}, "a1\tx\na\U0001F600\ty\n\U0001F600k\tz", exitOK)
+}
+
 func TestListAndSessions(t *testing.T) {
 	h := newHarness(t)
 	h.want([]string{"-s", "s1", "set", "caveman:level", "2"}, "", exitOK)
