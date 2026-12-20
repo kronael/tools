@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.5.57] — 20261220
+
+> kronael v0.5.57 — weekday in the status line
+>
+> The status line names the day of the weekly limit reset, so a reset reads as a weekday, not a date.
+>
+> • status line — the weekly reset shows weekday and time: `w41%→Sun 14:00`
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.56] — 20261220
 
 > kronael v0.5.56 — a function that writes says so
