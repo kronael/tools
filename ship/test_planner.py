@@ -15,7 +15,6 @@ from unittest.mock import patch
 import pytest
 from click.testing import CliRunner
 
-from ship.__main__ import STATE_FILES
 from ship.__main__ import _reeval_spec_change
 from ship.__main__ import _spec_hash
 from ship.__main__ import _wipe_state
@@ -1950,7 +1949,17 @@ def test_wipe_state_keeps_foreign_files_log_and_lock(tmp_path):
     (data / "nested").mkdir()
     for name in "app.db", "ship.lock", "log/ship.log", "nested/other.json":
         (data / name).write_text("x")
-    for name in STATE_FILES:
+    wiped = [
+        "work.json",
+        "tasks.json",
+        "validated",
+        "PLAN.md",
+        "PROJECT.md",
+        "PROGRESS.md",
+        "REJECTION.md",
+        "LOG.md",
+    ]
+    for name in wiped:
         (data / name).write_text("x")
 
     _wipe_state(data)
