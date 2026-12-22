@@ -1265,6 +1265,16 @@
 
 ## qemubox
 
+- **QEMUBOX-RESTART-DROPS-BOOT-FLAGS** (MEDIUM, security, needs sign-off)
+  — found 2026-12-22. A stopped box boots with the flags of the launch that
+  starts it, not those of its first launch: `qemubox -H -n x ~/p`, `qemubox
+  stop x`, then `qemubox start x` or `cd ~/p && qemubox` boots `x` with
+  outbound network on; extra dirs, `-v` mounts and `--swap` drop too, and a
+  custom swap size then fails `guest-init:32-35`. **Options:** (a) save the
+  boot flags beside `config/workdir` and replay them on `start`; (b) refuse
+  to boot a box whose saved `config/mounts` or network differ. **Default if
+  nothing is decided:** (a) for `-H` only. No test yet.
+
 - **QEMUBOX-SPARK-ALIAS-MODEL-GONE** (LOW, config) — needs sign-off,
   CONFIRMED 2026-12-22. `qemubox spark` runs `codex -m gpt-5.3-codex-spark`
   (`qemubox/qemubox:115`, `:1540`, `qemubox/README.md:96`), a slug absent
