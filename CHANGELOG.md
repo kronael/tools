@@ -1,5 +1,16 @@
 # Changelog
 
+## [v0.5.62] — 20261222
+
+> kronael v0.5.62 — qemubox start
+>
+> `qemubox start <name>` opens an existing box on the project dir it was made for, from any directory.
+>
+> • qemubox — `start <name>` pairs with `stop <name>`; an unknown name or a gone project dir exits 1
+> • qemubox — `start` keeps an untrusted box untrusted and reads the project `.qemuboxrc` as a launch from its dir does
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.61] — 20261222
 
 > kronael v0.5.61 — Opus 5.6 and a shared agy sign-in
