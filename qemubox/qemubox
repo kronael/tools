@@ -97,7 +97,7 @@ host_cfg_files=(.claude.json .gitconfig .claude/CLAUDE.md
 usage() {
     cat <<EOF
 Usage: qemubox [options] [tool] [dirs...] [tool-args...]
-       qemubox ls | status <name> | stop <name|glob|-a>... [-f]
+       qemubox ls | status <name> | start <name> | stop <name|glob|-a>... [-f]
        qemubox rm <name|glob|-a>... | rm --stopped <hours> | prune
        qemubox build-base [-f|--force]
        qemubox [options] bash [dirs...]
@@ -1292,6 +1292,32 @@ remove_boxes() {
     return "$rc"
 }
 
+# Sets start_cmd to the qemubox arguments that open box $1 on its saved project dir,
+# and enters that dir so a relative path in its .qemuboxrc resolves as at its first launch.
+start_args() {
+    local name="${1#qemubox-}" dir workdir
+    dir=$(box_dir "$name")
+    if [ -z "$name" ] || [ "$(box_name "$name")" != "$name" ] ||
+        [ ! -f "$dir/upper.raw" ] ||
+        ! workdir=$(cat "$dir/config/workdir" 2>/dev/null) || [ -z "$workdir" ]
+    then
+        echo "qemubox start: no box '$1'; qemubox ls lists them" >&2
+        return 1
+    fi
+    start_cmd=(-n "$name")
+    [ "$(cat "$dir/trust" 2>/dev/null)" != untrusted ] || start_cmd+=(-U)
+    if [ "$workdir" = "$TMP_WORKDIR" ]
+    then
+        start_cmd+=(-T)
+    elif cd "$workdir" 2>/dev/null
+    then
+        start_cmd+=("$workdir")
+    else
+        echo "qemubox start: the project dir of qemubox-$name, $workdir, is gone" >&2
+        return 1
+    fi
+}
+
 stop_boxes() {
     local pat name rc=0 mode=graceful named="" targets=()
     for pat in "$@"
@@ -1692,6 +1718,10 @@ case "${1:-}" in
         [ -n "${2:-}" ] || { echo "usage: qemubox status <name>" >&2; exit 2; }
         status_box "$2"; exit 0 ;;
     rm) shift; rc=0; remove_boxes "$@" || rc=$?; prune_bases || rc=1; exit "$rc" ;;
+    start)
+        [ "$#" -eq 2 ] || { echo "usage: qemubox start <name>" >&2; exit 2; }
+        start_args "$2" || exit 1
+        set -- "${start_cmd[@]}" ;;
     stop) shift; stop_boxes "$@"; exit $? ;;
     prune)
         [ "$#" -eq 1 ] || {

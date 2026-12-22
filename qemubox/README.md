@@ -117,6 +117,7 @@ Management:
 ```sh
 qemubox ls               # list NAME STATUS USE RAM USED CACHE TMPFS DISK MOUNT
 qemubox status repo      # one VM's unit, state, ssh and port without a shell
+qemubox start repo       # open a VM on the project dir it was made for
 qemubox stop repo        # power one VM off, keep its disk (-f: SIGTERM qemu at once)
 qemubox stop -a          # power every running VM off
 qemubox rm repo          # remove one VM by exact name

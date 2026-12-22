@@ -76,6 +76,15 @@ STUB
         [ "$CODEX_SQLITE_HOME" = /tmp/codex-sqlite ]
     )
     if grep -q -- ' -t ' "$STUB/ssh.log"; then exit 1; fi
+    mkdir -p "$QEMUBOX_HOME/cli/config"
+    printf '%s\n' "$PROJ" > "$QEMUBOX_HOME/cli/config/workdir"
+    touch "$QEMUBOX_HOME/cli/upper.raw"
+    echo trusted > "$QEMUBOX_HOME/cli/trust"
+    rm "$STUB/command"
+    (cd / && bash "$here/qemubox" start qemubox-cli </dev/null > "$STUB/output" 2>&1)
+    grep -qE "&& cd $(printf '%q' "$PROJ") && exec codex " "$STUB/command"
+    tail -1 "$STUB/ssh.log" | grep -qF "$QEMUBOX_HOME/cli/"
+    rm "$QEMUBOX_HOME/cli/upper.raw" "$QEMUBOX_HOME/cli/trust"
     [ "$(cat "$QEMUBOX_HOME/cli/idle")" = 1200 ]
     bash "$here/qemubox" -T -n cli exec true </dev/null > "$STUB/output" 2>&1
     grep -qE '^\. (/dev/shm/qemubox-env\.[0-9]+) && rm -f \1 && mkdir -p /tmp/work && cd /tmp/work && exec codex ' "$STUB/command"

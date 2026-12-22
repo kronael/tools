@@ -33,6 +33,37 @@ exits 2 'remove_boxes --bad' "rm rejects unknown options"
 ) > "$fixture/removal-hostcfg.log" 2>&1
 [ "$?" -eq 0 ] && ok || { cat "$fixture/removal-hostcfg.log"; bad "rm removes every staged pubring file"; }
 
+(
+    set -e
+    ROOT="$fixture/starting"
+    mkdir -p "$ROOT"/{repo,rep-,scratch,locked,gone,blank,nodisk}/config "$fixture/my repo"
+    for box in repo rep- scratch locked gone blank
+    do
+        touch "$ROOT/$box/upper.raw"
+    done
+    printf '%s\n' "$fixture/my repo" > "$ROOT/repo/config/workdir"
+    printf '%s\n' "$fixture/my repo" > "$ROOT/nodisk/config/workdir"
+    printf '%s\n' "$fixture/my repo" > "$ROOT/rep-/config/workdir"
+    printf '%s\n' "$fixture/my repo" > "$ROOT/locked/config/workdir"
+    echo untrusted > "$ROOT/locked/trust"
+    printf '%s\n' "$TMP_WORKDIR" > "$ROOT/scratch/config/workdir"
+    printf '%s\n' "$fixture/gone" > "$ROOT/gone/config/workdir"
+    (cd / && start_args qemubox-repo && [ "$PWD" = "$fixture/my repo" ])
+    start_args qemubox-repo
+    [ "${#start_cmd[@]}" = 3 ]
+    [ "${start_cmd[2]}" = "$fixture/my repo" ]
+    [ "${start_cmd[*]:0:2}" = "-n repo" ]
+    start_args scratch
+    [ "${start_cmd[*]}" = "-n scratch -T" ]
+    start_args locked
+    [ "${start_cmd[*]:0:3}" = "-n locked -U" ]
+    for bad in blank nodisk gone 'rep*' ''
+    do
+        if start_args "$bad" 2>/dev/null; then exit 1; fi
+    done
+) > "$fixture/starting.log" 2>&1
+[ "$?" -eq 0 ] && ok || { cat "$fixture/starting.log"; bad "start opens a box on its saved dir"; }
+
 exits 2 'stop_boxes' "stop requires names"
 exits 2 'stop_boxes -f' "stop -f alone requires names"
 exits 2 'stop_boxes --bad one' "stop rejects unknown options"
