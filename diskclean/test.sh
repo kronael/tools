@@ -126,7 +126,7 @@ out=$(./diskclean </dev/null)
 check "a row is kind and path" test -n "$(row '^target +crate/target$')"
 check "reports what was removed" has "4 removed" "$out"
 check "level 1 runs only docker prunes" test -z "$(row '^stub ' | grep -v '^stub docker ')"
-check "level 1 prunes docker images older than 3d" has "stub docker image prune -a -f --filter until=259200s" "$out"
+check "level 1 prunes unlabelled docker images older than 3d" has "stub docker image prune -a -f --filter until=259200s --filter label!=org.opencontainers.image.revision" "$out"
 check "level 1 prunes docker build cache older than 3d" has "stub docker builder prune -f --filter until=259200s" "$out"
 check "removes node_modules, keeps its project" \
     test ! -e "$work/app/node_modules" -a -f "$work/app/package.json"
@@ -205,8 +205,12 @@ do
 done
 check "-k prunes walks no dirs" has "0 removed" "$out"
 check "-k prunes runs no docker" lacks "stub docker" "$out"
-out=$(./diskclean -d 0 -k docker "$work" </dev/null)
-check "-d 0 prunes every unused docker image" has "stub docker image prune -a -f"$'\n' "$out"
+out=$(./diskclean -2 -k docker,docker, "$work" </dev/null)
+check "-2 prunes every unused docker image" has "stub docker image prune -a -f"$'\n' "$out"
+check "-2 prunes all docker build cache" test -n "$(row '^stub docker builder prune -f -a$')"
+out=$(./diskclean -2 -d 7 -k docker "$work" </dev/null)
+check "-2 keeps docker build cache within -d" has "stub docker builder prune -f -a --filter until=604800s" "$out"
+check "-k docker walks no dirs" has "0 removed" "$out"
 out=$(FAIL_PRUNE=docker ./diskclean -k docker "$work" 2>&1 </dev/null)
 check "no daemon access is one skip, exit 0" \
     test $? = 0 -a "$(row '^skip:')" = "skip: docker (no daemon access)"

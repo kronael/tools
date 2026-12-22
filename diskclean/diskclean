@@ -36,7 +36,7 @@ kinds_table() {
 1 gomod           project-local go module cache
 1 mutants         mutmut copy holding .py.meta results
 1 worktree        linked git worktree, clean, HEAD on a remote
-1 docker          unused docker images and build cache, when the daemon answers
+1 docker          unused unlabelled docker images and build cache, when the daemon answers
 2 rustup          numbered rustup toolchains
 2 platform-tools  Solana platform-tools versions
 2 pipenv          pipenv virtualenvs
@@ -363,13 +363,20 @@ prune_docker() {
     elif ! docker info >/dev/null 2>&1
     then
         skip docker "no daemon access"
-    elif (( min_age ))
-    then
-        prune docker image prune -a -f --filter "until=${min_age}s"
-        prune docker builder prune -f --filter "until=${min_age}s"
     else
-        prune docker image prune -a -f
-        prune docker builder prune -f
+        local age=() keep=() all=()
+        if (( min_age ))
+        then
+            age=(--filter "until=${min_age}s")
+        fi
+        if (( level == 2 ))
+        then
+            all=(-a)
+        else
+            keep=(--filter label!=org.opencontainers.image.revision)
+        fi
+        prune docker image prune -a -f "${age[@]}" "${keep[@]}"
+        prune docker builder prune -f "${all[@]}" "${age[@]}"
     fi
 }
 
@@ -450,7 +457,7 @@ worktrees=()
 found_n=0
 printf -v now '%(%s)T' -1
 cache_home=${XDG_CACHE_HOME:-$home/.cache}
-if (( ${#roots[@]} )) && wants_level 1
+if (( ${#roots[@]} )) && wants_level 1 && ! [[ ,$kinds, =~ ^,(docker,)+$ ]]
 then
     exec {walk}< <(walk_projects 2>/dev/null)
     walk_pid=$!

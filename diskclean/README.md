@@ -71,11 +71,15 @@ removed. The newest platform-tools version stays.
 
 ## Docker
 
-At both levels, after the `N removed` line, diskclean runs `docker image prune -a -f`
-and `docker builder prune -f`, limited by `--filter until=` to images and cache older
-than the age limit (no filter at 0). This needs a daemon the running user can reach,
-as root or in the `docker` group; otherwise it prints `skip: docker (no daemon access)`.
-Images a container uses stay; volumes are never touched.
+After the `N removed` line diskclean prunes the daemon of the current Docker context,
+whatever the roots. Level 1 runs `docker image prune -a -f` for unused images created
+before the age limit that carry no `org.opencontainers.image.revision` label, so a
+stopped service's labelled image stays, and `docker builder prune -f` for build cache
+unused for the age limit. Level 2 drops the label rule and adds `-a` to the builder
+prune; an explicit `-d` still limits both. This
+needs a daemon the running user can reach, as root or in the `docker` group; otherwise
+it prints `skip: docker (no daemon access)`. Images a container uses stay; volumes are
+never touched.
 
 ## Level 2 prunes
 
