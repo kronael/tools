@@ -1,5 +1,18 @@
 # Changelog
 
+## [v0.5.61] — 20261222
+
+> kronael v0.5.61 — Opus 5.6 and a shared agy sign-in
+>
+> Launchers and agent bindings now start the newest Claude and Codex models, and boxes reuse your host's Antigravity sign-in.
+>
+> • models — `opus`, `claude` and `agents` run Opus 5.6, `sonnet` runs Sonnet 5.6, `gpt` and audits run gpt-6.3-astra
+> • models — Opus 5.6 needs Claude Code 2.1.354 or later; `qemubox build-base -f` installs it
+> • qemubox — each trusted boot copies the host's agy sign-in, so a box asks for no Google sign-in
+> • llm-server — the Codex example names gpt-6.2-sol
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
 ## [v0.5.60] — 20261220
 
 > kronael v0.5.60 — llm-server joins the toolkit
