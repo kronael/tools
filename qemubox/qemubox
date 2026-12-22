@@ -90,7 +90,9 @@ mount_srcs=()
 mount_dests=()
 mount_modes=()
 
-host_cfg_files=(.claude.json .gitconfig .claude/CLAUDE.md)
+agy_token_files=(antigravity-oauth-token antigravity-oauth-token-unified-session)
+host_cfg_files=(.claude.json .gitconfig .claude/CLAUDE.md
+    "${agy_token_files[@]/#/.gemini/antigravity-cli/}")
 
 usage() {
     cat <<EOF

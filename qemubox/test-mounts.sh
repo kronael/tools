@@ -46,8 +46,11 @@ printf 'wisdom\n' > "$fixture/wisdom.md"
 cp "$fixture/wisdom.md" "$HOME/.claude/CLAUDE.md"
 printf '{"modelProvider":"gemini"}\n' > "$HOME/.gemini/antigravity-cli/settings.json"
 printf 'secret\n' > "$HOME/.gemini/antigravity-cli/oauth.json"
+printf 'token\n' > "$HOME/.gemini/antigravity-cli/antigravity-oauth-token"
 printf '{"fixture":true}\n' > "$HOME/.claude.json"
 stage_host_cfg "$ROOT/testbox/hostcfg"
+true_ "agy sign-in staged" \
+    'cmp "$HOME/.gemini/antigravity-cli/antigravity-oauth-token" "$ROOT/testbox/hostcfg/.gemini/antigravity-cli/antigravity-oauth-token"'
 true_ "staging copies a regular wisdom file" \
     'cmp "$fixture/wisdom.md" "$ROOT/testbox/hostcfg/.claude/CLAUDE.md"'
 rm "$HOME/.claude/CLAUDE.md"
@@ -58,6 +61,10 @@ false_ "staging skips a wisdom symlink and drops the stale copy" \
 false_ "agy settings never staged" \
     '[ -e "$ROOT/testbox/hostcfg/.gemini/antigravity-cli/settings.json" ]'
 false_ "no other agy file staged" '[ -e "$ROOT/testbox/hostcfg/.gemini/antigravity-cli/oauth.json" ]'
+rm "$HOME/.gemini/antigravity-cli/antigravity-oauth-token"
+stage_host_cfg "$ROOT/testbox/hostcfg"
+false_ "agy sign-in copy dropped when the host has none" \
+    '[ -e "$ROOT/testbox/hostcfg/.gemini/antigravity-cli/antigravity-oauth-token" ]'
 rm "$HOME/.claude/CLAUDE.md"
 stage_host_cfg "$ROOT/testbox/hostcfg"
 false_ "staging removes a wisdom copy when the source is gone" '[ -e "$ROOT/testbox/hostcfg/.claude/CLAUDE.md" ]'

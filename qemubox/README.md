@@ -143,7 +143,7 @@ What it does **not** give you — do **not** run genuinely hostile code here:
 
 - **Your real agent credentials are shared read-write.** Qemubox
   shares your live `~/.claude` / `~/.codex` / `~/.pi` (tokens included) and the agent
-  token variables.
+  token variables, and copies your Antigravity sign-in.
   Guest code can read, change and exfiltrate those tokens and config files.
 - **Writable shares reach host code.** The project dir is shared read-write,
   also under `-U`. Guest code can change `.git/hooks`, a `Makefile` or a

@@ -120,8 +120,11 @@ Default host access includes:
    `~/.pi` is shared only when it exists on the host; its `agent/AGENTS.md` link to
    `~/.claude/CLAUDE.md` resolves in the guest. Without a host `~/.pi`, the guest's Pi
    reads the box note plus the Kronael guidance from `/etc/qemubox/AGENTS.md`.
-   `~/.gemini` is never mounted: Antigravity keeps its history and login on the guest
-   disk, so `qemubox agy --continue` resumes in the same box only. Boot writes the box note
+   `~/.gemini` is never mounted: Antigravity keeps its history on the guest
+   disk, so `qemubox agy --continue` resumes in the same box only. Each trusted boot
+   copies the host's Antigravity sign-in, `~/.gemini/antigravity-cli/antigravity-oauth-token*`,
+   into the guest, so a box uses the host's Google sign-in. A host that keeps the sign-in
+   in a desktop keyring has no such file, and the box asks for its own sign-in. Boot writes the box note
    and the Kronael guidance as two Antigravity rules, `~/.gemini/config/rules/qemubox.md`
    and `qemubox-wisdom.md` (Antigravity cuts a rule file at 24,000 bytes, so each stays apart)
    and merges `"showFeedbackSurvey": false` and `"toolPermission": "always-proceed"` into
@@ -131,8 +134,8 @@ Default host access includes:
    from `~/.claude/hooks/agy-hooks.json` into `~/.gemini/config/hooks.json`, keeping other
    groups, and sets Antigravity's `statusLine` to the bundle's `~/.claude/hooks/statusline.py`
    when that script exists. The host's Antigravity settings are never copied: that file can hold a proxy
-   password. Antigravity asks for a Google account sign-in at its first run in a box; the
-   sign-in stays on the box's disk. It also shows its first-run consent box then.
+   password. Without a host sign-in file, Antigravity asks for a Google account
+   sign-in at its first run in a box; the sign-in stays on the box's disk. It also shows its first-run consent box then.
 3. **Your agent tokens** — `CLAUDE_CODE_OAUTH_TOKEN`, `OPENAI_API_KEY` and `CODEX_API_KEY`,
    when set on the host, reach each session's environment. Automatic forwarding sends
    `GEMINI_API_KEY` and `ANTHROPIC_API_KEY` to `pi` sessions only, so neither changes

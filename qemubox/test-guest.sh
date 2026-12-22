@@ -86,6 +86,8 @@ guest_home_test() {
     printf 'wisdom\n' > "$dir/mnt/qemubox-home/.claude/CLAUDE.md"
     printf '{"model":"m"}\n' \
         > "$dir/mnt/qemubox-home/.gemini/antigravity-cli/settings.json"
+    printf 'token\n' \
+        > "$dir/mnt/qemubox-home/.gemini/antigravity-cli/antigravity-oauth-token"
     mkdir -p "$dir/home/.claude/hooks" "$dir/home/.gemini/config"
     printf '{"kronael":{"Stop":[]}}\n' \
         > "$dir/home/.claude/hooks/agy-hooks.json"
@@ -133,6 +135,10 @@ guest_home_test() {
     grep -Fxq -- "$session_mount tmpfs $dir/home/.claude/sessions" \
         "$dir/mounts"
     grep -Fxq wisdom "$dir/etc/qemubox/AGENTS.md"
+    cmp "$dir/mnt/qemubox-home/.gemini/antigravity-cli/antigravity-oauth-token" \
+        "$dir/home/.gemini/antigravity-cli/antigravity-oauth-token"
+    [[ "$(stat -c %a "$dir/home/.gemini/antigravity-cli/antigravity-oauth-token")" = 600 ]]
+    [[ ! -e "$dir/home/.gemini/antigravity-cli/antigravity-oauth-token-unified-session" ]]
     grep -Fxq 'guest guidance' "$dir/etc/qemubox/AGENTS.md"
     [[ "$(readlink "$dir/home/.pi/agent/AGENTS.md")" = \
         "$dir/etc/qemubox/AGENTS.md" ]]

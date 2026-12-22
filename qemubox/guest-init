@@ -316,6 +316,17 @@ fi
 agy_dir="$home_dir/.gemini/antigravity-cli"
 agy_rules="$home_dir/.gemini/config/rules"
 runuser -u "$username" -- install -d -m 700 "$agy_dir"
+if [[ "$mode" = trusted ]]
+then
+    for f in antigravity-oauth-token antigravity-oauth-token-unified-session
+    do
+        if [[ -f "/mnt/qemubox-home/.gemini/antigravity-cli/$f" ]]
+        then
+            install -m 600 -o "$user_uid" -g "$user_gid" \
+                "/mnt/qemubox-home/.gemini/antigravity-cli/$f" "$agy_dir/$f"
+        fi
+    done
+fi
 agy_rule() {
     {
         printf '%s\n' '---' 'trigger: always_on' 'description: qemubox and Kronael' '---'
