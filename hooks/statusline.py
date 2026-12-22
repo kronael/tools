@@ -15,7 +15,7 @@ TAGS = {'claude': 'cl', 'codex': 'cx', 'agy': 'ag'}
 
 
 def model(data):
-    """'Opus 5.5' at high effort prints as 'O5.5h': family initial, version, effort letter."""
+    """'Opus 5.6' at high effort prints as 'O5.6h': family initial, version, effort letter."""
     if 'label' in data:
         return data['label']
     name = (data.get('model') or {}).get('display_name') or ''

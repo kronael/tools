@@ -236,7 +236,7 @@
   "disableArtifact": true,
   "model": "opus",
   "modelSettings": {
-    "claude-opus-5-5": {
+    "claude-opus-5-6": {
       "effortLevel": "high"
     }
   }

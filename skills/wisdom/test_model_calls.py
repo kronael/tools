@@ -39,12 +39,12 @@ def test_iter_calls_keeps_the_model_and_the_skills_read_before(tmp_path):
     transcript = write(
         tmp_path / 'agent.jsonl',
         [
-            assistant('claude-sonnet-5-5', a),
-            assistant('claude-opus-5-5', b),
+            assistant('claude-sonnet-5-6', a),
+            assistant('claude-opus-5-6', b),
             'not json "assistant"',
-            assistant('claude-sonnet-5-5', c),
+            assistant('claude-sonnet-5-6', c),
             result(a, b, c),
-            assistant('claude-sonnet-5-5', d),
+            assistant('claude-sonnet-5-6', d),
             result(d),
         ],
     )

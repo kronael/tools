@@ -12,7 +12,7 @@ kind, no tools, no settings, no memory. Anything less lets the model read or
 paraphrase the rules under audit, and the test measures the bundle, not the
 model. It answers one question: which rules the blank agent states clearly.
 
-- ALWAYS run every prompt through `clean-room.sh claude-sonnet-5-5
+- ALWAYS run every prompt through `clean-room.sh claude-sonnet-5-6
   <prompt-file> medium` in this directory, one fresh room per run: the blank
   agent is the model and effort the skills serve. NEVER measure with an
   `Agent(...)` sub: it is handed `~/.claude/CLAUDE.md` and every applicable

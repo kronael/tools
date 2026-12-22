@@ -9,7 +9,7 @@ from statusline import render
 
 RESETS = 1738857600
 FULL = {
-    'model': {'display_name': 'Opus 5.5'},
+    'model': {'display_name': 'Opus 5.6'},
     'effort': {'level': 'xhigh'},
     'context_window': {'used_percentage': 23.9},
     'rate_limits': {
@@ -25,7 +25,7 @@ def local(fmt: str) -> str:
 
 def test_the_line_is_model_context_and_week() -> None:
     """Model initial and version, whole percents and the weekly reset; the 5-hour window is left out."""
-    assert render(FULL) == f'O5.5x c23% w41%→{local("%a %H:%M")}'
+    assert render(FULL) == f'O5.6x c23% w41%→{local("%a %H:%M")}'
 
 
 def test_low_weekly_usage_still_shows() -> None:
@@ -134,10 +134,10 @@ def test_each_tool_line_shows_the_other_tools_plans(monkeypatch, capsys, tmp_pat
     agy = {**AGY, 'quota': {'gemini-weekly': {'remaining_fraction': 0.75, 'reset_in_seconds': 0}}}
     assert run_main(monkeypatch, capsys, tmp_path, agy) == 'Helium-l c12% w25% cx w20%'
     claude = {
-        'model': {'display_name': 'Opus 5.5'},
+        'model': {'display_name': 'Opus 5.6'},
         'rate_limits': {'five_hour': {'used_percentage': 9}, 'seven_day': {'used_percentage': 30}},
     }
-    assert run_main(monkeypatch, capsys, tmp_path, claude) == 'O5.5 w30% cx w20% ag w25%'
+    assert run_main(monkeypatch, capsys, tmp_path, claude) == 'O5.6 w30% cx w20% ag w25%'
     assert run_main(monkeypatch, capsys, tmp_path, agy) == 'Helium-l c12% w25% cl w30% cx w20%'
 
 
@@ -155,10 +155,10 @@ def test_bad_peer_data_drops_only_that_field(monkeypatch, capsys, tmp_path) -> N
         tmp_path, {'limit_id': 'other', 'primary': {'used_percent': 99.0, 'window_minutes': 10080}}
     )
     claude = {
-        'model': {'display_name': 'Opus 5.5'},
+        'model': {'display_name': 'Opus 5.6'},
         'rate_limits': {'seven_day': {'used_percentage': 9}},
     }
-    assert run_main(monkeypatch, capsys, tmp_path, claude) == 'O5.5 w9%'
+    assert run_main(monkeypatch, capsys, tmp_path, claude) == 'O5.6 w9%'
 
 
 def test_agy_saves_its_gemini_pool_under_any_model(monkeypatch, capsys, tmp_path) -> None:

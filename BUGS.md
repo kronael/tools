@@ -542,7 +542,7 @@
   if nothing is decided:** (b). No test — config.
 
 - **AGENTS-SONNET-PINS-FULL-MODEL-ID** (LOW, config) — needs sign-off.
-  `agents/sonnet.md:3` has `model: claude-sonnet-5-5`; `fable.md`, `opus.md`,
+  `agents/sonnet.md:3` has `model: claude-sonnet-5-6`; `fable.md`, `opus.md`,
   `haiku.md` and `spec.md` use aliases, and no instruction file says why.
   **Options:** (a) `model: sonnet`; (b) one line in `skills/AGENTS.md` §
   Agent definitions saying why it is pinned. **Default if nothing is
@@ -1265,6 +1265,16 @@
 
 ## qemubox
 
+- **QEMUBOX-SPARK-ALIAS-MODEL-GONE** (LOW, config) — needs sign-off,
+  CONFIRMED 2026-12-22. `qemubox spark` runs `codex -m gpt-5.3-codex-spark`
+  (`qemubox/qemubox:115`, `:1540`, `qemubox/README.md:96`), a slug absent
+  from `~/.codex/models_cache.json`; `codex exec -m gpt-5.3-codex-spark`
+  fails with `The 'gpt-5.3-codex-spark' model is not supported when using
+  Codex with a ChatGPT account.` No spark model replaces it. **Options:**
+  (a) drop the alias from the usage text, the tool `case` and the README;
+  (b) keep it for API-key Codex accounts. **Default if nothing is decided:**
+  (b). No test — config.
+
 - **QEMUBOX-PROJECT-RC-MOUNTS-CREDENTIAL-DIRS** (HIGH, security, needs
   sign-off) — found 2026-12-19, red-team round. A repo-shipped
   `.qemuboxrc` line `-v ./../../.config/gh:rw` mounts the host's GitHub
@@ -1582,7 +1592,7 @@
   (`ship/__main__.py:152`, `ship/__main__.py:156`). The verifier builds its
   client from the `REVIEWER` row (`ship/judge.py:216`) and takes only the
   timeout of the `VERIFIER` row (`ship/judge.py:230`), whose codex backend,
-  `gpt-6.2-astra` model, `high` effort and `read-only` sandbox nothing reads
+  `gpt-6.3-astra` model, `high` effort and `read-only` sandbox nothing reads
   (`ship/config.py:66`). **Fix:** delete the two unused rows, and either run
   the verifier from its own row or cut that row to its timeout. No test —
   design.

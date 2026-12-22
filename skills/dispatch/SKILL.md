@@ -29,7 +29,7 @@ artifacts.
 | Planning | Inspect current code; name files, symbols, code excerpts, edits, dependencies and verification gates; write or complete the spec's module map (`plan.md` § Module map) | Opus / high | `gpt-6.2-sol` / high | `gemini-4-neon` / high | Judgment |
 | Review | Judge code, specs or detailed plans for correctness and consistency; verify claims against the implementation; systemic risks use Audit | Opus / high | `gpt-6.2-sol` / high | `gemini-4-neon` / high | Judgment |
 | Rules review | Check changed paths against the instruction files that govern them (`AGENTS.md`, skills), quoting each broken rule; compliance only, no judgment of behavior | Sonnet / high | `gpt-6.1-terra` / high | `gemini-helium` / high | Implementation |
-| Audit | Challenge a whole change, release or plan; assess systemic assumptions, CEO/CTO concerns, security or red-team risks | Fable / xhigh | `gpt-6.2-astra` / xhigh | `gemini-4-neon` / xhigh | Judgment |
+| Audit | Challenge a whole change, release or plan; assess systemic assumptions, CEO/CTO concerns, security or red-team risks | Fable / xhigh | `gpt-6.3-astra` / xhigh | `gemini-4-neon` / xhigh | Judgment |
 | Spec | Define high-level product purpose, users, behavior, contracts, scope and acceptance; leave code edits to planning | Opus / high | `gpt-6.2-sol` / high | `gemini-4-neon` / high | Judgment |
 
 - A Judgment task ALWAYS runs one effort level above Coding: high while Coding
@@ -135,7 +135,7 @@ that stalls. NEVER use it for a lookup or a fact the parent can verify itself.
 - ALWAYS run it as an independent Audit on a model family other than the
   artifact author's: for a security or red-team audit, or for an artifact a
   Codex model wrote, Documentation included, ALWAYS Fable through `claude`; for
-  any other, `gpt-6.2-astra` through `codex`. It runs at the Audit effort: xhigh, or high
+  any other, `gpt-6.3-astra` through `codex`. It runs at the Audit effort: xhigh, or high
   when the artifact is code or the question is security. ALWAYS honor an owner-named
   provider, model or effort. NEVER use the author's own model.
 - ALWAYS ask what breaks or what is missing, NEVER "is this correct?". Give the

@@ -33,10 +33,10 @@ Three layers: autocomplete (codeium), chat (gptel), agentic (Claude Code / aider
   :bind ("C-c a g" . gptel)
   :config
   (require 'gptel-anthropic)
-  (setq gptel-model 'claude-sonnet-5-5
+  (setq gptel-model 'claude-sonnet-5-6
         gptel-backend (gptel-make-anthropic "Anthropic"
                         :stream t
-                        :models (cons '(claude-sonnet-5-5
+                        :models (cons '(claude-sonnet-5-6
                                         :capabilities (media tool-use cache)
                                         :mime-types ("image/jpeg" "image/png" "image/gif"
                                                      "image/webp" "application/pdf"))

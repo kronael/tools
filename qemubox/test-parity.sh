@@ -1,7 +1,7 @@
 tool_cmd codex
 eq "codex default model and effort" "${cmd[*]}" \
     'codex -m gpt-6.2-sol -c model_reasoning_effort=high'
-args=(--model gpt-6.2-astra); tool_cmd codex
+args=(--model gpt-6.3-astra); tool_cmd codex
 eq "a session --model replaces the codex alias model and effort" "${cmd[*]}" codex
 args=(-m x); tool_cmd gpt
 eq "a session -m replaces the alias model" "${cmd[*]}" codex
@@ -9,20 +9,20 @@ args=(--model=x); tool_cmd opus
 eq "a session --model= replaces the claude alias model and effort" "${cmd[*]}" claude
 args=(--verbose); tool_cmd sonnet
 eq "other session flags keep the alias model" "${cmd[*]}" \
-    'claude --model claude-sonnet-5-5 --effort high'
+    'claude --model claude-sonnet-5-6 --effort high'
 args=(-p "explain the -m flag"); tool_cmd opus
 eq "a model flag inside a prompt keeps the alias model" "${cmd[*]}" \
-    'claude --model claude-opus-5-5 --effort high'
+    'claude --model claude-opus-5-6 --effort high'
 args=(); tool_cmd fable
 eq "fable pins high effort" "${cmd[*]}" \
     'claude --model claude-fable-5-2 --effort high'
 tool_cmd gpt
 eq "astra pins high effort" "${cmd[*]}" \
-    'codex -m gpt-6.2-astra -c model_reasoning_effort=high'
+    'codex -m gpt-6.3-astra -c model_reasoning_effort=high'
 args=()
 tool_cmd agents
 eq "agents opens the agent view with opus at high" "${cmd[*]}" \
-    'claude agents --model claude-opus-5-5 --effort high'
+    'claude agents --model claude-opus-5-6 --effort high'
 tool_cmd neon
 eq "neon runs agy on Neon at high" "${cmd[*]}" 'agy --model gemini-4-neon-high'
 tool_cmd helium

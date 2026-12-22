@@ -106,11 +106,11 @@ Tools (first positional arg -- no leading dash):
     claude          Claude Code, opus (same as default)
     codex           Codex -m gpt-6.2-sol @ high
     haiku           Claude Code --model claude-haiku-5-5
-    sonnet          Claude Code --model claude-sonnet-5-5 --effort high
-    opus            Claude Code --model claude-opus-5-5 --effort high
+    sonnet          Claude Code --model claude-sonnet-5-6 --effort high
+    opus            Claude Code --model claude-opus-5-6 --effort high
     fable           Claude Code --model claude-fable-5-2 --effort high
     agents          Claude Code agent view (claude agents), opus @ high for dispatched sessions
-    gpt             Codex -m gpt-6.2-astra @ high
+    gpt             Codex -m gpt-6.3-astra @ high
     mini            Codex -m gpt-6-luna
     spark           Codex -m gpt-5.3-codex-spark
     pi              Pi, its own default model (resume: pi --continue)
@@ -1525,17 +1525,17 @@ resume_session() {
 tool_cmd() {
     local opts=() arg has_model=""
     case "$1" in
-        claude) cmd=(claude); opts=(--model claude-opus-5-5 --effort high) ;;
+        claude) cmd=(claude); opts=(--model claude-opus-5-6 --effort high) ;;
         codex) cmd=(codex); opts=(-m gpt-6.2-sol -c model_reasoning_effort=high) ;;
         haiku) cmd=(claude); opts=(--model claude-haiku-5-5) ;;
-        sonnet) cmd=(claude); opts=(--model claude-sonnet-5-5 --effort high) ;;
-        opus) cmd=(claude); opts=(--model claude-opus-5-5 --effort high) ;;
+        sonnet) cmd=(claude); opts=(--model claude-sonnet-5-6 --effort high) ;;
+        opus) cmd=(claude); opts=(--model claude-opus-5-6 --effort high) ;;
         fable) cmd=(claude); opts=(--model claude-fable-5-2 --effort high) ;;
-        agents) cmd=(claude agents); opts=(--model claude-opus-5-5 --effort high) ;;
+        agents) cmd=(claude agents); opts=(--model claude-opus-5-6 --effort high) ;;
         helium) cmd=(agy); opts=(--model gemini-helium-medium) ;;
         neon) cmd=(agy); opts=(--model gemini-4-neon-high) ;;
         carbon) cmd=(agy); opts=(--model gemini-4-carbon-high) ;;
-        gpt) cmd=(codex); opts=(-m gpt-6.2-astra -c model_reasoning_effort=high) ;;
+        gpt) cmd=(codex); opts=(-m gpt-6.3-astra -c model_reasoning_effort=high) ;;
         mini) cmd=(codex); opts=(-m gpt-6-luna) ;;
         spark) cmd=(codex); opts=(-m gpt-5.3-codex-spark) ;;
         bash) cmd=(bash -l) ;;

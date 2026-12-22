@@ -5,7 +5,7 @@
 # usage: clean-room.sh <model-id> <prompt-file> [effort]  run in a fresh room, then check
 #        clean-room.sh check <model-id> <room>           check an existing room
 #
-# <model-id> is a full ID such as claude-opus-5-5: the check compares it
+# <model-id> is a full ID such as claude-opus-5-6: the check compares it
 # verbatim with the model of every assistant record. A run needs
 # CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY exported. The room stays under
 # /var/tmp, since removing it is recursive. Exits non-zero when the run or the
