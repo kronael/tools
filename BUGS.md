@@ -682,11 +682,9 @@
   once CI has node.
 
 - **AGY-HOOK-USES-EVENT-CWD** (LOW, correctness) — found 2026-12-13, release
-  audit. `hooks/agy_hook.py` `normalize` takes the event's directory, and
-  `skills/recall-memories/recall.py` gives every agy call the first workspace
-  URI. agy sends `run_command.args.Cwd`, so a command in a second checkout gets
-  the first checkout's project context and is recalled under it. **Fix:** use
-  the command's `Cwd` in both. Test: two checkouts, one command in each.
+  audit. `hooks/agy_hook.py` `normalize` takes the event's directory. agy sends
+  `run_command.args.Cwd`, so a command in a second checkout gets the first
+  checkout's project context. **Fix:** use the command's `Cwd`. Test: two checkouts, one command in each.
 
 - **AGY-NO-COMPACTION-HOOK** (LOW, design) — open (record only), no test —
   design. The Antigravity CLI 1.5.25 hook event list has no compaction

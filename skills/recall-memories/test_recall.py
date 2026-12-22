@@ -944,6 +944,49 @@ def test_agy_interrupted_call_stays_pending_across_a_new_turn(tmp_path, capsys, 
     assert 'text from doc.txt' in later
 
 
+@pytest.fixture
+def unlisted_agy(tmp_path, capsys):
+    conv = '4d4d4d4d-1111-4222-8333-999900003333'
+    logs = tmp_path / 'agy' / 'brain' / conv / '.system_generated' / 'logs'
+    logs.mkdir(parents=True)
+    args = {'CommandLine': 'make unlisted', 'Cwd': '/work/second'}
+    step = {'status': 'DONE', 'created_at': '2030-01-02T03:04:05Z', 'step_index': 1}
+    call = {'name': 'run_command', 'args': args}
+    write_jl(
+        logs / 'transcript_full.jsonl',
+        [{**step, 'type': 'PLANNER_RESPONSE', 'tool_calls': [call]}],
+    )
+    return conv, invoker(capsys, tmp_path / 'claude', tmp_path / 'codex', tmp_path / 'agy')
+
+
+def test_agy_conversation_missing_from_the_database_is_scoped_by_command_cwd(unlisted_agy):
+    conv, run = unlisted_agy
+    _, out, _ = run('sessions', '-p', '/work/second')
+    assert f'agy    {conv}' in out
+    _, out, _ = run('sessions', '-p', '/work/other')
+    assert conv not in out
+    _, out, _ = run('show', f'{conv}:1:0')
+    assert 'ran in: /work/second' in out
+
+
+def test_digest_self_prefers_the_innermost_harness(unlisted_agy, monkeypatch):
+    conv, run = unlisted_agy
+    monkeypatch.setenv('CLAUDE_CODE_SESSION_ID', 'outer-session')
+    monkeypatch.delenv('CODEX_THREAD_ID', raising=False)
+    monkeypatch.setenv('ANTIGRAVITY_CONVERSATION_ID', conv)
+    code, out, _ = run('digest', 'self')
+    assert code == 0
+    assert f'agy session {conv}' in out
+
+
+def test_digest_self_fails_outside_a_harness(run, monkeypatch):
+    for name in recall.SESSION_ID_VARS:
+        monkeypatch.delenv(name, raising=False)
+    code, _, err = run('digest', 'self')
+    assert code == 1
+    assert 'ANTIGRAVITY_CONVERSATION_ID' in err
+
+
 def test_prompts_include_agy_prompts(run):
     code, out, _ = run('prompts', '-p', AGY_CWD, 'proof file')
     assert code == 0

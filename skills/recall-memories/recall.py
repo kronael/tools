@@ -69,6 +69,8 @@ AGY_EDIT_TOOLS = {
     'sed_file',
     'notebook_edit',
 }
+# Innermost harness first: a worker CLI inherits the variables of the session that started it.
+SESSION_ID_VARS = ('ANTIGRAVITY_CONVERSATION_ID', 'CODEX_THREAD_ID', 'CLAUDE_CODE_SESSION_ID')
 AGY_PATH_KEYS = ('Path', 'TargetFile', 'AbsolutePath')
 CODEX_SHELL_TOOLS = {'exec', 'exec_command', 'shell', 'shell_command'}
 TOOL_GROUPS = {
@@ -718,6 +720,11 @@ def parse_agy(path: Path, meta: dict[str, tuple[str, list[str], str]]) -> Transc
         elif kind == 'PLANNER_RESPONSE':
             add_reply(t, ts, content)
             for i, call in enumerate(r.get('tool_calls') or []):
+                inp = call.get('args', {})
+                command_cwd = inp.get('Cwd') if isinstance(inp, dict) else ''
+                cwd = uri_path(command_cwd) if isinstance(command_cwd, str) else ''
+                if cwd:
+                    t.cwds.add(cwd)
                 c = Call(
                     'agy',
                     t.session,
@@ -725,10 +732,10 @@ def parse_agy(path: Path, meta: dict[str, tuple[str, list[str], str]]) -> Transc
                     ts,
                     call.get('name', ''),
                     f'{t.session}:{r.get("step_index")}:{i}',
-                    call.get('args', {}),
+                    inp,
                     t.path,
                     n,
-                    cwd=home,
+                    cwd=cwd or home,
                     status='pending',
                 )
                 pending.append(c)
@@ -1000,7 +1007,13 @@ def print_agents(t: Transcript, homes: Homes) -> None:
 
 
 def cmd_digest(args: argparse.Namespace, homes: Homes) -> int:
-    return print_digest(homes, args.session, args.full, args.tail)
+    key = args.session
+    if key == 'self':
+        key = next((os.environ[v] for v in SESSION_ID_VARS if os.environ.get(v)), '')
+        if not key:
+            print(f'Failed: none of {", ".join(SESSION_ID_VARS)} is set', file=sys.stderr)
+            return 1
+    return print_digest(homes, key, args.full, args.tail)
 
 
 def print_digest(homes: Homes, key: str, full: bool, tail: int) -> int:
@@ -1478,7 +1491,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     scoped('prompts', 'user prompts from the Claude and Codex histories and agy transcripts')
     digest = sub.add_parser('digest', help='decision trail of one session')
-    digest.add_argument('session', help='session id or a unique prefix')
+    digest.add_argument(
+        'session', help='session id, a unique prefix, or self for the running session'
+    )
     digest.add_argument('--full', action='store_true', help='no truncation')
     digest.add_argument('--tail', type=int, default=0, help='last N turns only')
     evidence = sub.add_parser(

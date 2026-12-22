@@ -23,11 +23,16 @@ Transcript steps, one JSON object per line: `step_index`, `type`, `source`,
   `write_file`, `edit_file` or similar call counts in `digest`'s `edited` list.
 - `SYSTEM_MESSAGE`, `ERROR_MESSAGE`: not read.
 
-A conversation id is the session id. A call id is
+A conversation id is the session id. agy puts the id of the running
+conversation in `ANTIGRAVITY_CONVERSATION_ID` for every command it runs, so
+`digest self` finds the transcript without a search. A call id is
 `<conversation-id>:<step_index>:<index in tool_calls>`; `show <call id>` prints
-it. `-t bash` and `-r` cover `run_command`. A conversation whose id is missing
-from `conversation_summaries.db` has no cwd and appears only with `-a`.
+it. `-t bash` and `-r` cover `run_command`. `args.Cwd` of a call is its cwd and
+puts the conversation in that repo's scope. A conversation that is missing from
+`conversation_summaries.db` and ran no command with a `Cwd` appears only with `-a`.
 
+- The store is per machine: a qemubox box keeps its agy conversations on its own
+  disk, so recall on the host or in another box NEVER finds them.
 - NEVER read `installation_id` or write the sqlite file; `recall.py` opens it
   `mode=ro`.
 - Where `recall.py` is unavailable, grep the transcripts:

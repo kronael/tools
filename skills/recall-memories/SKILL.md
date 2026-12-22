@@ -74,7 +74,8 @@ Codex reaches the same file as `~/.agents/skills/recall-memories/recall.py`.
 - Handles: `toolu_…` (Claude call), `a` + 16 hex (Claude agent), `exec-…`
   (Codex command), `call_…` (other Codex call), a session UUID (runs
   `digest --full`). A session prefix that matches two sessions fails.
-- `digest --tail N` keeps the last N turns, `--full` prints every reply;
+- `digest self` is the running session, under agy, Codex and Claude Code;
+  `digest --tail N` keeps the last N turns, `--full` prints every reply;
   `show --max 0` prints a body uncut, `show <agent> -n 0` lists every call.
 - File layout, record shapes and raw-grep fallback: `layout.md`. Codex
   stores and what this skill takes from Codex: `codex.md`; from the
