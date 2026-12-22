@@ -45,7 +45,7 @@ key_dir = "key/llm_server"
 name = "claude/sonnet"
 
 [[model]]
-name = "codex/gpt-6.1-sol"
+name = "codex/gpt-6.2-sol"
 ```
 
 Remove any model whose provider you do not use. Create the secrets file even

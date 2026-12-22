@@ -513,7 +513,7 @@ async def test_example_config_loads_secrets_and_derives_codex_login_home(
     async with TestClient(TestServer(app)) as client:
         response = await client.post('/v1/chat/completions', json=body())
         assert response.status == 200
-        response = await client.post('/v1/chat/completions', json=body('codex/gpt-6.1-sol'))
+        response = await client.post('/v1/chat/completions', json=body('codex/gpt-6.2-sol'))
         assert response.status == 200
     expected = 'from-key-dir'
     assert fake_claude.read_calls()[0]['env']['CLAUDE_CODE_OAUTH_TOKEN'] == expected
