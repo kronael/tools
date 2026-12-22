@@ -8,7 +8,7 @@ Command-line utilities and Claude Code configuration.
 - [kvs](kvs/) — key-value store on one SQLite file for scripts and hooks: get, set, incr, del, ls, sessions and a flock-style `lock`, scoped by project and session
 - [qemubox](qemubox/) — persistent QEMU VM for daily coding, with shared projects and agent config
 - [bhctl](bhctl/) — bluetooth headphones: hi-fi playback, headset mic, or disconnect
-- [diskclean](diskclean/) — free disk space in two levels, removing as it finds (no dry run), with a proof per kind: build dirs inside projects at level 1; toolchains, tool caches and unused docker images at level 2
+- [diskclean](diskclean/) — free disk space in two levels, removing as it finds (no dry run), with a proof per kind: build dirs inside projects and unused docker images at level 1; toolchains and tool caches at level 2
 - [rig](rig/) — ripgit: detached checkout, push, rebase, merge; push and fetch over HTTPS with the `gh` token (`rip -g`, `rif -g`); git aliases (`gco`, `gif`, `gib`, and more)
 - [tw-fetch](tw-fetch/) — X archiver (cookie auth) plus a keyless post reader
 - [tg-fetch](tg-fetch/) — Telegram message and member collectors (telethon, env creds)

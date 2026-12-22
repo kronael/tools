@@ -38,6 +38,7 @@ missing option argument, bad age, unknown kind, or a root inside an excluded dir
 | 1 | `gomod` | `pkg/mod/cache/download`, and `go.mod` in the GOPATH dir or its parent |
 | 1 | `mutants` | a `*.py.meta` file inside (mutmut's per-file results) |
 | 1 | `worktree` | linked git worktree, subject to the rules below |
+| 1 | `docker` | `docker info` answers as the running user |
 | 2 | `rustup` | numbered toolchain with `bin/rustc` under `~/.rustup` or `RUSTUP_HOME` |
 | 2 | `platform-tools` | `v<N>.<N>/platform-tools` under `<cache home>/solana` |
 | 2 | `pipenv` | `pyvenv.cfg` and `.project` in `~/.local/share/virtualenvs/*` |
@@ -68,6 +69,14 @@ removed. The newest platform-tools version stays.
   stays if HEAD is on no remote branch (fetch first), it has local or untracked
   changes, or an ignored entry is not a proven cache dir of a known kind.
 
+## Docker
+
+At both levels, after the `N removed` line, diskclean runs `docker image prune -a -f`
+and `docker builder prune -f`, limited by `--filter until=` to images and cache older
+than the age limit (no filter at 0). This needs a daemon the running user can reach,
+as root or in the `docker` group; otherwise it prints `skip: docker (no daemon access)`.
+Images a container uses stay; volumes are never touched.
+
 ## Level 2 prunes
 
 `-2` runs these when installed (else `not installed`), whatever the roots or `-d`:
@@ -75,7 +84,7 @@ removed. The newest platform-tools version stays.
 ```text
 pnpm store prune    bun pm cache rm      uv cache prune       pip cache purge
 pre-commit gc       yay -Sc --noconfirm  go clean -cache      go clean -modcache
-docker image prune -a -f    docker builder prune -f    qemubox prune
+qemubox prune
 ```
 
 `docker image prune -a` removes every image no container uses; volumes stay.

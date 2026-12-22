@@ -36,11 +36,12 @@ kinds_table() {
 1 gomod           project-local go module cache
 1 mutants         mutmut copy holding .py.meta results
 1 worktree        linked git worktree, clean, HEAD on a remote
+1 docker          unused docker images and build cache, when the daemon answers
 2 rustup          numbered rustup toolchains
 2 platform-tools  Solana platform-tools versions
 2 pipenv          pipenv virtualenvs
 2 browsers        playwright and puppeteer browsers
-2 prunes          vendor prune commands, docker images, qemubox
+2 prunes          vendor prune commands, qemubox
 EOF
 }
 
@@ -355,6 +356,23 @@ prune() {
     fi
 }
 
+prune_docker() {
+    if ! command -v docker >/dev/null
+    then
+        skip docker "not installed"
+    elif ! docker info >/dev/null 2>&1
+    then
+        skip docker "no daemon access"
+    elif (( min_age ))
+    then
+        prune docker image prune -a -f --filter "until=${min_age}s"
+        prune docker builder prune -f --filter "until=${min_age}s"
+    else
+        prune docker image prune -a -f
+        prune docker builder prune -f
+    fi
+}
+
 level=1
 kinds=
 min_age=
@@ -470,6 +488,10 @@ then
     global_dirs pipenv "$home/.local/share/virtualenvs" '*'
 fi
 echo "$found_n removed" || :
+if want docker
+then
+    prune_docker
+fi
 if (( level == 2 )) && want prunes
 then
     prune pnpm store prune
@@ -480,8 +502,6 @@ then
     prune yay -Sc --noconfirm
     prune go clean -cache
     prune go clean -modcache
-    prune docker image prune -a -f
-    prune docker builder prune -f
     prune qemubox prune
 fi
 exit 0

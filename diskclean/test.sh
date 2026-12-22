@@ -98,7 +98,7 @@ for good in 30d 8w 6m 1y 30
 do
     check "age $good accepted" test "$(rc ./diskclean -d "$good" "$work")" = 0
 done
-check "-k list prints every kind" test "$(./diskclean -k list | wc -l)" = 15
+check "-k list prints every kind" test "$(./diskclean -k list | wc -l)" = 16
 out=$(./diskclean "$work/nope" 2>&1)
 status=$?
 check "missing root is one skip" has "skip: $work/nope (missing or unreadable root)" "$out"
@@ -125,7 +125,9 @@ age_tree "$work" 400
 out=$(./diskclean </dev/null)
 check "a row is kind and path" test -n "$(row '^target +crate/target$')"
 check "reports what was removed" has "4 removed" "$out"
-check "level 1 runs no prunes" lacks "stub " "$out"
+check "level 1 runs only docker prunes" test -z "$(row '^stub ' | grep -v '^stub docker ')"
+check "level 1 prunes docker images older than 3d" has "stub docker image prune -a -f --filter until=259200s" "$out"
+check "level 1 prunes docker build cache older than 3d" has "stub docker builder prune -f --filter until=259200s" "$out"
 check "removes node_modules, keeps its project" \
     test ! -e "$work/app/node_modules" -a -f "$work/app/package.json"
 check "empties target" test ! -e "$work/crate/target/debug"
@@ -197,13 +199,17 @@ check "RUSTUP_HOME moves the toolchains" has "elsewhere/toolchains (missing" "$o
 out=$(./diskclean -2 -k prunes "$work" </dev/null)
 for prune in "pnpm store prune" "bun pm cache rm" "uv cache prune" \
     "pip cache purge" "pre-commit gc" "yay -Sc --noconfirm" "go clean -cache" \
-    "go clean -modcache" "docker image prune -a -f" "docker builder prune -f" \
-    "qemubox prune"
+    "go clean -modcache" "qemubox prune"
 do
     check "runs $prune" has "stub $prune" "$out"
 done
 check "-k prunes walks no dirs" has "0 removed" "$out"
-check "removes no docker volume" lacks "volume rm" "$out"
+check "-k prunes runs no docker" lacks "stub docker" "$out"
+out=$(./diskclean -d 0 -k docker "$work" </dev/null)
+check "-d 0 prunes every unused docker image" has "stub docker image prune -a -f"$'\n' "$out"
+out=$(FAIL_PRUNE=docker ./diskclean -k docker "$work" 2>&1 </dev/null)
+check "no daemon access is one skip, exit 0" \
+    test $? = 0 -a "$(row '^skip:')" = "skip: docker (no daemon access)"
 out=$(FAIL_PRUNE=pnpm ./diskclean -2 -k prunes "$work" 2>&1)
 check "failed prune is one skip, exit 0" \
     test $? = 0 -a "$(row '^skip:')" = "skip: pnpm store prune (prune failed)"
@@ -216,7 +222,7 @@ done
 ln -s /usr/bin/awk "$bare/awk"
 out=$(PATH=$bare ./diskclean -2 -k prunes "$work" 2>&1)
 check "a tool that is not installed is one skip, exit 0" \
-    test $? = 0 -a "$(grep -c '(not installed)' <<< "$out")" = 11
+    test $? = 0 -a "$(grep -c '(not installed)' <<< "$out")" = 9
 check "a missing tool does not run" lacks "stub " "$out"
 
 mk_node "$work/nomi"
