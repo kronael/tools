@@ -136,9 +136,10 @@ what a command can make again. A study's `<spool>/<tag>/` is safe to delete
 when ALL of these hold. A check that cannot run fails, and with the report
 root missing no tag is deleted.
 
-- The tag holds no page and no record (`find <spool>/<tag> -maxdepth 2 \(
-  -name index.html -o -name summary.yml \)` prints nothing; ALWAYS move one
-  found there to the report root first), and its report directory exists
+- The tag holds no page and no record (`find
+  <spool>/<tag> -name index.html` and `find <spool>/<tag> -maxdepth 2 -name
+  summary.yml` print nothing; ALWAYS move one found there to the report root
+  first), and its report directory exists
   (`ls <report root>/<tag>/summary.yml`).
 - The commit that record names is on the remote project branch: after a fetch
   (WISDOM § Git), `git branch -r --contains <sha>` prints that branch. For a
@@ -146,10 +147,12 @@ root missing no tag is deleted.
 - At that commit the config names only paths § Experiments allows (`git show
   <sha>:<experiment dir>/<config>`), and the study's commands make every file
   in the tag: a tag that holds a fetched or hand-made file stays.
-- Nothing uses it: `pgrep -af '<tag>'` and `find <spool>/<tag> -mmin -1440
+- Nothing uses it: `pgrep -af '<tag>'`, with the tag's first character in
+  brackets (`'[2]0260922_name'`) so that the shell does not match itself, and `find <spool>/<tag> -mmin -1440
   -print -quit` print nothing, no PID file in it is live, and each other
   experiment that names it (`git grep -l '<tag>' origin/<project branch> --
-  <experiments dir>`) has a verdict in its own record.
+  <experiments dir>`) has its final results
+  in its own record.
 - When a registered finding or a merged component cites the study, a rebuild
   from that commit into another tag has matched its record.
 

@@ -96,8 +96,8 @@ the agent type.
 ## Prose the record does not hold `correctness`
 
 - ALWAYS take every number that states a result in the page's headings and
-  prose (`rg -o '[0-9][0-9.,]*%?' <page>`, the tables and a measure's
-  definition aside) and find it in `summary.yml`
+  prose (its visible text without `<style>`, `<script>`, `<svg>`
+  and `<table>`, a measure's definition aside) and find it in `summary.yml`
   at the scope its sentence gives it: one absent, or scoped wider than its
   measurement, is a finding (`traps.md` § Reports).
 - ALWAYS grep the page script for a number typed into text (`rg -n
