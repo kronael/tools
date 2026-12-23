@@ -262,6 +262,8 @@ ALWAYS run every item on a standalone explainer or onepager in this order.
 ALWAYS apply the relevant document checks to a README. App pages follow
 § App pages. `readme/topology.md` § Documentation checks owns lint and its
 limits. ALWAYS read the rendered pixels (`visual` skill).
+`readme/page_measure.py` takes the item 2 captures and measures items 2, 4
+and 5; `--budget 5500` sets a study page's word budget.
 
 1. Facts first, on every later refine pass (`readme/refine.md` § Facts drift
    from the repo): a style pass alone polishes a page that is wrong.

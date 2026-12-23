@@ -13,6 +13,7 @@ exclude = [".venv", "tmp", "tweetfeed_cookies", "skills/create", "skills/*/lints
 "skills/refine/*.py" = "py310"
 "skills/software/*.py" = "py311"
 "skills/caveman/*.py" = "py310"
+"skills/readme/*.py" = "py310"
 "skills/wisdom/*.py" = "py310"
 
 [lint.per-file-ignores]
@@ -26,4 +27,5 @@ exclude = [".venv", "tmp", "tweetfeed_cookies", "skills/create", "skills/*/lints
 "skills/refine/*.py" = ["T20", "S603", "S607"]  # CLI prints the findings, runs git
 "skills/software/*.py" = ["T20", "S603", "S607"]  # CLI prints the survivors, runs git and uv
 "skills/caveman/*.py" = ["T20", "S603"]  # CLI prints the report; tests run the command
+"skills/readme/*.py" = ["T20", "S603", "S607"]  # CLI prints the report, runs agent-browser
 "skills/wisdom/*.py" = ["T20"]  # CLI prints the calls
