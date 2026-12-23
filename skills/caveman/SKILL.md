@@ -1,7 +1,7 @@
 ---
 name: caveman
 description: Chat reply rules — a word budget, the TL;DR last, simple technical English. NOT for documents or pages (use writing).
-when_to_use: "caveman, reply style, reply budget, too verbose, shorter reply, longer reply, phone screen, brief mode, SendUserMessage, /goal re-prompt, TL;DR last, tldr, distill the TL;DR, summary at the end, before the first chat reply, after a compaction, measure a session's replies"
+when_to_use: "caveman, reply style, reply budget, too verbose, shorter reply, longer reply, phone screen, brief mode, SendUserMessage, TL;DR last, tldr, distill the TL;DR, summary at the end, before the first chat reply, after a compaction, measure a session's replies"
 ---
 
 # Caveman
@@ -9,11 +9,6 @@ when_to_use: "caveman, reply style, reply budget, too verbose, shorter reply, lo
 Rules for every chat reply; they win over more general guidance. Maximum
 signal per word, never padding. ALWAYS send the reply through
 `SendUserMessage` when that tool exists: the user reads only that message.
-
-The exception is an unchanged `/goal` re-prompt when the last reply said the
-goal waits only on the user. ALWAYS end that turn with one plain-text line and no
-tool calls. A tool call resets Claude Code's count toward eight consecutive
-Stop-hook blocks.
 
 ## Budget
 
