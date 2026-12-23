@@ -80,8 +80,8 @@ def agy_with(display_name, effort=None, **extra):
 
 
 def test_agy_payload_renders_like_claude() -> None:
-    """Gemini model: effort letter after a hyphen, quota used from the gemini buckets."""
-    assert render(AGY) == (f'Helium-l c12% w60%→{agy_local(AGY_WEEK_RESET, "%a %H:%M")}')
+    """Gemini model: short model code plus effort letter, quota from the gemini buckets."""
+    assert render(AGY) == (f'Hel c12% w60%→{agy_local(AGY_WEEK_RESET, "%a %H:%M")}')
 
 
 def test_agy_claude_model_uses_claude_label_and_3p_buckets() -> None:
@@ -89,20 +89,22 @@ def test_agy_claude_model_uses_claude_label_and_3p_buckets() -> None:
     assert line.startswith('O5.5h c12% w50%→')
 
 
-def test_agy_label_keeps_a_non_version_name_whole() -> None:
-    assert render(agy_with('Gemini Neon (XHigh)', 'xhigh')).startswith('Neon-x ')
+def test_agy_label_abbreviates_single_word_models() -> None:
+    assert render(agy_with('Gemini Neon (XHigh)', 'xhigh')).startswith('Nx ')
+    assert render(agy_with('Gemini Carbon (High)', 'high')).startswith('Ch ')
+    assert render(agy_with('Gemini Hydrogen (Low)', 'low')).startswith('Hl ')
     assert render(agy_with('Orchestrator (Neon)')).startswith('Orchestrator (Neon) ')
 
 
 def test_agy_zero_reset_prints_no_time_and_missing_bucket_nothing() -> None:
     quota = {'gemini-weekly': {'remaining_fraction': 0.5, 'reset_in_seconds': 0}}
-    assert render(agy_with('Gemini Neon (High)', 'high', quota=quota)) == 'Neon-h c12% w50%'
+    assert render(agy_with('Gemini Neon (High)', 'high', quota=quota)) == 'Nh c12% w50%'
 
 
 def test_agy_quota_used_survives_float_subtraction() -> None:
     """1 - 0.8 is 0.19999… in floats; the line shows 20%, not 19%."""
     quota = {'gemini-weekly': {'remaining_fraction': 0.8, 'reset_in_seconds': 0}}
-    assert render(agy_with('Gemini Neon (High)', 'high', quota=quota)) == 'Neon-h c12% w20%'
+    assert render(agy_with('Gemini Neon (High)', 'high', quota=quota)) == 'Nh c12% w20%'
 
 
 def test_agy_without_model_or_quota_still_prints() -> None:
@@ -132,13 +134,13 @@ def test_each_tool_line_shows_the_other_tools_plans(monkeypatch, capsys, tmp_pat
         tmp_path, {'primary': {'used_percent': 20.0, 'window_minutes': 10080, 'resets_at': future}}
     )
     agy = {**AGY, 'quota': {'gemini-weekly': {'remaining_fraction': 0.75, 'reset_in_seconds': 0}}}
-    assert run_main(monkeypatch, capsys, tmp_path, agy) == 'Helium-l c12% w25% cx w20%'
+    assert run_main(monkeypatch, capsys, tmp_path, agy) == 'Hel c12% w25% cx w20%'
     claude = {
         'model': {'display_name': 'Opus 5.6'},
         'rate_limits': {'five_hour': {'used_percentage': 9}, 'seven_day': {'used_percentage': 30}},
     }
     assert run_main(monkeypatch, capsys, tmp_path, claude) == 'O5.6 w30% cx w20% ag w25%'
-    assert run_main(monkeypatch, capsys, tmp_path, agy) == 'Helium-l c12% w25% cl w30% cx w20%'
+    assert run_main(monkeypatch, capsys, tmp_path, agy) == 'Hel c12% w25% cl w30% cx w20%'
 
 
 def test_a_window_past_its_reset_shows_zero(monkeypatch, capsys, tmp_path) -> None:

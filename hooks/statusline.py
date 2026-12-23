@@ -9,6 +9,7 @@ from datetime import timezone
 from pathlib import Path
 
 EFFORT = {'low': 'l', 'medium': 'm', 'high': 'h', 'xhigh': 'x', 'max': 'M'}
+MODEL_CODES = {'Helium': 'He'}
 STATE_DIR = Path.home() / '.claude' / 'state'
 CODEX_SESSIONS = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex') / 'sessions'
 TAGS = {'claude': 'cl', 'codex': 'cx', 'agy': 'ag'}
@@ -42,6 +43,8 @@ def agy_label(model, effort):
     family, _, version = name.partition(' ')
     if version[:1].isdigit():
         return family[:1] + version + letter
+    if not version:
+        return MODEL_CODES.get(family, family[:1]) + letter
     return f'{name}-{letter}' if letter else name
 
 
