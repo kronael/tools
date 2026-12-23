@@ -48,19 +48,23 @@ reader for another text: a chat reply, a commit message, a worker brief or
 one corrected fact. NEVER start one for GitHub text: `pr-draft`, `gh-comment`
 and `gh-issue` own its shape and checks.
 
-1. Write a prompt file. It opens with four requests: explain the text in your
-   own words, list every word you had to guess, list the questions you need
-   answered before you can act, say what you would do now. Then comes the
-   document as its reader gets it: a page as its visible text, of a long file
-   the opening and the part under test. Then comes each document it tells the
-   reader to read first. NEVER explain the text or name what you think is
+1. Write a prompt file. It opens with four requests:
+   - explain the text in your own words;
+   - list every word you had to guess;
+   - list the questions you need answered before you can act;
+   - say what you would do now.
+
+   Add the document as its reader gets it: a page as its visible text, of a
+   long file the opening and the part under test. Add each document that it
+   tells the reader to read first. NEVER explain the text or name what you think is
    unclear.
 2. ALWAYS give the file to a fresh Sonnet, or to a fresh Opus when the reader
-   is an expert. With a token exported, run it in the clean room of `wisdom` →
-   `subtraction.md`, a prompt under 128 KiB. Without one, launch an `Agent` sub:
-   it is handed the project's instruction files and memory, so tell it to read
-   the prompt file only, open nothing else, and name every answer that came
-   from another source. Drop those answers.
+   is an expert. With a token exported, use the clean room of `wisdom` →
+   `subtraction.md`: a full model ID and a prompt under 128 KiB. Without a
+   token, launch the reader through `dispatch`. A worker also gets the
+   project's instruction files and memory. Tell it to read the prompt file
+   only and to name each answer that came from elsewhere. Drop those answers,
+   and say in the reply that the reader was not isolated.
 3. Compare the answers with the source records. A wrong explanation, a wrong
    guess, or a question whose answer changes what the reader does is missing
    context. ALWAYS add that fact from the record, NEVER from memory. Leave out
