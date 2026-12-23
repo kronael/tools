@@ -30,12 +30,11 @@ the agent type.
 
 ## The run sits in the wrong place `correctness`
 
-- ALWAYS name, for each directory the run wrote under the report root, the
-  open or merged pull request that carries its result (`gh pr list --state
-  all --search <tag> --json state`) or the merged report component it is a
-  run of: neither, or a PR closed unmerged, is a finding, and so is a
-  repo-local `report/` (`ls -d report`) (`layout.md` § Report root and
-  spool).
+- ALWAYS find report pages outside the report root
+  (`find <spool> -name index.html`; `ls -d report` in the repo): each one is a
+  finding (`layout.md` § Report root and spool). ALWAYS read the `status` of
+  each directory the run wrote under the report root: none, `signed` without
+  the owner's words, or a page that does not show it is a finding.
 - ALWAYS find the run's row in the run log (`rg -n '<tag>' <run log>`): no
   row, no status word, or a prose results file the range adds beside the log
   is a finding (`layout.md` § The run log). ALWAYS read the tag and the

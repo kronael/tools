@@ -94,9 +94,10 @@ apart, gives every row its numbers and states the scan counts.
   ("3 of 17 runs beat their control, the best at t 1.3"), NEVER a question or a
   typed number. ALWAYS carry the evidence strength (t or spread) beside every
   winner a heading names.
-- ALWAYS hold only current results under a report root: a retired run moves to the
-  spool, and a round that reads an input another run rewrites pins its own copy and
-  shows the hash.
+- ALWAYS keep only current results at the top of a report root: a retired run
+  moves to `<report root>/retired/` (`layout.md` § Report root and spool), and
+  a round that reads an input another run rewrites pins its own copy and shows
+  the hash.
 
 ## Binned plot
 

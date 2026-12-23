@@ -86,18 +86,21 @@ the row — they stay in the report.
 
 ## Report root and spool
 
-The report root holds ONLY a study whose result a pull request carries, open
-or merged, and the runs of a report component merged into the repo. ALWAYS
-write every other study's output — run directories, comparisons,
-`summary.yml`, drafts — under `<spool>/<tag>/`, its page under
-`<spool>/<tag>/report/`. ALWAYS move that `report/` directory to the report
-root, at `<tag>/` under the directory the project `AGENTS.md` names, when a
-pull request carries its result, and link it from that PR. ALWAYS move a
-superseded report, or one whose PR closed unmerged, back to the spool.
+ALWAYS write a study's report directory — `index.html`, `summary.yml` and the
+tables the page reads — to the report root, at `<tag>/` under the directory
+the project `AGENTS.md` names, and link the page from the PR that carries its
+result. NEVER write a report page under the spool. ALWAYS set `status: draft`
+in `summary.yml` until the owner signs the result off, then `status: signed`;
+the page shows that status in its first line. ALWAYS move a superseded report,
+or one whose PR closed unmerged, to `<report root>/retired/<tag>/`. ALWAYS
+write everything else — run directories, comparisons, model files, logs,
+rehearsal output — under `<spool>/<tag>/`. When the report root is missing or
+not writable, ALWAYS stop before the run and tell the owner which mount is
+missing; NEVER fall back to the spool.
 ALWAYS delete a study's `<spool>/<tag>/` once its result is settled: its PR
-merged and its page moved, or, for a study without a PR, its numbers in the
-diary. NEVER delete a tag that holds a report moved back from the report
-root, or one that a process, a live PID file or a write in the last day still
+merged, or, for a study without a PR, its numbers in the diary. NEVER delete
+a tag that holds a report page (move the page to the report root first), or
+one that a process, a live PID file or a write in the last day still
 touches. This rule is the owner's standing delete order for WISDOM § Shell:
 `find <spool>/<tag> -depth -delete`, one named dir at a time. ALWAYS sweep
 every tag in the spool, not only this session's, when a study ends or the disk
