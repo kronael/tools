@@ -27,7 +27,7 @@ const usage = `kvs — key-value store on one SQLite file, scoped by project and
   kvs lock NAME [-w S] [-n] -- CMD ARGS...   run CMD holding the lock NAME
 
   -p DIR   project directory (default: the current directory's main git tree)
-  -s ID    session (default: $CLAUDE_SESSION_ID, else project-wide)
+  -s ID    session (default: $CLAUDE_CODE_SESSION_ID; "" or unset = project-wide)
   -g       global scope, shared by every project
   -t S     --ttl: the key expires after S seconds
   -i OLD   --if: write only when the current value is OLD ("" = absent)
@@ -49,7 +49,7 @@ var nonAlnum = regexp.MustCompile(`[^A-Za-z0-9]`)
 
 type options struct {
 	dir     string
-	session string
+	session *string
 	global  bool
 	ttl     int64
 	ifOld   *string
@@ -250,9 +250,10 @@ func parse(argv []string) (options, error) {
 				return opts, err
 			}
 		case "-s", "--session":
-			if opts.session, err = next(); err != nil {
+			if value, err = next(); err != nil {
 				return opts, err
 			}
+			opts.session = &value
 		case "-g", "--global":
 			opts.global = true
 		case "-t", "--ttl":
@@ -313,9 +314,9 @@ func dataDir() string {
 }
 
 func resolveScope(opts options) (Scope, error) {
-	session := opts.session
-	if session == "" {
-		session = os.Getenv("CLAUDE_SESSION_ID")
+	session := os.Getenv("CLAUDE_CODE_SESSION_ID")
+	if opts.session != nil {
+		session = *opts.session
 	}
 	if opts.global {
 		return Scope{Session: session}, nil

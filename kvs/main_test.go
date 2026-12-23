@@ -42,12 +42,19 @@ func newHarness(t *testing.T) harness {
 	return harness{t: t, dir: t.TempDir(), repo: t.TempDir()}
 }
 
-// kvs runs the binary with KVS_DIR set and the project pinned to the harness
-// directory, and returns stdout and the exit code.
+// env is the test's environment: KVS_DIR on the harness directory and no
+// session, so a suite started inside a Claude Code session stays project-wide.
+func (h harness) env(extra ...string) []string {
+	base := append(os.Environ(), "KVS_DIR="+h.dir, "CLAUDE_CODE_SESSION_ID=")
+	return append(base, extra...)
+}
+
+// kvs runs the binary with the project pinned to the harness directory, and
+// returns stdout and the exit code.
 func (h harness) kvs(args ...string) (string, int) {
 	h.t.Helper()
 	cmd := exec.Command(binary, append([]string{"-p", h.repo}, args...)...)
-	cmd.Env = append(os.Environ(), "KVS_DIR="+h.dir, "CLAUDE_SESSION_ID=")
+	cmd.Env = h.env()
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
@@ -86,7 +93,7 @@ func TestGetSetDel(t *testing.T) {
 func TestSetFromStdin(t *testing.T) {
 	h := newHarness(t)
 	cmd := exec.Command(binary, "-p", h.repo, "set", "blob", "-")
-	cmd.Env = append(os.Environ(), "KVS_DIR="+h.dir)
+	cmd.Env = h.env()
 	cmd.Stdin = strings.NewReader("{\"level\": 2}\n")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("set from stdin: %v %s", err, out)
@@ -110,13 +117,51 @@ func TestScopes(t *testing.T) {
 
 func TestSessionFromEnvironment(t *testing.T) {
 	h := newHarness(t)
-	cmd := exec.Command(binary, "-p", h.repo, "set", "k", "v")
-	cmd.Env = append(os.Environ(), "KVS_DIR="+h.dir, "CLAUDE_SESSION_ID=env-session")
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("set: %v %s", err, out)
+	inSession := func(args ...string) {
+		cmd := exec.Command(binary, append([]string{"-p", h.repo}, args...)...)
+		cmd.Env = h.env("CLAUDE_CODE_SESSION_ID=env-session")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("kvs %v: %v %s", args, err, out)
+		}
 	}
+	inSession("set", "k", "v")
 	h.want([]string{"-s", "env-session", "get", "k"}, "v", exitOK)
 	h.want([]string{"get", "k"}, "", exitAbsent)
+	inSession("-s", "", "set", "wide", "p")
+	h.want([]string{"get", "wide"}, "p", exitOK)
+	h.want([]string{"-s", "env-session", "get", "wide"}, "", exitAbsent)
+}
+
+func TestParallelSessionsKeepTheirOwnKeys(t *testing.T) {
+	h := newHarness(t)
+	const sessions, procs, perProc = 4, 4, 25
+	var wg sync.WaitGroup
+	errs := make(chan error, sessions*procs)
+	for p := 0; p < sessions*procs; p++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			script := fmt.Sprintf("for i in $(seq %d); do %s -p %s -s s%d incr calls -t 600 >/dev/null || exit 9; done",
+				perProc, binary, h.repo, p%sessions)
+			cmd := exec.Command("sh", "-c", script)
+			cmd.Env = h.env()
+			if out, err := cmd.CombinedOutput(); err != nil {
+				errs <- fmt.Errorf("%v: %s", err, out)
+			}
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Fatal(err)
+	}
+	for s := 0; s < sessions; s++ {
+		h.want([]string{"-s", fmt.Sprintf("s%d", s), "get", "calls"}, strconv.Itoa(procs*perProc), exitOK)
+	}
+	out, _ := h.kvs("sessions")
+	if got := len(strings.Split(out, "\n")); got != sessions {
+		t.Fatalf("sessions lists %d sessions, want %d: %q", got, sessions, out)
+	}
 }
 
 func TestProjectIsTheMainTreeSlug(t *testing.T) {
@@ -252,7 +297,7 @@ func TestParallelIncrLosesNoUpdate(t *testing.T) {
 			defer wg.Done()
 			script := fmt.Sprintf("for i in $(seq %d); do %s -p %s incr counter >/dev/null || exit 9; done", perProc, binary, h.repo)
 			cmd := exec.Command("sh", "-c", script)
-			cmd.Env = append(os.Environ(), "KVS_DIR="+h.dir)
+			cmd.Env = h.env()
 			if out, err := cmd.CombinedOutput(); err != nil {
 				errs <- fmt.Errorf("%v: %s", err, out)
 			}
@@ -278,7 +323,7 @@ func TestLockRunsOneHolderAtATime(t *testing.T) {
 			for r := 0; r < rounds; r++ {
 				script := fmt.Sprintf("echo start $$ >> %s; sleep 0.02; echo end $$ >> %s", log, log)
 				cmd := exec.Command(binary, "-p", h.repo, "lock", "shared", "--", "sh", "-c", script)
-				cmd.Env = append(os.Environ(), "KVS_DIR="+h.dir)
+				cmd.Env = h.env()
 				if out, err := cmd.CombinedOutput(); err != nil {
 					t.Errorf("lock: %v %s", err, out)
 				}
@@ -308,7 +353,7 @@ func TestLockBusyAndExitCodes(t *testing.T) {
 	ready := filepath.Join(h.dir, "ready")
 	holder := exec.Command(binary, "-p", h.repo, "lock", "busy", "--", "sh", "-c",
 		"touch "+ready+"; sleep 1")
-	holder.Env = append(os.Environ(), "KVS_DIR="+h.dir)
+	holder.Env = h.env()
 	if err := holder.Start(); err != nil {
 		t.Fatal(err)
 	}
