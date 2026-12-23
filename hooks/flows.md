@@ -14,6 +14,17 @@ Input, output and state for the shared hook scripts.
 an install that omits the directory tracebacks on every prompt, tool call and
 stop.
 
+`kvs.py` — `Store`, `get` and `set` on the [kvs](../kvs/) CLI for the project
+of a `cwd` and one session; `set` always carries an expiry and takes a
+compare-and-set condition. It runs `kvs` from `PATH`, else
+`~/.local/bin/kvs`, with `-s` when the hook payload names a session; without
+one kvs takes its own default, `$CLAUDE_CODE_SESSION_ID`. Each call has one
+second (`TIMEOUT_S`). The first call kvs does not answer — no binary, a
+timeout, an error exit — sets the store's `failed`, and every later call
+returns `None` at once: a stuck kvs costs a hook one timeout, a read then
+finds no key and `set` answers `None`, apart from the `False` of a condition
+that did not hold. `stop.py` imports it.
+
 ## codex_hook.py (Codex adapter)
 
 **Input:** Codex hook JSON, which may use Codex field names; env `KRONAEL_CODEX_HOOK_DEBUG` forwards the target's stderr.
@@ -181,20 +192,34 @@ Codex's reply budget.
 
 ## post_tool_nudge.sh (PostToolUse)
 
-**Input:** original hook payload; state in the current repo's git dir
-(`post_tool_nudge`, ts + count).
+**Input:** original hook payload; env `CLAUDE_CODE_SESSION_ID`; state in
+[kvs](../kvs/), the session's `stop-calls` counter.
 **Output:** `pretool_nudge.py`'s Markdown note when it has one, else
-`stop.py`'s advisory `hookSpecificOutput` every 100 tool calls or 10 minutes,
-otherwise silent. Always exits 0 — never blocks a tool call.
+`stop.py`'s advisory `hookSpecificOutput` on the first tool call of each 10
+minutes and on every 100th, otherwise silent. Always exits 0 — never blocks
+a tool call.
 
 **Flow:**
 1. A payload naming a `.md` file goes through `pretool_nudge.py` first; a note
    from it is the call's whole output, since two JSON documents on stdout
    parse as none.
-2. Increment the call counter.
-3. At 100 calls or 600 s, reset state and pipe the original payload to
+2. Outside a git repo, stop.
+3. `kvs incr stop-calls -t 600`, under `timeout 1`: one atomic count per call.
+   kvs scopes it to the project and to the session in
+   `CLAUDE_CODE_SESSION_ID`, which Claude Code sets for its hooks and
+   `codex_hook.py`, `agy_hook.py` and `pi-claude-hooks` set for the hooks they
+   run. The key lives 600 s from its first count, so the first call after it
+   expires reads 1. A kvs that is missing, slow or failing, or a system
+   without `timeout`, ends the script here: no periodic check.
+4. On a count of 1 or a multiple of 100, pipe the original payload to
    `stop.py`, which reads the `PostToolUse` event from it, so the commit/diary
-   nudge also fires mid-session as advisory context.
+   nudge also shows mid-session as advisory context. Of calls running at once
+   one gets each count, so one reaches `stop.py`.
+
+A payload whose top-level `agent_id` is set is a subagent's call: the script
+exits before the count, so the parent's next call keeps the slot. Only a
+payload that contains the text `agent_id` pays the Python start-up for that
+check.
 
 ## local.py (UserPromptSubmit + PreCompact)
 
@@ -233,9 +258,10 @@ unwired.
 
 ## stop.py (Stop)
 
-**Input:** JSON with `cwd`, `session_id`, `stop_hook_active` and hook event
-identity (`hook_event`/`hook_event_name`/`hookEventName`, read via
-`lib/state.py`); env `SHIP_ROLE`, `CLAUDE_EVAL`.
+**Input:** JSON with `cwd`, `session_id`, `stop_hook_active`, `agent_id`,
+`background_tasks` and hook event identity
+(`hook_event`/`hook_event_name`/`hookEventName`, read via `lib/state.py`);
+env `SHIP_ROLE`, `CLAUDE_EVAL`.
 **Output:** `{"decision": "block", "reason": "..."}` on real Stop,
 advisory `hookSpecificOutput.additionalContext` on PostToolUse, or silent.
 
@@ -245,19 +271,37 @@ advisory `hookSpecificOutput.additionalContext` on PostToolUse, or silent.
    so PostToolUse is silent too. The `ship` CLI sets `SHIP_ROLE` per
    `claude` child (`validator`, `spec-check`, `planner`, `replanner`,
    `reviewer`, `verifier`, `worker-<id>`); only workers build and commit.
-2. With `stop_hook_active` set, skip the commit and diary nudges — this
-   prevents recursion. The away block (step 6) still applies.
-3. Check `git status --porcelain -uno`; if dirty and the stamp is missing or
-   at least `NUDGE_INTERVAL` (600 s) old, append a commit nudge with
-   `git diff --stat` and re-stamp. A failed `git status` inside a repo
-   appends its stderr instead, unthrottled — an unreadable tree is reported,
-   never read as clean.
-4. Resolve the diary file (`main_tree`, `diary_file`, below) and check for
-   today's `YYYYMMDD.md` (UTC). Missing or >1h stale → append a diary nudge
-   when the `claude-diary-nudge` stamp is missing or at least `NUDGE_INTERVAL`
-   old, and re-stamp. The directory need not exist; a repo without one is
-   nudged to start it. The same stamp covers `rollups_due`, which checks the
-   last completed ISO week and last calendar month. A missing week with daily
+2. With `stop_hook_active` set, skip the nudges — this prevents recursion.
+   The away block (step 8) still applies. With
+   `agent_id` set the hook runs inside a subagent and exits silently: its
+   parent session owns the commit and the diary. Claude Code sets `agent_id`
+   on a subagent's tool events, and `agy_hook.py` sets it for a conversation
+   whose `rootConversationId` is another one. Codex's tool events of a
+   subagent carry the parent's `session_id` and the subagent's `agent_id`.
+3. `PostToolUse` reaches the hook through `post_tool_nudge.sh`, which decides
+   how often. It counts no call whose payload names an `agent_id`, so a
+   subagent never spends its parent's periodic check.
+4. Outside a repo, stop. Each nudge below carries a state, the fact it
+   reports (**State**, below).
+   Check `git status --porcelain -uno`; if dirty, the commit nudge shows the
+   stat of `git diff --stat HEAD`, staged changes included, and its state is
+   the checkout's top directory, the status, the staged patch and the
+   unstaged patch, so any other edit, a restaged file or the same edit in
+   another worktree is a new state. Git output that is not UTF-8, `color.ui`,
+   `diff.relative`, an external diff driver and a textconv filter change
+   nothing; a failed `git diff` is the nudge instead, like a failed status. A failed `git status` inside a repo is the
+   nudge instead, its stderr the state — an unreadable tree is reported,
+   never read as clean. The tree is not checked while the payload's
+   `background_tasks` lists a `subagent`, `workflow` or `teammate`: Claude
+   Code's Stop names the session's work still in flight there, the dirt is
+   that agent's, and its result starts a new turn whose Stop checks the tree.
+   A background `shell` defers nothing.
+5. Resolve the diary file (`main_tree`, `diary_file`, below) and check for
+   today's `YYYYMMDD.md` (UTC). Missing or >1h stale → a diary nudge whose
+   state is the missing file's path or the entry's write time. The directory
+   need not exist; a repo without one is nudged to start it.
+6. `rollups_due` checks the last completed ISO week and last calendar month;
+   its lines are one nudge, and its state is the lines. A missing week with daily
    entries receives `/compact-memories diary week <YYYY-WNN>`.
    The month owns weeks whose Monday falls in that month, including all seven
    days of each week. Missing completed weeks with daily entries receive exact
@@ -266,20 +310,76 @@ advisory `hookSpecificOutput.additionalContext` on PostToolUse, or silent.
    ends at UTC midnight, every assigned week with daily entries has a summary,
    and at least one weekly summary exists. Existing rollups are skipped;
    the hook does not scan historical periods or refresh existing files.
-5. Real Stop blocks with the combined message and stops there. Periodic
-   PostToolUse emits the same message as advisory context only.
-6. On `Stop` only, read `away-{session_id}` (`<prompt time> <blocks>`,
+7. Real Stop claims each nudge and blocks with the ones it won. Periodic
+   PostToolUse emits, as advisory context, the nudges whose state no Stop of
+   the session has reported, and writes nothing: a Stop still blocks on what
+   an advisory mentioned.
+8. On `Stop` only, read `away-{session_id}` (`<prompt time> <blocks>`,
    written by `prompt_nudge.py`). With a prompt at least `AWAY_AFTER` (900 s)
    old, fewer than `AWAY_BLOCKS` (2) blocks and a `pending` or `in_progress`
-   task in `~/.claude/tasks/<session_id>/*.json`, store the new count and add
+   task in `~/.claude/tasks/<session_id>/*.json` (the directory
+   `CLAUDE_CODE_TASK_LIST_ID` names, when set; a file that is not a JSON
+   object is skipped), store the new count and add
    the away message, with the minutes away and each open task's `subject`, to
    the reason. A count that cannot be stored blocks nothing. The cap counts
    these blocks only, never tool calls. Without a recorded prompt or an open
    task the step is silent.
 Pure script, no LLM call. NEVER pushes. The hook reports a missing or stale
-diary; it never writes a diary header. State:
-`<git-dir>/claude-commit-nudge` and `<git-dir>/claude-diary-nudge` (one
-throttle stamp per nudge).
+diary; it never writes a diary header.
+
+**State:** keys in [kvs](../kvs/) through `lib/kvs.py`, under the project of
+`cwd` (the main tree, so every worktree of a repo shares them).
+
+| Key | Scope | Value and expiry |
+|---|---|---|
+| `stop-commit`, `stop-diary`, `stop-rollup` | session | `1` while the nudge fired within `NUDGE_INTERVAL` |
+| `<key>-seen` | session | SHA-256 of the state last reported; one day (`RECORD_TTL`) |
+| `stop-calls` | session | `post_tool_nudge.sh`'s tool-call count; 600 s from its first count |
+
+Only a Stop claims. A claim (`claim`) succeeds when the state differs from
+`<key>-seen` and `kvs set <key> 1 -t 600 -i ''` writes. So a nudge whose facts did not change
+is not repeated — a tree the session cannot commit, an entry it chose not to
+write — until the day's memory of it expires; a changed one waits out the
+interval; and of several hooks running at once exactly one gets the nudge,
+since the write lands only on an absent key.
+
+The session is the payload's `session_id`: Claude Code's and pi's own,
+Codex's through `codex_hook.py`, agy's `conversationId` through
+`agy_hook.py`. A session's nudge therefore neither silences nor re-fires
+another session's in the same repo. A payload without one leaves the session
+to kvs, which reads `CLAUDE_CODE_SESSION_ID`; a Codex or agy event without an
+id gets its adapter's `codex` or `agy`, one shared session per project.
+`kvs sessions` in the repo lists the sessions holding keys,
+`kvs -s <session_id> ls stop-` their state.
+
+With `kvs` missing or failing nothing is remembered: every Stop that has a
+nudge emits it, and the periodic `PostToolUse` check never runs. A hook run
+in which any kvs call failed, a single write included, ends its message with
+a line naming kvs. When the throttle write succeeds and the state write after
+it fails, the throttle still holds the nudge back for `NUDGE_INTERVAL`. The
+periodic check passes `-s` from `CLAUDE_CODE_SESSION_ID` itself, so a kvs
+older than that variable still counts per session, and it runs nothing when
+kvs answers anything but a count or outlives its one second plus a one-second
+kill grace.
+
+**Limits:** the hook cannot tell whose edits dirty a tree that several
+sessions share (BUGS.md STOP-COMMIT-NUDGE-BLAMES-OTHER-WRITERS), and it does
+not know that a commit fails, for a broken signing key say: it reports that
+tree once and again when it changes. A `PostToolUse` payload has no
+`background_tasks`, so the periodic context can name a tree a background
+agent is still editing; it is context only, and the Stop after that agent's
+result still carries the block.
+
+**Not this hook:** Claude Code's `/goal` is a Stop hook of its own, a prompt a
+small model judges against the transcript after every turn. Its feedback also
+opens `Stop hook feedback:`, followed by `[<the goal condition>]: <the
+verdict's reason>`, and a turn's `stop_hook_summary` lists it with the
+condition as its command. Nothing here sees, throttles or silences it: while
+the condition reads as unmet it blocks every Stop, until Claude Code ends the
+turn after 8 blocks in a row without a tool call
+(`CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`), with the goal still set. `/goal clear`
+removes it; a condition with a bound (`or stop after 20 turns`) ends on its
+own. [Session goals](https://code.claude.com/docs/en/goal).
 
 **Diary file:** `~/.claude/projects/<slug>/diary/YYYYMMDD.md`, never inside
 the repo. `<slug>` is the first entry of `git worktree list --porcelain`

@@ -145,7 +145,7 @@
   command `run_<command>`; `:10-13` names a predicate `is_`/`has_`/`can_`/
   `should_`. A bool-returning wrapper (one around `git diff --quiet`) is
   claimed by both and neither states precedence. The bundle's own wrappers
-  follow neither: `hooks/stop.py:20` `git_run()`, `hooks/pretool_nudge.py:202`
+  follow neither: `hooks/stop.py:33` `git_run()`, `hooks/pretool_nudge.py:202`
   `format_markdown()`, `skills/astgrep/check.py` `matches()`,
   `skills/recall-memories/recall.py:899` `git()`. **Options:** (a) the
   predicate prefix wins and the body says which command runs; (b)
@@ -438,8 +438,11 @@
   style and its hooks stay as refined here; the merge commit names every path.
   The redesign lives at `origin/master` 3f4c9be77383943d79eaea51c3bff4858a431807.
   This line has no reply-budget hook for a plain reply
-  (CAVEMAN-BUDGET-HAS-NO-HOOK).
-  **Options:** (a) adopt the rest of the redesign (`kvs`,
+  (CAVEMAN-BUDGET-HAS-NO-HOOK). Of the redesign, this line has kvs for
+  `stop.py` alone, through its own `hooks/lib/kvs.py`; every other hook keeps
+  its `lib/state.py` stamps in `~/.claude/state`, so the hooks hold state in
+  two places.
+  **Options:** (a) adopt the rest of the redesign (kvs for the other hooks,
   `lib/reminder.py`, the escalation levels); (b) stay on the v0.4.41 hooks.
   **Default if nothing is decided:** (b). No test — design.
 
@@ -559,7 +562,7 @@
   sign-off. `skills/compact-memories/SKILL.md:6` requires a first argument
   whose only value here is `diary` (`:16-17`). Dropping it changes a
   contract: the Stop hook emits `/compact-memories diary <level> <period>`
-  (`hooks/stop.py:192`, pinned by `hooks/test_stop.py:218,247`,
+  (`hooks/stop.py:190`, pinned by `hooks/test_stop.py:483,501`,
   `hooks/ARCHITECTURE.md` § stop.py), and the arizuko build adds an
   `episodes` lens. **Options:** (a) drop `diary` from the hint, the sentence,
   the hook message, its tests and docs together; (b) keep. **Default if
@@ -660,6 +663,22 @@
 
 ## Hooks
 
+- **STOP-AWAY-READS-A-CLAUDE-TASK-LIST-IN-ANY-HARNESS** (LOW, design) —
+  found 2026-12-23, release audit. `hooks/stop.py` `open_tasks` reads the
+  `~/.claude/tasks/` directory `CLAUDE_CODE_TASK_LIST_ID` names whatever the
+  harness. A Codex, agy or pi session started with that variable exported, an
+  aged prompt and a pending task in that list gets the away block naming
+  Claude's tasks. **Options:** (a) honor the variable only on a Claude Code
+  payload; (b) keep. **Default if nothing is decided:** (b). No test — design.
+
+- **STOP-AWAY-NOTIFICATION-TEST-PASSES-ON-A-RESET** (LOW, tests) — found
+  2026-12-23, release audit. `hooks/test_stop.py`
+  `test_a_turn_nobody_typed_does_not_reset_the_away_blocks` ends on silence,
+  which an exhausted counter and a freshly reset prompt time both produce: a
+  `prompt_nudge.py` that resets on every prompt still passes all four cases.
+  **Fix:** assert the stored `<prompt time> <blocks>` is unchanged after the
+  untyped prompt.
+
 - **HOOK-TEST-MATCHER-DIFFERS-FROM-HOOK** (MEDIUM, tests) — proposal, found
   2026-12-20, release audit. `hooks/test_pretool_nudge.py` `rule_matches` models
   Claude Code's permission matcher, where a trailing ` *` also matches the bare
@@ -677,7 +696,7 @@
 
 - **HOOKS-CI-SKIPS-PI-TEST** (LOW, tests) — found 2026-12-19. CI runs
   `make -C hooks test`, which runs pytest only, so
-  `hooks/pi-claude-hooks/test/compact.test.ts` runs only by hand
+  `hooks/pi-claude-hooks/test/*.test.ts` run only by hand
   (`node --test 'test/**/*.test.ts'`). **Fix:** add the node run to the target
   once CI has node.
 
@@ -787,7 +806,8 @@
   push triggers omit `skills/caveman/**`, `output-styles/**` and
   `codex/AGENTS.md`, which the hooks tests read, so a change there runs
   nothing, and name `kronael/sync/**`, which no hooks test reads. No workflow runs
-  `skills/caveman/test_check.py`. The token lacks `workflow` scope, so the
+  `skills/caveman/test_check.py`. The
+  token lacks `workflow` scope, so the
   workflow file cannot be pushed; no test — ops. **Fix:** add a 3.9 matrix
   entry, the three trigger paths, and a `uvx pytest -q
   skills/caveman/test_check.py` step, and drop `kronael/sync/**` from
@@ -822,18 +842,46 @@
   design.
 
 - **STOP-COMMIT-NUDGE-BLAMES-OTHER-WRITERS** (MED, design) — needs sign-off.
-  `hooks/stop.py` `nudges()` blocks on every dirty tracked file under the
-  payload `cwd`; it cannot tell the session's edits from a Codex worker's or
-  a background agent's in the same tree, or in a worker's worktree the
-  session `cd`'d into. Measured over three days of sessions that drive
-  workers: about one commit block in ten led to a commit; the rest were
-  answered "that change belongs to the worker". Ownership by the session's
-  `Edit`/`Write` paths would silence most of them, and also a real case where
-  the session edited with `sed -i` in Bash. **Options:** (a) block only on a
+  `hooks/stop.py` `commit_nudge()` blocks on every dirty tracked file under
+  the payload `cwd`; it cannot tell the session's edits from another
+  session's, a Codex worker's or a finished background agent's in the same
+  tree, or in a worker's worktree the session `cd`'d into. Two cases are
+  covered: a Claude Code Stop that lists a `subagent`, `workflow` or
+  `teammate` in `background_tasks` skips the tree, and a tree the session was
+  told about is not reported again until it changes. Measured over three days
+  of sessions that drive workers, without those two: about one commit block in
+  ten led to a commit; the rest were answered "that change belongs to the
+  worker". Ownership by the session's `Edit`/`Write` paths would silence most
+  of them, and also a real case where the session edited with `sed -i` in
+  Bash. **Options:** (a) block only on a
   dirty file whose mtime falls inside one of the session's own tool calls in
   `transcript_path` (covers Bash edits; one transcript read per Stop, tens of
   MB for a long session); (b) `Edit`/`Write`/`MultiEdit`/`NotebookEdit` paths
   only; (c) keep. **Default if nothing is decided:** (c). No test — design.
+
+- **GOAL-EVALUATOR-REPEATS-AN-UNMET-VERDICT** (MED, config) — owner decision.
+  Claude Code's `/goal` is a prompt Stop hook outside this repo
+  (`hooks/flows.md` § stop.py, Not this hook). While its condition reads as
+  unmet and the model can only wait for the user, it blocks every Stop until
+  Claude Code's cap of 8 consecutive blocks ends the turn: nine verdicts in
+  about 30 seconds, each restating the last. Measured in one 34-hour session
+  with three goals: 65 of its 79 `Stop hook feedback` messages were goal
+  verdicts and 14 `stop.py`'s; 56 of the 65 came in runs of nine or more
+  inside a minute, and the evaluator never returned `impossible` for a target
+  the transcript showed out of reach. The repo's one lever is
+  `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` in `settings-recommended.json` `env`,
+  which caps every Stop hook's consecutive blocks; `stop.py` blocks once per
+  chain and does not need more. **Options:** (a) set it to `2`, three
+  verdicts per run; (b) keep Claude Code's 8. **Default if nothing is
+  decided:** (b). No test — config.
+
+- **HOOKS-TESTS-HOLD-23K-TMP-INODES** (LOW, tests) — found 2026-12-20.
+  One `make -C hooks test` run leaves about 7,800 inodes under pytest's base
+  temp, three autouse `mktemp` directories and a git repo per test, and
+  pytest keeps its three newest runs. On a qemubox guest `/tmp` is a tmpfs of
+  117,303 inodes; with 91,000 in use by other work a fourth run fails with
+  `No space left on device`. **Fix:** `tmp_path_retention_count = 1` in
+  `hooks/pytest.ini` keeps one run instead of three. No test — tests.
 
 - **STOP-DIARY-BLOCK-REPEATS-THE-ANSWER** (LOW, design) — needs sign-off.
   `hooks/stop.py` blocks a Stop while the diary is due, after the answer is on
@@ -878,7 +926,7 @@
   decided:** (b); no test — config.
 
 - **DIARY-SLUG-EDGES** (LOW, design) — proposed, no fix without the owner.
-  The diary slug (`hooks/stop.py:50-52`, `skills/diary/SKILL.md` § Where it
+  The diary slug (`hooks/stop.py:47-49`, `skills/diary/SKILL.md` § Where it
   lives) and the ship record slug (`skills/ship/SKILL.md` § Work record)
   differ from Claude Code's project dir in three cases: a submodule or
   `--separate-git-dir` repo keys on its git dir, not the checkout; a path
@@ -1143,6 +1191,24 @@
   GH-GATE-REGEX-SHELL-PARSE; (b) keep both. **Default if nothing is
   decided:** (b). No test — design.
 
+## kvs
+
+- **KVS-VALUE-WITH-A-LEADING-DASH-IS-AN-OPTION** (LOW, correctness) — found
+  2026-12-20. `kvs/main.go` `parse` reads every argument that starts with `-`
+  as an option wherever it stands, except a number after `incr`, so
+  `kvs set k -5` exits 2 with `unknown option -5`. A `--` ends the options,
+  so `kvs set k -- -5` and `kvs -- set k -5` both write, and
+  `hooks/lib/kvs.py` puts `--` before the command on every call;
+  `kvs/README.md` names `--` for `lock` only. **Fix:** document `--` for
+  `set`, or treat the argument after `set KEY` as the value. Reproduce:
+  `kvs set k -5; echo $?`.
+
+- **KVS-GOLANGCI-LINT-REPORTS-NINE** (LOW, config) — found 2026-12-20.
+  `golangci-lint run ./...` in `kvs/` reports 8 `errcheck` on unchecked
+  `fmt.Fprint*` writes in `main.go` and one `ST1005` capitalised error string;
+  `kvs/Makefile` `test` runs `go vet` and the race tests only. **Fix:** check
+  or mark the writes, lowercase the string, and add the lint to `test`.
+
 ## rig
 
 - **RIG-DEMO-GIF-STALE** (LOW, docs) — CONFIRMED 2026-10-01. `rig/demo/demo.gif`
@@ -1150,6 +1216,12 @@
   `rig/demo/run.ts` has neither. `make -C rig demo` needs `asciinema` and
   `agg`, which this host lacks. **Fix:** re-record with `make -C rig demo` on
   a host that has both.
+
+- **RIG-CHECK-SKIPS-TEST-SH-SYNTAX** (LOW, tests) — found 2026-12-23,
+  release audit. `rig/Makefile` and `diskclean/Makefile` run `bash -n <tool>
+  test.sh`, which parses the first file and passes `test.sh` as `$1`: a
+  syntax error in `test.sh` passes `make check`. **Fix:** one `bash -n` per
+  file, as `dispatch/Makefile` does.
 
 - **RIG-MAKEFILE-STALE-NAME-CLEANUP** (LOW, dead code) — owner decision.
   `rig/Makefile:7-12` removes retired `gt*`/`gb`/`gpo` symlinks under
@@ -1499,10 +1571,10 @@
 - **QEMUBOX-IMAGE-LACKS-RIG** (MED, correctness) — CONFIRMED 2026-12-13.
   WISDOM § Git (`skills/global/SKILL.md`) tells an agent to push with `rip -g`,
   and a trusted box runs agents under that wisdom file, but
-  `qemubox/Dockerfile` copies only `udfix/` and `ship/` from the repo:
+  `qemubox/Dockerfile` copies only `udfix/`, `kvs/` and `ship/` from the repo:
   `command -v rip rig` prints nothing in a box. The agent has to run `make -C
-  rig install` once per box disk, or push with a hand-built `git push`. `kvs`
-  and `speclint` are absent the same way. **Fix:** `COPY rig/rig
+  rig install` once per box disk, or push with a hand-built `git push`.
+  `speclint` is absent the same way. **Fix:** `COPY rig/rig
   /usr/local/bin/rig` and `RUN /usr/local/bin/rig install` before the `COPY
   codex/AGENTS.md` line, `!rig/rig` in `.dockerignore`, and a `test-image.sh`
   check that the Dockerfile holds both lines. No test yet.

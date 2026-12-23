@@ -102,6 +102,7 @@ def run_target(target: str, payload: dict[str, Any]) -> int:
         text=True,
         capture_output=True,
         cwd=cwd,
+        env={**os.environ, 'CLAUDE_CODE_SESSION_ID': payload['session_id']},
         timeout=30,
         check=False,
     )

@@ -38,6 +38,8 @@ def normalize(data: dict[str, Any], event: str) -> dict[str, Any]:
         'prompt': data.get('lastUserInput') or '',
         'transcript_path': data.get('transcriptPath') or '',
     }
+    if data.get('rootConversationId') not in (None, payload['session_id']):
+        payload['agent_id'] = payload['session_id']
     call = data.get('toolCall') or {}
     args = call.get('args') or {}
     tool = TOOL_MAP.get(call.get('name'))
@@ -74,6 +76,7 @@ def run(target: str, payload: dict[str, Any], strict: bool = False) -> dict | No
             text=True,
             capture_output=True,
             cwd=payload['cwd'],
+            env={**os.environ, 'CLAUDE_CODE_SESSION_ID': payload['session_id']},
             timeout=TIMEOUT,
             check=False,
         )
@@ -183,7 +186,7 @@ def pre_invocation(data: dict[str, Any]) -> dict | None:
         session, data.get('lastUserInput') or ''
     ):
         payload = normalize(data, 'UserPromptSubmit')
-        if data.get('rootConversationId') not in (None, session):
+        if 'agent_id' in payload:
             payload['hook_event_name'] = 'SubagentStart'
             targets = ['prompt_nudge']
         else:

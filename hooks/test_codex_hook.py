@@ -1,5 +1,6 @@
 import io
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -335,3 +336,61 @@ def test_memory_nudge_is_wired_for_prompt_and_compact(pytestconfig) -> None:
     (group,) = hooks['SessionStart']
     assert group['matcher'] == '^compact$'
     assert group['hooks'][0]['command'].endswith('codex_hook.py SessionStart memory_nudge')
+
+
+def run_stop(monkeypatch, capsys, pytestconfig, repo, session, event='Stop', **extra):
+    monkeypatch.setitem(TARGETS, 'stop', [sys.executable, str(pytestconfig.rootpath / 'stop.py')])
+    monkeypatch.setattr(sys, 'argv', ['codex_hook.py', event, 'stop'])
+    payload = {'cwd': str(repo), 'session_id': session, 'stop_hook_active': False, **extra}
+    monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps(payload)))
+    main()
+    out = capsys.readouterr().out
+    return json.loads(out) if out.strip() else None
+
+
+def test_stop_nudge_is_kept_per_codex_session(monkeypatch, capsys, tmp_path, pytestconfig) -> None:
+    """Two Codex sessions stop in one dirty repo -> each gets the commit block once."""
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    repo = tmp_path / 'repo'
+    subprocess.run(['git', 'init', '-q', str(repo)], check=True)
+    (repo / 'dirty.txt').write_text('x')
+    subprocess.run(['git', '-C', str(repo), 'add', 'dirty.txt'], check=True)
+
+    first = run_stop(monkeypatch, capsys, pytestconfig, repo, 'cx-1')
+    assert first['decision'] == 'block'
+    assert 'Uncommitted changes' in first['reason']
+    assert run_stop(monkeypatch, capsys, pytestconfig, repo, 'cx-1') is None
+    assert run_stop(monkeypatch, capsys, pytestconfig, repo, 'cx-2')['decision'] == 'block'
+
+
+def test_a_tool_call_of_a_codex_subagent_leaves_the_parents_stop_block(
+    monkeypatch, capsys, tmp_path, pytestconfig
+) -> None:
+    """A Codex subagent's tool call carries its parent's session id and its own agent_id ->
+    no context; the parent's Stop is still blocked on the same tree."""
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    repo = tmp_path / 'repo'
+    subprocess.run(['git', 'init', '-q', str(repo)], check=True)
+    (repo / 'dirty.txt').write_text('x')
+    subprocess.run(['git', '-C', str(repo), 'add', 'dirty.txt'], check=True)
+
+    child = run_stop(
+        monkeypatch, capsys, pytestconfig, repo, 'cx-1', event='PostToolUse', agent_id='w1'
+    )
+    assert child is None
+    parent = run_stop(monkeypatch, capsys, pytestconfig, repo, 'cx-1')
+    assert parent['decision'] == 'block'
+    assert 'Uncommitted changes' in parent['reason']
+
+
+def test_a_hook_runs_under_the_codex_sessions_id(monkeypatch, capsys, tmp_path) -> None:
+    """The adapter runs a hook for a Codex session -> the hook's environment names that
+    session in CLAUDE_CODE_SESSION_ID, where kvs looks for it."""
+    monkeypatch.setitem(TARGETS, 'stop', ['sh', '-c', 'printf %s "$CLAUDE_CODE_SESSION_ID"'])
+    monkeypatch.setattr(sys, 'argv', ['codex_hook.py', 'Stop', 'stop'])
+    payload = {'cwd': str(tmp_path), 'session_id': 'cx-9'}
+    monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps(payload)))
+
+    main()
+
+    assert capsys.readouterr().out == 'cx-9'

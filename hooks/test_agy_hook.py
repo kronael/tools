@@ -235,6 +235,45 @@ def test_stop_in_a_continuation_stays_silent_while_a_nudge_is_due(
     assert due['decision'] == 'continue'
 
 
+def test_stop_nudge_is_kept_per_conversation(monkeypatch, capsys, tmp_path) -> None:
+    """Two agy conversations stop in one dirty repo -> each continues once on the commit nudge."""
+    subprocess.run(['git', 'init', '-q', str(tmp_path)], check=True)
+    (tmp_path / 'dirty.txt').write_text('x')
+    subprocess.run(['git', '-C', str(tmp_path), 'add', 'dirty.txt'], check=True)
+
+    def stop(conversation):
+        fields = {'conversationId': conversation, 'rootConversationId': conversation}
+        return fire(
+            monkeypatch, capsys, tmp_path, 'Stop', terminationReason='NO_TOOL_CALL', **fields
+        )
+
+    assert stop('c1')['decision'] == 'continue'
+    assert stop('c1') == {}
+    assert stop('c2')['decision'] == 'continue'
+
+
+def test_a_hook_runs_under_the_conversations_id(monkeypatch, tmp_path) -> None:
+    """The adapter runs a hook for an agy conversation -> the hook's environment names that
+    conversation in CLAUDE_CODE_SESSION_ID, where kvs looks for it."""
+    echo = ['sh', '-c', 'printf \'{"reason": "%s"}\' "$CLAUDE_CODE_SESSION_ID"']
+    monkeypatch.setitem(agy_hook.TARGETS, 'stop', echo)
+    payload = normalize({'cwd': str(tmp_path), 'conversationId': 'c7'}, 'Stop')
+
+    assert agy_hook.run('stop', payload) == {'reason': 'c7'}
+
+
+def test_stop_of_a_subagent_conversation_is_silent(monkeypatch, capsys, tmp_path) -> None:
+    """A subagent conversation stops in a dirty repo -> no nudge; its root conversation's
+    stop carries it."""
+    subprocess.run(['git', 'init', '-q', str(tmp_path)], check=True)
+    (tmp_path / 'dirty.txt').write_text('x')
+    subprocess.run(['git', '-C', str(tmp_path), 'add', 'dirty.txt'], check=True)
+    fields = {'terminationReason': 'NO_TOOL_CALL'}
+
+    assert fire(monkeypatch, capsys, tmp_path, 'Stop', conversationId='sub', **fields) == {}
+    assert fire(monkeypatch, capsys, tmp_path, 'Stop', **fields)['decision'] == 'continue'
+
+
 def test_unknown_event_and_bad_stdin_are_silent(monkeypatch, capsys, tmp_path) -> None:
     assert fire(monkeypatch, capsys, tmp_path, 'SessionStart') is None
     monkeypatch.setattr('sys.stdin', io.StringIO('not json'))
@@ -381,10 +420,11 @@ def test_run_launches_the_target_with_the_payload(monkeypatch) -> None:
 
     monkeypatch.setitem(agy_hook.TARGETS, 'stop', ['hook', '--x'])
     monkeypatch.setattr(agy_hook.subprocess, 'run', fake)
-    assert agy_hook.run('stop', {'cwd': '/w', 'k': 1}) == {'ok': True}
+    assert agy_hook.run('stop', {'cwd': '/w', 'session_id': 'c7'}) == {'ok': True}
+    assert seen.pop('env')['CLAUDE_CODE_SESSION_ID'] == 'c7'
     assert seen == {
         'argv': ['hook', '--x'],
-        'input': '{"cwd": "/w", "k": 1}',
+        'input': '{"cwd": "/w", "session_id": "c7"}',
         'text': True,
         'capture_output': True,
         'cwd': '/w',
@@ -395,7 +435,7 @@ def test_run_launches_the_target_with_the_payload(monkeypatch) -> None:
 
 def test_run_failure_is_silent_unless_strict(tmp_path) -> None:
     agy_hook.TARGETS['stop'] = ['sh', '-c', 'exit 3']
-    payload = {'cwd': str(tmp_path)}
+    payload = {'cwd': str(tmp_path), 'session_id': 'c7'}
     assert agy_hook.run('stop', payload) is None
     assert agy_hook.run('stop', payload, strict=False) is None
     assert agy_hook.run('stop', payload, strict=True) == {
@@ -406,7 +446,8 @@ def test_run_failure_is_silent_unless_strict(tmp_path) -> None:
 
 def test_run_passes_a_clean_result_through_when_strict(tmp_path) -> None:
     agy_hook.TARGETS['stop'] = ['sh', '-c', 'echo "{\\"decision\\": \\"x\\"}"']
-    assert agy_hook.run('stop', {'cwd': str(tmp_path)}, strict=True) == {'decision': 'x'}
+    payload = {'cwd': str(tmp_path), 'session_id': 'c7'}
+    assert agy_hook.run('stop', payload, strict=True) == {'decision': 'x'}
 
 
 @pytest.mark.parametrize(
