@@ -148,7 +148,8 @@ Options:
     -U         Untrusted: inject NO host config/credentials, force network off,
                but still mount the project dir(s). --untrusted also works.
                The agent cannot authenticate here -- use it for bash/build/test.
-    -A         Forward SSH agent
+    -A         Forward SSH agent, and copy ~/.ssh config, config.d, known_hosts
+               and *.pub into the box (never a private key)
                The gpg-agent extra socket is forwarded in every trusted session (not under -U)
     -g         Forward GH_TOKEN / GITHUB_TOKEN into the session
     -G         Mount ~/.config/gcloud ro
@@ -1614,6 +1615,17 @@ send_envs() {
     done | ssh_plain_box "$name" "umask 077 && cat > $env_file"
 }
 
+send_ssh_config() {
+    local path names=()
+    for path in "$HOME"/.ssh/{config,config.d,known_hosts,*.pub}
+    do
+        [ ! -e "$path" ] || names+=("${path##*/}")
+    done
+    [ "${#names[@]}" -gt 0 ] || return 0
+    tar -chC "$HOME/.ssh" --transform 's/^known_hosts$/known_hosts2/' -- "${names[@]}" |
+        ssh_plain_box "$name" 'umask 077 && tar -xC ~/.ssh'
+}
+
 assemble_mounts() {
     local d i dir gc gcr host_cfg history_dir gitmounts=()
     if [ -z "$untrusted" ]; then
@@ -1879,6 +1891,8 @@ env_file="/dev/shm/qemubox-env.$$"
 envs=(CLAUDE_SANDBOX=qemubox "${envs[@]}" CARGO_TARGET_DIR=/tmp/cargo-target
     CODEX_SQLITE_HOME=/tmp/codex-sqlite)
 send_envs
+[ -z "$ssh_agent" ] || send_ssh_config ||
+    note "-A: could not copy the host ~/.ssh config into qemubox-$name"
 
 for warning in "${warnings[@]}"; do
     note "$warning"

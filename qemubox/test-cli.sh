@@ -22,6 +22,7 @@ printf '%s\n' "$*" >> "$STUB/ssh.log"
 command=${!#}
 case "$command" in
     'umask 077 && cat > /dev/shm/qemubox-env.'*) cat > "$STUB/env" ;;
+    'umask 077 && tar -xC ~/.ssh') tar -xC "$STUB/guest-ssh" ;;
     '. /dev/shm/qemubox-env.'*)
         echo "$command" > "$STUB/command"
         case "$command" in *'&& exec cat') cat ;; esac
@@ -174,6 +175,25 @@ STUB
     grep -qE '&& exec codex -m gpt-6.2-sol -c model_reasoning_effort=high -c model_reasoning_effort=xhigh$' "$STUB/command"
     bash "$here/qemubox" -T -n cli codex --model gpt-6.1-terra -c model_reasoning_effort=high </dev/null > "$STUB/output" 2>&1
     grep -qE '&& exec codex --model gpt-6.1-terra -c model_reasoning_effort=high$' "$STUB/command"
+    # -A copies the host's public SSH files; a private key and a plain or -U session copy nothing.
+    mkdir -p "$HOME/.ssh/config.d" "$STUB/guest-ssh"
+    printf 'Include config.d/*\n' > "$HOME/.ssh/config"
+    printf 'Host probe\n User guest\n' > "$HOME/.ssh/config.d/probe"
+    echo hostline > "$HOME/.ssh/known_hosts"
+    echo public > "$HOME/.ssh/id_probe.pub"
+    echo zzsecret-key > "$HOME/.ssh/id_probe"
+    echo guestline > "$STUB/guest-ssh/known_hosts"
+    bash "$here/qemubox" -T -n cli exec true </dev/null > "$STUB/output" 2>&1
+    bash "$here/qemubox" -T -U -A -n cli exec true </dev/null > "$STUB/output" 2>&1
+    [ "$(ls "$STUB/guest-ssh")" = known_hosts ]
+    bash "$here/qemubox" -T -A -n cli exec true </dev/null > "$STUB/output" 2>&1
+    cmp "$HOME/.ssh/config" "$STUB/guest-ssh/config"
+    cmp "$HOME/.ssh/config.d/probe" "$STUB/guest-ssh/config.d/probe"
+    cmp "$HOME/.ssh/known_hosts" "$STUB/guest-ssh/known_hosts2"
+    cmp "$HOME/.ssh/id_probe.pub" "$STUB/guest-ssh/id_probe.pub"
+    grep -qx guestline "$STUB/guest-ssh/known_hosts"
+    [ ! -e "$STUB/guest-ssh/id_probe" ]
+    find "$HOME/.ssh" -delete
     # Resource flags and .qemuboxrc KEY=value lines. Validity is the oracle:
     # a bad value that loses on precedence must not fail the run.
     run_res() { (cd "$PROJ" && "$@" bash "$here/qemubox" -n cli exec true) </dev/null > "$STUB/output" 2>&1; }

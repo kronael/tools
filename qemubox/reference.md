@@ -178,6 +178,13 @@ log into each other. Every trusted session forwards the gpg-agent's restricted e
 when the host agent answers. `-A` forwards your SSH agent, `-G` mounts
 `~/.config/gcloud` ro, `-g` forwards `GH_TOKEN`/`GITHUB_TOKEN`.
 
+`-A` also copies `config`, `config.d/`, `known_hosts` and `*.pub` from the host's `~/.ssh`
+into the guest's at each session start, so host aliases, users and trusted host keys work in the
+box. It never copies a private key: `IdentityFile ~/.ssh/<key>` picks the agent's key through
+`<key>.pub`. The host's `known_hosts` lands as `known_hosts2`, which SSH also reads, so host
+keys you accept in the box stay in the guest's `known_hosts`. An `Include` outside `config.d/`
+finds no file in the guest. The copies stay on the box's disk until the box is removed.
+
 Through the gpg socket the guest can sign and decrypt with your keys while the session
 lasts. It cannot export your secret keys: the agent answers "Forbidden".
 
