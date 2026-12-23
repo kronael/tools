@@ -1,7 +1,7 @@
 ---
 name: writing
 description: Router for how prose reads and how a page looks — copy rules and the owner's page rules. NOT for PR descriptions (use pr-draft), tweets (use tweet), diary (use diary), AI-tells (use humanize) or doc placement (use readme).
-when_to_use: "write a doc, doc prose, headers as claims, tooltip, help text, label, caption, microcopy, UI string, error message, empty-state text, make this clearer, simpler wording, 13yo style, rewrite this copy; AI slop, card header, box title, accent stripe, status pill, all-caps labels, em-dash chain, wall of text, nav label, sources note, full address, glossary, word budget, app page copy, plain English, ASD-STE100"
+when_to_use: "write a doc, doc prose, headers as claims, tooltip, help text, label, caption, microcopy, UI string, error message, empty-state text, make this clearer, simpler wording, 13yo style, rewrite this copy; AI slop, card header, box title, accent stripe, status pill, all-caps labels, em-dash chain, wall of text, nav label, sources note, full address, glossary, word budget, app page copy, plain English, ASD-STE100; isolated document, reader does not understand, reader test"
 ---
 
 # Writing — prose and page router
@@ -37,6 +37,41 @@ dictionary, Issue 9, 2025, asd-ste100.org).
 - ALWAYS keep articles and full grammar: "run the test", not "run test".
 - ALWAYS repeat the noun where "it", "this" or "they" could point at more than one thing.
 - ALWAYS keep technical names, code and quotations as written, and keep the technical meaning and every stated uncertainty when you split or rewrite a sentence.
+
+## A text read alone carries its own context
+
+A registered result, a report page or a component README stays after the work
+and is opened by someone who did not see it. The writer cannot see what is
+missing, because the writer knows it. ALWAYS test such a document, and any
+other the owner names, on a reader when it is new or rewritten. NEVER start a
+reader for another text: a chat reply, a commit message, a worker brief or
+one corrected fact. NEVER start one for GitHub text: `pr-draft`, `gh-comment`
+and `gh-issue` own its shape and checks.
+
+1. Write a prompt file. It opens with four requests: explain the text in your
+   own words, list every word you had to guess, list the questions you need
+   answered before you can act, say what you would do now. Then comes the
+   document as its reader gets it: a page as its visible text, of a long file
+   the opening and the part under test. Then comes each document it tells the
+   reader to read first. NEVER explain the text or name what you think is
+   unclear.
+2. ALWAYS give the file to a fresh Sonnet, or to a fresh Opus when the reader
+   is an expert. With a token exported, run it in the clean room of `wisdom` →
+   `subtraction.md`, a prompt under 128 KiB. Without one, launch an `Agent` sub:
+   it is handed the project's instruction files and memory, so tell it to read
+   the prompt file only, open nothing else, and name every answer that came
+   from another source. Drop those answers.
+3. Compare the answers with the source records. A wrong explanation, a wrong
+   guess, or a question whose answer changes what the reader does is missing
+   context. ALWAYS add that fact from the record, NEVER from memory. Leave out
+   what only the linked detail needs.
+4. Repeat with a NEW reader until the explanation matches the record, at most
+   three rounds. Then name in the reply what is still unclear.
+
+- ALWAYS replace a name the work coined, such as a model code, a run tag or a
+  group name, with what it is, or define it at first use.
+- ALWAYS say what a number measures, what it is compared with and whether
+  higher is better.
 
 ## Rules
 
