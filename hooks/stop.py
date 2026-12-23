@@ -207,10 +207,13 @@ def open_tasks(session_id):
     paths = glob.glob(os.path.join(root, glob.escape(str(session_id)), '*.json'))
     subjects = []
     for path in sorted(paths, key=lambda p: (len(p), p)):
-        with open(path) as f:
-            task = json.load(f)
-        if task['status'] in ('pending', 'in_progress'):
-            subjects.append(task['subject'])
+        try:
+            with open(path) as f:
+                task = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if task.get('status') in ('pending', 'in_progress'):
+            subjects.append(task.get('subject', ''))
     return subjects
 
 
