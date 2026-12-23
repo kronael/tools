@@ -9,13 +9,15 @@ from datetime import timezone
 from pathlib import Path
 
 import pytest
+from stop import AWAY_AFTER
 from stop import NUDGE_INTERVAL
 from stop import emit
 from stop import project_slug
 from stop import rollups_due
 
 HOOK = Path.cwd() / 'stop.py'
-ENV = {k: v for k, v in os.environ.items() if k not in ('CLAUDE_EVAL', 'SHIP_ROLE')}
+UNSET = ('CLAUDE_EVAL', 'SHIP_ROLE', 'KRONAEL_HOOK_STATE')
+ENV = {k: v for k, v in os.environ.items() if k not in UNSET}
 ENV.update(
     GIT_CONFIG_GLOBAL='/dev/null',
     GIT_AUTHOR_NAME='t',
@@ -414,3 +416,164 @@ def test_diary_in_submodule_main_tree_silences_its_linked_worktree(tmp_path, hom
     write_today_diary(home, listed_main(sub))
 
     assert run_hook(linked) is None
+
+
+def send_prompt(repo, prompt='fix the parser', session_id='s1'):
+    payload = {'prompt': prompt, 'session_id': session_id, 'hook_event_name': 'UserPromptSubmit'}
+    subprocess.run(
+        [sys.executable, str(HOOK.with_name('prompt_nudge.py'))],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        cwd=repo,
+        env=ENV,
+        check=True,
+    )
+
+
+def write_tasks(home, *statuses, session_id='s1'):
+    root = home / '.claude' / 'tasks' / session_id
+    root.mkdir(parents=True, exist_ok=True)
+    for n, status in enumerate(statuses, 1):
+        task = {'id': str(n), 'subject': f'task {n}', 'status': status}
+        (root / f'{n}.json').write_text(json.dumps(task))
+
+
+def is_away_block(out):
+    return out['decision'] == 'block' and out['reason'].startswith('The user is away ')
+
+
+def age_prompt(home, seconds, session_id='s1'):
+    stamp = home / '.claude' / 'state' / f'away-{session_id}'
+    prompted, blocks = stamp.read_text().split()
+    stamp.write_text(f'{float(prompted) - seconds} {blocks}')
+
+
+def test_away_block_waits_for_the_idle_time(tmp_path, home) -> None:
+    write_tasks(home, 'pending')
+    send_prompt(tmp_path)
+    age_prompt(home, AWAY_AFTER - 60)
+    assert run_hook(tmp_path) is None
+
+    age_prompt(home, 60)
+
+    assert is_away_block(run_hook(tmp_path))
+
+
+def test_away_blocks_twice_per_prompt_while_the_stop_hook_is_active(tmp_path, home) -> None:
+    write_tasks(home, 'pending')
+    send_prompt(tmp_path)
+    age_prompt(home, AWAY_AFTER)
+
+    assert is_away_block(run_hook(tmp_path))
+    assert is_away_block(run_hook(tmp_path, stop_hook_active=True))
+    assert run_hook(tmp_path, stop_hook_active=True) is None
+    assert run_hook(tmp_path) is None
+
+
+def test_prompt_resets_the_away_blocks(tmp_path, home) -> None:
+    write_tasks(home, 'pending')
+    send_prompt(tmp_path)
+    age_prompt(home, AWAY_AFTER)
+    run_hook(tmp_path)
+    run_hook(tmp_path)
+
+    send_prompt(tmp_path, 'fix the stop hook')
+    assert run_hook(tmp_path) is None
+    age_prompt(home, AWAY_AFTER)
+
+    assert is_away_block(run_hook(tmp_path))
+    assert is_away_block(run_hook(tmp_path))
+    assert run_hook(tmp_path) is None
+
+
+@pytest.mark.parametrize(
+    'prompt',
+    [
+        '<task-notification>\n<task-id>x1</task-id>\n</task-notification>',
+        '<agent-message from="a1">\ndone\n</agent-message>',
+        '<cross-session-message from="uds:/s">\nhi\n</cross-session-message>',
+        'Another Claude session sent a message:\nhi',
+    ],
+)
+def test_a_turn_nobody_typed_does_not_reset_the_away_blocks(tmp_path, home, prompt) -> None:
+    write_tasks(home, 'pending')
+    send_prompt(tmp_path)
+    age_prompt(home, AWAY_AFTER)
+    run_hook(tmp_path)
+    run_hook(tmp_path)
+
+    send_prompt(tmp_path, prompt)
+
+    assert run_hook(tmp_path) is None
+
+
+def test_away_block_is_per_session_and_needs_a_prompt(tmp_path, home) -> None:
+    write_tasks(home, 'pending')
+    send_prompt(tmp_path)
+    age_prompt(home, AWAY_AFTER)
+
+    assert run_hook(tmp_path, session_id='s2') is None
+
+
+def test_away_block_never_fires_on_post_tool_use(tmp_path, home) -> None:
+    write_tasks(home, 'pending')
+    send_prompt(tmp_path)
+    age_prompt(home, AWAY_AFTER)
+
+    assert run_hook(tmp_path, hook_event_name='PostToolUse') is None
+
+
+def test_unwritable_stamp_never_blocks(tmp_path, home) -> None:
+    write_tasks(home, 'pending')
+    send_prompt(tmp_path)
+    age_prompt(home, AWAY_AFTER)
+    (home / '.claude' / 'state' / 'away-s1').chmod(0o400)
+
+    assert run_hook(tmp_path) is None
+
+
+def test_away_block_joins_the_commit_nudge(tmp_path, home) -> None:
+    repo = make_repo(tmp_path, home)
+    write_tasks(home, 'pending')
+    send_prompt(repo)
+    age_prompt(home, AWAY_AFTER)
+    (repo / 'a.txt').write_text('one\ntwo\n')
+
+    out = run_hook(repo)
+
+    assert out['reason'].startswith('Uncommitted changes detected.')
+    assert '\nThe user is away 15 min. Open tasks:\n- task 1\n' in out['reason']
+
+
+def test_away_block_needs_a_task_dir(tmp_path, home) -> None:
+    send_prompt(tmp_path)
+    age_prompt(home, AWAY_AFTER)
+
+    assert run_hook(tmp_path) is None
+
+
+def test_completed_tasks_never_block_nor_spend_the_cap(tmp_path, home) -> None:
+    write_tasks(home, 'completed', 'completed')
+    send_prompt(tmp_path)
+    age_prompt(home, AWAY_AFTER)
+    assert run_hook(tmp_path) is None
+    assert run_hook(tmp_path) is None
+    assert run_hook(tmp_path) is None
+
+    write_tasks(home, 'completed', 'pending')
+
+    assert is_away_block(run_hook(tmp_path))
+    assert is_away_block(run_hook(tmp_path))
+    assert run_hook(tmp_path) is None
+
+
+def test_away_block_names_the_open_tasks_and_the_away_time(tmp_path, home) -> None:
+    write_tasks(home, 'completed', 'in_progress', *['completed'] * 7, 'pending')
+    send_prompt(tmp_path)
+    age_prompt(home, 42 * 60)
+
+    reason = run_hook(tmp_path)['reason']
+
+    assert reason.startswith('The user is away 42 min. Open tasks:\n- task 2\n- task 10\n')
+    assert 'per /fin' in reason

@@ -11,6 +11,7 @@ from caveman import caveman_selected
 from caveman import screen
 from lib.state import hook_event
 from lib.state import session_state
+from lib.state import write_start
 
 SOLVE_NUDGE = (
     'New task (first prompt this session): run /solve before acting — it '
@@ -40,6 +41,13 @@ def caveman_nudge():
     words, lines = SCREENS[name]
     return f'{CAVEMAN_NUDGE} Screen: {name}, ≤{words} words and ≤{lines} lines.'
 
+
+UNTYPED_PREFIXES = (
+    '<task-notification>',
+    '<agent-message',
+    '<cross-session-message',
+    'Another Claude session sent a message',
+)
 
 HARNESS_AGENTS = frozenset({'Explore', 'Plan', 'claude-code-guide', 'statusline-setup'})
 
@@ -181,6 +189,13 @@ def minutes_since_prompt(session_id):
     return (time.time() - previous) / 60
 
 
+def reset_away_blocks(session_id):
+    """Stamp the user's prompt time, which stop.py measures absence from."""
+    path = session_state('away', session_id)
+    if path is not None:
+        write_start(path, time.time(), 0)
+
+
 def is_routed(prompt, matched):
     return bool(matched or prompt.lstrip().startswith('/') or RESUMED_SESSION.match(prompt))
 
@@ -216,6 +231,10 @@ def main():
     if not isinstance(prompt, str):
         sys.exit(0)
 
+    session_id = data.get('session_id')
+    if not prompt.lstrip().startswith(UNTYPED_PREFIXES):
+        reset_away_blocks(session_id)
+
     if data.get('harness'):
         caveman = os.path.isfile(os.path.expanduser('~/.claude/output-styles/caveman.md'))
     else:
@@ -228,7 +247,6 @@ def main():
 
     parts = []
     matched, trigger = route_with_trigger(prompt)
-    session_id = data.get('session_id')
 
     if prompt.strip():
         if first_prompt_of_session(session_id):

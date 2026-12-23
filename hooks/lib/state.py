@@ -30,6 +30,25 @@ def session_state(name, session_id):
     return os.path.join(root, f'{name}-{safe}')
 
 
+def read_start(path):
+    try:
+        with open(path) as f:
+            parts = f.read().split()
+        return float(parts[0]), int(parts[1])
+    except (OSError, ValueError, IndexError):
+        return None, 0
+
+
+def write_start(path, started, count):
+    """Store a start time and a count; False if the stamp could not be written."""
+    try:
+        with open(path, 'w') as f:
+            f.write(f'{started} {count}')
+    except OSError:
+        return False
+    return True
+
+
 def hook_event(data):
     """Lifecycle event name in a hook payload, or '' if it carries none.
 

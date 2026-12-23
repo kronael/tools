@@ -170,6 +170,13 @@ The hook reports a missing or stale diary entry and never writes a header —
 run `/diary` deliberately when a session is worth recording. Pure script, no
 LLM call, NEVER pushes.
 
+A real `Stop` more than 15 minutes after the user's last typed prompt, with a
+pending or in-progress task in `~/.claude/tasks/<session_id>/`, also blocks:
+the reason names the away time and the open tasks and asks to continue them per
+`/fin`, or say once what only the user can provide. It fires at most twice per
+typed prompt, with `stop_hook_active` set too. `prompt_nudge.py` records the
+prompt time.
+
 ### memory_nudge.py (SessionStart compact + UserPromptSubmit)
 
 Requests `/learn`'s memory pass against the recorded session transcript after

@@ -37,6 +37,10 @@ and Claude to use different lifecycle wiring.
 
 ## prompt_nudge.py (UserPromptSubmit + SubagentStart)
 
+**State:** on a typed prompt, `away-{session_id}` in `~/.claude/state` takes
+`<now> 0` for [stop.py](#stoppy-stop). A prompt opening with a task
+notification or another agent's or session's message leaves it alone.
+
 **Input:** JSON with `prompt` field; on `SubagentStart`, `agent_type` and the
 parent's `session_id` instead.
 **Output:** `{"hookSpecificOutput": {"hookEventName": "<event>",
@@ -241,8 +245,8 @@ advisory `hookSpecificOutput.additionalContext` on PostToolUse, or silent.
    so PostToolUse is silent too. The `ship` CLI sets `SHIP_ROLE` per
    `claude` child (`validator`, `spec-check`, `planner`, `replanner`,
    `reviewer`, `verifier`, `worker-<id>`); only workers build and commit.
-2. With `stop_hook_active` set, skip the nudges — this prevents recursion, and
-   with nothing left to say the hook is silent.
+2. With `stop_hook_active` set, skip the commit and diary nudges — this
+   prevents recursion. The away block (step 6) still applies.
 3. Check `git status --porcelain -uno`; if dirty and the stamp is missing or
    at least `NUDGE_INTERVAL` (600 s) old, append a commit nudge with
    `git diff --stat` and re-stamp. A failed `git status` inside a repo
@@ -264,6 +268,14 @@ advisory `hookSpecificOutput.additionalContext` on PostToolUse, or silent.
    the hook does not scan historical periods or refresh existing files.
 5. Real Stop blocks with the combined message and stops there. Periodic
    PostToolUse emits the same message as advisory context only.
+6. On `Stop` only, read `away-{session_id}` (`<prompt time> <blocks>`,
+   written by `prompt_nudge.py`). With a prompt at least `AWAY_AFTER` (900 s)
+   old, fewer than `AWAY_BLOCKS` (2) blocks and a `pending` or `in_progress`
+   task in `~/.claude/tasks/<session_id>/*.json`, store the new count and add
+   the away message, with the minutes away and each open task's `subject`, to
+   the reason. A count that cannot be stored blocks nothing. The cap counts
+   these blocks only, never tool calls. Without a recorded prompt or an open
+   task the step is silent.
 Pure script, no LLM call. NEVER pushes. The hook reports a missing or stale
 diary; it never writes a diary header. State:
 `<git-dir>/claude-commit-nudge` and `<git-dir>/claude-diary-nudge` (one

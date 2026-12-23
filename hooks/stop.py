@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Stop hook: nudge commit and diary when either is due.
+"""Stop hook: nudge commit and diary when either is due, and keep an
+unattended session on its open tasks.
 
 Silent in a ship child that judges rather than builds: SHIP_ROLE set to
 anything but a worker. Workers keep the nudges; the commit nudge is what
 makes them commit.
 """
 
+import glob
 import json
 import os
 import re
@@ -16,8 +18,19 @@ from datetime import timedelta
 from datetime import timezone
 
 from lib.state import hook_event
+from lib.state import read_start
+from lib.state import session_state
+from lib.state import write_start
 
 NUDGE_INTERVAL = 600
+AWAY_AFTER = 900
+AWAY_BLOCKS = 2
+
+AWAY_NUDGE = (
+    'The user is away {minutes} min. Open tasks:\n{tasks}\n'
+    'Continue them per /fin. When only the user can unblock one, say once what '
+    'you need and end the turn.'
+)
 
 
 def git_run(cwd, *args, timeout=5):
@@ -189,6 +202,36 @@ def nudges(cwd, now):
     return parts
 
 
+def open_tasks(session_id):
+    root = os.path.expanduser('~/.claude/tasks')
+    paths = glob.glob(os.path.join(root, glob.escape(str(session_id)), '*.json'))
+    subjects = []
+    for path in sorted(paths, key=lambda p: (len(p), p)):
+        with open(path) as f:
+            task = json.load(f)
+        if task['status'] in ('pending', 'in_progress'):
+            subjects.append(task['subject'])
+    return subjects
+
+
+def add_away_block(session_id, now):
+    """The reason for one more block of an away user's session, or None.
+
+    None too when the count cannot be stored, so the cap always holds.
+    """
+    path = session_state('away', session_id)
+    if path is None:
+        return None
+    prompted, blocks = read_start(path)
+    if prompted is None or now.timestamp() - prompted < AWAY_AFTER or blocks >= AWAY_BLOCKS:
+        return None
+    tasks = open_tasks(session_id)
+    if not tasks or not write_start(path, prompted, blocks + 1):
+        return None
+    minutes = int((now.timestamp() - prompted) // 60)
+    return AWAY_NUDGE.format(minutes=minutes, tasks='\n'.join(f'- {t}' for t in tasks))
+
+
 def is_ship_judge():
     role = os.environ.get('SHIP_ROLE', '')
     return bool(role) and not role.startswith('worker')
@@ -208,6 +251,10 @@ def main():
     cwd = data.get('cwd', '.')
     now = datetime.now(tz=timezone.utc)
     parts = [] if data.get('stop_hook_active') else nudges(cwd, now)
+    if hook_event(data) == 'Stop':
+        away = add_away_block(data.get('session_id'), now)
+        if away:
+            parts.append(away)
     if parts:
         emit(parts, data)
 

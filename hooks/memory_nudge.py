@@ -6,7 +6,9 @@ import sys
 import time
 
 from lib.state import hook_event
+from lib.state import read_start
 from lib.state import session_state
+from lib.state import write_start
 
 SESSION_THRESHOLD = 1800
 PROMPT_COUNT_THRESHOLD = 4
@@ -41,23 +43,6 @@ def emit(event, text=NUDGE_TEXT):
             }
         )
     )
-
-
-def read_start(path):
-    try:
-        with open(path) as f:
-            parts = f.read().split()
-        return float(parts[0]), int(parts[1])
-    except (OSError, ValueError, IndexError):
-        return None, 0
-
-
-def write_start(path, started, count):
-    try:
-        with open(path, 'w') as f:
-            f.write(f'{started} {count}')
-    except OSError:
-        pass
 
 
 def touch_done(done_file):

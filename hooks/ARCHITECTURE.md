@@ -17,7 +17,7 @@ Tool call ──> PreToolUse  ──> pretool_nudge.py   (shell guards / setting
                                                   pretool_nudge.py; periodic
                                                   commit/diary nudge)
 
-Claude stops ──> Stop ──> stop.py       (commit + diary block)
+Claude stops ──> Stop ──> stop.py       (commit + diary block; away block)
 
 Compaction ──> PreCompact ──> local.py        (LOCAL.md)
                           ──> reclaude.py     (RECLAUDE.md + preservation note)
