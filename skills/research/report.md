@@ -10,8 +10,9 @@ One page, fixed order, verdict first, About last: Verdict (winner, its
 score, runner-up, baseline — the reader gets the answer without scrolling) →
 what is modelled → what is predicted → how it is fitted → run configuration →
 results table → caveats → About. About ALWAYS states how to rerun the page: the
-branch named like the run tag and its commit SHA, the exact command, the data
-and its window. NEVER add a Lineage or history section; a run that continues
+project branch (`layout.md` § Experiments) and the commit SHA, the exact
+command, the data and its window. NEVER add a Lineage or history section; a
+run that continues
 another MAY add to About one "See also" line linking that report. Prose numbers
 follow `traps.md`.
 
@@ -34,7 +35,8 @@ apart, gives every row its numbers and states the scan counts.
   § Build.
 - ALWAYS generate a run's page in its own script, from the in-memory summary
   it writes to `summary.yml`, rebuildable from the run's saved outputs alone.
-  NEVER hand-edit a generated page.
+  NEVER hand-edit a generated page, and NEVER write or restore a report from
+  memory, a diary or a transcript — ALWAYS rerun the study from its commit.
 - ALWAYS keep a report's math — formulas, thresholds, verdicts — in one module
   of plain functions, apart from reading and page code.
 - ALWAYS preprocess a report's input as one task per key (a symbol; a day is
@@ -45,7 +47,8 @@ apart, gives every row its numbers and states the scan counts.
   spool is disposable, NEVER a source of truth: a scheduled report ALWAYS
   deletes its `<spool>/<run tag>/` after a successful run and leaves it for
   debugging after a failed one, the tag keeping it apart from the next run; a
-  one-off research run MAY keep it. A report takes one data dir and one spool
+  study's tag goes by `layout.md` § Report root and spool. A report takes one
+  data dir and one spool
   dir, both located by the shared library's standard paths.
 - ALWAYS inline every figure in its page. NEVER a figure as a loose file
   beside the page, except where the image itself is the product.

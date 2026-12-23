@@ -13,8 +13,8 @@ the agent type.
 - ALWAYS tick `<run>/summary.yml` against each item `layout.md` § The run
   record requires of a record, and read its top-level keys in order (`rg -n
   '^\w+:' <run>/summary.yml`): an absent item, a plan below a result, or a
-  second record file holding the plan or the results (`ls <run>`; the run's
-  `.pqt` data tables and a page's CSV export are not one) is a finding.
+  second record file holding the plan or the results (`ls <run>`; a page's
+  CSV export is not one) is a finding.
 - ALWAYS load the run's config through `<code>`'s own loader with one key
   misspelled: a load that succeeds is a finding (§ The run record). ALWAYS
   list the defaults the parameter classes carry (`rg -n '^\s+\w+: [^=]+= '
@@ -27,22 +27,28 @@ the agent type.
   About line states, at the commit it names, and compare its text and
   numbers with `<page>` (an SVG's date and ids change on every render): a
   difference is a hand edit or a stale page (`report.md` § Build).
+- ALWAYS check the commit the record names: after a fetch (WISDOM § Git),
+  `git branch -r --contains <sha>` prints the project branch. No commit, no
+  branch printed (the command still exits 0) or a branch named for the study
+  is a finding. ALWAYS list the paths the run's config names (`rg -n '/'
+  <code>/config.*`): one outside the data root, the run's own tag and the tag
+  of an experiment on the same branch is a finding, and so is an input no
+  committed command makes (`layout.md` § Experiments).
 
 ## The run sits in the wrong place `correctness`
 
-- ALWAYS find report pages outside the report root
-  (`find <spool> -name index.html`; `ls -d report` in the repo): each one is a
-  finding (`layout.md` § Report root and spool). ALWAYS read the `status` of
-  each directory the run wrote under the report root: none, `signed` without
-  the owner's words, or a page that does not show it is a finding.
+- ALWAYS find report pages and records outside the report root (`find
+  <spool>/<tag> \( -name index.html -o -name summary.yml \)`; `ls -d report`
+  in the repo) and data under it (`find <report root>/<tag> -name
+  '*.pqt'`): each one is a finding (`layout.md` § Report root and spool).
 - ALWAYS find the run's row in the run log (`rg -n '<tag>' <run log>`): no
   row, no status word, or a prose results file the range adds beside the log
   is a finding (`layout.md` § The run log). ALWAYS read the tag and the
   experiment directory's name against § Names.
-- ALWAYS check each row the range adds to the registered-results file against
+- ALWAYS check each entry the range adds to the registered-results file against
   `layout.md` § Registered results, item by item — the page (`ls <report
-  root>/<tag>/index.html`) and the branch (`git ls-remote origin
-  'refs/heads/<tag>'`) by command. A missing item is a finding.
+  root>/<tag>/index.html`) and the commit (`git branch -r --contains <sha>`)
+  by command. A missing item is a finding.
 - ALWAYS grep what the run wrote under the report root for a credential shape
   (`report.md` § Build).
 
@@ -107,8 +113,9 @@ the agent type.
   missing, out of order or, on a component page, added is a finding; so is a
   run-page section `report.md` § Order bans.
 - ALWAYS resolve what the About line names — `git ls-remote origin
-  'refs/heads/<tag>'`, `git cat-file -e <sha>`; the command is the rebuild
-  above: one that does not resolve is a finding (`report.md` § Order).
+  'refs/heads/<project branch>'`, `git branch -r --contains <sha>`; the
+  command is the rebuild above: one that does not resolve is a finding
+  (`report.md` § Order).
 - ALWAYS open the `index.html` beside `<page>` and the first line of each
   page it links against `report.md` § Build.
 

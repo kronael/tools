@@ -5,14 +5,45 @@ The shape shared by every research tree, whatever the domain. A project
 
 ## Names
 
-A strategy directory is named for what it does — `mean_reversion`,
+A strategy or model directory is named for what it does — `mean_reversion`,
 `long_only` — never for a serial number and never for a date. A number says
 nothing about the idea and collides with whatever else the run log numbers; a
 date on the directory breaks the import and lies once the strategy is rerun.
-The date belongs on the run's tag, which names the report
-(`20260922_mean_reversion`): a strategy is rerun, a report is one run.
-The tag is a dated name in WISDOM § Git's format, `YYYYMMDD_<tag>`; the report
-directory and the run's scratch directory carry the same tag.
+An experiment directory is one study, run once and imported by nothing, so
+its name IS the run's tag (`20260922_mean_reversion`), a dated name in WISDOM
+§ Git's format, `YYYYMMDD_<tag>`. The study's report directory and spool
+directory carry the same tag.
+
+## Experiments
+
+A research project is one question, followed through one or more studies to
+a resulting model or report. Scores follow `method.md`, pages `report.md`.
+
+- ALWAYS keep each study as one experiment directory, `YYYYMMDD_<name>/`
+  under the experiments directory the project `AGENTS.md` names: its code, one
+  config, its tests and its leaflet, NEVER its output. A new question ALWAYS
+  gets a new dated directory.
+- ALWAYS commit every experiment of a project on ONE branch, the project
+  branch: a dated head named for the project, `YYYYMMDD_<project>`. It needs
+  no PR and no merge. NEVER push a branch per study.
+- ALWAYS run from a committed tree and push that commit to the project
+  branch, by SHA, before reporting the run's result. This rule is the owner's
+  standing order for that one push (WISDOM § Git); it covers no other head.
+- ALWAYS make a study repeat from its commit by the commands its leaflet
+  states. A run reads only the data root, its own commit, its own spool
+  directory and that of another experiment on the same branch, each path
+  named in its config. NEVER read a file made by hand or fetched outside a
+  committed command — ALWAYS have a committed command fetch it: commit a
+  small file, and keep a large one under `<spool>/<tag>/`, which then stays
+  (§ Report root and spool).
+- Only the result lands on the default head, by PR: a model or a report as
+  its own component (`report.md` § Build). ALWAYS make it stand without the
+  experiments: what it needs is copied into it, and it reads the data root,
+  NEVER an experiment's spool directory. ALWAYS state in its README the model
+  — what it forecasts, what it reads, the formula, how it is fitted, the file
+  it saves, the call — and its report: the one command, what it writes and
+  where, the checks that say the model is still good, and when it is refitted.
+  The PR links the report pages that justify it.
 
 ## The seam
 
@@ -48,16 +79,16 @@ exception: a rerun ALWAYS replaces its tag's files atomically and updates
 that tag's run-log row; a frozen report ALWAYS gets a new tag.
 
 Beside the metrics the record carries what is needed to repeat and to doubt
-it: the exact config (verbatim or hashed), the window actually covered beside
-the one requested, universe, seed, cost assumptions, and the caveats copied in
-at write time — a caveat joined live rewrites what every archived record was
-said to mean.
+it: the commit the run used and its command, the exact config (verbatim or
+hashed), the window actually covered beside the one requested, universe, seed,
+cost assumptions, and the caveats copied in at write time — a caveat joined
+live rewrites what every archived record was said to mean.
 
-ALWAYS save a run's data tables as `.pqt` files beside `summary.yml`
+ALWAYS save a run's data tables as `.pqt` files under `<spool>/<tag>/`
 (`software` → `data.md` § Pipeline); `.pqt` holds data only. ALWAYS keep
 `summary.yml` YAML — NEVER write it as Parquet or convert it to Parquet. A
-page's CSV link is an export written from the `.pqt` data tables, NEVER a
-saved output.
+page's CSV link is an export written beside the page from the `.pqt` data
+tables, NEVER a saved output.
 
 ## The run log
 
@@ -67,9 +98,9 @@ every run a tag directory, iterations included. A tainted row is renamed,
 never deleted. NEVER keep a prose results log beside it — ALWAYS keep the
 question, result, verdict and next step in the study's `summary.yml`.
 
-Each experiment directory carries a leaflet: the idea in one line, the signal,
-how to run, and the tags of its reports. Derive it from the code's own
-docstring, never from memory. An index README is one row per experiment plus a
+Each experiment directory carries a leaflet: the idea in one line, the signal
+and the commands that repeat the study, in order. Derive it from the code's
+own docstring, never from memory. An index README is one row per experiment plus a
 section for what is NOT a research line — recoveries and archaeology, marked
 "do not tune".
 
@@ -77,39 +108,64 @@ section for what is NOT a research line — recoveries and archaeology, marked
 
 A project's registered-results file holds findings, NEVER studies. ALWAYS
 register a finding only on the owner's request and only when its study has a
-report page under the report root and its experiment code committed on a
-branch named like the run tag, pushed without a PR. ALWAYS have an independent
+report page under the report root and the commit its record names on the
+pushed project branch (§ Experiments). ALWAYS have an independent
 adversarial reviewer cross-check each finding against its report and code
-before it is added. ALWAYS write each finding as ONE minimal row: the claim,
-one number with its interval, the run tag. NEVER copy tables or caveats into
-the row — they stay in the report.
+before it is added. ALWAYS write each finding as one short entry that a reader
+understands from that file alone (`writing` § A text read alone carries its own
+context), in this order: the claim, the question, the test with its data and
+dates, one main number with its interval, what it measures and what it is
+compared with, the reason for the outcome, what to do or not do now, the run
+tag. ALWAYS state a limit that could change the outcome; every other table and
+caveat stays in the report.
 
 ## Report root and spool
 
-ALWAYS write a study's report directory — `index.html`, `summary.yml` and the
-tables the page reads — to the report root, at `<tag>/` under the directory
-the project `AGENTS.md` names, and link the page from the PR that carries its
-result. NEVER write a report page under the spool. ALWAYS set `status: draft`
-in `summary.yml` until the owner signs the result off, then `status: signed`;
-the page shows that status in its first line. ALWAYS move a superseded report,
-or one whose PR closed unmerged, to `<report root>/retired/<tag>/`. ALWAYS
-write everything else — run directories, comparisons, model files, logs,
-rehearsal output — under `<spool>/<tag>/`. When the report root is missing or
-not writable, ALWAYS stop before the run and tell the owner which mount is
-missing; NEVER fall back to the spool.
-ALWAYS delete a study's `<spool>/<tag>/` once its result is settled: its PR
-merged, or, for a study without a PR, its numbers in the diary. NEVER delete
-a tag that holds a report page (move the page to the report root first), or
-one that a process, a live PID file or a write in the last day still
-touches. This rule is the owner's standing delete order for WISDOM § Shell:
-`find <spool>/<tag> -depth -delete`, one named dir at a time. ALWAYS sweep
-every tag in the spool, not only this session's, when a study ends or the disk
-is short: a tag no PR carries and no write touched for 3 days is settled by
-copying its `summary.yml` numbers into the diary, then deleted. The spool is
-scratch: a later question reruns the study. A
-handover or work record follows `ship` § Work record. One-off drivers, caches
-and generated configs stay under the repo's gitignored `tmp/` until they
-become runtime code; a repo-local `report/` is moved out.
+The report root holds results and the spool holds data; the project
+`AGENTS.md` names both. ALWAYS write a study's report directory —
+`index.html`, `summary.yml` and the files the page links — to `<report
+root>/<tag>/`. NEVER write a report page or a `summary.yml` under the spool.
+ALWAYS write everything else — data tables, the tables and forecasts a page
+is built from, model files, logs, rehearsal output — under `<spool>/<tag>/`.
+When the report root is missing or not writable, ALWAYS stop before the run
+and tell the owner which mount is missing; NEVER fall back to the spool.
+ALWAYS move a superseded report to `<report root>/retired/<tag>/`.
+
+The spool is scratch: a later question reruns the study. ALWAYS delete only
+what a command can make again. A study's `<spool>/<tag>/` is safe to delete
+when ALL of these hold. A check that cannot run fails, and with the report
+root missing no tag is deleted.
+
+- The tag holds no page and no record (`find <spool>/<tag> -maxdepth 2 \(
+  -name index.html -o -name summary.yml \)` prints nothing; ALWAYS move one
+  found there to the report root first), and its report directory exists
+  (`ls <report root>/<tag>/summary.yml`).
+- The commit that record names is on the remote project branch: after a fetch
+  (WISDOM § Git), `git branch -r --contains <sha>` prints that branch. For a
+  commit on no remote branch the command prints nothing and still exits 0.
+- At that commit the config names only paths § Experiments allows (`git show
+  <sha>:<experiment dir>/<config>`), and the study's commands make every file
+  in the tag: a tag that holds a fetched or hand-made file stays.
+- Nothing uses it: `pgrep -af '<tag>'` and `find <spool>/<tag> -mmin -1440
+  -print -quit` print nothing, no PID file in it is live, and each other
+  experiment that names it (`git grep -l '<tag>' origin/<project branch> --
+  <experiments dir>`) has a verdict in its own record.
+- When a registered finding or a merged component cites the study, a rebuild
+  from that commit into another tag has matched its record.
+
+A tag with no report directory, no page or record inside it and no experiment
+directory in any commit (`git log --all --oneline -1 -- <experiments
+dir>/<tag>` prints nothing) is a development run's output, which `ship`
+§ Work record keeps out of the spool: ALWAYS delete it once no write touched
+it for 3 days (`find <spool>/<tag> -mtime -3 -print -quit` prints nothing).
+Every other tag that fails a check stays. This rule is the owner's
+standing delete order for WISDOM § Shell: `find <spool>/<tag> -depth
+-delete`, one named dir at a time. ALWAYS sweep every tag in the spool, not
+only this session's, when a study ends or the disk is short: delete each tag
+that passes, and name each tag that fails, with the check it fails, in the
+reply. A handover or work record follows `ship` § Work record. One-off
+drivers, caches and generated configs stay under the repo's gitignored `tmp/`
+until they become runtime code; a repo-local `report/` is moved out.
 
 ## Rounds
 
@@ -125,8 +181,8 @@ Before proposing one again, read the number that killed it AND check whether
 the argument transfers to the current target — a null proved on one target is
 a theorem about that target. Adding a model means deleting one and adding the
 test that would have caught its predecessor's failure. Rejected config
-patterns fail to parse rather than run silently; keep the outcome, not the
-experiment code.
+patterns fail to parse rather than run silently; the model's tree keeps the
+outcome, NEVER the experiment code.
 
 ## Two simulators
 
