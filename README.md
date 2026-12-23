@@ -10,6 +10,7 @@ Command-line utilities and Claude Code configuration.
 - [bhctl](bhctl/) — bluetooth headphones: hi-fi playback, headset mic, or disconnect
 - [diskclean](diskclean/) — free disk space in two levels, removing as it finds (no dry run), with a proof per kind: build dirs inside projects and unused docker images at level 1; toolchains and tool caches at level 2
 - [rig](rig/) — ripgit: detached checkout, push, rebase, merge; push and fetch over HTTPS with the `gh` token (`rip -g`, `rif -g`); git aliases (`gco`, `gif`, `gib`, and more)
+- [dispatch](dispatch/) — model launchers for any shell: `neon ~/dir` cds there and runs `agy` on that model; one symlink per model (`opus`, `gpt`, `neon`, ...); `dispatch models` prints the table
 - [tw-fetch](tw-fetch/) — X archiver (cookie auth) plus a keyless post reader
 - [tg-fetch](tg-fetch/) — Telegram message and member collectors (telethon, env creds)
 - [dc-fetch](dc-fetch/) — Discord channel archiver (discum, `DISCORD_TOKEN` env)
@@ -19,7 +20,7 @@ Command-line utilities and Claude Code configuration.
 - [ship](ship/) — unattended harness for coding agents: planner-worker-judge on the command line
 - [socksium](socksium/) — chromium on a throwaway profile through a SOCKS5 proxy (default port 1080)
 
-Makefile tools (`llm-server`, `udfix`, `kvs`, `rig`, `bhctl`, `diskclean`, `qemubox`, `gloww`, `speclint`, `ship`, `socksium`):
+Makefile tools (`llm-server`, `udfix`, `kvs`, `rig`, `dispatch`, `bhctl`, `diskclean`, `qemubox`, `gloww`, `speclint`, `ship`, `socksium`):
 `cd <tool> && make install`. PEP 723 scripts (`tw-fetch`, `tg-fetch`,
 `dc-fetch`): `uv run main.py`.
 

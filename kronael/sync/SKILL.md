@@ -174,7 +174,7 @@ Later syncs skip the questionnaire and apply step 5's always-apply set. ALWAYS c
    blocker; `pi list` names the bundle's `pi-claude-hooks` path, no npm source; `agy hooks wired` or skipped; a signed-in agy reports `permission_mode` `always-proceed`, else `agy not signed in`.
 
 8. **CLI tools.** (Re)install per `reference.md` § CLI tools — rig, udfix, kvs,
-   speclint, ship, diskclean and qemubox always, from their dirs at `SRC` (else point to
+   speclint, ship, diskclean, dispatch and qemubox always, from their dirs at `SRC` (else point to
    `cd <tool> && make install` from a clone) — and write its shell block into
    `~/.bashrc`. One missing toolchain skips that tool, never the sync.
    Completion criterion: each tool installed or skipped with the reason.

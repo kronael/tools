@@ -30,7 +30,7 @@ make test          # PROJECTS plus the skill script tests in Makefile's test tar
 make test-<dir>    # one project, e.g. make test-udfix
 make workflows     # regenerate PROJECTS from */Makefile (test+clean targets)
 make gen-ci        # regenerate .github/workflows/ from .github/templates/
-make clean         # project cleans + __pycache__ sweep; uninstalls bhctl gloww qemubox rig socksium
+make clean         # project cleans + __pycache__ sweep; uninstalls bhctl dispatch gloww qemubox rig socksium
 make lints         # prove co-located ast-grep lint rules against fixtures
 make skills-frontmatter-fix  # auto-fix loose SKILL.md YAML
 ```
