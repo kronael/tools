@@ -274,6 +274,18 @@ then
             ln -sf "/mnt/qemubox-home/$rel" "$home_dir/$rel"
         fi
     done
+    gpg_conf="$home_dir/.gnupg/gpg.conf"
+    if [[ ! -e "$gpg_conf" ]]
+    then
+        install -m 600 -o "$user_uid" -g "$user_gid" /dev/null "$gpg_conf"
+    fi
+    if ! grep -Eq '^[[:space:]]*no-autostart[[:space:]]*$' "$gpg_conf"
+    then
+        {
+            [[ ! -s "$gpg_conf" ]] || printf '\n'
+            printf 'no-autostart\n'
+        } >> "$gpg_conf"
+    fi
     if [[ -f /mnt/qemubox-history/history ]]
     then
         for rel in .bash_history .zsh_history

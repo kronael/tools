@@ -1265,16 +1265,6 @@
 
 ## qemubox
 
-- **QEMUBOX-LOCAL-AGENT-REPLACES-FORWARDED** (MEDIUM, usability, needs
-  sign-off) — found 2026-12-23. A `gpg` call in the guest can start a local
-  `gpg-agent`, which binds `~/.gnupg/S.gpg-agent` over the forwarded socket.
-  `ss -xlp` then shows the live `sshd-session` listeners and the local agent
-  on one path, and every signed commit fails with `No secret key` until a new
-  session from the host rebinds the path. What starts the agent is not
-  known. **Proposed:** `guest-init` writes `no-autostart` to the guest's
-  `~/.gnupg/gpg.conf`, the option `gpg(1)` names for a redirected agent
-  socket. Not tested.
-
 - **QEMUBOX-RESTART-DROPS-BOOT-FLAGS** (MEDIUM, security, needs sign-off)
   — found 2026-12-22. A stopped box boots with the flags of the launch that
   starts it, not those of its first launch: `qemubox -H -n x ~/p`, `qemubox

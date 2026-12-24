@@ -49,6 +49,7 @@ regression "guest agents wrapper defers its flags to the claude wrapper" agents_
 
 tools_test() {
     local makefile tool
+    grep -qF 'make -C "$tool" install PREFIX=/usr/local/bin' "$here/Dockerfile"
     for makefile in "$here"/../*/Makefile
     do
         tool=$(basename "$(dirname "$makefile")")

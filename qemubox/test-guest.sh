@@ -119,6 +119,9 @@ guest_home_test() {
     [[ "$(stat -c %a "$dir/home/.ssh/authorized_keys")" = 600 ]]
     [[ "$(stat -c %a "$dir/home/.ssh")" = 700 ]]
     [[ "$(stat -c %a "$dir/home/.gnupg")" = 700 ]]
+    local gpg_conf="$dir/home/.gnupg/gpg.conf"
+    [[ "$(stat -c '%u:%g:%a' "$gpg_conf")" = "$(id -u):$(id -g):600" ]]
+    [[ "$(<"$gpg_conf")" = no-autostart ]]
     cmp "$dir/config/CLAUDE.md" "$dir/etc/claude-code/CLAUDE.md"
     for rel in .gitconfig .gnupg/pubring.kbx
     do
@@ -171,6 +174,7 @@ guest_home_test() {
     [[ ! -e "$dir/untrusted/.claude/sessions" ]]
     [[ ! -e "$dir/untrusted/.gemini/config/hooks.json" ]]
     [[ ! -e "$dir/untrusted/.gitconfig" ]]
+    [[ ! -e "$dir/untrusted/.gnupg/gpg.conf" ]]
     [[ ! -s "$dir/mounts" ]]
     [[ ! -e "$dir/mounts.bridge" ]]
     if grep -Fxq wisdom "$dir/etc/qemubox/AGENTS.md"; then return 1; fi
@@ -192,11 +196,16 @@ guest_home_test() {
     [[ -f "$dir/rohome/.gemini/antigravity-cli/settings.json" ]]
     mkdir -p "$dir/linkhome/.claude/hooks" "$dir/linkhome/.gemini/config" \
         "$dir/managed"
+    gpg_conf="$dir/linkhome/.gnupg/gpg.conf"
+    mkdir -p "$dir/linkhome/.gnupg"
+    printf '# no-autostart\narmor' > "$gpg_conf"
     cp "$dir/home/.claude/hooks/agy-hooks.json" "$dir/linkhome/.claude/hooks/"
     printf '{"other":{"Stop":[]}}\n' > "$dir/managed/hooks.json"
     ln -s "$dir/managed/hooks.json" "$dir/linkhome/.gemini/config/hooks.json"
     username=guest user_uid=$(id -u) user_gid=$(id -g) \
         home_dir="$dir/linkhome" mode=trusted bash -e "$dir/home-init"
+    [[ "$(<"$gpg_conf")" = $'# no-autostart\narmor\nno-autostart' ]]
+    cp "$gpg_conf" "$dir/expected-gpg.conf"
     mkdir -p "$dir/linkhome/.gemini/antigravity-cli"
     printf '{"keep":1,"toolPermission":"ask"}\n' > "$dir/managed/settings.json"
     rm "$dir/linkhome/.gemini/antigravity-cli/settings.json"
@@ -204,6 +213,7 @@ guest_home_test() {
         "$dir/linkhome/.gemini/antigravity-cli/settings.json"
     username=guest user_uid=$(id -u) user_gid=$(id -g) \
         home_dir="$dir/linkhome" mode=trusted bash -e "$dir/home-init"
+    cmp "$dir/expected-gpg.conf" "$gpg_conf"
     [[ "$(readlink "$dir/linkhome/.gemini/antigravity-cli/settings.json")" = \
         "$dir/managed/settings.json" ]]
     [[ "$(jq -c '[.keep, .toolPermission]' "$dir/managed/settings.json")" = \

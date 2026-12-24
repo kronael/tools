@@ -132,6 +132,12 @@ host                                       guest
   the agent refuses secret-key export.
 - The guest has no systemd, so `/run/user/<uid>` does not exist and guest gpg
   looks for its agent in `~/.gnupg`, where the forward lands.
+- On trusted boots, `guest-init` adds `no-autostart` to `~/.gnupg/gpg.conf`
+  if missing and keeps guest edits. If the forward goes down, OpenPGP signing
+  with Git fails without starting a local agent over the socket. Untrusted
+  boots (`-U`) leave the file alone. The setting applies only to `gpg`.
+  `gpgsm`, `gpg-connect-agent` and `gpgconf --launch gpg-agent` can still
+  start a local agent.
 - The launcher deletes every staged `pubring.*`, then writes
   `gpg --no-armor --output - --export`. The export reads any host store,
   keyboxd included, and ignores `armor` and `output` in `gpg.conf`.

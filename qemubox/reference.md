@@ -169,7 +169,8 @@ Claude Code reads the sandbox, shared mount and disk lifetime details there.
 Every session gets `CLAUDE_SANDBOX=qemubox`.
 
 The image installs every tool of this repo that has a Makefile, except `qemubox` itself:
-the guest has no `/dev/kvm`. `agents` runs `claude agents` in any shell. A box keeps the image
+the guest has no `/dev/kvm`. `bhctl` and `socksium` are there but do nothing useful: the image
+has no Bluetooth and no `chromium` command. `agents` runs `claude agents` in any shell. A box keeps the image
 it was created from; after `qemubox build-base`, `qemubox rm <name>` and a new launch pick up
 the new one.
 
@@ -188,7 +189,8 @@ into the guest's at each session start, so host aliases, users and trusted host 
 box. It never copies a private key: `IdentityFile ~/.ssh/<key>` picks the agent's key through
 `<key>.pub`. The host's `known_hosts` lands as `known_hosts2`, which SSH also reads, so host
 keys you accept in the box stay in the guest's `known_hosts`. An `Include` outside `config.d/`
-finds no file in the guest. The copies stay on the box's disk until the box is removed.
+finds no file in the guest. Each `-A` session replaces the guest's `config.d/`. The copies stay
+on the box's disk until the box is removed.
 
 Through the gpg socket the guest can sign and decrypt with your keys while the session
 lasts. It cannot export your secret keys: the agent answers "Forbidden".

@@ -1623,7 +1623,9 @@ send_ssh_config() {
     done
     [ "${#names[@]}" -gt 0 ] || return 0
     tar -chC "$HOME/.ssh" --transform 's/^known_hosts$/known_hosts2/' -- "${names[@]}" |
-        ssh_plain_box "$name" 'umask 077 && tar -xC ~/.ssh'
+        ssh_plain_box "$name" 'umask 077 && new=$(mktemp -d ~/.ssh/.new.XXXXXX) &&
+            tar -xC "$new" && { [ ! -e ~/.ssh/config.d ] || find ~/.ssh/config.d -delete; } &&
+            mv -f "$new"/* ~/.ssh/ && rmdir "$new"'
 }
 
 assemble_mounts() {
