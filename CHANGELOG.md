@@ -1,5 +1,27 @@
 # Changelog
 
+## [v0.5.64] — 20261224
+
+> kronael v0.5.64 — boxes with your SSH setup and every tool
+>
+> `qemubox -A` now brings your SSH aliases and known hosts into the box, and new boxes come with the kronael command-line tools.
+>
+> • qemubox — `-A` copies `config`, `config.d`, `known_hosts` and `*.pub`; private keys stay on the host
+> • qemubox — new boxes include `rig`, `kvs`, `diskclean`, `gloww`, `speclint` and more
+> • qemubox — a lost GPG connection no longer starts a local agent that breaks signing
+> • rig — `make install PREFIX=<dir>` picks the directory, and install no longer deletes files in `~/bin`
+> • hooks — a session with open tasks keeps working while you are away, for at most two extra turns
+> • research — studies stay on one project branch, and the spool cleanup checks give a true answer
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- qemubox: run `make -C qemubox install && qemubox build-base -f`; a box keeps its image until `qemubox rm`.
+- qemubox: each `-A` session replaces the guest's `~/.ssh/config.d/`.
+- qemubox: trusted boots add `no-autostart` to the guest's `~/.gnupg/gpg.conf`.
+- statusline: single-word agy model labels are shorter.
+- statusline: Codex and agy weekly usage refreshes in the background, shared across sessions.
+- writing: a standalone document is tested on a reader without context.
+
 ## [v0.5.62] — 20261222
 
 > kronael v0.5.62 — qemubox start
