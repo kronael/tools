@@ -24,6 +24,7 @@ endif
 install: install-launcher image
 
 install-launcher:
+	$(MAKE) -C ../dispatch install PREFIX="$(abspath $(PREFIX))"
 	install -Dm755 $(name) "$(PREFIX)/$(name)"
 
 clean:

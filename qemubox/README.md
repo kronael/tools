@@ -96,7 +96,9 @@ Claude models, `agents` for Claude Code's agent view (`agents` in a box shell to
 `spark` for Codex, `pi` and `agy` with their own default models and resume
 arguments, `helium` (medium) / `neon` / `carbon` (high) for agy on a Gemini model, `bash` / `zsh` for
 a login shell, or any binary in the VM. `exec <cmd>` passes every later argument
-through untouched. The default VM name is the project dir basename; `-n name` gives a separate box.
+through untouched. The aliases are the models of the [dispatch](../dispatch/) tool,
+which `make install` installs beside `qemubox`; `dispatch/dispatch` holds the one
+model table. The default VM name is the project dir basename; `-n name` gives a separate box.
 
 `-T` starts a temporary session: qemubox mounts no project dir, and the
 session starts in `/tmp/work` on the guest tmpfs, which power-off clears.

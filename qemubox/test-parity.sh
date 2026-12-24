@@ -5,6 +5,24 @@ args=(--model gpt-6.3-astra); tool_cmd codex
 eq "a session --model replaces the codex alias model and effort" "${cmd[*]}" codex
 args=(-m x); tool_cmd gpt
 eq "a session -m replaces the alias model" "${cmd[*]}" codex
+args=(-m=x --help); tool_cmd gpt
+eq "a session -m= replaces the alias model" "${cmd[*]}" codex
+args=(-mx); tool_cmd gpt
+eq "an attached -m replaces the alias model" "${cmd[*]}" codex
+args=(-- --model x); tool_cmd opus
+eq "a --model after -- keeps the alias model" "${cmd[*]}" \
+    'claude --model claude-opus-5-6 --effort high'
+args=(--append-system-prompt '-m means minutes'); tool_cmd opus
+eq "a claude argument starting with -m keeps the alias model" "${cmd[*]}" \
+    'claude --model claude-opus-5-6 --effort high'
+help=$(bash "$here/qemubox" --help 2>&1)
+eq "help shows the dispatch command" "$(grep -c "'dispatch models <name>' shows one" <<< "$help")" 1
+eq "help runs nothing" "$(grep -c 'syntax error' <<< "$help")" 0
+mkdir -p "$fixture/held"
+printf '#!/bin/sh\n' > "$fixture/held/dispatch"
+printf 'old\n' > "$fixture/held/qemubox"
+make -C "$here" install-launcher PREFIX="$fixture/held" > /dev/null 2>&1
+eq "a refused dispatch leaves the old launcher" "$(cat "$fixture/held/qemubox")" old
 args=(--model=x); tool_cmd opus
 eq "a session --model= replaces the claude alias model and effort" "${cmd[*]}" claude
 args=(--verbose); tool_cmd sonnet

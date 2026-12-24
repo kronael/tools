@@ -232,6 +232,11 @@ exec /opt/dev-tools/bun/bin/claude --dangerously-skip-permissions --settings '\'
     && chmod 755 /usr/local/bin/agents \
     && chmod -R a+rwX /opt/dev-tools "$NPM_CONFIG_PREFIX" /workspace
 
+# after the agents wrapper: dispatch install skips a name the image already holds
+COPY dispatch/ /tmp/tools/dispatch/
+RUN make -C /tmp/tools/dispatch install PREFIX=/usr/local/bin \
+  && find /tmp/tools -delete
+
 COPY codex/AGENTS.md /opt/qemubox/codex-AGENTS.md
 COPY qemubox/qemubox-codex-bridge /usr/local/bin/qemubox-codex-bridge
 COPY qemubox/guest-init /usr/local/bin/qemubox-init

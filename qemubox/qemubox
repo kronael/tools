@@ -106,25 +106,19 @@ Usage: qemubox [options] [tool] [dirs...] [tool-args...]
 Tools (first positional arg -- no leading dash):
     (default)       Claude Code, opus @ high effort
     claude          Claude Code, opus (same as default)
-    codex           Codex -m gpt-6.2-sol @ high
-    haiku           Claude Code --model claude-haiku-5-5
-    sonnet          Claude Code --model claude-sonnet-5-6 --effort high
-    opus            Claude Code --model claude-opus-5-6 --effort high
-    fable           Claude Code --model claude-fable-5-2 --effort high
-    agents          Claude Code agent view (claude agents), opus @ high for dispatched sessions
-    gpt             Codex -m gpt-6.3-astra @ high
-    mini            Codex -m gpt-6-luna
-    spark           Codex -m gpt-5.3-codex-spark
+    codex           Codex, sol @ high
+    haiku|sonnet|opus|fable   Claude Code on that model
+    agents          Claude Code agent view (claude agents)
+    gpt|mini|spark  Codex on that model
     pi              Pi, its own default model (resume: pi --continue)
     agy             Antigravity CLI, its own default model (resume: agy --continue)
-    helium          agy --model gemini-helium-medium
-    neon            agy --model gemini-4-neon-high
-    carbon          agy --model gemini-4-carbon-high
+    helium|neon|carbon   agy on that Gemini model
     zsh|sh|bash     Interactive login shell (sh is an alias for zsh)
     mzsh            zsh for a phone: history search, suggestions, menu completion
     exec <cmd>      Run <cmd> in the box, every later arg passed through
     <any cmd>       Any binary installed in the VM
     A --model after the tool (or -m for claude and codex) replaces the alias's model and effort.
+    Models and efforts come from the dispatch tool: 'dispatch models <name>' shows one.
 
 Options:
     -n name    Override VM name (default: the project dir name)
@@ -1551,30 +1545,43 @@ resume_session() {
     fi
 }
 
+find_dispatch() {
+    local dir dispatch
+    dir=$(dirname "$SELF")
+    for dispatch in "$dir/dispatch" "$dir/../dispatch/dispatch"
+    do
+        [ -f "$dispatch" ] && { echo "$dispatch"; return 0; }
+    done
+    echo "qemubox: dispatch not found; run make install in qemubox or dispatch" >&2
+    return 1
+}
+
 tool_cmd() {
-    local opts=() arg has_model=""
+    local opts=() arg has_model="" dispatch models name command options
     case "$1" in
-        claude) cmd=(claude); opts=(--model claude-opus-5-6 --effort high) ;;
-        codex) cmd=(codex); opts=(-m gpt-6.2-sol -c model_reasoning_effort=high) ;;
-        haiku) cmd=(claude); opts=(--model claude-haiku-5-5) ;;
-        sonnet) cmd=(claude); opts=(--model claude-sonnet-5-6 --effort high) ;;
-        opus) cmd=(claude); opts=(--model claude-opus-5-6 --effort high) ;;
-        fable) cmd=(claude); opts=(--model claude-fable-5-2 --effort high) ;;
-        agents) cmd=(claude agents); opts=(--model claude-opus-5-6 --effort high) ;;
-        helium) cmd=(agy); opts=(--model gemini-helium-medium) ;;
-        neon) cmd=(agy); opts=(--model gemini-4-neon-high) ;;
-        carbon) cmd=(agy); opts=(--model gemini-4-carbon-high) ;;
-        gpt) cmd=(codex); opts=(-m gpt-6.3-astra -c model_reasoning_effort=high) ;;
-        mini) cmd=(codex); opts=(-m gpt-6-luna) ;;
-        spark) cmd=(codex); opts=(-m gpt-5.3-codex-spark) ;;
         bash) cmd=(bash -l) ;;
         sh|zsh) cmd=(zsh -l) ;;
         mzsh) cmd=(env ZDOTDIR=/etc/zsh/mobile zsh -l) ;;
-        *) cmd=("$1") ;;
+        *)
+            dispatch=$(find_dispatch) || return 1
+            models=$(bash "$dispatch" models) \
+                || { echo "qemubox: $dispatch models failed" >&2; return 1; }
+            cmd=("$1")
+            while IFS=$'\t' read -r name command options
+            do
+                if [ "$name" = "$1" ]
+                then
+                    read -r -a cmd <<< "$command"
+                    read -r -a opts <<< "$options"
+                fi
+            done <<< "$models"
+            ;;
     esac
     for arg in "${args[@]}"; do
         case "$arg" in
+            --) break ;;
             -m|--model|--model=*) has_model=1 ;;
+            -m*) [ "${cmd[0]}" != codex ] || has_model=1 ;;
         esac
     done
     [ -n "$has_model" ] || cmd+=("${opts[@]}")

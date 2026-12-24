@@ -236,7 +236,7 @@ Claude opens its session selector when the project has JSONL history
 (`-N` skips it);
 the project slug maps every non-alphanumeric character to `-`.
 Codex defaults to `gpt-6.2-sol`/`high`. A `--model` or Codex `-m` after
-the tool name replaces the alias's model and effort. SSH allocates a tty only
+the tool name replaces the alias's model and effort. The alias table is `dispatch/dispatch`; `dispatch models` gives qemubox each model's command words and default options. SSH allocates a tty only
 if stdin and stdout are terminals.
 
 `-e NAME=value` passes the literal value, including empty values and newlines.

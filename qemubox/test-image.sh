@@ -65,6 +65,14 @@ docker_cli_test() {
 }
 regression "guest image installs docker-cli" docker_cli_test
 
+dispatch_test() {
+    local agents install
+    agents=$(grep -n '> /usr/local/bin/agents' "$here/Dockerfile" | cut -d: -f1)
+    install=$(grep -n 'make -C /tmp/tools/dispatch install PREFIX=/usr/local/bin' "$here/Dockerfile" | cut -d: -f1)
+    [ -n "$agents" ] && [ -n "$install" ] && [ "$install" -gt "$agents" ]
+}
+regression "guest image installs dispatch after the agents wrapper" dispatch_test
+
 timezone_test() {
     regression_setup
     untrusted=""
