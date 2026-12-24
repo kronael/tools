@@ -18,11 +18,9 @@ A trusted qemubox guest merges the agy hook group at boot if the bundle
 supplies it. [Host sync steps](../kronael/sync/reference.md#external-tool-commands-step-7)
 · [Guest setup](../qemubox/reference.md#what-crosses-into-the-vm).
 
-`statusline.py` is the status-line command `settings-recommended.json` sets:
-model, context use and the weekly limit in whole percent. It
-reads both Claude Code's session JSON and agy's (`product` is `antigravity`) on
-stdin and prints the same line for either, plus the other plans' use from
-`~/.claude/state` and Codex's newest session log: `cl`, `ag` (Gemini pool), `cx`.
+`statusline.py` shows the model and percent used for context (`c`) and week (`w`) in Claude Code and agy.
+It refreshes Codex (`cx`) and agy’s Gemini pool (`ag`) in the background every five minutes while active.
+Claude Code (`cl`) supplies its week on stdin.
 
 `skill_frontmatter_lint.py` also lives in `hooks/` and runs on demand, not from
 a lifecycle event: from `make skills-frontmatter` and pre-commit. The spec

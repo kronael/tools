@@ -1,10 +1,14 @@
 # pyright: basic
-import io
 import json
+import os
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from datetime import timezone
 
-import statusline
+import pytest
 from statusline import render
 
 RESETS = 1738857600
@@ -112,82 +116,147 @@ def test_agy_without_model_or_quota_still_prints() -> None:
     assert render({'product': 'antigravity'}) == ''
 
 
-def run_main(monkeypatch, capsys, tmp_path, payload):
-    monkeypatch.setattr(statusline, 'STATE_DIR', tmp_path / 'state')
-    monkeypatch.setattr(statusline, 'CODEX_SESSIONS', tmp_path / 'sessions')
-    monkeypatch.setattr('sys.stdin', io.StringIO(json.dumps(payload)))
-    statusline.main()
-    return capsys.readouterr().out.strip()
+def stub(tmp_path, name, body):
+    path = tmp_path / name
+    path.write_text(f'#!{sys.executable}\n' + body)
+    path.chmod(0o700)
 
 
-def codex_log(tmp_path, record):
+CODEX = """
+import json, sys
+assert sys.argv[1:] == ['app-server']
+init, ready, read = [json.loads(input()) for _ in range(3)]
+assert init['method'] == 'initialize'
+assert ready['method'] == 'initialized'
+assert read['method'] == 'account/rateLimits/read'
+print(json.dumps({'id': init['id'], 'result': {}}))
+week = {'windowDurationMins': 10080, 'usedPercent': 43, 'resetsAt': 4102444800}
+limits = {'primary': {'windowDurationMins': 300, 'usedPercent': 90}, 'secondary': week}
+print(json.dumps({'id': read['id'], 'result': {'rateLimits': limits}}), flush=True)
+sys.stdin.read()
+"""
+USAGE = """
+import json, sys
+assert sys.argv[1:] == ['-p', '/usage', '--output-format', 'json']
+bucket = {'id': 'gemini-weekly', 'remaining_fraction': 0.08, 'reset_time': '2100-01-01T00:00:00Z'}
+groups = [{'buckets': []}, {'buckets': [{'id': '3p-weekly'}, bucket]}]
+print(json.dumps({'command': {'data': {'groups': groups}}}))
+"""
+
+
+@pytest.fixture
+def state(tmp_path, monkeypatch, pytestconfig):
+    root = pytestconfig.rootpath
+    monkeypatch.chdir(root / 'hooks' if (root / 'hooks').is_dir() else root)
+    monkeypatch.setenv('PATH', str(tmp_path))
+    monkeypatch.setenv('HOME', str(tmp_path))
+    monkeypatch.setenv('CODEX_HOME', str(tmp_path))
+    monkeypatch.setenv('KRONAEL_HOOK_STATE', str(tmp_path / 'state'))
+    return tmp_path / 'state'
+
+
+def line(payload=None):
+    return subprocess.check_output(
+        [sys.executable, 'statusline.py'],
+        input=json.dumps(payload or {}),
+        text=True,
+        timeout=2,
+    ).strip()
+
+
+def wait_for(path):
+    for _ in range(150):
+        if path.exists():
+            return
+        time.sleep(0.02)
+    pytest.fail(f'missing {path.name}')
+
+
+def test_two_sessions_share_one_slow_refresh(tmp_path, state) -> None:
     day = tmp_path / 'sessions' / '2026' / '01' / '09'
     day.mkdir(parents=True)
-    lines = [{'type': 'event_msg', 'payload': {'type': 'token_count', 'rate_limits': record}}]
-    (day / 'rollout-a.jsonl').write_text('\n'.join(json.dumps(x) for x in lines) + '\n')
-
-
-def test_each_tool_line_shows_the_other_tools_plans(monkeypatch, capsys, tmp_path) -> None:
-    """agy saves its quota; Claude's line then carries it, with Codex's from its session log."""
-    future = 4102444800
-    codex_log(
-        tmp_path, {'primary': {'used_percent': 20.0, 'window_minutes': 10080, 'resets_at': future}}
+    old = {'primary': {'used_percent': 20, 'window_minutes': 10080}}
+    (day / 'rollout-a.jsonl').write_text(json.dumps({'payload': {'rate_limits': old}}))
+    calls = tmp_path / 'calls'
+    release = tmp_path / 'release'
+    stub(
+        tmp_path,
+        'codex',
+        f"""
+import time, pathlib
+with open({str(calls)!r}, 'a') as f:
+    f.write('x')
+for _ in range(300):
+    if pathlib.Path({str(release)!r}).exists():
+        break
+    time.sleep(0.02)
+"""
+        + CODEX,
     )
-    agy = {**AGY, 'quota': {'gemini-weekly': {'remaining_fraction': 0.75, 'reset_in_seconds': 0}}}
-    assert run_main(monkeypatch, capsys, tmp_path, agy) == 'Hel c12% w25% cx w20%'
-    claude = {
-        'model': {'display_name': 'Opus 5.6'},
-        'rate_limits': {'five_hour': {'used_percentage': 9}, 'seven_day': {'used_percentage': 30}},
-    }
-    assert run_main(monkeypatch, capsys, tmp_path, claude) == 'O5.6 w30% cx w20% ag w25%'
-    assert run_main(monkeypatch, capsys, tmp_path, agy) == 'Hel c12% w25% cl w30% cx w20%'
-
-
-def test_a_window_past_its_reset_shows_zero(monkeypatch, capsys, tmp_path) -> None:
-    codex_log(
-        tmp_path, {'primary': {'used_percent': 80.0, 'window_minutes': 10080, 'resets_at': 1}}
+    stub(tmp_path, 'agy', USAGE)
+    with ThreadPoolExecutor(2) as pool:
+        assert list(pool.map(line, [{}, {}])) == ['', '']
+    wait_for(calls)
+    stamp = state / 'statusline-refresh'
+    os.utime(stamp, (1, 1))
+    assert line() == ''
+    assert stamp.stat().st_mtime == 1
+    stamp.touch()
+    release.touch()
+    wait_for(state / 'statusline-agy.json')
+    assert (
+        line({'rate_limits': {'seven_day': {'used_percentage': 9}}}) == 'w9% cx w43% ag w92% used'
     )
-    assert run_main(monkeypatch, capsys, tmp_path, {}) == 'cx w0%'
+    assert line(AGY).endswith(' cl w9% cx w43% used')
+    assert line().endswith('cx w43% ag w92% used')
+    assert line(AGY).endswith(' cl w9% cx w43% used')
+    assert calls.read_text() == 'x'
+    for tool, pct in [('agy', 92), ('codex', 43)]:
+        saved = json.loads((state / f'statusline-{tool}.json').read_text())
+        assert saved == {
+            'rate_limits': {'seven_day': {'used_percentage': pct, 'resets_at': 4102444800}}
+        }
+    os.utime(stamp, (1, 1))
+    (state / 'statusline-agy.json').unlink()
+    assert line() == 'cx w43% used'
+    wait_for(state / 'statusline-agy.json')
+    assert calls.read_text() == 'xx'
 
 
-def test_bad_peer_data_drops_only_that_field(monkeypatch, capsys, tmp_path) -> None:
-    (tmp_path / 'state').mkdir()
-    (tmp_path / 'state' / 'statusline-agy.json').write_text('{"rate_limits": {"seven_day": "x"}}')
-    codex_log(
-        tmp_path, {'limit_id': 'other', 'primary': {'used_percent': 99.0, 'window_minutes': 10080}}
+def test_failure_cannot_renew_expired_usage(tmp_path, state) -> None:
+    stub(tmp_path, 'codex', 'raise SystemExit(1)')
+    stub(tmp_path, 'agy', USAGE)
+    state.mkdir()
+    path = state / 'statusline-codex.json'
+    path.write_text('{"rate_limits":{"seven_day":{"used_percentage":70}}}')
+    os.utime(path, (1, 1))
+    assert line() == ''
+    wait_for(state / 'statusline-agy.json')
+    assert line() == 'ag w92% used'
+
+
+def test_signed_out_and_missing_tools_drop_saved_usage(tmp_path, state) -> None:
+    stub(tmp_path, 'codex', """print('{"id":2,"error":{"message":"Not signed in"}}')""")
+    state.mkdir()
+    for name in ['agy', 'codex']:
+        (state / f'statusline-{name}.json').write_text(
+            '{"rate_limits":{"seven_day":{"used_percentage":30}}}'
+        )
+    assert line() == 'cx w30% used'
+    for _ in range(150):
+        if not (state / 'statusline-codex.json').exists():
+            break
+        time.sleep(0.02)
+    assert line() == ''
+
+
+def test_past_reset_and_bad_peer_data(state, tmp_path) -> None:
+    stub(tmp_path, 'codex', CODEX)
+    stub(tmp_path, 'agy', USAGE)
+    state.mkdir()
+    (state / 'statusline-refresh').write_text('1')
+    (state / 'statusline-agy.json').write_text('{"rate_limits":{"seven_day":"x"}}')
+    (state / 'statusline-codex.json').write_text(
+        '{"rate_limits":{"seven_day":{"used_percentage":80,"resets_at":1}}}'
     )
-    claude = {
-        'model': {'display_name': 'Opus 5.6'},
-        'rate_limits': {'seven_day': {'used_percentage': 9}},
-    }
-    assert run_main(monkeypatch, capsys, tmp_path, claude) == 'O5.6 w9%'
-
-
-def test_agy_saves_its_gemini_pool_under_any_model(monkeypatch, capsys, tmp_path) -> None:
-    agy = agy_with('Claude Opus 5.5 (High)', 'high')
-    run_main(monkeypatch, capsys, tmp_path, agy)
-    saved = json.loads((tmp_path / 'state' / 'statusline-agy.json').read_text())
-    assert saved['rate_limits']['seven_day']['used_percentage'] == 60
-
-
-def test_a_payload_without_a_week_keeps_the_saved_week(monkeypatch, capsys, tmp_path) -> None:
-    """A startup or five-hour-only payload must not blank another tool's weekly field."""
-    agy = {**AGY, 'quota': {'gemini-weekly': {'remaining_fraction': 0.25, 'reset_in_seconds': 0}}}
-    run_main(monkeypatch, capsys, tmp_path, agy)
-    run_main(
-        monkeypatch, capsys, tmp_path, {**AGY, 'quota': {'gemini-5h': {'remaining_fraction': 0.5}}}
-    )
-    claude = {'rate_limits': {'seven_day': {'used_percentage': 9}}}
-    run_main(monkeypatch, capsys, tmp_path, claude)
-    run_main(monkeypatch, capsys, tmp_path, {'rate_limits': {'five_hour': {'used_percentage': 3}}})
-    assert run_main(monkeypatch, capsys, tmp_path, {}) == 'ag w75%'
-    no_week = {**AGY, 'quota': {}}
-    assert run_main(monkeypatch, capsys, tmp_path, no_week).endswith(' cl w9%')
-
-
-def test_codex_takes_only_the_week_window(monkeypatch, capsys, tmp_path) -> None:
-    week = {'used_percent': 20.0, 'window_minutes': 10080}
-    codex_log(
-        tmp_path, {'primary': week, 'secondary': {'used_percent': 80.0, 'window_minutes': 43200}}
-    )
-    assert run_main(monkeypatch, capsys, tmp_path, {}) == 'cx w20%'
+    assert line() == 'cx w0% used'
