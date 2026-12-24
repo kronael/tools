@@ -139,8 +139,9 @@ root missing no tag is deleted.
 - The tag holds no page and no record (`find
   <spool>/<tag> -name index.html` and `find <spool>/<tag> -maxdepth 2 -name
   summary.yml` print nothing; ALWAYS move one found there to the report root
-  first), and its report directory exists
-  (`ls <report root>/<tag>/summary.yml`).
+  first), and its report directory exists (`ls <report
+  root>/<tag>/summary.yml`, or `<report root>/retired/<tag>/summary.yml` for
+  a superseded report).
 - The commit that record names is on the remote project branch: after a fetch
   (WISDOM § Git), `git branch -r --contains <sha>` prints that branch. For a
   commit on no remote branch the command prints nothing and still exits 0.
@@ -160,7 +161,10 @@ A tag with no report directory, no page or record inside it and no experiment
 directory in any commit (`git log --all --oneline -1 -- <experiments
 dir>/<tag>` prints nothing) is a development run's output, which `ship`
 § Work record keeps out of the spool: ALWAYS delete it once no write touched
-it for 3 days (`find <spool>/<tag> -mtime -3 -print -quit` prints nothing).
+it for 3 days (`find <spool>/<tag> -mtime -3 -print -quit` prints nothing)
+and every file in it is output a command in the repo writes again. NEVER
+delete a tag holding a file no command makes — a download, a hand-placed
+input, an export: it fails this check and stays.
 Every other tag that fails a check stays. This rule is the owner's
 standing delete order for WISDOM § Shell: `find <spool>/<tag> -depth
 -delete`, one named dir at a time. ALWAYS sweep every tag in the spool, not
