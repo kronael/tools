@@ -1,17 +1,24 @@
 #!/usr/bin/env python3
+import fcntl
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import time
+from contextlib import suppress
 from datetime import datetime
 from datetime import timezone
 from pathlib import Path
+from threading import Timer
+
+from lib.state import state_dir
 
 EFFORT = {'low': 'l', 'medium': 'm', 'high': 'h', 'xhigh': 'x', 'max': 'M'}
 MODEL_CODES = {'Helium': 'He'}
-STATE_DIR = Path.home() / '.claude' / 'state'
-CODEX_SESSIONS = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex') / 'sessions'
+STATE_DIR = Path(state_dir())
+TIMEOUT = 10
 TAGS = {'claude': 'cl', 'codex': 'cx', 'agy': 'ag'}
 
 
@@ -48,13 +55,12 @@ def agy_label(model, effort):
     return f'{name}-{letter}' if letter else name
 
 
-def agy_window(quota, key):
-    bucket = quota.get(key) or {}
-    fraction = bucket.get('remaining_fraction')
+def agy_window(bucket):
+    fraction = (bucket or {}).get('remaining_fraction')
     if fraction is None:
         return None
     resets = None
-    if bucket.get('reset_in_seconds') and bucket.get('reset_time'):
+    if bucket.get('reset_in_seconds', True) and bucket.get('reset_time'):
         resets = datetime.fromisoformat(bucket['reset_time'].replace('Z', '+00:00')).timestamp()
     return {'used_percentage': round((1 - fraction) * 100, 6), 'resets_at': resets}
 
@@ -67,7 +73,7 @@ def from_agy(data):
     return {
         'label': agy_label(model, model.get('effort')),
         'context_window': data.get('context_window'),
-        'rate_limits': {'seven_day': agy_window(quota, f'{pool}-weekly')},
+        'rate_limits': {'seven_day': agy_window(quota.get(f'{pool}-weekly'))},
     }
 
 
@@ -83,104 +89,107 @@ def render(data):
     return ' '.join(p for p in parts if p)
 
 
-def own_limits(data):
-    """The rendering tool's name and its plan limits; agy's are its Gemini pool, whatever model runs."""
-    if data.get('product') == 'antigravity':
-        quota = data.get('quota') or {}
-        return 'agy', {'seven_day': agy_window(quota, 'gemini-weekly')}
-    return 'claude', {'seven_day': (data.get('rate_limits') or {}).get('seven_day')}
-
-
-def save(tool, limits):
-    """Keep the tool's limits for the other tools' lines; skip the write when nothing changed."""
-    limits = {k: v for k, v in limits.items() if v and v.get('used_percentage') is not None}
-    if not limits:
-        return
+def save(tool, week):
     path = STATE_DIR / f'statusline-{tool}.json'
-    text = json.dumps({'rate_limits': limits}, sort_keys=True)
-    try:
-        if path.is_file() and path.read_bytes() == text.encode():
-            return
-        STATE_DIR.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(f'{path.name}.{os.getpid()}')
-        tmp.write_text(text)
-        os.replace(tmp, path)
-    except OSError:
-        pass
+    if not week:
+        path.unlink(missing_ok=True)
+        return
+    pct = week['used_percentage']
+    resets = week.get('resets_at')
+    if not isinstance(pct, (int, float)) or not 0 <= pct <= 100:
+        return
+    if resets is not None and not isinstance(resets, (int, float)):
+        return
+    bucket = {'used_percentage': pct, 'resets_at': resets}
+    text = json.dumps({'rate_limits': {'seven_day': bucket}})
+    if tool == 'claude' and path.exists() and path.read_text() == text:
+        return
+    tmp = path.with_suffix(f'.{os.getpid()}')
+    tmp.write_text(text)
+    tmp.replace(path)
 
 
-def saved(tool):
-    try:
-        return (
-            json.loads((STATE_DIR / f'statusline-{tool}.json').read_text()).get('rate_limits') or {}
-        )
-    except (OSError, ValueError, AttributeError):
-        return {}
-
-
-def codex_limits():
-    """Codex has no status line command: read the last rate_limits record of its newest session log."""
-    for day in newest_days(CODEX_SESSIONS, 2):
-        logs = sorted(day.glob('rollout-*.jsonl'), key=mtime, reverse=True)
-        for log in logs[:3]:
-            try:
-                with log.open('rb') as f:
-                    f.seek(max(0, f.seek(0, 2) - 262144))
-                    lines = f.read().decode(errors='replace').splitlines()
-            except OSError:
-                continue
-            for line in reversed(lines):
-                if '"rate_limits"' not in line:
-                    continue
-                try:
-                    found = json.loads(line)['payload']['rate_limits']
-                except (ValueError, KeyError, TypeError):
-                    continue
-                if isinstance(found, dict) and found.get('limit_id') in (None, 'codex'):
-                    return codex_windows(found)
-    return {}
-
-
-def mtime(path):
-    try:
-        return path.stat().st_mtime
-    except OSError:
-        return 0
-
-
-def newest_days(root, count):
-    """The newest `count` YYYY/MM/DD directories, walking down from the newest year."""
-    days = []
-
-    def walk(path, depth):
+def run_codex():
+    client = {'name': 'statusline', 'version': '1'}
+    messages = [
+        {'id': 1, 'method': 'initialize', 'params': {'clientInfo': client}},
+        {'method': 'initialized'},
+        {'id': 2, 'method': 'account/rateLimits/read'},
+    ]
+    with subprocess.Popen(
+        ['codex', 'app-server'],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+    ) as proc:
+        timer = Timer(TIMEOUT, proc.kill)
+        timer.start()
         try:
-            names = sorted((n for n in os.listdir(path) if n.isdigit()), reverse=True)
-        except OSError:
+            for message in messages:
+                print(json.dumps(message), file=proc.stdin)
+            proc.stdin.flush()
+            for line in proc.stdout:
+                reply = json.loads(line)
+                if reply.get('id') == 2:
+                    limits = reply.get('result', {}).get('rateLimits') or {}
+                    for key in ('primary', 'secondary'):
+                        week = limits.get(key)
+                        if week and week.get('windowDurationMins') == 10080:
+                            return {
+                                'used_percentage': week['usedPercent'],
+                                'resets_at': week.get('resetsAt'),
+                            }
+                    return None
+        finally:
+            proc.kill()
+            timer.cancel()
+    if proc.returncode < 0:
+        raise TimeoutError
+    return None
+
+
+def run_agy():
+    result = subprocess.run(
+        ['agy', '-p', '/usage', '--output-format', 'json'],
+        check=False,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        timeout=TIMEOUT,
+    )
+    if result.returncode:
+        return None
+    data = json.loads(result.stdout)['command']['data']
+    for group in data['groups']:
+        for bucket in group['buckets']:
+            if bucket['id'] == 'gemini-weekly':
+                return agy_window(bucket)
+    return None
+
+
+def refresh(tool, read):
+    with suppress(
+        OSError, subprocess.TimeoutExpired, ValueError, TypeError, KeyError, AttributeError
+    ):
+        save(tool, read() if shutil.which(tool) else None)
+
+
+def start_refresh(now):
+    with (STATE_DIR / 'statusline-refresh').open('a+') as stamp:
+        fcntl.flock(stamp, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        stat = os.fstat(stamp.fileno())
+        if stat.st_size and now - stat.st_mtime < 300:
             return
-        for name in names:
-            if len(days) >= count:
-                return
-            if depth == 2:
-                days.append(path / name)
-            else:
-                walk(path / name, depth + 1)
-
-    walk(root, 0)
-    return days
-
-
-def codex_windows(found):
-    limits = {}
-    for bucket in (found.get('primary'), found.get('secondary')):
-        if not bucket or bucket.get('used_percent') is None:
-            continue
-        if bucket.get('window_minutes') != 7 * 24 * 60:
-            continue
-        limits['seven_day'] = {
-            'used_percentage': bucket['used_percent'],
-            'resets_at': bucket.get('resets_at'),
-        }
-    return limits
+        subprocess.Popen(
+            [sys.executable, sys.argv[0], '--refresh'],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            pass_fds=(stamp.fileno(),),
+            start_new_session=True,
+        )
+        stamp.truncate(0)
+        stamp.write('1')
 
 
 def brief(tool, limits, now):
@@ -194,34 +203,41 @@ def brief(tool, limits, now):
     return f'{TAGS[tool]} w{int(pct)}%'
 
 
-def peer(other, now):
-    """One other tool's field; its bad or missing data drops only this field."""
-    found = codex_limits() if other == 'codex' else saved(other)
+def peer(tool, now):
+    path = STATE_DIR / f'statusline-{tool}.json'
     try:
-        return brief(other, found, now)
-    except (AttributeError, TypeError, ValueError):
+        if tool != 'claude' and (not shutil.which(tool) or now - path.stat().st_mtime >= 3600):
+            return None
+        return brief(tool, json.loads(path.read_text())['rate_limits'], now)
+    except (OSError, AttributeError, KeyError, TypeError, ValueError):
         return None
-
-
-def others(tool, now):
-    return [b for t in TAGS if t != tool for b in [peer(t, now)] if b]
 
 
 def main():
     try:
         data = json.load(sys.stdin)
-    except (json.JSONDecodeError, ValueError):
+    except ValueError:
         data = {}
     data = data if isinstance(data, dict) else {}
-    line = render(data)
+    tool = 'agy' if data.get('product') == 'antigravity' else 'claude'
+    now = time.time()
+    parts = [render(data)]
+    parts.extend(peer(t, now) for t in TAGS if t != tool)
     try:
-        tool, limits = own_limits(data)
-        save(tool, limits)
-        extra = others(tool, time.time())
-    except Exception:
-        extra = []
-    print(' '.join(p for p in [line, *extra] if p))
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        week = (data.get('rate_limits') or {}).get('seven_day')
+        if tool == 'claude' and week and week.get('used_percentage') is not None:
+            save(tool, week)
+        start_refresh(now)
+    except (OSError, ValueError):
+        pass
+    line = ' '.join(p for p in parts if p)
+    print(line + ' used' if '%' in line else line)
 
 
 if __name__ == '__main__':
-    main()
+    if sys.argv[1:] == ['--refresh']:
+        refresh('codex', run_codex)
+        refresh('agy', run_agy)
+    else:
+        main()
