@@ -3,7 +3,7 @@ name: Test — qemubox
 
 on:
     push:
-        paths: [qemubox/**]
+        paths: [qemubox/**, dispatch/**, .dockerignore]
     pull_request:
         branches: [master]
 
