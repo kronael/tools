@@ -168,6 +168,11 @@ At boot the launcher writes `/etc/claude-code/CLAUDE.md` in the guest.
 Claude Code reads the sandbox, shared mount and disk lifetime details there.
 Every session gets `CLAUDE_SANDBOX=qemubox`.
 
+The image installs every tool of this repo that has a Makefile, except `qemubox` itself:
+the guest has no `/dev/kvm`. `agents` runs `claude agents` in any shell. A box keeps the image
+it was created from; after `qemubox build-base`, `qemubox rm <name>` and a new launch pick up
+the new one.
+
 Docker runs inside the VM and can still be starting when the first session
 opens ([Lifecycle](#lifecycle)). Images and containers
 use direct ext4 directories on the guest disk. Container networking

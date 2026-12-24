@@ -47,6 +47,19 @@ agents_wrapper_test() {
 }
 regression "guest agents wrapper defers its flags to the claude wrapper" agents_wrapper_test
 
+tools_test() {
+    local makefile tool
+    for makefile in "$here"/../*/Makefile
+    do
+        tool=$(basename "$(dirname "$makefile")")
+        grep -q '^install:' "$makefile" && [ "$tool" != qemubox ] || continue
+        echo "checking $tool"
+        grep -qxF "COPY $tool/ /tmp/tools/$tool/" "$here/Dockerfile"
+        grep -qE "^!$tool/" "$here/../.dockerignore"
+    done
+}
+regression "guest image installs every Makefile tool except qemubox" tools_test
+
 docker_cli_test() {
     grep -qw docker-cli "$here/Dockerfile"
 }

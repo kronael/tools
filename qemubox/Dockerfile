@@ -28,7 +28,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   libx11-6 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxrandr2 \
   libgbm1 libpango-1.0-0 libcairo2 libasound2t64 \
   libfontconfig1 libfreetype6 fonts-liberation fonts-freefont-ttf \
-  graphviz ffmpeg texlive-latex-base texlive-latex-recommended texlive-latex-extra dvisvgm \
+  glow graphviz ffmpeg texlive-latex-base texlive-latex-recommended texlive-latex-extra dvisvgm \
   libcairo2-dev libpango1.0-dev openssh-server e2fsprogs tini busybox-static \
   && apt-get clean && rm -f /var/lib/apt/lists/*_* \
   && rm -f /usr/sbin/policy-rc.d /etc/apt/apt.conf.d/docker-* \
@@ -175,13 +175,20 @@ RUN echo "agents cachebust: $AGENTS_CACHEBUST" \
   && test -x /usr/local/bin/agy \
   && cd "$BUN_INSTALL/install/global" && bun pm cache rm
 
-COPY udfix/ /tmp/udfix/
-RUN CGO_ENABLED=0 make -C /tmp/udfix install PREFIX=/usr/local/bin \
-  && find /tmp/udfix -delete && go clean -cache -modcache
-
-COPY ship/ /tmp/ship/
-RUN uv tool install /tmp/ship \
-  && find /tmp/ship -delete && uv cache clean
+COPY bhctl/ /tmp/tools/bhctl/
+COPY diskclean/ /tmp/tools/diskclean/
+COPY gloww/ /tmp/tools/gloww/
+COPY kvs/ /tmp/tools/kvs/
+COPY llm-server/ /tmp/tools/llm-server/
+COPY rig/ /tmp/tools/rig/
+COPY ship/ /tmp/tools/ship/
+COPY socksium/ /tmp/tools/socksium/
+COPY speclint/ /tmp/tools/speclint/
+COPY udfix/ /tmp/tools/udfix/
+RUN for tool in /tmp/tools/*/; do \
+      CGO_ENABLED=0 make -C "$tool" install PREFIX=/usr/local/bin || exit; \
+    done \
+  && find /tmp/tools -delete && go clean -cache -modcache && uv cache clean
 
 RUN printf '%s\n' \
     'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' \
