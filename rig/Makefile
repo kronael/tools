@@ -1,19 +1,21 @@
+PREFIX ?= $(HOME)/.local/bin
+
 .PHONY: install clean demo test check
 
 install:
-	mkdir -p ~/.local/bin
-	install -m 755 rig ~/.local/bin/rig
-	~/.local/bin/rig install
+	mkdir -p $(PREFIX)
+	install -m 755 rig $(PREFIX)/rig
+	$(PREFIX)/rig install
 	# clean old gt symlinks
-	rm -f ~/.local/bin/gt ~/.local/bin/gto
-	rm -f ~/.local/bin/gtp ~/.local/bin/gtr
-	rm -f ~/.local/bin/gt-checkout ~/.local/bin/gt-push ~/.local/bin/gt-rebase
-	rm -f ~/.local/bin/gb ~/.local/bin/gpo ~/.local/bin/gtb ~/.local/bin/gt-branch
+	rm -f $(PREFIX)/gt $(PREFIX)/gto
+	rm -f $(PREFIX)/gtp $(PREFIX)/gtr
+	rm -f $(PREFIX)/gt-checkout $(PREFIX)/gt-push $(PREFIX)/gt-rebase
+	rm -f $(PREFIX)/gb $(PREFIX)/gpo $(PREFIX)/gtb $(PREFIX)/gt-branch
 	rm -f ~/bin/gt ~/bin/gco ~/bin/gto ~/bin/gtp ~/bin/gtr
 
 clean:
-	test ! -d ~/.local/bin || find ~/.local/bin -maxdepth 1 -type l \( -lname rig -o -lname ~/.local/bin/rig \) -delete
-	rm -f ~/.local/bin/rig
+	test ! -d $(PREFIX) || find $(PREFIX) -maxdepth 1 -type l \( -lname rig -o -lname $(PREFIX)/rig \) -delete
+	rm -f $(PREFIX)/rig
 
 test: check
 	bash test.sh

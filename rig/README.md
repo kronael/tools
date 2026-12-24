@@ -90,7 +90,7 @@ cd rig
 make install
 ```
 
-Installs `rig` + all symlinks to `~/.local/bin/`.
+Installs `rig` + all symlinks to `~/.local/bin/`; `PREFIX=<dir>` picks another directory.
 
 ## Usage
 
