@@ -10,7 +10,10 @@ is how the once-per-session nudges ended up firing once per directory.
 KRONAEL_HOOK_STATE overrides the root so tests stay out of the real one.
 """
 
+import fcntl
 import os
+from contextlib import ExitStack
+from contextlib import contextmanager
 
 DEFAULT_DIR = '~/.claude/state'
 
@@ -28,6 +31,21 @@ def session_state(name, session_id):
         return None
     safe = str(session_id or 'default').replace('/', '_').replace('\\', '_')
     return os.path.join(root, f'{name}-{safe}')
+
+
+@contextmanager
+def locked_away_stamp(session_id, *, create=False):
+    path = session_state('away', session_id)
+    if path is None:
+        yield None
+        return
+    with ExitStack() as stack:
+        try:
+            stamp = stack.enter_context(open(path, 'a' if create else 'r+'))
+            fcntl.flock(stamp, fcntl.LOCK_EX)
+        except OSError:
+            path = None
+        yield path
 
 
 def read_start(path):

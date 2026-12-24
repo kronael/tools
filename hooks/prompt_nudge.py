@@ -10,6 +10,7 @@ from caveman import SCREENS
 from caveman import caveman_selected
 from caveman import screen
 from lib.state import hook_event
+from lib.state import locked_away_stamp
 from lib.state import session_state
 from lib.state import write_start
 
@@ -191,9 +192,9 @@ def minutes_since_prompt(session_id):
 
 def reset_away_blocks(session_id):
     """Stamp the user's prompt time, which stop.py measures absence from."""
-    path = session_state('away', session_id)
-    if path is not None:
-        write_start(path, time.time(), 0)
+    with locked_away_stamp(session_id, create=True) as path:
+        if path is not None:
+            write_start(path, time.time(), 0)
 
 
 def is_routed(prompt, matched):
@@ -232,7 +233,7 @@ def main():
         sys.exit(0)
 
     session_id = data.get('session_id')
-    if not prompt.lstrip().startswith(UNTYPED_PREFIXES):
+    if not (prompt.lstrip().startswith(UNTYPED_PREFIXES) or RESUMED_SESSION.match(prompt)):
         reset_away_blocks(session_id)
 
     if data.get('harness'):

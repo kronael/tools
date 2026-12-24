@@ -18,8 +18,8 @@ from datetime import timedelta
 from datetime import timezone
 
 from lib.state import hook_event
+from lib.state import locked_away_stamp
 from lib.state import read_start
-from lib.state import session_state
 from lib.state import write_start
 
 NUDGE_INTERVAL = 600
@@ -212,7 +212,7 @@ def open_tasks(session_id):
                 task = json.load(f)
         except (OSError, ValueError):
             continue
-        if task.get('status') in ('pending', 'in_progress'):
+        if isinstance(task, dict) and task.get('status') in ('pending', 'in_progress'):
             subjects.append(task.get('subject', ''))
     return subjects
 
@@ -222,15 +222,15 @@ def add_away_block(session_id, now):
 
     None too when the count cannot be stored, so the cap always holds.
     """
-    path = session_state('away', session_id)
-    if path is None:
-        return None
-    prompted, blocks = read_start(path)
-    if prompted is None or now.timestamp() - prompted < AWAY_AFTER or blocks >= AWAY_BLOCKS:
-        return None
-    tasks = open_tasks(session_id)
-    if not tasks or not write_start(path, prompted, blocks + 1):
-        return None
+    with locked_away_stamp(session_id) as path:
+        if path is None:
+            return None
+        prompted, blocks = read_start(path)
+        if prompted is None or now.timestamp() - prompted < AWAY_AFTER or blocks >= AWAY_BLOCKS:
+            return None
+        tasks = open_tasks(session_id)
+        if not tasks or not write_start(path, prompted, blocks + 1):
+            return None
     minutes = int((now.timestamp() - prompted) // 60)
     return AWAY_NUDGE.format(minutes=minutes, tasks='\n'.join(f'- {t}' for t in tasks))
 

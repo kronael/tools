@@ -3,12 +3,17 @@ import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from datetime import datetime
 from datetime import timedelta
 from datetime import timezone
 from pathlib import Path
+from threading import Barrier
+from threading import BrokenBarrierError
 
 import pytest
+import stop
 from stop import AWAY_AFTER
 from stop import NUDGE_INTERVAL
 from stop import emit
@@ -471,6 +476,28 @@ def test_away_blocks_twice_per_prompt_while_the_stop_hook_is_active(tmp_path, ho
     assert run_hook(tmp_path) is None
 
 
+def test_concurrent_stops_share_the_last_block(tmp_path, home, monkeypatch) -> None:
+    write_tasks(home, 'pending')
+    send_prompt(tmp_path)
+    age_prompt(home, AWAY_AFTER)
+    assert is_away_block(run_hook(tmp_path))
+    monkeypatch.setenv('HOME', str(home))
+    monkeypatch.delenv('KRONAEL_HOOK_STATE', raising=False)
+    barrier = Barrier(2, timeout=1)
+    open_tasks = stop.open_tasks
+
+    def concurrent_tasks(session_id):
+        with suppress(BrokenBarrierError):
+            barrier.wait()
+        return open_tasks(session_id)
+
+    monkeypatch.setattr(stop, 'open_tasks', concurrent_tasks)
+    now = datetime.now(timezone.utc)
+    with ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(stop.add_away_block, ['s1'] * 2, [now] * 2))
+    assert sum(map(bool, results)) == 1
+
+
 def test_prompt_resets_the_away_blocks(tmp_path, home) -> None:
     write_tasks(home, 'pending')
     send_prompt(tmp_path)
@@ -494,17 +521,18 @@ def test_prompt_resets_the_away_blocks(tmp_path, home) -> None:
         '<agent-message from="a1">\ndone\n</agent-message>',
         '<cross-session-message from="uds:/s">\nhi\n</cross-session-message>',
         'Another Claude session sent a message:\nhi',
+        'This session is being continued from a previous conversation that ran out of context.',
     ],
 )
 def test_a_turn_nobody_typed_does_not_reset_the_away_blocks(tmp_path, home, prompt) -> None:
     write_tasks(home, 'pending')
     send_prompt(tmp_path)
     age_prompt(home, AWAY_AFTER)
-    run_hook(tmp_path)
-    run_hook(tmp_path)
+    assert is_away_block(run_hook(tmp_path))
 
     send_prompt(tmp_path, prompt)
 
+    assert is_away_block(run_hook(tmp_path))
     assert run_hook(tmp_path) is None
 
 
@@ -551,6 +579,14 @@ def test_away_block_needs_a_task_dir(tmp_path, home) -> None:
     age_prompt(home, AWAY_AFTER)
 
     assert run_hook(tmp_path) is None
+
+
+def test_non_object_task_does_not_hide_pending_task(tmp_path, home) -> None:
+    write_tasks(home, 'pending')
+    (home / '.claude' / 'tasks' / 's1' / '0.json').write_text('null')
+    send_prompt(tmp_path)
+    age_prompt(home, AWAY_AFTER)
+    assert is_away_block(run_hook(tmp_path))
 
 
 def test_completed_tasks_never_block_nor_spend_the_cap(tmp_path, home) -> None:

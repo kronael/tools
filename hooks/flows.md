@@ -38,8 +38,9 @@ and Claude to use different lifecycle wiring.
 ## prompt_nudge.py (UserPromptSubmit + SubagentStart)
 
 **State:** on a typed prompt, `away-{session_id}` in `~/.claude/state` takes
-`<now> 0` for [stop.py](#stoppy-stop). A prompt opening with a task
-notification or another agent's or session's message leaves it alone.
+`<now> 0` for [stop.py](#stoppy-stop). Task notifications, messages from
+other agents or sessions and automatic session summaries leave it alone.
+Both hooks lock the stamp for the full reset or count update.
 
 **Input:** JSON with `prompt` field; on `SubagentStart`, `agent_type` and the
 parent's `session_id` instead.
