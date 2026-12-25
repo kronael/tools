@@ -1,7 +1,7 @@
 ---
 name: ui
 description: "Design and build the interface of any app — its journeys, screens, visual elements, one shared style, help and manual — on the web, a phone, the desktop or a terminal. NOT for a landing page or mockup (use create), a findings-only audit (use eval design) or a before-and-after fix loop (use visual)."
-when_to_use: "UI/UX, build an app's interface, build a web app, change a web UI, design the screens, what a complete app needs, user journeys, dashboard layout, list and detail page, design the menu, which visual element to use, visual language, visual taxonomy, design system of an app, too many colours, too many badges, minimal UI, declutter this screen, simplify the interface, status colours, icons, help marks, in-app manual, user guide for an app, dashboard on a phone, responsive layout, dark mode, light mode, semantic styles, Tailwind 4, terminal UI layout, SCREENS.md, FLOWS.md, JOURNEYS.md, VISUALS.md, app DESIGN.md"
+when_to_use: "UI/UX, build an app's interface, build a web app, change a web UI, design the screens, what a complete app needs, user stories, user journeys, dashboard layout, list and detail page, design the menu, which visual element to use, visual language, visual taxonomy, design system of an app, too many colours, too many badges, minimal UI, declutter this screen, simplify the interface, status colours, icons, help marks, in-app manual, user guide for an app, dashboard on a phone, responsive layout, dark mode, light mode, semantic styles, Tailwind 4, terminal UI layout, SCREENS.md, FLOWS.md, JOURNEYS.md, VISUALS.md, app DESIGN.md"
 ---
 
 # UI — the least interface that finishes the task
@@ -47,7 +47,13 @@ task needs stays out, and `SCREENS.md` says so in one line.
 - ALWAYS check the current routes, shared components, styles and browser tests
   against the app's documents. For a new task, ALWAYS map the steps from
   the user's starting point to the result, including handoffs and recovery.
-- ALWAYS derive the views and actions from those steps. A tab or dialog can
+- ALWAYS write a story for each thing a user comes to do, in every app with an
+  interface: who, what they want, why, and how they see that it is done. "The
+  person on duty wants to see which backups failed, to fix them before night. Done:
+  the list says that none needs work." ALWAYS link it to its screens and to the test
+  that proves it. A story with no screen is a gap. ALWAYS ask the owner about a screen with
+  no story.
+- ALWAYS derive the views and actions from the steps of the journeys. A tab or dialog can
   change what the user can do without changing the route. ALWAYS account
   for each such state on its screen.
 - ALWAYS keep proposals in the project's design spec. When shipping, ALWAYS
@@ -57,7 +63,7 @@ task needs stays out, and `SCREENS.md` says so in one line.
 
 | Where to look | What belongs there |
 |---|---|
-| `FLOWS.md` or the existing `JOURNEYS.md` | Role, goal, starting state, actions through named screens, branches, recovery and observable result. |
+| `FLOWS.md` or the existing `JOURNEYS.md` | The stories, each at the head of its journey: starting state, actions through named screens, branches, recovery and observable result. |
 | `SCREENS.md` | View, route or entry action, visible information, controls and their destinations, data states and phone layout. For a table: each column's source, unit and sort key, the default order, and what hides a row. For a status: each threshold with its label and colour role. |
 | `DESIGN.md` or the existing `VISUALS.md` | Shared shell, components, interaction states and visual roles, with a link to the stylesheet that defines them. Each entry says what the element is, the one rule for its use and the file that holds it. |
 | The manual, a page of the app | What the user reads: `manual.md`. |
@@ -73,6 +79,7 @@ screen owns the retry state. The shared design defines the confirmation
 control. The browser test checks that a failed save leaves the request
 pending. After a successful retry and reload, the row leaves the pending list.
 
+[User stories](https://www.gov.uk/service-manual/agile-delivery/writing-user-stories) ·
 [Mapping a task](https://www.gov.uk/service-manual/design/map-a-users-whole-problem) ·
 [Grouping journeys](https://www.gov.uk/service-manual/user-research/creating-an-experience-map)
 
@@ -165,8 +172,8 @@ pending. After a successful retry and reload, the row leaves the pending list.
 
 ## Verification
 
-- For implemented journeys, ALWAYS connect each one to an end-to-end test by name
-  or link.
+- For each implemented story and its journey, ALWAYS name or link the end-to-end
+  test that proves the "done" line.
   ALWAYS exercise the real controls and assert the visible result, including
   recovery where specified. ALWAYS use `../software/testing.md` § Kinds for test boundaries.
 - ALWAYS test the manual against the app: every help link reaches an existing
