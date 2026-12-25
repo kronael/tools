@@ -67,7 +67,8 @@ of context, dispatched exactly like the others.
 
 **The commit range.** Subjects, trailers, authorship, branch state, worktrees.
 Settled in main context at step 11, never delegated — a sub cannot fix what it
-already committed.
+already committed. How the range reads to an approver is a lens, not this
+context: `reviewability.md`, which a read-only worker runs.
 
 ## Deriving one for an unfamiliar project
 

@@ -169,8 +169,9 @@ They compose: a Rust CLI loads `rs` + `software` → `cli.md`.
 or a PR's comments); it supersedes the built-in `/code-review` for local work.
 `improve` for a targeted fix; `refine` for the finalizing pass — read-only
 subagents per context of the change, and every claim it makes re-derived
-against the tree; `visual` for UI; `software` (`testing.md`) for test
-patterns; `bugs` for the record-don't-fix queue.
+against the tree, or on request one audit per lens (feature implementation,
+minimality, code structure, reviewability); `visual` for UI; `software`
+(`testing.md`) for test patterns; `bugs` for the record-don't-fix queue.
 
 **output** — `commit`, `pr-draft`, `release`, `gh-comment`, `gh-issue`. Use once work is verified.
 
