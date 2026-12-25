@@ -223,7 +223,7 @@ your diff against every `##` heading here before calling an edit done.
   it and bolt on counters and collectors to recover the drops: more code, less
   reported.
 - NEVER improve beyond what the task asks — no drive-by cleanup, rename or
-  feature in the same change; park it (`next`, `bugs`).
+  feature in the same change; park it (`next`, `issues`).
 - ALWAYS retry inside a job or request only a failure that returns fast —
   refused or reset connection, a cut body, a rate-limit answer — on short
   delays (1, 1, 2, 5 s) under one deadline per call. NEVER retry a timeout

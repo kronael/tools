@@ -31,7 +31,7 @@ work for the owner.
 
 For a failing gate, capture its error and classify it: caused by this
 change, a baseline defect, a transient external failure, or an owner choice.
-Repair the change's defects. Record adjacent defects with `bugs`, and use
+Repair the change's defects. Record adjacent defects with `issues`, and use
 `intake.md` when their repair becomes a requirement outside the brief.
 
 ALWAYS spend a repair attempt on a changed hypothesis or implementation,

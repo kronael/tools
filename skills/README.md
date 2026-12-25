@@ -58,7 +58,7 @@ Macros for instructions you'd otherwise type out every time:
 - **next**: "park a discovered bug/TODO for later without stopping current work"
 - **ans**: "answer-only read-only mode — explain, never edit code or run shell"
 - **continue**: "resume every interrupted/paused task; if none, confirm the session is clean, suggest /recall-memories, and present where to go next"
-- **bugs sweep**: "dispatch a background audit for one bug category across the whole repo, filing each hit in BUGS.md"
+- **issues sweep**: "dispatch a background audit for one bug category across the whole repo, filing each hit in BUGS.md"
 
 ## Discovery nudging (hooks, not skills)
 
@@ -86,7 +86,7 @@ the authoritative entry. The categories:
   transcript/audio/video via `yt-dlp`) is adapted from
   [steipete/agent-scripts](https://github.com/steipete/agent-scripts).
 - **Workflow** (e.g. `solve`, `commit`, `diary`, `refine`, `review`, `ship`,
-  `release`, `specs`, `grill-me`, `merge`, `squash`, `bugs`, `recall-memories`,
+  `release`, `specs`, `grill-me`, `merge`, `squash`, `issues`, `recall-memories`,
   `wisdom`) — triage, design decisions, multi-pass refinement, git flow,
   memory, scaffolding, codifying public best practice.
 - **Delegation** (`dispatch`, `claude`, `codex`, `agy`, `pi`) — `dispatch` owns task
@@ -145,7 +145,8 @@ Side-channels (escalation, communication) fire at any stage.
                │                        └─────────────────────┘
 ┌─ quality ────▼──────────────┐
 │ review improve              │
-│ refine visual software bugs │
+│ refine visual software      │
+│ issues                      │
 └──────────────┬──────────────┘
                │
 ┌─ output ─────▼──────────────┐         ┌─ communication ─────┐
@@ -171,7 +172,7 @@ or a PR's comments); it supersedes the built-in `/code-review` for local work.
 subagents per context of the change, and every claim it makes re-derived
 against the tree, or on request one audit per lens (feature implementation,
 minimality, code structure, reviewability); `visual` for UI; `software`
-(`testing.md`) for test patterns; `bugs` for the record-don't-fix queue.
+(`testing.md`) for test patterns; `issues` for the record-don't-fix queue, and its board page.
 
 **output** — `commit`, `pr-draft`, `release`, `gh-comment`, `gh-issue`. Use once work is verified.
 

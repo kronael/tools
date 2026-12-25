@@ -26,5 +26,5 @@ rules), NEVER instead of it.
 
 - ALWAYS read the doc set once per reader type, each working as that reader
   would: newcomer, evaluator, one integrator per SDK language, auditor. A
-  product bug a reader hits goes to `BUGS.md` (`bugs` skill), NEVER into a
+  product bug a reader hits goes to `BUGS.md` (`issues` skill), NEVER into a
   doc fix that writes around it.
