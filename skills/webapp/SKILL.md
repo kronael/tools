@@ -182,6 +182,7 @@ pending. After a successful retry and reload, the row leaves the pending list.
 - ALWAYS test the manual against the app: every help link reaches an existing
   section, every sign has its meaning there, and a feature that is off leaves no
   text.
+- ALWAYS run `visuals.md` § The removal pass before calling a screen done.
 - ALWAYS check the rendered route with representative data on phone and
   desktop. ALWAYS use `../eval/design/web.md` for checks and evidence in each
   supported theme. For fixes and replay, ALWAYS use `visual`.

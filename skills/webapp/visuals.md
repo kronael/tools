@@ -8,7 +8,7 @@ and deletes one only when the owner agrees.
 ## Decide in this order
 
 1. **Question.** Write the one question the screen answers. For each value and
-   control, name the decision it serves. No decision: it leaves the screen.
+   control, name the decision it serves. With no decision it moves to the detail.
 2. **Order.** Put the answer first, then the action, then what explains them.
 3. **Group.** Put related things close together and leave space around the group.
 4. **Element.** Pick the element from § The closed set by its job. Search the code
@@ -61,6 +61,8 @@ app. An app needs only some of them, and its `DESIGN.md` lists which.
 | Data | main value, without a box | the answer, once per view; on a dashboard a row of at most four | the values explain the answer: a list |
 | | label and value list | the facts of one record | several records: a table |
 | | table | records compared by column | a record is mostly text: stacked rows |
+| | stacked rows, no bubble or box | messages, news, notes: author, time, text | the fields compare: a table |
+| | image tile with its caption | records that are pictures | the picture only decorates: nothing |
 | | bar | a share of a limit, compared across rows | one share: "19 of 40" |
 | | sparkline | a direction, in a row | the user reads values: a chart |
 | | chart | a change or a shape, in the detail | two numbers say it |
@@ -68,7 +70,8 @@ app. An app needs only some of them, and its `DESIGN.md` lists which.
 | | message beside the control | the result of an action | the page is gone by then: a banner |
 | | banner | one state of the whole view | it concerns one record: its row |
 | | count or dot on a destination | something waits there | nothing waits: nothing |
-| Action | primary button | the main action, once per view | a second action: quiet button |
+| Action | navigation, text links with the current one underlined | the main destinations | a choice inside a page: tabs |
+| | primary button | the main action, once per view | a second action: quiet button |
 | | quiet button | other actions | it only opens a page: link |
 | | link | going somewhere | it changes data: button |
 | | choice, all options visible | two to five options | more options: select |
@@ -113,6 +116,7 @@ app. An app needs only some of them, and its `DESIGN.md` lists which.
 - **Colour.** Main ink, muted ink, one accent and up to three status roles: good,
   warning, bad. The accent marks the primary action, links, focus and the current
   place. NEVER use it for a state. One colour has one meaning in the whole app.
+  A what-if mode may add one role of its own.
   A chart takes its series colours from its own roles, NEVER from the status roles.
 - **Signs.** A word is the default. An icon stands without its word only in a dense
   list where it repeats, and then it has an accessible name, the word on the
@@ -129,7 +133,7 @@ app. An app needs only some of them, and its `DESIGN.md` lists which.
   ends by itself and moves nothing the user reads. ALWAYS follow
   `prefers-reduced-motion`. NEVER a pulse on a state that stays.
 
-A new app starts within these limits: 6 text sizes, 2 radii and the full circle,
+A new app starts within these limits: 6 text sizes, 1 radius and the full circle,
 1 shadow for overlays, 12 colour roles, 1 icon set. They are house limits.
 In an app past them, ALWAYS lower the count with each change and NEVER raise it.
 
