@@ -2,10 +2,9 @@
 
 ## Evidence
 
-1. ALWAYS inventory the pages, roles and entry paths in scope. Read the
-   shared theme and representative sibling templates, then identify each
-   page's primary task and actual actions. ALWAYS apply `writing/page.md`
-   § App pages.
+1. ALWAYS read the app's screen, journey and design contracts as defined in
+   `../../software/web-app.md`. Inventory the pages, roles and entry paths
+   in scope. Compare the contracts with the shared theme and rendered actions.
 2. ALWAYS use `browse` to exercise a local or test instance with representative
    data and authorized test accounts. Include long realistic strings and full
    rows. ALWAYS use disposable data for actions that change state.
@@ -51,8 +50,10 @@ blocked with the observed result. Use N/A only for an absent feature.
 
 | Page or behavior | Act | Assert |
 |---|---|---|
-| Dashboard | Open a section from the rail. Filter or sort. Open an item, then use Back and reload. | Title, current navigation and URL agree. The rows and counts match the fixture. The documented URL state survives Back and reload. |
-| Dashboard refresh or write | Trigger refresh with populated, empty and failed responses. Submit a permitted write against disposable data, then reload. | Status and freshness match each response. The updated row is correct and the write occurs once. A failed write offers a next action and preserves relevant input. |
+| Primary navigation | Reach the same destination by keyboard and touch. If links collapse, open and dismiss the list. Open a shared URL directly, reload, then navigate Back and Forward after a selection. | Check the destination, focus, current page and restored context against `../../software/web-app.md` § Navigation. A failed view still offers a way out. |
+| Theme | For each explicit choice, reload against the opposite device mode and capture the first visible frame. Return to System if offered. Change the device preference in each supported mode. | Check for a flash of the wrong theme. Compare text, surfaces, focus, charts and native controls with `../../software/web-app.md` § Semantic themes. |
+| Dashboard | Filter or sort, open an item and inspect its measures and help on a phone. | Rows, counts, units and periods match the fixture. The action and help work without hover. |
+| Dashboard refresh or write | Refresh with populated, empty and failed responses. On disposable data, induce a failed save, retry when safe and reload. | Status and freshness match each response. The updated row is correct and the write occurs once. A failed write offers a next action and preserves relevant input. |
 | Chat sessions and threads | Open a session and reply in a thread. Hold the pending reply in the fixture, switch sessions, release the reply, then return and reload. | The active session and reply target are visible. History and drafts follow the documented scope. The unrelated session shows no reply and the originating thread shows it exactly once. |
 | Chat send or stream | Send a message. Read older messages during the reply. Try stop if offered. Induce a failure in the test fixture, then use the offered retry or reconnect. | Pending, streaming and terminal states are distinguishable. Reading older messages keeps its position and offers a way to jump to the latest. The final, stopped or failed result is explicit. Recovery creates no duplicate message or reply. New status is available to assistive technology without stealing focus. |
 | Sign-in and onboarding | Follow the supported entry path. Submit invalid input, follow the error to the field, correct it and submit valid input. Try paste or autofill on applicable sign-in fields. Navigate back within a multi-step flow. | The error names the field and the correction. The page retains valid data as allowed and keeps secrets out of the replay record. Success lands on the expected page. The next step uses information already supplied where WCAG 3.3.7 applies. |

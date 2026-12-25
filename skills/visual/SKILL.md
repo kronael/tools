@@ -7,9 +7,10 @@ user-invocable: true
 
 # Visual — refine rendered UI
 
-ALWAYS read `render.md` before editing. For a page or diagram, ALWAYS read
-`writing/page.md`. For a web UI, ALWAYS use the evidence and play-test
-contract in `eval/design/web.md`.
+ALWAYS read `render.md` before editing. For an explanatory page or diagram,
+ALWAYS read `../writing/page.md`. For a working web app, ALWAYS read
+`../software/web-app.md` for the app contracts and `../eval/design/web.md`
+for evidence and play tests.
 
 ## Where it runs
 

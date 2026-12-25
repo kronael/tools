@@ -4,5 +4,6 @@
 
 Find fixed findings whose paired captures or DOM observations no longer match
 the route, role, fixture or viewport in `SKILL.md` § Before and after.
-Find user journeys closed on a successful click without the outcome assertion
-in `eval/design/web.md` § Play-test checklist.
+Find changed journeys whose documented outcomes lack an assertion in the
+replay. Use `../software/web-app.md` to identify the journey contract and
+`../eval/design/web.md` § Play-test checklist to check the evidence.

@@ -1,7 +1,7 @@
 ---
 name: create
 description: Router for creative artifact generation — CVs, web pages, explainers, videos, generative art, diagrams. NOT for code (use language skills), box diagrams in docs (use diagrams) or de-AI-ing prose (use humanize).
-when_to_use: "interactive explainer, narrated explainer, 3b1b, meme, promo loop, CV, resume, logo, favicon, landing page, HTML mockup, deck, reveal.js, wireframe, design tokens, DESIGN.md, video script, shorts/reel, render video to MP4/GIF, Remotion, Manim, p5.js, generative art, shaders, ASCII art, figlet, audio visualizer, Excalidraw, architecture diagram, flowchart, SVG infra diagram, social image, form audit, layout lint"
+when_to_use: "interactive explainer, narrated explainer, 3b1b, meme, promo loop, CV, resume, logo, favicon, landing page, HTML mockup, deck, reveal.js, wireframe, Google DESIGN.md, token export, video script, shorts/reel, render video to MP4/GIF, Remotion, Manim, p5.js, generative art, shaders, ASCII art, figlet, audio visualizer, Excalidraw, architecture diagram, flowchart, SVG infra diagram, social image, form audit, layout lint"
 user-invocable: true
 ---
 
@@ -20,7 +20,7 @@ the subtree files it references (`<mode>/<slug>/references/...`, `scripts/`,
 | landing page, deck, HTML prototype, from-scratch design with taste | `web.md` § Claude Design |
 | reveal.js slides / code talk from a feature-work doc for a knowledge session | `web/code-presentation.md` |
 | throwaway mockups — 2-3 design variants to compare before building | `web.md` § Sketch |
-| DESIGN.md file, design tokens, token spec, WCAG/Tailwind/DTCG export | `web/design-md.md` |
+| Google's DESIGN.md token spec, format validation, WCAG/Tailwind/DTCG export | `web/design-md.md` |
 | "look like Stripe/Linear/Vercel/Notion/..." — 54 real design systems | `web/popular-web-designs.md` |
 | video script: shorts, reels, TikTok, X video, voiceover (45-75s) | `video.md` |
 | render a script to MP4 — Remotion, Motion Canvas, Bevy, swarm, shaders | `video/render.md` |
@@ -36,6 +36,8 @@ the subtree files it references (`<mode>/<slug>/references/...`, `scripts/`,
 | dark-themed SVG architecture/cloud/infra diagram as HTML | `diagram/architecture-diagram.md` |
 | explore a creative space: 4 independent versions per stage, select, iterate | `divergence.md` |
 | form audit of a finished page: measurable layout, type, contrast and figure checks, headless at two widths | `form.md` |
+
+For a working product UI, ALWAYS use `../software/web-app.md`.
 
 ## Principle
 

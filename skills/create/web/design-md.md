@@ -13,6 +13,9 @@ metadata:
 
 # DESIGN.md Skill
 
+For the design contract of a working app and its runtime theme, ALWAYS use
+`../../software/web-app.md`.
+
 DESIGN.md is Google's open spec (Apache-2.0, `google-labs-code/design.md`) for
 describing a visual identity to coding agents. One file combines:
 
@@ -25,9 +28,9 @@ diffs versions for regressions, and exports to Tailwind or W3C DTCG JSON.
 
 ## When to use this skill
 
-- User asks for a DESIGN.md file, design tokens, or a design system spec
+- User asks for a token file in Google's DESIGN.md format
 - User wants consistent UI/brand across multiple projects or tools
-- User pastes an existing DESIGN.md and asks to lint, diff, export, or extend it
+- User pastes a Google-format DESIGN.md and asks to lint, diff, export, or extend it
 - User asks to port a style guide into a format agents can consume
 - User wants contrast / WCAG accessibility validation on their color palette
 
@@ -137,8 +140,8 @@ if the value type is valid. Unknown component properties produce a warning.
    instead of re-typing hex values. Keeps the palette single-source.
 4. **Lint it** (see below). Fix any broken references or WCAG failures
    before returning.
-5. **If the user has an existing project**, also write Tailwind or DTCG
-   exports next to the file (`tailwind.theme.json`, `tokens.json`).
+5. ALWAYS generate a Tailwind or DTCG export when requested or consumed by the
+   project's build.
 
 ## Workflow: lint / diff / export
 

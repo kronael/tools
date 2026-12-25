@@ -41,7 +41,6 @@ State lives on the server; DOM is a projection. For React, use `tsx`.
 - Cache fragment GETs with normal HTTP cache headers — htmx respects them
 - Lazy-load: `hx-trigger="revealed"`; polling: `hx-trigger="every 10s"` (prefer SSE/WebSocket for real-time)
 
-## Styling
-- Read project `AGENTS.md` for token system
-- Tailwind: semantic classes (`bg-card`, `text-foreground`); scoped CSS: same rule
-- NEVER raw hex literals in templates
+## Web UI
+ALWAYS read `../software/web-app.md` for screen and journey contracts,
+semantic themes and app navigation.

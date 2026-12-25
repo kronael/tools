@@ -1,6 +1,6 @@
 # Page — how a document or HTML page is laid out and reads
 
-Applies to anything with layout: an HTML explainer under `docs/`
+These rules cover explanatory content, including an HTML explainer under `docs/`
 (`readme/page.md` says what one holds, in what order), a public onepager
 (`readme/onepager.md`), a README with tables and boxes, the text blocks of a
 designed page (`create/web.md`), a run's report page
@@ -9,27 +9,7 @@ the finishing pass is `humanize`. The owner rejects every pattern below on
 sight as "AI slop", and a page is finished only when § Before handing over
 passes — every item there is one the owner otherwise prompts for.
 
-## App pages
-
-The remaining sections govern explanatory content. For an app's working
-screens, ALWAYS apply the rules here. Use `eval/design/web.md` for the
-review and `visual` for the evidence of a fix.
-
-- ALWAYS take the shell, theme roles, type, spacing, controls and status
-  treatment from the app's shared styles and working sibling pages. Preserve
-  the dashboard's density in related chat and operator views. Use the existing
-  short-form shell for sign-in and onboarding when it fits the task.
-- ALWAYS put the task title and its primary action or work area before
-  supporting detail. Use the shared list or table for repeated records and
-  a summary tile only where it summarizes data or leads to a destination.
-  Remove repeated badges, headings and counts with the same meaning.
-- ALWAYS give nav items, page titles and actions stable names for the same
-  destination or result. Use one visible label per field. Name an error's
-  affected field or action and its next step. For an empty view, state what
-  is absent and name the next available action when one exists.
-- ALWAYS tie a border, number, label or icon to a group, sequence, action
-  or state the reader needs. Use ordinal markers for steps with a real
-  sequence. Keep messages, row values and controls in their reading order.
+For an app's working screens, ALWAYS use `../software/web-app.md`.
 
 ## Boxes and cards
 
@@ -91,12 +71,11 @@ review and `visual` for the evidence of a fix.
   SVG, relative links between the set's own files, no CDN, no external fonts,
   no build step. One font family, at most five font sizes, body at 16px or
   larger, generous line height. One accent colour: links plus at most one
-  divider; actor colours live in figures only. Dark-mode-safe via
-  `prefers-color-scheme` with an explicit background on `body`. A diagram is
-  inline SVG or `<pre>`, never an image file. One stylesheet with no unused
-  rule: cutting CSS is what cleans a layout. An existing app's UI keeps its
-  own stack and build. NEVER design past this: a taste-driven page is
-  `create/web.md`'s job.
+  divider; actor colours live in figures only. ALWAYS set an explicit
+  background on `body` and use `../software/web-app.md` § Semantic themes for
+  CSS theme selection. A diagram is inline SVG or `<pre>`, never an image file.
+  One stylesheet with no unused rule: cutting CSS is what cleans a layout.
+  Use `create/web.md` for a taste-driven page.
 - ALWAYS carry what the sibling pages carry — the brand block in the header
   (project name, mark, section label), the same tokens, components, page
   width and names — so the set reads as one. NEVER add a visual element no
@@ -259,8 +238,8 @@ undated, accessed 2026-11-11. [4] W3C WAI,
 ## Before handing over
 
 ALWAYS run every item on a standalone explainer or onepager in this order.
-ALWAYS apply the relevant document checks to a README. App pages follow
-§ App pages. `readme/topology.md` § Documentation checks owns lint and its
+ALWAYS apply the relevant document checks to a README.
+`readme/topology.md` § Documentation checks owns lint and its
 limits. ALWAYS read the rendered pixels (`visual` skill).
 
 1. Facts first, on every later refine pass (`readme/refine.md` § Facts drift

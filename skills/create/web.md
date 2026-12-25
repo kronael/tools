@@ -69,7 +69,7 @@ Default deliverable:
 - exact on-disk path in the final response
 - verification using available local methods before saying it is done
 
-If the user asks for implementation in an existing repo, generate code in the repo's actual stack instead of forcing a standalone HTML artifact.
+For a working product UI, ALWAYS use `../software/web-app.md`.
 
 ## Core Identity
 
@@ -110,7 +110,7 @@ Use this skill for:
 - settings, command palettes, modals, cards, forms, empty states
 - redesigns based on screenshots, repos, brand docs, or UI kits
 
-Do not use this skill for pure DESIGN.md token authoring unless the user specifically asks for a DESIGN.md file. Use `web/design-md.md` for that.
+For Google's DESIGN.md token format, ALWAYS use `web/design-md.md`.
 
 ## Design Principle: Start From Context, Not Vibes
 
@@ -233,17 +233,10 @@ For significant revisions:
 - create `Name v2.html`, `Name v3.html`, etc.
 - or keep one file with in-page toggles if the assignment is variant exploration
 
-For repo implementation:
-
-- follow the repo's actual stack
-- use existing components and tokens where possible
-- do not create a standalone artifact if the user asked for production code
-
 ## HTML / CSS / JS Standards
 
 Use modern CSS well:
 
-- CSS variables for tokens
 - CSS grid for layout
 - container queries when helpful
 - `text-wrap: pretty` where supported
@@ -616,7 +609,7 @@ Load this when the user says things like "sketch this screen", "show me what X c
 
 ## When NOT to use this
 
-- User wants a production component — use § Claude Design above or build it properly
+- For a production component, ALWAYS use `../software/web-app.md`.
 - User wants a polished one-off HTML artifact (landing page, deck) — § Claude Design
 - User wants a diagram — `diagram/excalidraw.md`, `diagram/architecture-diagram.md`
 - The design is already locked — just build it
@@ -752,22 +745,9 @@ Let the user pick a winner, or combine two into a hybrid, or ask for another rou
 
 ## Theming (when the project has a visual identity)
 
-If the user has an existing theme (colors, fonts, tokens), put shared tokens in `sketches/themes/tokens.css` and `@import` them in each variant. Keep tokens minimal:
-
-```css
-/* sketches/themes/tokens.css */
-:root {
-  --color-bg: #fafafa;
-  --color-fg: #1a1a1a;
-  --color-accent: #0066ff;
-  --color-muted: #666;
-  --radius: 8px;
-  --font-display: "Inter", sans-serif;
-  --font-body: -apple-system, BlinkMacSystemFont, sans-serif;
-}
-```
-
-Don't over-tokenize a throwaway sketch — three colors and one font is usually enough.
+When sketch variants share an existing theme, ALWAYS import one shared
+`sketches/themes/tokens.css` into each variant. Use the role names and CSS
+theme rules in `../software/web-app.md` § Semantic themes.
 
 ## Interactivity bar
 
