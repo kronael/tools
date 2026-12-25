@@ -103,13 +103,14 @@ pending. After a successful retry and reload, the row leaves the pending list.
   reach them. ALWAYS tell "nothing matches the filter", with a reset link, from
   "nothing exists yet".
 - ALWAYS sort by the measure the user decides on and mark the sorted column.
+  Where a phone hides the column heads, the line above the list names the order.
   When a threshold splits the list, ALWAYS draw it as a labelled row between
   the records.
 - ALWAYS make the whole row open the detail through one real link. ALWAYS keep
   the list's filters and position on the way back.
 - ALWAYS start the detail with the record's name, its main number, the
-  judgement and the main action. Then come the numbers as label and value
-  pairs, then the reasons. Raw data comes last, in a closed `<details>`.
+  judgement and the main action, when the app has one. Then come the numbers as
+  label and value pairs, then the reasons. Raw data comes last, in a closed `<details>`.
 - ALWAYS give each tab one question it answers, such as "what will I pay?".
   ALWAYS mark a closed tab whose content needs attention.
 

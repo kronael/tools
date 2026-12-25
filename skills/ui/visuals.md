@@ -69,7 +69,7 @@ app. An app needs only some of them, and its `DESIGN.md` lists which.
 | | bar | a share of a limit, compared across rows | one share: "19 of 40" |
 | | sparkline | a direction, in a row | the user reads values: a chart |
 | | chart | a change or a shape, in the detail | two numbers say it |
-| State | word, with a sign when it is urgent | the state of one record | the state is normal: muted, or nothing |
+| State | word, with a sign when waiting costs the user something | the state of one record | the state is normal: muted, or nothing |
 | | message beside the control | the result of an action | the page is gone by then: a banner |
 | | banner | one state of the whole view | it concerns one record: its row |
 | | count or dot on a destination | something waits there | nothing waits: nothing |
