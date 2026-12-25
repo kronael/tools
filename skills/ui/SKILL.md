@@ -1,13 +1,13 @@
 ---
 name: ui
-description: "Design and build the interface of any app — its journeys, screens, visual elements, one shared style, help and manual — on the web, a phone, the desktop or a terminal. NOT for a landing page or mockup (use create), a findings-only audit (use eval design) or a before-and-after fix loop (use visual)."
-when_to_use: "UI/UX, build an app's interface, build a web app, change a web UI, design the screens, what a complete app needs, user stories, user journeys, dashboard layout, list and detail page, design the menu, which visual element to use, visual language, visual taxonomy, design system of an app, too many colours, too many badges, minimal UI, declutter this screen, simplify the interface, status colours, icons, help marks, in-app manual, user guide for an app, dashboard on a phone, responsive layout, dark mode, light mode, semantic styles, Tailwind 4, terminal UI layout, SCREENS.md, FLOWS.md, JOURNEYS.md, VISUALS.md, app DESIGN.md"
+description: "Design and build the interface of any app: journeys, screens, visual elements, shared style, help and manual. NOT for a landing page or mockup (use create), a findings-only audit (use eval design) or a before-and-after fix loop (use visual)."
+when_to_use: "build an app's interface, change a UI, UI/UX, web app, dashboard, terminal UI, TUI, screens, user stories, user journeys, visual taxonomy, design system of an app, minimal, cluttered, declutter, too many colours or badges, status colours, icons, in-app manual, help marks, responsive layout, dark mode, semantic styles, SCREENS.md, FLOWS.md, JOURNEYS.md, VISUALS.md, DESIGN.md"
 ---
 
 # UI — the least interface that finishes the task
 
-This file owns the journeys, the screens and their checks for every kind of app.
-ALWAYS also read each file that matches the work. Paths are relative to this
+Journeys, screens and their checks for every kind of app follow below. ALWAYS
+also read each file that matches the work. Paths are relative to this
 directory.
 
 | If you need | Read |
@@ -38,9 +38,9 @@ task needs stays out, and `SCREENS.md` says so in one line.
 - **Next step** — what the user can do about a record, on its row and its detail.
 - **Help beside the label** — a short explanation with a link into the manual.
 - **Manual** — a page of the app that explains every label and sign on its screens.
-- **States** — loading, empty, denied, failed, stale and incomplete.
-- **Test data** — a route or a seeded database that shows every state without
-  the live service.
+- **States** — loading, empty, denied, failed, stale, incomplete and offline. For an
+  input also: disabled, unsaved, sending and partly failed.
+- **Review data** — a route or a seeded database that shows every state.
 
 ## Journeys, screens and shared design
 
@@ -73,7 +73,7 @@ ALWAYS reuse the project's names and locations, including lowercase filenames.
 NEVER duplicate a journey list. ALWAYS link the steps to their screen entries.
 For Google's machine-readable token format, ALWAYS use `create`.
 
-**One journey across the three records.** In “Resolve a request”, a reviewer
+**One journey across the three records.** In "Resolve a request", a reviewer
 opens a pending row, confirms the change and returns to the list. The detail
 screen owns the retry state. The shared design defines the confirmation
 control. The browser test checks that a failed save leaves the request
@@ -87,8 +87,7 @@ pending. After a successful retry and reload, the row leaves the pending list.
 
 - ALWAYS build with the app's existing stack, shell and shared controls.
   ALWAYS put the main work and its next action first. ALWAYS keep shared tools
-  in predictable places. For UI text, ALWAYS use `writing`. For accent
-  stripes, ALWAYS apply `../writing/page.md` § Boxes and cards.
+  in predictable places. For UI text, ALWAYS use `writing`.
 - ALWAYS distinguish loading, no results, denied access and a failed request
   wherever they can occur. ALWAYS explain the cause when known and offer the
   available next action. ALWAYS keep navigation available when content fails.
@@ -103,6 +102,9 @@ pending. After a successful retry and reload, the row leaves the pending list.
 
 ## Lists and details
 
+These rules fit records that a user scans, such as orders, machines or tickets.
+For a gallery, a chat or a form, `visuals.md` § Four orders comes first.
+
 - When records need work, ALWAYS open the list with that answer at title size:
   "3 of 12 machines need work".
 - ALWAYS say above the list how many records match and which unit its amounts
@@ -113,11 +115,12 @@ pending. After a successful retry and reload, the row leaves the pending list.
   Where a phone hides the column heads, the line above the list names the order.
   When a threshold splits the list, ALWAYS draw it as a labelled row between
   the records.
-- ALWAYS make the whole row open the detail through one real link. ALWAYS keep
+- ALWAYS make the whole row open the detail through one real link. When the row has
+  its own controls or text to copy, only the name is the link. ALWAYS keep
   the list's filters and position on the way back.
 - ALWAYS start the detail with the record's name, its main number, the
   judgement and the main action, when the app has one. Then come the numbers as
-  label and value pairs, then the reasons. Raw data comes last, in a closed `<details>`.
+  label and value pairs, then the reasons. Raw data comes last, closed.
 - ALWAYS give each tab one question it answers, such as "what will I pay?".
   ALWAYS mark a closed tab whose content needs attention.
 
@@ -131,8 +134,9 @@ pending. After a successful retry and reload, the row leaves the pending list.
   cause the user can change before its symptom.
 - ALWAYS build that sentence in one function. The row, the detail and the card
   print the same words.
-- ALWAYS let colour say how urgent a thing is and the icon say what it is about.
-  A fact that is no problem stays neutral.
+- ALWAYS let colour say how urgent a thing is and the icon say what it is about. A
+  word or a different sign repeats the urgency. A fact that is no problem stays
+  neutral.
 - ALWAYS keep the icon, label and meaning of each code in one table in the
   source. The screens and the manual both print from it.
 

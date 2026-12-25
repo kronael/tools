@@ -17,9 +17,9 @@ has one page. A larger one has a page per topic, each with its own URL.
 - ALWAYS explain at three depths. The help beside a label holds one or two
   sentences. Its link opens the manual at that section. The manual links to the
   full specification when one exists.
-- ALWAYS use one help element in the whole app, opened from the label or from a
-  small mark beside a label that is itself a control. It opens by pointer, keyboard and
-  touch. Help that holds a link stays open until the user closes it.
+- ALWAYS use one help element in the whole app. `visuals.md` § The closed set says
+  what opens it. It works by pointer, keyboard and touch, and stays open until the
+  user closes it.
 - ALWAYS give each section a short fixed `id`. Column heads and help link to it.
 - ALWAYS print constants, thresholds and signs from the code and configuration
   that the app runs. A feature that is off has no section.

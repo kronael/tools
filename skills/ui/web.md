@@ -1,7 +1,6 @@
 # UI in a browser
 
-`SKILL.md` and `visuals.md` hold the rules for every app. This file adds what only
-a browser needs.
+`SKILL.md` and `visuals.md` hold the rules for every app. A browser adds these.
 
 ## Semantics, addresses and history
 
@@ -10,9 +9,8 @@ a browser needs.
   `aria-expanded`. ALWAYS keep visible links in the Tab order. Escape closes
   a dropdown and returns focus to its button. NEVER use `role="menu"` for
   ordinary navigation. ALWAYS keep the native list and link semantics.
-- ALWAYS put shareable context in the URL. A direct visit and reload open the
-  selected view. Back and Forward restore the expected selection and filters
-  for each history entry. ALWAYS keep the same destinations reachable on a phone.
+- ALWAYS put shareable context in the URL, the filters included. A direct visit, a
+  reload, Back and Forward open the same view with its controls filled in.
 
 [Disclosure navigation](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/) ·
 [History](https://developer.mozilla.org/en-US/docs/Web/API/History_API/Working_with_the_History_API)
@@ -39,8 +37,7 @@ a browser needs.
 - ALWAYS load one set of roles on every page, the sign-in, error and
   server-rendered pages included. NEVER copy the values into a second stylesheet.
 - ALWAYS use the roles in components, templates, scoped CSS and charts.
-  NEVER patch a colour with a literal, a palette utility or a second set of
-  `dark:` colours. ALWAYS fix the shared role or select the correct one.
+  NEVER patch a colour with a literal, a palette utility or a `dark:` class. ALWAYS fix the shared role or select the correct one.
 - For light and dark modes, ALWAYS rebind the same CSS variables on the root.
   For a new app, ALWAYS support both unless the brief fixes one mode.
   For an existing app, ALWAYS keep its modes unless asked to change them.
@@ -68,12 +65,14 @@ a browser needs.
 ## Pin the set in a check
 
 A written limit drifts without a check. ALWAYS add one search to the app's lint
-target that fails on a colour, text size, radius or shadow written outside the
-file that defines the roles. For Tailwind classes:
+target that fails on a colour, text size, radius or shadow outside the file that
+defines the roles. `tsx` → `setup.md` removes Tailwind's own palette, so the search
+looks for literal values:
 
 ```bash
-! grep -rnE '#[0-9a-fA-F]{3,8}\b|\b(bg|text|border)-(red|green|blue|yellow|amber|gray|slate|zinc|white|black)\b|-\[[0-9.]+(px|rem)\]' src --include='*.tsx'
+! grep -rniE '\b(bg|text|border|ring|fill|stroke|rounded|shadow)(-[a-z]+)*-\[|\b(rgb|hsl|oklch)a?\(|(color|background|fill|stroke|border)[a-z]*=?["'"'"': {]+#[0-9a-f]{3,8}' src --include='*.ts' --include='*.tsx'
 ```
 
-In an app that already breaks the limits, ALWAYS compare the number of matches
-with a stored maximum, and lower the maximum with each cleanup.
+For plain CSS, ALWAYS search the templates and every rule below the roles in the
+same way. In an app that already breaks the limits, ALWAYS compare the number of
+matches with a stored maximum, and lower the maximum with each cleanup.

@@ -9,23 +9,24 @@
   color-scheme: light dark;
   --bg: #fff; --panel: #f5f6f8; --line: #dfe3ea; --control: #7d8898;
   --ink: #11161f; --muted: #525c6b; --accent: #1d5fd6; --on-accent: #fff;
-  --bad: #a61b1b;
+  --bad: #a61b1b; --series: #3f6fb5;
   --small: 13px; --body: 16px; --title: 22px; --main: 32px;
   --s1: 4px; --s2: 8px; --s3: 16px; --s4: 32px; --radius: 6px;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0d1117; --panel: #161b22; --line: #29313d; --control: #697587;
-    --ink: #edf2f7; --muted: #96a1b2; --accent: #68a3ff; --on-accent: #0d1117;
-    --bad: #ff9494;
+    --ink: #edf2f7; --muted: #b4bdcb; --accent: #85b6ff; --on-accent: #0d1117;
+    --bad: #ffa3a3; --series: #8fb4e8;
   }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: var(--body)/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 nav, main { max-width: 960px; margin: auto; padding-inline: var(--s3); }
-nav { display: flex; gap: var(--s3); border-bottom: 1px solid var(--line); }
+nav { display: flex; flex-wrap: wrap; gap: 0 var(--s3); border-bottom: 1px solid var(--line); }
 a { color: var(--accent); }
-nav a, nav b { padding-block: 11px; }
+nav a, nav b, .back, summary { padding-block: var(--s2); line-height: 28px; }
+.back { display: inline-block; }
 nav a { color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
 nav a[aria-current] { color: var(--ink); border-color: var(--accent); }
 nav a:last-child { margin-left: auto; }
@@ -34,6 +35,7 @@ h1, .answer { font-size: var(--title); font-weight: 600; margin: 0 0 var(--s2); 
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 h2 { font-size: var(--body); margin: var(--s3) 0 var(--s1); }
 p { margin: var(--s2) 0; max-width: 70ch; }
+ol { margin: var(--s2) 0; padding-left: var(--s3); }
 .muted, th, dt { color: var(--muted); font-size: var(--small); font-weight: 400; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 form { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); }
@@ -50,18 +52,19 @@ td .muted { display: block; }
 .bad { color: var(--bad); }
 .sign { width: 1em; height: 1em; vertical-align: -.12em; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .main { font-size: var(--main); font-weight: 600; line-height: 1.1; margin: var(--s2) 0; }
-.button { display: inline-block; padding: 10px var(--s3); font: inherit; font-weight: 600; border: 0; border-radius: var(--radius); background: var(--accent); color: var(--on-accent); text-decoration: none; }
-.quiet { background: none; color: var(--accent); }
+.button { display: inline-block; min-height: 44px; padding: 0 var(--s3); font: inherit; font-weight: 600; border: 0; border-radius: var(--radius); background: var(--accent); color: var(--on-accent); cursor: pointer; }
+.quiet { padding: 0; background: none; color: var(--accent); }
+.button + .quiet, .banner .quiet { margin-left: var(--s3); }
 dl { margin: 0; }
 dl div { display: flex; justify-content: space-between; gap: var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
 dt { font-size: var(--body); } dd { margin: 0; text-align: right; }
 .columns { display: grid; gap: 0 var(--s4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
 .banner { background: var(--panel); padding: var(--s2) var(--s3); border-radius: var(--radius); max-width: none; }
 .chart { width: 100%; height: auto; }
-.chart line { stroke: var(--line); } .chart polyline { fill: none; stroke: var(--accent); stroke-width: 2; }
+.chart line { stroke: var(--line); } .chart polyline { fill: none; stroke: var(--series); stroke-width: 2; }
 .chart .limit { stroke: var(--muted); stroke-dasharray: 5 4; }
 .chart text { fill: var(--muted); font-size: var(--small); }
-summary { padding-block: 10px; cursor: pointer; }
+summary { cursor: pointer; }
 @media (max-width: 599px) {
   thead { display: none; }
   tr { display: grid; grid-template-columns: 1fr auto; padding-block: var(--s2); border-bottom: 1px solid var(--line); }
@@ -86,7 +89,7 @@ summary { padding-block: 10px; cursor: pointer; }
     <label>Search by name <input type="search"></label>
     <label>Store <select><option>All stores</option><option>North</option></select></label>
   </form>
-  <p class="muted">4 parts match. Stock is in <a href="#manual">days of use</a>.</p>
+  <p class="muted">212 parts, least stock first. Stock is in <a href="#stock">days of use</a>.</p>
   <table>
     <thead><tr><th>Part</th><th class="num" aria-sort="ascending">Stock ↑</th><th>Next step</th></tr></thead>
     <tbody>
@@ -98,14 +101,15 @@ summary { padding-block: 10px; cursor: pointer; }
       <tr><td><a href="#detail">Hose clamp 25 mm</a><span class="muted">South, shelf 9</span></td><td class="num">88</td><td class="next"></td></tr>
     </tbody>
   </table>
+  <button class="button quiet">Show 208 more</button>
 </section>
 
 <section id="detail">
-  <a href="#list">Back to parts</a>
+  <a class="back" href="#list">Back to parts</a>
   <h1>Pump seal 40 mm</h1>
   <p class="main">2 days left</p>
   <p class="bad"><svg class="sign" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 15 14H1ZM8 6v4M8 12v.5"/></svg> Order 40 today to avoid a stop.</p>
-  <a class="button" href="#states">Order 40</a> <a class="button quiet" href="#states">Change the amount</a>
+  <button class="button">Order 40</button> <button class="button quiet">Change the amount</button>
   <div class="columns">
     <div>
       <h2>Stock over 30 days</h2>
@@ -130,14 +134,28 @@ summary { padding-block: 10px; cursor: pointer; }
 
 <section id="states">
   <h1 class="unseen">Orders</h1>
-  <p class="banner">The supplier list is from yesterday. <a href="#states">Try again</a></p>
+  <p class="banner">The supplier list is from yesterday.<button class="button quiet">Try again</button></p>
   <p>No orders yet. An order starts on the page of a part. <a href="#list">See parts</a></p>
 </section>
 
 <section id="manual">
   <h1 class="unseen">Manual</h1>
-  <h2>Stock</h2>
-  <p>How many days the pieces last at the use of the last 30 days. A part with no use has no number.</p>
+  <p>Stockroom shows which parts run out before a new delivery can arrive. It never sends an order without you.</p>
+  <h2 id="steps">Order a part</h2>
+  <ol>
+    <li>Open Parts. The part with the least stock is first.</li>
+    <li>Open the part and check the amount.</li>
+    <li>Press Order.</li>
+  </ol>
+  <h2 id="part">Part</h2>
+  <p>The name, and under it the store and the shelf.</p>
+  <h2 id="stock">Stock</h2>
+  <p>How many days the pieces last at the use of the last 30 days. It leaves out open orders. A part with no use has no number.</p>
+  <h2 id="next-step">Next step</h2>
+  <p>What to order, and when. It is empty when the stock lasts longer than the 14 days a delivery takes. That time is an estimate.</p>
+  <p><span class="bad"><svg class="sign" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 15 14H1ZM8 6v4M8 12v.5"/></svg></span> The part runs out before a delivery can arrive.</p>
+  <h2 id="age">Age of the data</h2>
+  <p>Stock is read every hour and the supplier list once a day. Raw data on the page of a part shows the time.</p>
 </section>
 </main>
 </body>
