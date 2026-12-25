@@ -5,6 +5,7 @@
 1. ALWAYS read the app's screen, journey and design contracts as defined in
    `../../software/web-app.md`. Inventory the pages, roles and entry paths
    in scope. Compare the contracts with the shared theme and rendered actions.
+   ALWAYS report a part of its § A complete app that a task needs and the app lacks.
 2. ALWAYS use `browse` to exercise a local or test instance with representative
    data and authorized test accounts. Include long realistic strings and full
    rows. ALWAYS use disposable data for actions that change state.
@@ -52,6 +53,9 @@ blocked with the observed result. Use N/A only for an absent feature.
 |---|---|---|
 | Primary navigation | Reach the same destination by keyboard and touch. If links collapse, open and dismiss the list. Open a shared URL directly, reload, then navigate Back and Forward after a selection. | Check the destination, focus, current page and restored context against `../../software/web-app.md` § Navigation. A failed view still offers a way out. |
 | Theme | For each explicit choice, reload against the opposite device mode and capture the first visible frame. Return to System if offered. Change the device preference in each supported mode. | Check for a flash of the wrong theme. Compare text, surfaces, focus, charts and native controls with `../../software/web-app.md` § Semantic themes. |
+| List and detail | Filter to no result, then reset. Open a row by keyboard and by touch, then go Back. | The count, the unit and the reset link are visible. The detail shows the same judgement and words as the row. Back restores the filters and the position. |
+| Manual and help | Open the help of each label by keyboard and by touch, then follow its link. Look up every sign on the screen. | The help stays open while it is read. The link lands on the section with that label. Each sign, constant and threshold matches the running app. |
+| What-if mode | Change a value, reload the data, then end the mode. | Changed values are marked as not live and show the original. Ending the mode restores every live value. |
 | Dashboard | Filter or sort, open an item and inspect its measures and help on a phone. | Rows, counts, units and periods match the fixture. The action and help work without hover. |
 | Dashboard refresh or write | Refresh with populated, empty and failed responses. On disposable data, induce a failed save, retry when safe and reload. | Status and freshness match each response. The updated row is correct and the write occurs once. A failed write offers a next action and preserves relevant input. |
 | Chat sessions and threads | Open a session and reply in a thread. Hold the pending reply in the fixture, switch sessions, release the reply, then return and reload. | The active session and reply target are visible. History and drafts follow the documented scope. The unrelated session shows no reply and the originating thread shows it exactly once. |
