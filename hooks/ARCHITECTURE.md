@@ -15,9 +15,9 @@ Tool call ──> PreToolUse  ──> pretool_nudge.py   (shell guards / setting
                           ──> caveman.py         (SendUserMessage: caveman line ceiling)
           ──> PostToolUse ──> post_tool_nudge.sh (rumdl fmt on a written .md via
                                                   pretool_nudge.py; periodic
-                                                  commit/diary nudge)
+                                                  diary nudge)
 
-Claude stops ──> Stop ──> stop.py       (commit + diary block; away block)
+Claude stops ──> Stop ──> stop.py       (diary block; away block)
 
 Compaction ──> PreCompact ──> local.py        (LOCAL.md)
                           ──> reclaude.py     (RECLAUDE.md + preservation note)
