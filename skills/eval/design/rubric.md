@@ -16,7 +16,7 @@ length/position; category → hue; overview → luminance. NEVER encode magnitud
 by hue.
 
 **2. Colour system & tokens.** For web UIs, ALWAYS audit against
-`../../software/web-app.md` § Semantic themes. For other renderers, check the
+`../../webapp/visuals.md` § Semantic themes. For other renderers, check the
 mapping from primitive stops to semantic roles to component inks. ALWAYS flag
 a colour with no purpose or a render that bypasses its theme roles.
 

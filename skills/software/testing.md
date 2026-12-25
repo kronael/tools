@@ -27,7 +27,7 @@ For self-contained tests: three kinds, each proving one thing; a test that fits 
   database runs on the testcontainers fixture, NEVER on a patch of an own
   query function; HTTP tests through the app on the same fixture prove the
   contract — what the API answers.
-- Play: `web-app.md` owns journey coverage. ALWAYS run the built frontend.
+- Play: `webapp` owns journey coverage. ALWAYS run the built frontend.
   When the app has its own API, ALWAYS run it and create data through the
   calls the UI makes. A UI state is a component test, a refusal an API test.
   For Postgres, ALWAYS use testcontainers with one migrated template database and

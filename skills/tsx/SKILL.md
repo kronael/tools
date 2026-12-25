@@ -42,8 +42,8 @@ whose React lens it is.
   vitest test, the play journeys drive them.
 
 ## Web UI
-ALWAYS read `../software/web-app.md` for screen and journey contracts,
-semantic themes and app navigation.
+ALWAYS load the `webapp` skill before building or changing a screen: it owns
+journeys, screens, visual elements, themes and the in-app manual.
 
 ## Accessibility
 - Semantic HTML (`button` not `div onClick`)

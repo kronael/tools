@@ -37,7 +37,7 @@ the subtree files it references (`<mode>/<slug>/references/...`, `scripts/`,
 | explore a creative space: 4 independent versions per stage, select, iterate | `divergence.md` |
 | form audit of a finished page: measurable layout, type, contrast and figure checks, headless at two widths | `form.md` |
 
-For a working product UI, ALWAYS use `../software/web-app.md`.
+For a working product UI, ALWAYS use the `webapp` skill.
 
 ## Principle
 

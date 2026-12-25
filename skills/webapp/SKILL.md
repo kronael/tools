@@ -1,4 +1,20 @@
-# Web apps
+---
+name: webapp
+description: "Design and build a working web app — its journeys, screens, visual elements, themes and in-app manual. NOT for a landing page or mockup (use create), a findings-only audit (use eval design) or a before-and-after fix loop (use visual)."
+when_to_use: "build a web app, change a web UI, UI/UX, design the screens, what a complete app needs, user journeys, dashboard layout, list and detail page, design the menu, which visual element to use, visual language, visual taxonomy, too many colours, too many badges, minimal UI, declutter this screen, simplify the interface, status colours, icons, dashboard on a phone, responsive layout, dark mode, light mode, semantic styles, design tokens in an app, Tailwind 4, in-app manual, user guide for an app, help marks, SCREENS.md, FLOWS.md, JOURNEYS.md, VISUALS.md, app DESIGN.md"
+---
+
+# Web app — the least interface that finishes the task
+
+This file owns the journeys, the screens and their checks. ALWAYS also read the
+file that matches the work. Paths are relative to this directory.
+
+| If you need | Read |
+|---|---|
+| to choose, add, restyle or remove anything a user sees: the order of decisions, the closed set of elements, colour, icons, type, motion, light and dark themes, the removal pass | `visuals.md` |
+| to write or change the manual and the help beside labels | `manual.md` |
+| one finished screen with every element once, to copy from when the app has no stylesheet of its own | `specimen.html` |
+| the review lens, which `refine` step 4 reads — NEVER before an edit | `refine.md` |
 
 For a working app, ALWAYS start with the task the user needs to finish.
 For a change to one screen or theme, ALWAYS trace just the affected journeys.
@@ -39,7 +55,7 @@ task needs stays out, and `SCREENS.md` says so in one line.
 | `FLOWS.md` or the existing `JOURNEYS.md` | Role, goal, starting state, actions through named screens, branches, recovery and observable result. |
 | `SCREENS.md` | View, route or entry action, visible information, controls and their destinations, data states and phone layout. For a table: each column's source, unit and sort key, the default order, and what hides a row. For a status: each threshold with its label and colour role. |
 | `DESIGN.md` or the existing `VISUALS.md` | Shared shell, components, interaction states and visual roles, with a link to the stylesheet that defines them. Each entry says what the element is, the one rule for its use and the file that holds it. |
-| The manual, a page of the app | What the user reads: § The manual. |
+| The manual, a page of the app | What the user reads: `manual.md`. |
 | `AGENTS.md` | Which change updates which of these files in the same commit, and the copy rules an editor must keep. |
 
 ALWAYS reuse the project's names and locations, including lowercase filenames.
@@ -117,40 +133,6 @@ pending. After a successful retry and reload, the row leaves the pending list.
   role that means nothing else. ALWAYS show the original value beside it and one
   control that ends the mode.
 
-## The manual
-
-ALWAYS give an app a manual when its screens use a term, a sign or a computed
-number that a new user cannot explain. It is a page inside the app. A small app
-has one page. A larger one has a page per topic, each with its own URL.
-
-- ALWAYS use this order:
-  1. what the app does, and what it never does for the user;
-  2. the main task as numbered steps, with the names on the buttons;
-  3. one section per column, label and card, in screen order;
-  4. every sign with its meaning;
-  5. how old each kind of data can be, and where the raw data is.
-- ALWAYS title a section with the exact label on the screen, an exception to
-  the heading rule of `writing`: the user searches for the word they saw.
-- For a computed number, ALWAYS say in plain words what goes in, what stays out,
-  which part is an estimate and why it can be missing.
-- ALWAYS explain at three depths. The help beside a label holds one or two
-  sentences. Its link opens the manual at that section. The manual links to the
-  full specification when one exists.
-- ALWAYS open the help beside a label by pointer, keyboard and touch. Help that
-  holds a link stays open until the user closes it.
-- ALWAYS give each section a short fixed `id`. Column heads and help link to it.
-- ALWAYS print constants, thresholds and signs from the code and configuration
-  that the app runs. A feature that is off has no section.
-- NEVER put a source file, a function or a code identifier in the manual.
-  ALWAYS use the words on the screen. A section on the app's API is the
-  exception.
-
-[Help](https://www.nngroup.com/articles/help-and-documentation/) ·
-[Same place on every page](https://www.w3.org/WAI/WCAG22/Understanding/consistent-help.html) ·
-[Hover and focus](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html) ·
-[Help that holds a link](https://www.carbondesignsystem.com/building-blocks/core/components/toggletip/guidelines) ·
-[Reference pages](https://diataxis.fr/reference/)
-
 ## Navigation
 
 - For one ordered task, ALWAYS show the next step and a way to revisit earlier
@@ -191,42 +173,12 @@ has one page. A larger one has a page per topic, each with its own URL.
 [Tables](https://designsystem.digital.gov/components/table/) ·
 [Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html)
 
-## Semantic themes
-
-- ALWAYS map the project's existing colours to shared roles by use.
-  ALWAYS preserve the palette unless the task changes it.
-  ALWAYS pair surfaces with foregrounds and name border, focus and status
-  roles. ALWAYS use the shared type, spacing and radius scales.
-- ALWAYS use the roles in components, templates, scoped CSS and charts.
-  NEVER patch a colour with a literal, a palette utility or a second set of
-  `dark:` colours. ALWAYS fix the shared role or select the correct one.
-- For light and dark modes, ALWAYS rebind the same CSS variables on the root.
-  For a new app, ALWAYS support both unless the brief fixes one mode.
-  For an existing app, ALWAYS keep its modes unless asked to change them.
-  ALWAYS match `color-scheme` to the active mode for native controls.
-  In a dual-mode app, ALWAYS follow `prefers-color-scheme` by default.
-- When users can choose, ALWAYS apply the saved choice before first paint.
-  ALWAYS use one root selector and one preference store. An explicit choice
-  overrides device changes. Selecting System clears that override.
-- In Tailwind 4, ALWAYS declare utility tokens in a top-level `@theme`.
-  ALWAYS use `@theme inline` for aliases such as `--color-card: var(--card)`.
-  This exposes `bg-card` while the root supplies `--card`. If the app uses
-  manual selection and `dark:`, ALWAYS align `@custom-variant dark` with
-  the same selector.
-
-[Design tokens](https://designsystem.digital.gov/design-tokens/) ·
-[Surface pairs](https://ui.shadcn.com/docs/theming) ·
-[Tailwind theme](https://tailwindcss.com/docs/theme) ·
-[Dark mode](https://tailwindcss.com/docs/dark-mode) ·
-[Device preference](https://web.dev/articles/prefers-color-scheme) ·
-[Native controls](https://tailwindcss.com/docs/color-scheme)
-
 ## Verification
 
 - For implemented journeys, ALWAYS connect each one to a browser test by name
   or link.
   ALWAYS exercise the real controls and assert the visible result, including
-  recovery where specified. ALWAYS use `testing.md` § Kinds for test boundaries.
+  recovery where specified. ALWAYS use `../software/testing.md` § Kinds for test boundaries.
 - ALWAYS test the manual against the app: every help link reaches an existing
   section, every sign has its meaning there, and a feature that is off leaves no
   text.

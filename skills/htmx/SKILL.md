@@ -42,5 +42,5 @@ State lives on the server; DOM is a projection. For React, use `tsx`.
 - Lazy-load: `hx-trigger="revealed"`; polling: `hx-trigger="every 10s"` (prefer SSE/WebSocket for real-time)
 
 ## Web UI
-ALWAYS read `../software/web-app.md` for screen and journey contracts,
-semantic themes and app navigation.
+ALWAYS load the `webapp` skill before building or changing a screen: it owns
+journeys, screens, visual elements, themes and the in-app manual.

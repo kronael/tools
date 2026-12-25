@@ -27,7 +27,7 @@ page's craft: `page.md`. Prose: `writing`.
 | `AGENTS.md`, `<dir>/AGENTS.md` | What must an editor not break? |
 | `LICENSE`, `NOTICE` | Under what terms? Copyright in `LICENSE`; provenance and third-party terms in `NOTICE`. |
 
-For web-app screen, journey and design contracts and the in-app manual, ALWAYS use `../software/web-app.md`.
+For web-app screen, journey and design contracts and the in-app manual, ALWAYS use the `webapp` skill.
 
 - ALWAYS put a fact or a section in the one file whose question it answers —
   README, ARCHITECTURE, a package README and a diagram never repeat a section
