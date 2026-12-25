@@ -35,7 +35,7 @@ State lives on the server; DOM is a projection. For React, use `tsx`.
 - `hx-boost="true"` on parent makes child `<a>`/`<form>` use AJAX swaps with `hx-push-url`
 
 ## Accessibility
-- Wrap async-updated content in `<div aria-live="polite">` for screen readers
+- ALWAYS announce a result count or an error in an element with `role="status"`. NEVER put `aria-live` on a swapped table: a screen reader then reads every row
 - `hx-confirm` uses native `confirm()` (accessible); custom dialogs use `<dialog>` opened via `HX-Trigger`
 
 ## Performance
