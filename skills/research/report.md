@@ -110,8 +110,8 @@ apart, gives every row its numbers and states the scan counts.
 
 ## Page tokens
 
-The page's colours, as CSS tokens on `:root`; the dark column applies under
-`prefers-color-scheme: dark`.
+ALWAYS use these report colours with the CSS theme rules in
+`../ui/web.md` § Semantic themes.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
