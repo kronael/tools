@@ -68,6 +68,7 @@ test: $(addprefix test-,$(PROJECTS))
 	$(PYTEST) -q skills/recall-memories/test_recall.py
 	$(PYTEST) -q skills/astgrep/test_check.py
 	$(PYTEST) -q skills/refine/test_assertions.py
+	$(PYTEST) -q skills/issues/test_board.py
 	$(PYTEST) -q skills/software/test_mut_changed.py
 	$(PYTEST) -q skills/caveman/test_check.py
 	$(PYTEST) -q skills/wisdom/test_model_calls.py

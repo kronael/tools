@@ -56,7 +56,7 @@ RESUMED_SESSION = re.compile(r'\s*This session is being continued from a previou
 
 SKILL_KEYWORDS = {
     'browse': '/browse',
-    'bugs': '/bugs',
+    'bugs': '/issues',
     'ceo': '/eval',
     'commit': '/commit',
     'cont': '/continue',

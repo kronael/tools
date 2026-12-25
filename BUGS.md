@@ -187,7 +187,7 @@
   `grep -i 'sequence\|swimlane\|state' skills/diagrams/SKILL.md` → no hits.
 
 - **BUGS-SIGN-OFF-ENTRIES-PREDATE-OPTIONS** (LOW, docs) — owner decision, no
-  test — docs. `skills/bugs/SKILL.md` § Entry format requires `**Options:**`
+  test — docs. `skills/issues/SKILL.md` § Entry requires `**Options:**`
   and `**Default if nothing is decided:**` on every entry whose status is
   `needs sign-off`; several entries lack those fields, including
   `FORM-KEEPER-SIZE-THRESHOLD-UNENFORCEABLE`. **Options:** (a) fill the fields when its subject is
@@ -500,7 +500,7 @@
   the task's model. **Default if nothing is decided:** (a). No test — docs.
 
 - **BUGS-COMPONENT-PLACEMENT-VS-ROOT-FILE** (HIGH, docs) — needs sign-off.
-  `skills/bugs/SKILL.md:26-29` and WISDOM (`skills/global/SKILL.md:65`) put an
+  `skills/issues/SKILL.md` § Where an issue goes and WISDOM (`skills/global/SKILL.md:65`) put an
   entry in the owning component's `BUGS.md`, NEVER the root; this repo has one
   (`git ls-files '*BUGS.md'` → `BUGS.md`) with component sections, and root
   `AGENTS.md` states no override. **Options:** (a) split this file by

@@ -36,7 +36,7 @@ verdict, so a later session has the context instead of re-deriving it.
 - A one-line pointer via `/diary`: "eval-all `<target>`: N lenses, worst verdict
   `<X>`, kill-shot `<Y>` — see `<record dir>/eval-all-<date>.md`" so
   `/recall-memories` finds it next session.
-- Any concrete real defect a lens surfaces → log to `BUGS.md` via `/bugs`
+- Any concrete real defect a lens surfaces → log to `BUGS.md` via `/issues`
   (record-only; NEVER fix here — WISDOM § Bug triage).
 
 ## Report (≤ 20 lines)

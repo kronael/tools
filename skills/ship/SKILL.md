@@ -14,7 +14,7 @@ needs the owner. `fin` owns persistence within that scope.
 
 ALWAYS carry the owner boundaries into every worker and called skill. When
 a called skill's mandatory step conflicts with them, obey the owner and
-record any proposed contract change with `bugs`. Surface a genuinely
+record any proposed contract change with `issues`. Surface a genuinely
 blocked required gate through `intake.md`. NEVER silently skip it or report
 the pass complete.
 
@@ -67,7 +67,7 @@ Use `recall-memories` for referenced decisions. An owner asking to resume
 uses `continue`. Execution here stays within this change's accepted scope.
 
 Record the starting HEAD, worktree, owned paths and relevant baseline
-checks. Unrelated dirt or failures stay outside the change, and `bugs` owns
+checks. Unrelated dirt or failures stay outside the change, and `issues` owns
 their record. With unrelated dirt, use `worktree` to select or create a
 clean detached controller checkout before implementation. ALWAYS commit
 this change's own uncommitted edits and untracked tests first, or carry
@@ -109,7 +109,7 @@ ALWAYS show the plan's scope, gates and finish line briefly. An approved
 brief authorizes its implementation, so NEVER add a routine plan-approval
 pause. Ask only when research exposes a material choice outside that brief.
 A redesign the brief did not ask for (WISDOM § Bug triage) ALWAYS needs a
-`bugs` proposal and the owner's sign-off before any edit.
+`issues` proposal and the owner's sign-off before any edit.
 
 Completion criterion: current code supports the plan, every step has a real
 gate, and no unresolved owner decision blocks the first step.
@@ -136,7 +136,7 @@ numbered status update after each step (`dispatch` → `plan.md`).
 ALWAYS repair failures caused by this change within its accepted scope and
 limits. NEVER weaken an acceptance check to get a green result. Replan the
 affected remaining steps when code invalidates their premise. `runtime.md`
-owns bounded recovery. `next` and `bugs` park adjacent work.
+owns bounded recovery. `next` and `issues` park adjacent work.
 
 Completion criterion: each implemented step has an inspected diff, passing
 gate evidence and a recorded disposition, and dependent steps never pass red.
@@ -160,7 +160,7 @@ unresolved concern. `dispatch` preserves explicit independent model choices;
 ALWAYS re-verify findings against the code before acting. The brief covers
 fixes to defects this change causes, scoped simplification and docs. A
 redesign follows the Stage 3 sign-off rule, and an adjacent defect goes
-through `bugs`. `review` owns taking a findings list, and `refine` owns its
+through `issues`. `review` owns taking a findings list, and `refine` owns its
 refinement edits. Keep public replies behind `gh-comment`'s gates.
 
 Completion criterion: refinement finishes, the selected risks have evidence,

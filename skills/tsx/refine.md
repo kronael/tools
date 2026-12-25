@@ -1,8 +1,7 @@
 # Refine lenses — tsx
 
 What a React/Next.js refine pass goes looking for. Read WITH the `tsx` skill
-(write-time rules), NEVER instead of it. Each lens carries the tag refine step 6
-reads to pick the agent type.
+(write-time rules), NEVER instead of it.
 
 ## Effect emission identity `correctness`
 

@@ -1,8 +1,7 @@
 # Refine lenses — py
 
 What a Python refine pass goes looking for. Read WITH the `py` skill
-(write-time rules), NEVER instead of it. Each lens carries the tag refine step 6
-reads to pick the agent type.
+(write-time rules), NEVER instead of it.
 
 ## One shared helper, never a local copy `simplify`
 

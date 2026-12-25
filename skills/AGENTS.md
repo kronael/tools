@@ -99,6 +99,10 @@ skills it replaces.
   `correctness`) so `refine` step 6 can assign the hunts. NEVER copy a
   write-time rule into a lens — ALWAYS write the hunt and name the section
   that owns the rule.
+- The tag also names the audit lens that reads the section: `correctness` is
+  `refine/feature.md`'s, `simplify` is `refine/minimality.md`'s unless
+  `refine/structure.md` lists the section. Those lenses, and
+  `refine/reviewability.md`, cut by question and are `refine`'s own files.
 
 ## Subagent effort defaults
 
