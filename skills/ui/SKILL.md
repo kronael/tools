@@ -1,20 +1,25 @@
 ---
-name: webapp
-description: "Design and build a working web app — its journeys, screens, visual elements, themes and in-app manual. NOT for a landing page or mockup (use create), a findings-only audit (use eval design) or a before-and-after fix loop (use visual)."
-when_to_use: "build a web app, change a web UI, UI/UX, design the screens, what a complete app needs, user journeys, dashboard layout, list and detail page, design the menu, which visual element to use, visual language, visual taxonomy, too many colours, too many badges, minimal UI, declutter this screen, simplify the interface, status colours, icons, dashboard on a phone, responsive layout, dark mode, light mode, semantic styles, design tokens in an app, Tailwind 4, in-app manual, user guide for an app, help marks, SCREENS.md, FLOWS.md, JOURNEYS.md, VISUALS.md, app DESIGN.md"
+name: ui
+description: "Design and build the interface of any app — its journeys, screens, visual elements, one shared style, help and manual — on the web, a phone, the desktop or a terminal. NOT for a landing page or mockup (use create), a findings-only audit (use eval design) or a before-and-after fix loop (use visual)."
+when_to_use: "UI/UX, build an app's interface, build a web app, change a web UI, design the screens, what a complete app needs, user journeys, dashboard layout, list and detail page, design the menu, which visual element to use, visual language, visual taxonomy, design system of an app, too many colours, too many badges, minimal UI, declutter this screen, simplify the interface, status colours, icons, help marks, in-app manual, user guide for an app, dashboard on a phone, responsive layout, dark mode, light mode, semantic styles, Tailwind 4, terminal UI layout, SCREENS.md, FLOWS.md, JOURNEYS.md, VISUALS.md, app DESIGN.md"
 ---
 
-# Web app — the least interface that finishes the task
+# UI — the least interface that finishes the task
 
-This file owns the journeys, the screens and their checks. ALWAYS also read the
-file that matches the work. Paths are relative to this directory.
+This file owns the journeys, the screens and their checks for every kind of app.
+ALWAYS also read each file that matches the work. Paths are relative to this
+directory.
 
 | If you need | Read |
 |---|---|
-| to choose, add, restyle or remove anything a user sees: the order of decisions, the closed set of elements, colour, icons, type, motion, light and dark themes, the removal pass | `visuals.md` |
+| to choose, add, restyle or remove anything a user sees: the order of decisions, the closed set of elements, colour, icons, type, motion, the removal pass | `visuals.md` |
 | to write or change the manual and the help beside labels | `manual.md` |
-| one finished screen with every element once, to copy from when the app has no stylesheet of its own | `specimen.html` |
+| an app in a browser: semantics, URLs and Back, phone widths, light and dark themes, Tailwind roles, the search that rejects a literal style | `web.md` |
+| finished screens with the common elements, to copy from when the app has no stylesheet of its own | `specimen.html` |
 | the review lens, which `refine` step 4 reads — NEVER before an edit | `refine.md` |
+
+A new app takes its files and wiring from the stack's own skill: `htmx` →
+`setup.md` for server-rendered pages, `tsx` → `setup.md` for React with Tailwind.
 
 For a working app, ALWAYS start with the task the user needs to finish.
 For a change to one screen or theme, ALWAYS trace just the affected journeys.
@@ -24,11 +29,11 @@ For a change to one screen or theme, ALWAYS trace just the affected journeys.
 ALWAYS compare the app with this list before calling it complete. A part that no
 task needs stays out, and `SCREENS.md` says so in one line.
 
-- **Shell** — the app's name, the main destinations, the manual link and the
-  theme, in the same place on every page. A fact that every number depends on,
+- **Shell** — the app's name, the main destinations and the manual, in the same
+  place on every page. A fact that every number depends on,
   such as the current period, also sits here.
 - **List** — the records, with search, filters and a count.
-- **Detail** — one record at its own URL: the answer, the numbers, the reasons
+- **Detail** — one record at its own address: the answer, the numbers, the reasons
   and the main action.
 - **Next step** — what the user can do about a record, on its row and its detail.
 - **Help beside the label** — a short explanation with a link into the manual.
@@ -91,6 +96,8 @@ pending. After a successful retry and reload, the row leaves the pending list.
 
 ## Lists and details
 
+- When records need work, ALWAYS open the list with that answer at title size:
+  "3 of 12 machines need work".
 - ALWAYS say above the list how many records match and which unit its amounts
   share. When a limit or a filter hides records, ALWAYS say how many and how to
   reach them. ALWAYS tell "nothing matches the filter", with a reset link, from
@@ -123,8 +130,13 @@ pending. After a successful retry and reload, the row leaves the pending list.
 
 [Status indicators](https://www.carbondesignsystem.com/building-blocks/core/patterns/status-indicators)
 
-## Incomplete and trial numbers
+## Numbers
 
+- ALWAYS show the main measure with its unit and period. ALWAYS distinguish
+  measured values from forecasts. ALWAYS flag stale data and show its date when
+  known. ALWAYS mark missing values and say why. NEVER turn them into zero.
+- ALWAYS check chart labels against the data. A chart has a text alternative and,
+  when its measure is unfamiliar, a link to the manual.
 - When an input of a total is missing, ALWAYS write "at least" and name the
   missing part. A failed source marks only the values it feeds.
 - During a reload, ALWAYS keep the last content on the screen and show that the
@@ -133,49 +145,26 @@ pending. After a successful retry and reload, the row leaves the pending list.
   role that means nothing else. ALWAYS show the original value beside it and one
   control that ends the mode.
 
+[Dashboard dates](https://analysisfunction.civilservice.gov.uk/policy-store/data-visualisation-building-and-managing-dashboards/) ·
+[Missing values](https://analysisfunction.civilservice.gov.uk/policy-store/symbols-in-tables-definitions-and-help/) ·
+[Chart text](https://service-manual.ons.gov.uk/data-visualisation/guidance/chart-text)
+
 ## Navigation
 
 - For one ordered task, ALWAYS show the next step and a way to revisit earlier
   answers where possible. For independent tasks, ALWAYS give the most useful
   destinations direct links. ALWAYS keep names and relative order stable.
-- In the menu, ALWAYS use links in `nav` and mark the current page with
-  `aria-current="page"`. For a collapsible list, ALWAYS use a button with
-  `aria-expanded`. ALWAYS keep visible links in the Tab order. Escape closes
-  a dropdown and returns focus to its button. NEVER use `role="menu"` for
-  ordinary navigation. ALWAYS keep the native list and link semantics.
-- ALWAYS put shareable context in the URL. A direct visit and reload open the
-  selected view. Back and Forward restore the expected selection and filters
-  for each history entry. ALWAYS keep the same destinations reachable on a phone.
+- ALWAYS mark the current place and give every screen a way back. Back restores
+  the selection, the filters and the position.
+- ALWAYS keep the same destinations reachable at every size and from the keyboard.
 
 [Ordered forms](https://www.gov.uk/service-manual/design/form-structure) ·
 [Return to a step](https://design-system.service.gov.uk/components/back-link/) ·
-[Choosing links](https://design-system.service.gov.uk/patterns/navigate-a-service/) ·
-[Disclosure navigation](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/) ·
-[History](https://developer.mozilla.org/en-US/docs/Web/API/History_API/Working_with_the_History_API)
-
-## Dashboards and phones
-
-- ALWAYS show the main measure once, with its unit and period. ALWAYS
-  distinguish measured values from forecasts. ALWAYS flag stale data and
-  show its date when known. ALWAYS mark missing values. NEVER turn them into zero.
-- ALWAYS check chart labels against the data and explain unfamiliar measures
-  beside the chart. ALWAYS give the chart a text alternative. When detailed
-  help exists, ALWAYS link to it there for both keyboard and touch users.
-- When space runs out, ALWAYS wrap controls before moving secondary details
-  into a view the user can open. ALWAYS keep row names, key values and actions
-  together. Text records can stack under their labels.
-- When comparison needs aligned columns, ALWAYS keep the table. ALWAYS allow
-  cell text to wrap and keep horizontal scrolling inside a focusable wrapper.
-
-[Dashboard dates](https://analysisfunction.civilservice.gov.uk/policy-store/data-visualisation-building-and-managing-dashboards/) ·
-[Missing values](https://analysisfunction.civilservice.gov.uk/policy-store/symbols-in-tables-definitions-and-help/) ·
-[Chart text](https://service-manual.ons.gov.uk/data-visualisation/guidance/chart-text) ·
-[Tables](https://designsystem.digital.gov/components/table/) ·
-[Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html)
+[Choosing links](https://design-system.service.gov.uk/patterns/navigate-a-service/)
 
 ## Verification
 
-- For implemented journeys, ALWAYS connect each one to a browser test by name
+- For implemented journeys, ALWAYS connect each one to an end-to-end test by name
   or link.
   ALWAYS exercise the real controls and assert the visible result, including
   recovery where specified. ALWAYS use `../software/testing.md` § Kinds for test boundaries.
@@ -183,9 +172,9 @@ pending. After a successful retry and reload, the row leaves the pending list.
   section, every sign has its meaning there, and a feature that is off leaves no
   text.
 - ALWAYS run `visuals.md` § The removal pass before calling a screen done.
-- ALWAYS check the rendered route with representative data on phone and
-  desktop. ALWAYS use `../eval/design/web.md` for checks and evidence in each
-  supported theme. For fixes and replay, ALWAYS use `visual`.
+- ALWAYS look at the rendered screen with representative data, at each supported
+  size and theme. For a browser app, ALWAYS use `../eval/design/web.md` for checks
+  and evidence. For fixes and replay, ALWAYS use `visual`.
 
 [Playwright](https://playwright.dev/docs/best-practices) ·
 [WCAG 2.2](https://www.w3.org/TR/WCAG22/)

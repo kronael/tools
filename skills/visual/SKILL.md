@@ -9,7 +9,7 @@ user-invocable: true
 
 ALWAYS read `render.md` before editing. For an explanatory page or diagram,
 ALWAYS read `../writing/page.md`. For a working web app, ALWAYS load
-the `webapp` skill for the app contracts and the removal pass, and `../eval/design/web.md`
+the `ui` skill for the app contracts and the removal pass, and `../eval/design/web.md`
 for evidence and play tests.
 
 ## Where it runs

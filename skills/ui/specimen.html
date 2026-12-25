@@ -30,7 +30,7 @@ nav a { color: var(--muted); text-decoration: none; border-bottom: 2px solid tra
 nav a[aria-current] { color: var(--ink); border-color: var(--accent); }
 nav a:last-child { margin-left: auto; }
 main > section { padding-block: var(--s3) var(--s4); }
-h1 { font-size: var(--title); margin: 0; }
+h1, .answer { font-size: var(--title); font-weight: 600; margin: 0 0 var(--s2); }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 h2 { font-size: var(--body); margin: var(--s3) 0 var(--s1); }
 p { margin: var(--s2) 0; max-width: 70ch; }
@@ -81,11 +81,12 @@ summary { padding-block: 10px; cursor: pointer; }
 <!-- Each section is one page of the app. In a real app each has its own URL and its own h1. -->
 <section id="list">
   <h1 class="unseen">Parts</h1>
+  <p class="answer">1 of 212 parts needs an order today.</p>
   <form>
     <label>Search by name <input type="search"></label>
     <label>Store <select><option>All stores</option><option>North</option></select></label>
   </form>
-  <p class="muted">4 of 212 parts match. Stock is in <a href="#manual">days of use</a>.</p>
+  <p class="muted">4 parts match. Stock is in <a href="#manual">days of use</a>.</p>
   <table>
     <thead><tr><th>Part</th><th class="num" aria-sort="ascending">Stock ↑</th><th>Next step</th></tr></thead>
     <tbody>

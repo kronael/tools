@@ -40,6 +40,9 @@ rung where the user finds the thing or tells it apart.
   say it four times. A status is the exception: its colour ALWAYS has a word or a
   sign beside it.
 - When two things compete, ALWAYS lower one. NEVER raise the other.
+- A terminal has the same ladder with other means: order, a blank line, dim text,
+  bold, a line of `─`, a sign, a colour, reverse video, a spinner. A native app
+  takes each element from its platform's own controls.
 
 [Minimalist design](https://www.nngroup.com/articles/aesthetic-minimalist-design/) ·
 [Visual hierarchy](https://www.nngroup.com/articles/visual-hierarchy-ux-definition/) ·
@@ -59,7 +62,7 @@ app. An app needs only some of them, and its `DESIGN.md` lists which.
 | | disclosure | detail that few users open | most users need it: show it |
 | | card, a bordered box | an object the user compares, moves or opens as a whole | it groups values: heading and space |
 | Data | main value, without a box | the answer, once per view; on a dashboard a row of at most four | the values explain the answer: a list |
-| | label and value list | the facts of one record | several records: a table |
+| | label and value list, at most 40 characters wide or in columns | the facts of one record | several records: a table |
 | | table | records compared by column | a record is mostly text: stacked rows |
 | | stacked rows, no bubble or box | messages, news, notes: author, time, text | the fields compare: a table |
 | | image tile with its caption | records that are pictures | the picture only decorates: nothing |
@@ -77,7 +80,7 @@ app. An app needs only some of them, and its `DESIGN.md` lists which.
 | | choice, all options visible | two to five options | more options: select |
 | | tabs | views of one record, one question each | the content fits one page |
 | | field with its label | input | never |
-| Help | help mark or a linked label | a term the user cannot know | the label can be made clear |
+| Help | the label itself as a link; a small muted mark only where the label is a control | a term the user cannot know | the label can be made clear |
 | Progress | thin line or a spinner | a wait the user notices | the old content can stay |
 
 - ALWAYS try three things before a new kind: another element of the set, a
@@ -105,7 +108,7 @@ app. An app needs only some of them, and its `DESIGN.md` lists which.
 - When every row has the same value or sign, ALWAYS say it once above the list.
 - ALWAYS show a message once per view. A banner that repeats the header goes.
 - ALWAYS show a value once per view. A tile that repeats a table goes, and so does
-  an icon that repeats its title.
+  an icon that repeats its title or a caption that repeats the ends of a chart.
 - When the marked tab already names the page, ALWAYS keep the `h1` for screen
   readers only.
 - ALWAYS give help only to labels that a new user cannot explain. NEVER a mark on
@@ -141,19 +144,6 @@ In an app past them, ALWAYS lower the count with each change and NEVER raise it.
 [Colour is not the only sign](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html) ·
 [Status indicators](https://www.carbondesignsystem.com/building-blocks/core/patterns/status-indicators)
 
-## Pin the set in a check
-
-A written limit drifts without a check. ALWAYS add one search to the app's lint
-target that fails on a colour, text size, radius or shadow written outside the
-file that defines the roles. For Tailwind classes:
-
-```bash
-! grep -rnE '#[0-9a-fA-F]{3,8}\b|\b(bg|text|border)-(red|green|blue|yellow|amber|gray|slate|zinc|white|black)\b|-\[[0-9.]+(px|rem)\]' src --include='*.tsx'
-```
-
-In an app that already breaks the limits, ALWAYS compare the number of matches
-with a stored maximum, and lower the maximum with each cleanup.
-
 ## The removal pass
 
 ALWAYS run it on the rendered screen, at phone and desktop width, before a screen
@@ -167,41 +157,9 @@ is called done:
 4. Merge kinds that share a job.
 5. Compare with the start: every value and action is still reachable, every state
    still shows, and contrast and accessible names still pass.
-6. Report the kinds and the marks before and after. A higher count needs a reason
+6. Run the check that rejects a literal style (`web.md` § Pin the set in a check).
+7. Report the kinds and the marks before and after. A higher count needs a reason
    that names a decision the user could not make before.
 
 ALWAYS keep the elements that the app's `DESIGN.md` or its owner approved, and
 propose their removal instead.
-
-## Semantic themes
-
-- ALWAYS map the project's existing colours to shared roles by use.
-  ALWAYS preserve the palette unless the task changes it.
-  ALWAYS pair surfaces with foregrounds and name border, focus and status
-  roles. ALWAYS use the shared type, spacing and radius scales.
-- ALWAYS load one set of roles on every page, the sign-in, error and
-  server-rendered pages included. NEVER copy the values into a second stylesheet.
-- ALWAYS use the roles in components, templates, scoped CSS and charts.
-  NEVER patch a colour with a literal, a palette utility or a second set of
-  `dark:` colours. ALWAYS fix the shared role or select the correct one.
-- For light and dark modes, ALWAYS rebind the same CSS variables on the root.
-  For a new app, ALWAYS support both unless the brief fixes one mode.
-  For an existing app, ALWAYS keep its modes unless asked to change them.
-  ALWAYS match `color-scheme` to the active mode for native controls.
-  In a dual-mode app, ALWAYS follow `prefers-color-scheme` by default.
-- When users can choose, ALWAYS apply the saved choice before first paint.
-  ALWAYS use one root selector and one preference store. An explicit choice
-  overrides device changes. Selecting System clears that override.
-- In Tailwind 4, ALWAYS declare utility tokens in a top-level `@theme`.
-  ALWAYS use `@theme inline` for aliases such as `--color-card: var(--card)`.
-  This exposes `bg-card` while the root supplies `--card`. If the app uses
-  manual selection and `dark:`, ALWAYS align `@custom-variant dark` with
-  the same selector.
-
-[Design tokens](https://designsystem.digital.gov/design-tokens/) ·
-[Surface pairs](https://ui.shadcn.com/docs/theming) ·
-[Tailwind theme](https://tailwindcss.com/docs/theme) ·
-[Dark mode](https://tailwindcss.com/docs/dark-mode) ·
-[Device preference](https://web.dev/articles/prefers-color-scheme) ·
-[Native controls](https://tailwindcss.com/docs/color-scheme)
-

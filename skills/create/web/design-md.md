@@ -14,7 +14,7 @@ metadata:
 # DESIGN.md Skill
 
 For the design contract of a working app and its runtime theme, ALWAYS use
-the `webapp` skill.
+the `ui` skill.
 
 DESIGN.md is Google's open spec (Apache-2.0, `google-labs-code/design.md`) for
 describing a visual identity to coding agents. One file combines:

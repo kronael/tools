@@ -9,7 +9,7 @@ the finishing pass is `humanize`. The owner rejects every pattern below on
 sight as "AI slop", and a page is finished only when § Before handing over
 passes — every item there is one the owner otherwise prompts for.
 
-For an app's working screens, ALWAYS use the `webapp` skill.
+For an app's working screens, ALWAYS use the `ui` skill.
 
 ## Boxes and cards
 
@@ -72,7 +72,7 @@ For an app's working screens, ALWAYS use the `webapp` skill.
   no build step. One font family, at most five font sizes, body at 16px or
   larger, generous line height. One accent colour: links plus at most one
   divider; actor colours live in figures only. ALWAYS set an explicit
-  background on `body` and use `../webapp/visuals.md` § Semantic themes for
+  background on `body` and use `../ui/web.md` § Semantic themes for
   CSS theme selection. A diagram is inline SVG or `<pre>`, never an image file.
   One stylesheet with no unused rule: cutting CSS is what cleans a layout.
   Use `create/web.md` for a taste-driven page.

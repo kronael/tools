@@ -69,7 +69,7 @@ Default deliverable:
 - exact on-disk path in the final response
 - verification using available local methods before saying it is done
 
-For a working product UI, ALWAYS use the `webapp` skill.
+For a working product UI, ALWAYS use the `ui` skill.
 
 ## Core Identity
 
@@ -609,7 +609,7 @@ Load this when the user says things like "sketch this screen", "show me what X c
 
 ## When NOT to use this
 
-- For a production component, ALWAYS use the `webapp` skill.
+- For a production component, ALWAYS use the `ui` skill.
 - User wants a polished one-off HTML artifact (landing page, deck) — § Claude Design
 - User wants a diagram — `diagram/excalidraw.md`, `diagram/architecture-diagram.md`
 - The design is already locked — just build it
@@ -747,7 +747,7 @@ Let the user pick a winner, or combine two into a hybrid, or ask for another rou
 
 When sketch variants share an existing theme, ALWAYS import one shared
 `sketches/themes/tokens.css` into each variant. Use the role names and CSS
-theme rules in `../webapp/visuals.md` § Semantic themes.
+theme rules in `../ui/web.md` § Semantic themes.
 
 ## Interactivity bar
 

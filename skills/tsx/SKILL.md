@@ -1,7 +1,7 @@
 ---
 name: tsx
 description: Frontend React/Next.js. NOT for plain TypeScript without JSX (use ts).
-when_to_use: "editing .tsx files or writing React components with JSX; web app security, CSP, response headers, Trusted Types, dangerouslySetInnerHTML, cookie flags, SES lockdown, harden, LavaMoat, supply chain"
+when_to_use: "editing .tsx files or writing React components with JSX; React app setup, Vite, Tailwind theme file, fixture route; web app security, CSP, response headers, Trusted Types, dangerouslySetInnerHTML, cookie flags, SES lockdown, harden, LavaMoat, supply chain"
 ---
 
 # Frontend (React / Next.js)
@@ -42,8 +42,9 @@ whose React lens it is.
   vitest test, the play journeys drive them.
 
 ## Web UI
-ALWAYS load the `webapp` skill before building or changing a screen: it owns
-journeys, screens, visual elements, themes and the in-app manual.
+ALWAYS load the `ui` skill before building or changing a screen: it owns
+journeys, screens, visual elements, help and the manual, and themes in `web.md`.
+For a new app, its theme file, page frame or fixture routes, ALWAYS read `setup.md`.
 
 ## Accessibility
 - Semantic HTML (`button` not `div onClick`)

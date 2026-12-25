@@ -1,6 +1,6 @@
 ---
 name: software
-description: "Router for engineering knowledge — the language-agnostic code baseline plus engineering runbooks. NOT for language idioms (use go/rs/py/ts/sh/sql), a web UI (use webapp) or terse Docker/systemd rules (ops)."
+description: "Router for engineering knowledge — the language-agnostic code baseline plus engineering runbooks. NOT for language idioms (use go/rs/py/ts/sh/sql), the interface of an app (use ui) or terse Docker/systemd rules (ops)."
 when_to_use: "writing or reviewing code in any language, naming, comments policy, file layout; writing tests, test failure diagnosis, testcontainers; Python uv Dockerfile, .dockerignore; Makefile for uv, CI targets; Ansible docker-service role; logging format, Prometheus metrics, SLO alerts; PEP 723 script, uvx; strict typing config; rename a symbol, Serena, rename_symbol, language server not found, claude mcp add; map the codebase, who calls this, blast radius, ripwire; race detector, sanitizers, fuzzing, Miri; fast JS for V8; money as float, checked overflow; refactor stack, stacked PR; NOTICE file, attribution, mutation testing, mutmut, mutation run on changed files; CLI tool, argparse/click/clap, --instance; REST API, /health endpoint; scraper, ETL pipeline, real-time feed, trading bot, exchange API"
 ---
 
@@ -30,5 +30,8 @@ Paths are relative to this directory.
 | a data collector, scraper or ETL pipeline: collectors, resume state, idempotent writes; a trading bot also reads `data/trader.md` | `data.md` |
 | to port or adapt upstream code or a skill: the `NOTICE` file format, per-file header and LICENSE retention, the attribution chain through an intermediary, license compatibility without assuming the destination license | `credits.md` |
 | the review lens for code in any language, which `refine` step 4 reads — NEVER before an edit | `refine.md` |
+
+The interface of an app — screens, visual elements, style, help and manual — is the
+`ui` skill. ALWAYS load it beside the runbook of the app's kind.
 
 NEVER duplicate these runbooks into ops or language skills — link here instead.

@@ -1,4 +1,4 @@
-# Web app refine lens
+# UI refine lens
 
 ## Marks without a decision `simplify`
 

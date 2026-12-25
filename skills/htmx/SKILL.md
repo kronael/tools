@@ -1,7 +1,7 @@
 ---
 name: htmx
 description: Server-rendered HTML with htmx attributes — .html templates with hx-* or htmx in deps. NOT for React/JSX (use tsx) or plain TypeScript (use ts).
-when_to_use: "htmx, hx-get, hx-post, hx-swap, hx-target, server-rendered HTML, HTML over the wire, partial templates"
+when_to_use: "htmx, hx-get, hx-post, hx-swap, hx-target, server-rendered HTML, HTML over the wire, partial templates, htmx app setup, failed refresh, Pico.css"
 user-invocable: false
 ---
 
@@ -13,9 +13,10 @@ comments, design and the boring-code rules.
 State lives on the server; DOM is a projection. For React, use `tsx`.
 
 ## Stack
-- ALWAYS no client build step — `<script src="htmx.min.js">` (CDN or vendored), nothing to bundle
+- For a new app or page shell, ALWAYS read `setup.md`: files, page or fragment from one URL, failed refresh, tests
+- ALWAYS no client build step — `<script src="/static/htmx.min.js">` from the repository, nothing to bundle
 - Server: any language (Go/Python/Rust/Bun/etc.); template engine renders HTML fragments
-- CSS: plain CSS, Pico.css, or Tailwind via CDN — no PostCSS pipeline by default
+- CSS: plain CSS or Pico.css from the repository — no PostCSS pipeline by default
 - NEVER reach for vite/webpack/JSX — if you find yourself wanting them, you're building React, use `tsx`
 
 ## Server
@@ -42,5 +43,5 @@ State lives on the server; DOM is a projection. For React, use `tsx`.
 - Lazy-load: `hx-trigger="revealed"`; polling: `hx-trigger="every 10s"` (prefer SSE/WebSocket for real-time)
 
 ## Web UI
-ALWAYS load the `webapp` skill before building or changing a screen: it owns
-journeys, screens, visual elements, themes and the in-app manual.
+ALWAYS load the `ui` skill before building or changing a screen: it owns
+journeys, screens, visual elements, help and the manual, and themes in `web.md`.

@@ -78,7 +78,7 @@ the authoritative entry. The categories:
 
 - **Languages** (`go`, `py`, `rs`, `sh`, `sql`, `ts`, `tsx`) —
   codestyle only: naming, idioms, test layout, build flags.
-- **Domain** (e.g. `ops`, `solana`, `webapp`, `htmx`, `browse`, `diagrams`,
+- **Domain** (e.g. `ops`, `solana`, `ui`, `htmx`, `browse`, `diagrams`,
   `astgrep`, `demo`, `ingest`, `emacs`) —
   patterns for a kind of program or tool. They compose with language skills: a
   structural codemod loads `astgrep` + the target language. The CLI, service,
