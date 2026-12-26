@@ -5,7 +5,7 @@ description = "HTTP service for Claude Code and Codex"
 readme = "README.md"
 requires-python = ">=3.14"
 license = "MIT"
-dependencies = ["aiohttp>=3.7.4", "orjson>=3.9.4", "jsonschema>=4.26.0", "referencing>=0.28.4", "pydantic>=2.0", "openai>=2.0"]
+dependencies = ["aiohttp>=3.7.4", "jsonschema>=4.26.0", "referencing>=0.28.4", "pydantic>=2.0", "openai>=2.0"]
 
 [project.scripts]
 llm-server = "llm_server.main:main"

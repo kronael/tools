@@ -1,10 +1,9 @@
 from collections.abc import Callable
 
-import orjson
 from aiohttp import web
 from aiohttp.web import AppKey
+from llm_server.backends.model_types import RequestError
 from llm_server.limits import ChatClient
-from pydantic import ValidationError
 
 CLIENTS_KEY = AppKey('clients', dict[str, ChatClient])
 
@@ -12,7 +11,9 @@ CLIENTS_KEY = AppKey('clients', dict[str, ChatClient])
 def parse[D, M](validate: Callable[[D], M], data: D) -> M:
     try:
         return validate(data)
-    except orjson.JSONDecodeError, ValidationError:
+    except RequestError:
+        raise
+    except ValueError:
         raise web.HTTPBadRequest(text='Invalid completion request') from None
 
 

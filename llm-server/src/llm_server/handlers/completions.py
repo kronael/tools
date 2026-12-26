@@ -2,7 +2,6 @@ import base64
 from time import time
 from uuid import uuid4
 
-import orjson
 from aiohttp import web
 from llm_server.backends.model_types import ChatMessage
 from llm_server.backends.model_types import Image
@@ -16,6 +15,7 @@ from openai.types.chat import ChatCompletionMessage
 from openai.types.chat.chat_completion import Choice
 from openai.types.chat.completion_create_params import CompletionCreateParamsNonStreaming
 from pydantic import TypeAdapter
+from pydantic_core import from_json
 
 COMPLETIONS_ADAPTER = TypeAdapter(CompletionCreateParamsNonStreaming)
 IMAGE_EXTENSIONS = {
@@ -45,7 +45,7 @@ def parse_image(url: str, number: int) -> Image:
 def parse_completion_request(
     data: bytes,
 ) -> tuple[CompletionCreateParamsNonStreaming, list[ChatMessage], dict[str, object] | None]:
-    body = COMPLETIONS_ADAPTER.validate_python(orjson.loads(data), strict=True)
+    body = COMPLETIONS_ADAPTER.validate_python(from_json(data, allow_inf_nan=False), strict=True)
     messages: list[ChatMessage] = []
     count = 0
     for message in body['messages']:
