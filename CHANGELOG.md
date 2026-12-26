@@ -1,5 +1,18 @@
 # Changelog
 
+## [v0.5.66] — 20261226
+
+> kronael v0.5.66 — a smaller box signing service
+>
+> The service that keeps signing on in a box is now simpler and always stops together with its box.
+>
+> • qemubox — the signing service is tied to the box, so none stays behind when a box stops during a launch
+> • qemubox — a launch warns when your gpg agent does not answer, and prints nothing about gpg otherwise
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- qemubox: run `make -C qemubox install`.
+
 ## [v0.5.65] — 20261226
 
 > kronael v0.5.65 — signing that stays on in a box
