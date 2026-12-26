@@ -305,38 +305,43 @@ forward_box_test() {
         printf '%s\n' "$@" > "$fixture/fwd-args"
         while [[ "$1" = -* ]]
         do
-            [ "$1" != -p ] || shift
+            case "$1" in -p|-E) shift ;; esac
             shift
         done
         "$@" > "$fixture/fwd-config"
     }
     gpg_sock="$fixture/S.gpg-agent.extra"
     ssh_agent=''
+    listen_unix "$fixture/agent-one" "$fixture/agent-two"
     export SSH_AUTH_SOCK="$fixture/agent-one"
     forward_box vm
     [ ! -L "$ROOT/vm/ssh-agent" ]
     for arg in --service-type=forking --unit=qemubox-fwd@vm.service Restart=always \
-        -f -N 127.0.0.2 ExitOnForwardFailure=yes \
-        "$GUEST_HOME/.gnupg/S.gpg-agent:$gpg_sock" \
-        "$GUEST_HOME/.ssh/agent.sock:$ROOT/vm/ssh-agent"
+        -f -A 127.0.0.2 ExitOnForwardFailure=yes ControlPath=none \
+        "$GUEST_HOME/.gnupg/S.gpg-agent:$gpg_sock" "SSH_AUTH_SOCK=$ROOT/vm/ssh-agent"
     do
         grep -Fxq -- "$arg" "$fixture/fwd-args"
     done
     grep -Fxq 'serveraliveinterval 0' "$fixture/fwd-config"
-    grep -Fxq 'forwardagent no' "$fixture/fwd-config"
+    grep -Fxq 'forwardagent yes' "$fixture/fwd-config"
     ssh_agent=1
     gpg_sock=''
     forward_box vm
     [ "$(readlink "$ROOT/vm/ssh-agent")" = "$fixture/agent-one" ]
     if grep -q S.gpg-agent "$fixture/fwd-args"; then return 1; fi
     rm "$fixture/fwd-args"
-    systemctl() { return 0; }
+    systemctl() { echo "$2" >> "$fixture/fwd-actions"; }
     SSH_AUTH_SOCK="$fixture/agent-two"
     forward_box vm
+    SSH_AUTH_SOCK="$fixture/agent-gone"
+    forward_box vm
     [ "$(readlink "$ROOT/vm/ssh-agent")" = "$fixture/agent-two" ]
+    ssh_agent=''
+    forward_box vm
+    [ "$(cat "$fixture/fwd-actions")" = $'restart\nstart\nstart' ]
     [ ! -e "$fixture/fwd-args" ]
 }
-regression 'one forward unit per box; -A links the host agent; a loaded unit is reused' \
+regression 'one forward unit per box; -A links a live host agent and restarts the unit' \
     forward_box_test
 
 codex_bridge_test() {

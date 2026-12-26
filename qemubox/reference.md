@@ -183,12 +183,12 @@ stays inside the VM; `docker run --network host` uses the guest's network.
 Each VM gets its own SSH key on a localhost-only forwarded port, so guests can't reach or
 log into each other. `-G` mounts `~/.config/gcloud` ro, `-g` forwards `GH_TOKEN`/`GITHUB_TOKEN`.
 
-Each trusted box has the user unit `qemubox-fwd@<name>.service`: one SSH connection without a
-shell that holds the gpg-agent's restricted extra socket and your SSH agent in the guest. An idle
+Each trusted box has the user unit `qemubox-fwd@<name>.service`: one SSH connection
+that holds the gpg-agent's restricted extra socket and your SSH agent in the guest. An idle
 session, and work left running after its session closed, can use them until the VM stops. A launch
-starts the unit; it reconnects 5 s after a drop and stops with the VM. The SSH agent answers only
-after a launch with `-A`, then for every process of your guest user until the VM stops. Each
-`-A` launch points it at that launch's `SSH_AUTH_SOCK`.
+starts the unit; it reconnects 5 s after a drop and stops with the VM. The SSH agent answers
+only after a launch with `-A`, then for every process of your guest user until the VM stops. Each
+`-A` launch restarts the unit with that launch's `SSH_AUTH_SOCK`, if that agent socket exists.
 
 `-A` also copies `config`, `config.d/`, `known_hosts` and `*.pub` from the host's `~/.ssh`
 into the guest's at each session start, so host aliases, users and trusted host keys work in the

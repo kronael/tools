@@ -118,7 +118,7 @@ By the 2026-10-25 phases, largest first:
 
 ```
 host               qemubox-fwd@<name>      guest
-┌──────────────────────┐   ssh -R   ┌───────────────────────────┐
+┌──────────────────────┐   ssh -A   ┌───────────────────────────┐
 │ SSH agent, through   │◄───────────┤ ~/.ssh/agent.sock         │
 │ <state>/ssh-agent    │            │ ssh, git push             │
 └──────────────────────┘            └───────────────────────────┘
@@ -136,8 +136,12 @@ host               qemubox-fwd@<name>      guest
   the newer one is reachable.
 - The service connects from `127.0.0.2`, so the idle check does not count it as
   a session. `cleanup_box` stops it with the VM; any other end restarts it.
+- The SSH agent goes through `ssh -A`, not `-R`: only `-A` tells the host agent
+  that a request is remote, so it refuses to load a provider library. `-A` needs
+  a session, so the service runs `sleep`, after it links `~/.ssh/agent.sock` to
+  the socket sshd made.
 - `ssh-agent` in the box's state dir is a link that a `-A` launch points at its
-  `SSH_AUTH_SOCK`. Boot deletes it, so without `-A` the guest socket has no answer.
+  `SSH_AUTH_SOCK`. Boot deletes it, so without `-A` the guest gets no agent.
 - The gpg forward uses the agent's extra socket. The guest can sign and decrypt;
   the agent refuses secret-key export.
 - The guest has no systemd, so `/run/user/<uid>` does not exist and guest gpg

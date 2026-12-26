@@ -80,6 +80,12 @@ regression() {
 }
 
 
+listen_unix() {
+    python3 -c 'import socket, sys
+for path in sys.argv[1:]:
+    socket.socket(socket.AF_UNIX).bind(path)' "$@"
+}
+
 regression_setup() {
     ROOT="$fixture/refine-$BASHPID"
     mkdir -p "$ROOT/base/fixture/rootfs/opt/qemubox" "$ROOT/base/kernel/fixture"

@@ -63,7 +63,6 @@ QEMU="${QEMUBOX_QEMU:-qemu-system-x86_64}"
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 TMP_WORKDIR=/tmp/work
 FORWARD_SRC=127.0.0.2
-GUEST_AUTH_SOCK="$GUEST_HOME/.ssh/agent.sock"
 agent_tokens=(CLAUDE_CODE_OAUTH_TOKEN OPENAI_API_KEY CODEX_API_KEY
     ANTHROPIC_API_KEY GEMINI_API_KEY)
 
@@ -705,14 +704,15 @@ ssh_plain_box() {
 }
 
 forward_box() {
-    local dir unit gpg=()
+    local dir unit action=start gpg=()
     dir="$(box_dir "$1")"
     unit="qemubox-fwd@$1.service"
-    if [ -n "$ssh_agent" ] && [ -n "${SSH_AUTH_SOCK:-}" ]
+    if [ -n "$ssh_agent" ] && [ -S "${SSH_AUTH_SOCK:-}" ]
     then
         ln -sfn "$SSH_AUTH_SOCK" "$dir/ssh-agent"
+        action=restart
     fi
-    if systemctl --user start "$unit" 2>/dev/null
+    if systemctl --user "$action" "$unit" 2>/dev/null
     then
         return 0
     fi
@@ -720,9 +720,11 @@ forward_box() {
     ssh_opts "$1"
     systemd-run --user --collect --quiet --service-type=forking \
         --expand-environment=no --unit="$unit" -p Restart=always -p RestartSec=5 \
-        "$(command -v ssh)" -f -N -b "$FORWARD_SRC" -o ServerAliveInterval=0 \
-        "${ssh_opts[@]}" -o ExitOnForwardFailure=yes "${gpg[@]}" \
-        -R "$GUEST_AUTH_SOCK:$dir/ssh-agent" "$GUEST_USER@127.0.0.1"
+        -E SSH_AUTH_SOCK="$dir/ssh-agent" \
+        "$(command -v ssh)" -f -A -b "$FORWARD_SRC" -o ServerAliveInterval=0 \
+        "${ssh_opts[@]}" -o ControlPath=none -o ExitOnForwardFailure=yes "${gpg[@]}" \
+        "$GUEST_USER@127.0.0.1" \
+        '[ -z "$SSH_AUTH_SOCK" ] || ln -sfn "$SSH_AUTH_SOCK" ~/.ssh/agent.sock; exec sleep infinity'
 }
 
 validate_mount_paths() {
@@ -1917,7 +1919,7 @@ envs=(CLAUDE_SANDBOX=qemubox "${envs[@]}" CARGO_TARGET_DIR=/tmp/cargo-target
     CODEX_SQLITE_HOME=/tmp/codex-sqlite)
 if [ -z "$untrusted" ]
 then
-    envs+=("SSH_AUTH_SOCK=$GUEST_AUTH_SOCK")
+    envs+=("SSH_AUTH_SOCK=$GUEST_HOME/.ssh/agent.sock")
 fi
 send_envs
 [ -z "$ssh_agent" ] || send_ssh_config ||

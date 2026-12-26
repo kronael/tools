@@ -166,6 +166,7 @@ gpg --batch --verify "$run/project/gpg.sig" "$run/project/payload" > "$run/gpg-v
 echo 'native: signing for an idle session and for work left running'
 cat > "$run/project/sign-when" <<'GUEST'
 set -e
+touch "$PROJECT/$1.waiting"
 until [[ -e "$PROJECT/$1" ]]
 do
     sleep 0.1
@@ -176,6 +177,12 @@ touch "$PROJECT/$1.signed"
 GUEST
 box -e "PROJECT=$run/project" exec bash "$run/project/sign-when" go-older "$fingerprint" &
 older=$!
+deadline=$((SECONDS + 20))
+until [[ -e "$run/project/go-older.waiting" ]]
+do
+    ((SECONDS < deadline))
+    sleep 0.1
+done
 box exec true
 box exec true
 touch "$run/project/go-older"

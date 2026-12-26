@@ -21,7 +21,7 @@ STUB
     cat > "$STUB/bin/systemctl" <<'STUB'
 #!/bin/sh
 case "$*" in
-    '--user start qemubox-fwd@cli.service') [ -e "$STUB/fwd" ] || exit 5 ;;
+    '--user start qemubox-fwd@cli.service'|'--user restart qemubox-fwd@cli.service') [ -e "$STUB/fwd" ] || exit 5 ;;
     *is-active*) echo active ;;
 esac
 STUB
@@ -81,7 +81,7 @@ STUB
         "$STUB/command"
     grep -qx -- --service-type=forking "$STUB/fwd"
     grep -qE "/\.gnupg/S\.gpg-agent:$STUB/S\.gpg-agent\.extra$" "$STUB/fwd"
-    grep -qE "/\.ssh/agent\.sock:$QEMUBOX_HOME/cli/ssh-agent$" "$STUB/fwd"
+    grep -qxF "SSH_AUTH_SOCK=$QEMUBOX_HOME/cli/ssh-agent" "$STUB/fwd"
     [ ! -L "$QEMUBOX_HOME/cli/ssh-agent" ]
     grep -qE '^export SSH_AUTH_SOCK=.*/\.ssh/agent\.sock$' "$STUB/env"
     if grep -qE -- ' -(A|R) ' "$STUB/ssh.log"; then exit 1; fi
@@ -206,6 +206,7 @@ STUB
     echo zzsecret-key > "$HOME/.ssh/id_probe"
     echo guestline > "$STUB/guest/.ssh/known_hosts"
     bash "$here/qemubox" -T -n cli exec true </dev/null > "$STUB/output" 2>&1
+    listen_unix "$STUB/agent-one" "$STUB/agent-two"
     export SSH_AUTH_SOCK="$STUB/agent-one"
     bash "$here/qemubox" -T -U -A -n cli exec true </dev/null > "$STUB/output" 2>&1
     [ "$(ls "$STUB/guest/.ssh")" = known_hosts ]
