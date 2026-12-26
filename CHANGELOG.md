@@ -1,5 +1,26 @@
 # Changelog
 
+## [v0.5.65] — 20261226
+
+> kronael v0.5.65 — signing that stays on in a box
+>
+> gpg signing and your SSH agent keep working in a running box, even for an idle session or a background job.
+>
+> • qemubox — one user service per box holds both; it starts at the next launch and reconnects
+> • qemubox — after one `-A` launch the whole box can use your SSH agent until the box stops
+> • hooks — uncommitted changes no longer hold a turn; the away reminder fires once per prompt
+> • llm-server — JSON-schema integers above 2^64 keep their exact value
+> • cookbook — how to set up a repository for agents
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- qemubox: run `make -C qemubox install`; a running box gets the service at its next launch.
+- qemubox: security: the box can use your gpg keys while it runs, not only during a session.
+- qemubox: trusted sessions always set `SSH_AUTH_SOCK`; without `-A` no agent answers there.
+- qemubox: box connections no longer read your SSH config; `-e SSH_AUTH_SOCK=…` wins over the box default.
+- hooks: only a `ship` worker still gets the commit nudge.
+- llm-server: drops the orjson dependency.
+
 ## [v0.5.64] — 20261224
 
 > kronael v0.5.64 — boxes with your SSH setup and every tool
