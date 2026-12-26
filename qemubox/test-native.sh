@@ -232,7 +232,7 @@ do
 done
 [[ ! -f "$QEMUBOX_HOME/$main/capture-stage" ]]
 deadline=$((SECONDS + 10))
-while systemctl --user is-active "qemubox-fwd@$main.service" | grep -qE '^(active|activating)$'
+while [[ "$(systemctl --user is-active "qemubox-fwd@$main.service")" =~ ^(active|activating)$ ]]
 do
     ((SECONDS < deadline))
     sleep 0.1

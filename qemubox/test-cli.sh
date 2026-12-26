@@ -26,6 +26,7 @@ case "$*" in
 esac
 STUB
     printf '#!/bin/sh\necho "$STUB/S.gpg-agent.extra"\n' > "$STUB/bin/gpgconf"
+    printf '#!/bin/sh\n[ -e "$SSH_AUTH_SOCK" ] || exit 2\n' > "$STUB/bin/ssh-add"
     printf '#!/bin/sh\necho yes\n' > "$STUB/bin/loginctl"
     printf '#!/bin/sh\n' > "$STUB/bin/ss"
     chmod +x "$STUB/bin/"*
@@ -206,7 +207,7 @@ STUB
     echo zzsecret-key > "$HOME/.ssh/id_probe"
     echo guestline > "$STUB/guest/.ssh/known_hosts"
     bash "$here/qemubox" -T -n cli exec true </dev/null > "$STUB/output" 2>&1
-    listen_unix "$STUB/agent-one" "$STUB/agent-two"
+    touch "$STUB/agent-one" "$STUB/agent-two"
     export SSH_AUTH_SOCK="$STUB/agent-one"
     bash "$here/qemubox" -T -U -A -n cli exec true </dev/null > "$STUB/output" 2>&1
     [ "$(ls "$STUB/guest/.ssh")" = known_hosts ]

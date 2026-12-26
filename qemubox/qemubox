@@ -707,8 +707,8 @@ forward_box() {
     local dir unit action=start gpg=()
     dir="$(box_dir "$1")"
     unit="qemubox-fwd@$1.service"
-    if [ -n "$ssh_agent" ] && [ -S "${SSH_AUTH_SOCK:-}" ] &&
-        [ ! "$SSH_AUTH_SOCK" -ef "$dir/ssh-agent" ]
+    if [ -n "$ssh_agent" ] && [ ! "${SSH_AUTH_SOCK:-}" -ef "$dir/ssh-agent" ] &&
+        { ssh-add -l >/dev/null 2>&1 || [ $? -eq 1 ]; }
     then
         ln -sfn "$SSH_AUTH_SOCK" "$dir/ssh-agent"
         action=restart
@@ -722,10 +722,10 @@ forward_box() {
     systemd-run --user --collect --quiet --service-type=forking \
         --expand-environment=no --unit="$unit" -p Restart=always -p RestartSec=5 \
         -E SSH_AUTH_SOCK="$dir/ssh-agent" \
-        "$(command -v ssh)" -f -A -b "$FORWARD_SRC" -o ServerAliveInterval=0 \
-        "${ssh_opts[@]}" -o ControlPath=none -o ExitOnForwardFailure=yes "${gpg[@]}" \
+        "$(command -v ssh)" -F none -f -A -b "$FORWARD_SRC" -o ServerAliveInterval=0 \
+        "${ssh_opts[@]}" -o ExitOnForwardFailure=yes "${gpg[@]}" \
         "$GUEST_USER@127.0.0.1" \
-        '[ -z "$SSH_AUTH_SOCK" ] || ln -sfn "$SSH_AUTH_SOCK" ~/.ssh/agent.sock; exec sleep infinity'
+        '[ -z "$SSH_AUTH_SOCK" ] || ln -sfn "$SSH_AUTH_SOCK" ~/.ssh/agent.sock && exec sleep infinity'
 }
 
 validate_mount_paths() {

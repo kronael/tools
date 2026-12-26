@@ -312,12 +312,17 @@ forward_box_test() {
     }
     gpg_sock="$fixture/S.gpg-agent.extra"
     ssh_agent=''
-    listen_unix "$fixture/agent-one" "$fixture/agent-two"
+    touch "$fixture/agent-one" "$fixture/agent-two"
+    python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' \
+        "$fixture/agent-dead"
+    ssh-add() {
+        case "$SSH_AUTH_SOCK" in *-dead) return 2 ;; *-two) return 1 ;; esac
+    }
     export SSH_AUTH_SOCK="$fixture/agent-one"
     forward_box vm
     [ ! -L "$ROOT/vm/ssh-agent" ]
     for arg in --service-type=forking --unit=qemubox-fwd@vm.service Restart=always \
-        -f -A 127.0.0.2 ExitOnForwardFailure=yes ControlPath=none \
+        -f -A 127.0.0.2 ExitOnForwardFailure=yes none \
         "$GUEST_HOME/.gnupg/S.gpg-agent:$gpg_sock" "SSH_AUTH_SOCK=$ROOT/vm/ssh-agent"
     do
         grep -Fxq -- "$arg" "$fixture/fwd-args"
@@ -334,7 +339,7 @@ forward_box_test() {
     SSH_AUTH_SOCK="$fixture/agent-two"
     forward_box vm
     forward_box vm
-    SSH_AUTH_SOCK="$fixture/agent-gone"
+    SSH_AUTH_SOCK="$fixture/agent-dead"
     forward_box vm
     [ "$(readlink "$ROOT/vm/ssh-agent")" = "$fixture/agent-two" ]
     ssh_agent=''

@@ -140,6 +140,8 @@ host               qemubox-fwd@<name>      guest
   that a request is remote, so it refuses to load a provider library. `-A` needs
   a session, so the service runs `sleep`, after it links `~/.ssh/agent.sock` to
   the socket sshd made.
+- The service ignores your SSH config (`-F none`): an `IdentityAgent` there would
+  give the box an agent without `-A`.
 - `ssh-agent` in the box's state dir is a link that a `-A` launch points at its
   `SSH_AUTH_SOCK`. Boot deletes it, so without `-A` the guest gets no agent.
 - The gpg forward uses the agent's extra socket. The guest can sign and decrypt;
