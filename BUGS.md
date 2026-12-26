@@ -2,6 +2,11 @@
 
 ## Bundle
 
+- **COOKBOOK-OVER-200-LINES** (LOW, docs) — found 2026-12-26, release audit.
+  `COOKBOOK.md` holds 240 lines; `AGENTS.md` § Repo-specific conventions caps it
+  at 200. **Fix:** move § Set up a repository for agents to a linked sibling
+  file. No test — docs.
+
 - **MERGE-SQUASH-BOUNDARY-MISSES-UPSTREAM-CHANGES** (MEDIUM, correctness) —
   proposal, found 2026-12-20, release audit. `skills/merge/SKILL.md` § 0b finds
   the rebase boundary by comparing each first-parent tree with the tree of
@@ -1495,9 +1500,10 @@
 - **LLM-SERVER-OVERFLOW-NUMBER-ACCEPTED** (LOW, correctness) — found
   2026-12-26, release audit. A number past the float range, such as
   `temperature: 1e999`, parses to `inf` (`handlers/completions.py`; `from_json`
-  with `allow_inf_nan=False` refuses only the literals) and reaches the
-  backend. **Fix:** a finite-number constraint on the request's float fields.
-  Test: `temperature: 1e999` answers 400.
+  with `allow_inf_nan=False` refuses only the literals), so the request answers
+  200 and spends budget; the backend never sees the temperature. **Fix:** a
+  finite-number constraint on the request's float fields. Test:
+  `temperature: 1e999` answers 400.
 
 - **LLM-SERVER-SCHEMA-OVER-ARGV-LIMIT** (LOW, correctness) — proposal, found
   2026-12-20, release audit. The Claude backend passes the `--json-schema`
