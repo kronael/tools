@@ -188,7 +188,7 @@ that holds the gpg-agent's restricted extra socket and your SSH agent in the gue
 session, and work left running after its session closed, can use them until the VM stops. A launch
 starts the unit; it reconnects 5 s after a drop and stops with the VM. The SSH agent answers
 only after a launch with `-A`, then for every process of your guest user until the VM stops. Each
-`-A` launch restarts the unit with that launch's `SSH_AUTH_SOCK`, if that agent socket exists.
+`-A` launch whose `SSH_AUTH_SOCK` is another live agent socket restarts the unit with it.
 
 `-A` also copies `config`, `config.d/`, `known_hosts` and `*.pub` from the host's `~/.ssh`
 into the guest's at each session start, so host aliases, users and trusted host keys work in the

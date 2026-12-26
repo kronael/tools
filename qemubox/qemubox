@@ -707,7 +707,8 @@ forward_box() {
     local dir unit action=start gpg=()
     dir="$(box_dir "$1")"
     unit="qemubox-fwd@$1.service"
-    if [ -n "$ssh_agent" ] && [ -S "${SSH_AUTH_SOCK:-}" ]
+    if [ -n "$ssh_agent" ] && [ -S "${SSH_AUTH_SOCK:-}" ] &&
+        [ ! "$SSH_AUTH_SOCK" -ef "$dir/ssh-agent" ]
     then
         ln -sfn "$SSH_AUTH_SOCK" "$dir/ssh-agent"
         action=restart

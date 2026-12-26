@@ -333,15 +333,16 @@ forward_box_test() {
     systemctl() { echo "$2" >> "$fixture/fwd-actions"; }
     SSH_AUTH_SOCK="$fixture/agent-two"
     forward_box vm
+    forward_box vm
     SSH_AUTH_SOCK="$fixture/agent-gone"
     forward_box vm
     [ "$(readlink "$ROOT/vm/ssh-agent")" = "$fixture/agent-two" ]
     ssh_agent=''
     forward_box vm
-    [ "$(cat "$fixture/fwd-actions")" = $'restart\nstart\nstart' ]
+    [ "$(cat "$fixture/fwd-actions")" = $'restart\nstart\nstart\nstart' ]
     [ ! -e "$fixture/fwd-args" ]
 }
-regression 'one forward unit per box; -A links a live host agent and restarts the unit' \
+regression 'one forward unit per box; -A restarts the unit only for another live host agent' \
     forward_box_test
 
 codex_bridge_test() {
