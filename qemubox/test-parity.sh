@@ -290,6 +290,7 @@ forward_config_test() {
         > "$fixture/ssh-forward/control"
     grep -Fxq 'serveraliveinterval 5' "$fixture/ssh-forward/control"
     grep -Fxq 'serveralivecountmax 2' "$fixture/ssh-forward/control"
+    grep -Fxq 'identitiesonly yes' "$fixture/ssh-forward/control"
     if grep -q /tmp/shared "$fixture/ssh-forward/"{disabled,enabled,control}; then return 1; fi
 }
 regression 'a session forwards no SSH agent itself and reads no host SSH config' \

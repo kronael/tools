@@ -681,7 +681,7 @@ enter_session() {
 ssh_opts() {
     local dir
     dir="$(box_dir "$1")"
-    ssh_opts=(-F none -i "$dir/key" -p "$(port_for "$1")" \
+    ssh_opts=(-F none -o IdentitiesOnly=yes -i "$dir/key" -p "$(port_for "$1")" \
         -o ConnectTimeout=3 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 \
         -o BatchMode=yes -o LogLevel=ERROR -o ForwardAgent=no \
         -o UserKnownHostsFile="$dir/known_hosts" \
