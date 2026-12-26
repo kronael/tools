@@ -131,7 +131,9 @@ STUB
     bash "$here/qemubox" -T -n cli -d agy </dev/null > "$STUB/output" 2>&1
     grep -qE '&& cd /tmp/work && exec agy$' "$STUB/command"
     if grep -qE 'ANTHROPIC_API_KEY|GEMINI_API_KEY' "$STUB/env"; then exit 1; fi
-    bash "$here/qemubox" -T -n cli -d agy -e GEMINI_API_KEY=session </dev/null > "$STUB/output" 2>&1
+    bash "$here/qemubox" -T -n cli -d agy -e GEMINI_API_KEY=session -e SSH_AUTH_SOCK=/own \
+        </dev/null > "$STUB/output" 2>&1
+    [ "$(. "$STUB/env" && echo "$SSH_AUTH_SOCK")" = /own ]
     [ "$(grep -c '^export GEMINI_API_KEY=' "$STUB/env")" = 1 ]
     grep -qxF 'export GEMINI_API_KEY=session' "$STUB/env"
     rm "$STUB/fwd"

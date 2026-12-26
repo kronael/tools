@@ -270,7 +270,7 @@ regression 'native containers prevent idle stop; idle daemon permits it; failed 
 
 forward_config_test() {
     mkdir -p "$fixture/ssh-forward"
-    printf 'Host *\n ForwardAgent yes\n' > "$fixture/ssh-forward/config"
+    printf 'Host *\n ForwardAgent yes\n ControlPath /tmp/shared\n' > "$fixture/ssh-forward/config"
     printf '#!/bin/sh\nexec /usr/bin/ssh -G -F "$FORWARD_CONFIG" "$@"\n' \
         > "$fixture/ssh-forward/ssh"
     chmod +x "$fixture/ssh-forward/ssh"
@@ -290,8 +290,9 @@ forward_config_test() {
         > "$fixture/ssh-forward/control"
     grep -Fxq 'serveraliveinterval 5' "$fixture/ssh-forward/control"
     grep -Fxq 'serveralivecountmax 2' "$fixture/ssh-forward/control"
+    if grep -q /tmp/shared "$fixture/ssh-forward/"{disabled,enabled,control}; then return 1; fi
 }
-regression 'a session forwards no SSH agent itself, with -A or a host ForwardAgent yes' \
+regression 'a session forwards no SSH agent itself and reads no host SSH config' \
     forward_config_test
 
 forward_box_test() {
