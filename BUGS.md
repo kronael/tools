@@ -1492,12 +1492,12 @@
 
 ## llm-server
 
-- **LLM-SERVER-SCHEMA-INTEGER-ROUNDING** (LOW, correctness) — proposal, found
-  2026-12-20, release audit. The request parser (orjson) rounds JSON-schema
-  integers above 2^64, so a `const` beyond that range no longer equals the
-  caller's value and a non-conforming answer can pass the schema. **Fix:**
-  reject schemas holding integers outside the 64-bit range with 400, or parse
-  them exactly; not chosen. Test: a schema with `const: 18446744073709551617`.
+- **LLM-SERVER-OVERFLOW-NUMBER-ACCEPTED** (LOW, correctness) — found
+  2026-12-26, release audit. A number past the float range, such as
+  `temperature: 1e999`, parses to `inf` (`handlers/completions.py`; `from_json`
+  with `allow_inf_nan=False` refuses only the literals) and reaches the
+  backend. **Fix:** a finite-number constraint on the request's float fields.
+  Test: `temperature: 1e999` answers 400.
 
 - **LLM-SERVER-SCHEMA-OVER-ARGV-LIMIT** (LOW, correctness) — proposal, found
   2026-12-20, release audit. The Claude backend passes the `--json-schema`

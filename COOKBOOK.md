@@ -196,8 +196,7 @@ updates the docs, and the pass commits `refa: Apply refinements`.
 
 ## End of session
 
-The Stop hook nudges you when there are uncommitted changes or no
-diary entry for today.
+The Stop hook nudges you when there is no diary entry for today.
 
 ```bash
 /commit                    # cohesive type(scope): commit
