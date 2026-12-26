@@ -20,7 +20,7 @@ from pathlib import Path
 
 BULLET = re.compile(r'- \*\*(?P<id>[^*\s]+)\*\* \((?P<tag>[^)]*)\) — (?P<text>.*)', re.DOTALL)
 HEADING = re.compile(
-    r'## (?:`?(?P<id>[\w./-]*\d[\w./-]*)`? — (?P<text>.*?)(?: \((?P<tag>[^()]*)\))?'
+    r'## (?:(?P<id>[\w./-]*\d[\w./-]*) — (?P<text>.*?)(?: \((?P<tag>[^()]*)\))?'
     r'|(?P<plain>\w.*) \((?P<dated>\d{4}-\d\d-\d\d[^()]*)\))'
 )
 RULED = re.compile(r'not a defect|design invariants', re.IGNORECASE)
@@ -32,7 +32,6 @@ STANDING = re.compile(
 STATES = (
     ('fixed', re.compile(r'(?:^|, |✅ )(?:fixed|resolved|closed)\b', re.IGNORECASE)),
     ('decision', re.compile(r'needs sign-off|owner decision', re.IGNORECASE)),
-    ('recheck', re.compile(r'\brecheck\b')),
     ('request', re.compile(r'\brequest\b')),
 )
 FENCE = re.compile(r'^ *```.*?\n(.*?)^ *```[ ]*$', re.DOTALL | re.MULTILINE)
@@ -45,7 +44,7 @@ details{background:#fff;border:1px solid #ddd;border-radius:6px;margin:6px 0;pad
 summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}p{margin:6px 0;overflow-wrap:anywhere}
 code,pre{font-family:ui-monospace,monospace;font-size:14px}pre{overflow-x:auto}.meta,.id{color:#5a5a5a;font-weight:400}
 .tag{display:inline-block;white-space:nowrap;font-size:13px;font-weight:500;border-radius:10px;padding:1px 8px;margin-right:6px;background:#fde2e1;color:#8a1c1c}
-.request{background:#dcecff;color:#174a85}.fixed{background:#dff3e3;color:#1d6b2f}.recheck,.decision{background:#fff1cc;color:#6b4f00}
+.request{background:#dcecff;color:#174a85}.fixed{background:#dff3e3;color:#1d6b2f}.decision{background:#fff1cc;color:#6b4f00}
 @media(prefers-color-scheme:dark){body{background:#151515;color:#e6e6e6}details{background:#1e1e1e;border-color:#333}
 .meta,.id{color:#aaa}h2{border-color:#333}}
 """
@@ -58,7 +57,7 @@ def blocks(text):
         heading = line.startswith('## ')
         if heading and not HEADING.fullmatch(line):
             block = None
-            section = line[3:] if re.match(r'## [\w`]', line) else ''
+            section = line[3:] if re.match(r'## \w', line) else ''
         elif heading or (line.startswith('- **') and not (block and block[0].startswith('## '))):
             block = [line]
             if heading or not RULED.search(section):
