@@ -135,7 +135,12 @@ host               qemubox-fwd@<name>      guest
 - Sessions open no forward: of two connections that bind one guest path, only
   the newer one is reachable.
 - The service connects from `127.0.0.2`, so the idle check does not count it as
-  a session. `cleanup_box` stops it with the VM; any other end restarts it.
+  a session. It is bound to the VM unit and stops with it; any other end restarts it.
+- `forward_box` tries `systemctl start` before `systemd-run`: a unit that waits
+  for its restart is still loaded, and `systemd-run` refuses its name. When a
+  launch reports "already loaded", the cause is in the unit's journal.
+- `-A` takes over a host agent only when it answers: `ssh-add -l` exits 1 for a
+  live agent without keys and 2 for one it cannot reach.
 - The SSH agent goes through `ssh -A`, not `-R`: only `-A` tells the host agent
   that a request is remote, so it refuses to load a provider library. `-A` needs
   a session, so the service runs `sleep`, after it links `~/.ssh/agent.sock` to

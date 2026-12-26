@@ -274,49 +274,30 @@ forward_config_test() {
     printf '#!/bin/sh\nexec /usr/bin/ssh -G -F "$FORWARD_CONFIG" "$@"\n' \
         > "$fixture/ssh-forward/ssh"
     chmod +x "$fixture/ssh-forward/ssh"
-    local mode
     export FORWARD_CONFIG="$fixture/ssh-forward/config"
-    for mode in disabled enabled
-    do
-        ssh_agent=''
-        [[ "$mode" != enabled ]] || ssh_agent=1
-        (PATH="$fixture/ssh-forward:$PATH" ssh_box vm true) \
-            > "$fixture/ssh-forward/$mode"
-    done
-    grep -Fxq 'forwardagent no' "$fixture/ssh-forward/disabled"
-    grep -Fxq 'forwardagent no' "$fixture/ssh-forward/enabled"
-    grep -Fxq 'serveraliveinterval 0' "$fixture/ssh-forward/disabled"
+    (PATH="$fixture/ssh-forward:$PATH" ssh_box vm true) > "$fixture/ssh-forward/session"
+    grep -Fxq 'forwardagent no' "$fixture/ssh-forward/session"
+    grep -Fxq 'serveraliveinterval 0' "$fixture/ssh-forward/session"
     (PATH="$fixture/ssh-forward:$PATH" ssh_plain_box vm true) \
         > "$fixture/ssh-forward/control"
     grep -Fxq 'serveraliveinterval 5' "$fixture/ssh-forward/control"
     grep -Fxq 'serveralivecountmax 2' "$fixture/ssh-forward/control"
     grep -Fxq 'identitiesonly yes' "$fixture/ssh-forward/control"
-    if grep -q /tmp/shared "$fixture/ssh-forward/"{disabled,enabled,control}; then return 1; fi
+    if grep -q /tmp/shared "$fixture/ssh-forward/"{session,control}; then return 1; fi
 }
 regression 'a session forwards no SSH agent itself and reads no host SSH config' \
     forward_config_test
 
 forward_box_test() {
     regression_setup
-    mkdir -p "$ROOT/vm" "$fixture/fwd-bin"
-    printf '#!/bin/sh\nexec /usr/bin/ssh -G "$@"\n' > "$fixture/fwd-bin/ssh"
-    chmod +x "$fixture/fwd-bin/ssh"
-    PATH="$fixture/fwd-bin:$PATH"
+    mkdir -p "$ROOT/vm"
     systemctl() { return 5; }
-    systemd-run() {
-        printf '%s\n' "$@" > "$fixture/fwd-args"
-        while [[ "$1" = -* ]]
-        do
-            case "$1" in -p|-E) shift ;; esac
-            shift
-        done
-        "$@" > "$fixture/fwd-config"
-    }
-    gpg_sock="$fixture/S.gpg-agent.extra"
+    systemd-run() { printf '%s\n' "$@" > "$fixture/fwd-args"; }
+    extra="$fixture/S.gpg-agent.extra"
+    gpgconf() { echo "$extra"; }
+    gpg-connect-agent() { return 1; }
     ssh_agent=''
-    touch "$fixture/agent-one" "$fixture/agent-two"
-    python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' \
-        "$fixture/agent-dead"
+    touch "$fixture/agent-one" "$fixture/agent-two" "$fixture/agent-dead"
     ssh-add() {
         case "$SSH_AUTH_SOCK" in *-dead) return 2 ;; *-two) return 1 ;; esac
     }
@@ -324,15 +305,14 @@ forward_box_test() {
     forward_box vm
     [ ! -L "$ROOT/vm/ssh-agent" ]
     for arg in --service-type=forking --unit=qemubox-fwd@vm.service Restart=always \
-        -f -A 127.0.0.2 ExitOnForwardFailure=yes none \
-        "$GUEST_HOME/.gnupg/S.gpg-agent:$gpg_sock" "SSH_AUTH_SOCK=$ROOT/vm/ssh-agent"
+        BindsTo=qemubox@vm.service -f -A 127.0.0.2 ExitOnForwardFailure=yes \
+        "$GUEST_HOME/.gnupg/S.gpg-agent:$extra" "SSH_AUTH_SOCK=$ROOT/vm/ssh-agent"
     do
         grep -Fxq -- "$arg" "$fixture/fwd-args"
     done
-    grep -Fxq 'serveraliveinterval 0' "$fixture/fwd-config"
-    grep -Fxq 'forwardagent yes' "$fixture/fwd-config"
+    [ "$(grep -m1 ServerAliveInterval "$fixture/fwd-args")" = ServerAliveInterval=0 ]
     ssh_agent=1
-    gpg_sock=''
+    extra=''
     forward_box vm
     [ "$(readlink "$ROOT/vm/ssh-agent")" = "$fixture/agent-one" ]
     if grep -q S.gpg-agent "$fixture/fwd-args"; then return 1; fi

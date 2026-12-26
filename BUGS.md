@@ -1256,14 +1256,12 @@
 
 ## qemubox
 
-- **QEMUBOX-FORWARD-EDGE-STATES** (LOW, correctness) — inferred, not run; found
-  2026-12-26, release audit. `forward_box` (`qemubox/qemubox`) misses two
-  states. (1) The service reconnects while the host SSH agent is down: the box
-  has no agent, and a later `-A` launch with the same socket path does not
-  restart the service. (2) A VM that stops while a launch starts the service
-  leaves the unit retrying every 5 s until the next boot. Both end with
-  `systemctl --user stop qemubox-fwd@<name>` and a new launch. **Fix:** not
-  chosen. Test: each state, then a `-A` launch lists the agent's keys.
+- **QEMUBOX-FORWARD-MISSES-RETURNED-AGENT** (LOW, correctness) — inferred, not
+  run; found 2026-12-26, release audit. The forward service reconnects while the
+  host SSH agent is down: the box has no agent, and a later `-A` launch with the
+  same socket path does not restart the service (`qemubox/qemubox`
+  `forward_box`). `systemctl --user restart qemubox-fwd@<name>` repairs it.
+  **Fix:** not chosen. Test: that state, then a `-A` launch lists the keys.
 
 - **QEMUBOX-RESTART-DROPS-BOOT-FLAGS** (MEDIUM, security, needs sign-off)
   — found 2026-12-22. A stopped box boots with the flags of the launch that

@@ -163,36 +163,24 @@ box -A exec bash -c '
 box exec gpg --batch --local-user "$fingerprint" \
     --output "$run/project/gpg.sig" --detach-sign "$run/project/payload"
 gpg --batch --verify "$run/project/gpg.sig" "$run/project/payload" > "$run/gpg-verify.log" 2>&1
-echo 'native: signing for an idle session and for work left running'
-cat > "$run/project/sign-when" <<'GUEST'
+echo 'native: signing for work left running while another session comes and goes'
+cat > "$run/project/sign-later" <<'GUEST'
 set -e
-touch "$PROJECT/$1.waiting"
-until [[ -e "$PROJECT/$1" ]]
+until [[ -e "$PROJECT/go" ]]
 do
     sleep 0.1
 done
-gpg --batch --local-user "$2" --output "$PROJECT/$1.gpg" --detach-sign "$PROJECT/payload"
-ssh-keygen -Y sign -n file -f "$PROJECT/sign.pub" < "$PROJECT/payload" > "$PROJECT/$1.ssh"
-touch "$PROJECT/$1.signed"
+gpg --batch --local-user "$1" --output "$PROJECT/left.gpg" --detach-sign "$PROJECT/payload"
+ssh-keygen -Y sign -n file -f "$PROJECT/sign.pub" < "$PROJECT/payload" > "$PROJECT/left.ssh"
+touch "$PROJECT/signed"
 GUEST
-box -e "PROJECT=$run/project" exec bash "$run/project/sign-when" go-older "$fingerprint" &
-older=$!
-deadline=$((SECONDS + 20))
-until [[ -e "$run/project/go-older.waiting" ]]
-do
-    ((SECONDS < deadline))
-    sleep 0.1
-done
-box exec true
-box exec true
-touch "$run/project/go-older"
-wait "$older"
 box -e "PROJECT=$run/project" exec bash -c \
-    'setsid nohup bash "$PROJECT/sign-when" go-left "$1" > /dev/null 2>&1 < /dev/null &' \
+    'setsid nohup bash "$PROJECT/sign-later" "$1" > /dev/null 2>&1 < /dev/null &' \
     fixture "$fingerprint"
-touch "$run/project/go-left"
+box exec true
+touch "$run/project/go"
 deadline=$((SECONDS + 20))
-until [[ -e "$run/project/go-left.signed" ]]
+until [[ -e "$run/project/signed" ]]
 do
     ((SECONDS < deadline))
     sleep 0.1

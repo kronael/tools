@@ -71,7 +71,6 @@ entrypoint="claude"
 entrypoint_explicit=""
 network=1
 ssh_agent=""
-gpg_sock=""
 persist_builds=""
 eph_no_tmpfs=""
 tmp_session=""
@@ -670,10 +669,7 @@ enter_session() {
     trap 'exit 130' INT
     trap 'rc=$?; cleanup_capture "$name" || rc=1; exit "$rc"' EXIT
     start_box "$name"
-    if [ -z "$untrusted" ]
-    then
-        forward_box "$name"
-    fi
+    [ -n "$untrusted" ] || forward_box "$name"
     unlock_box
     trap leave_session EXIT
 }
@@ -683,7 +679,7 @@ ssh_opts() {
     dir="$(box_dir "$1")"
     ssh_opts=(-F none -o IdentitiesOnly=yes -i "$dir/key" -p "$(port_for "$1")" \
         -o ConnectTimeout=3 -o ServerAliveInterval=5 -o ServerAliveCountMax=2 \
-        -o BatchMode=yes -o LogLevel=ERROR -o ForwardAgent=no \
+        -o BatchMode=yes -o LogLevel=ERROR \
         -o UserKnownHostsFile="$dir/known_hosts" \
         -o StrictHostKeyChecking=accept-new)
 }
@@ -704,28 +700,32 @@ ssh_plain_box() {
 }
 
 forward_box() {
-    local dir unit action=start gpg=()
+    local dir unit gpg_sock remote action=start gpg=()
     dir="$(box_dir "$1")"
     unit="qemubox-fwd@$1.service"
+    gpg_sock="$(gpgconf --list-dirs agent-extra-socket 2>/dev/null || true)"
+    if [ -n "$gpg_sock" ]
+    then
+        gpg=(-R "$GUEST_HOME/.gnupg/S.gpg-agent:$gpg_sock")
+        gpg-connect-agent -S "$gpg_sock" /bye >/dev/null 2>&1 ||
+            note "gpg: host gpg-agent not answering ($gpg_sock); run 'gpgconf --launch gpg-agent' to sign in the box"
+    fi
     if [ -n "$ssh_agent" ] && [ ! "${SSH_AUTH_SOCK:-}" -ef "$dir/ssh-agent" ] &&
         { ssh-add -l >/dev/null 2>&1 || [ $? -eq 1 ]; }
     then
         ln -sfn "$SSH_AUTH_SOCK" "$dir/ssh-agent"
         action=restart
     fi
-    if systemctl --user "$action" "$unit" 2>/dev/null
-    then
-        return 0
-    fi
-    [ -z "$gpg_sock" ] || gpg=(-R "$GUEST_HOME/.gnupg/S.gpg-agent:$gpg_sock")
+    systemctl --user "$action" "$unit" 2>/dev/null && return
+    remote='[ -z "$SSH_AUTH_SOCK" ] || ln -sfn "$SSH_AUTH_SOCK" ~/.ssh/agent.sock || exit'
+    remote+='; exec sleep infinity'
     ssh_opts "$1"
     systemd-run --user --collect --quiet --service-type=forking \
-        --expand-environment=no --unit="$unit" -p Restart=always -p RestartSec=5 \
-        -E SSH_AUTH_SOCK="$dir/ssh-agent" \
+        --expand-environment=no --unit="$unit" -p BindsTo="$(box_unit "$1")" \
+        -p Restart=always -p RestartSec=5 -E SSH_AUTH_SOCK="$dir/ssh-agent" \
         "$(command -v ssh)" -f -A -b "$FORWARD_SRC" -o ServerAliveInterval=0 \
         "${ssh_opts[@]}" -o ExitOnForwardFailure=yes "${gpg[@]}" \
-        "$GUEST_USER@127.0.0.1" \
-        '[ -z "$SSH_AUTH_SOCK" ] || ln -sfn "$SSH_AUTH_SOCK" ~/.ssh/agent.sock && exec sleep infinity'
+        "$GUEST_USER@127.0.0.1" "$remote"
 }
 
 validate_mount_paths() {
@@ -926,8 +926,6 @@ cleanup_box() {
     do
         units+=("qemubox-fs@$name-$tag.service")
     done < "$dir/config/mounts"
-    systemctl --user stop --no-block "qemubox-fwd@$name.service" ||
-        note "no forward service to stop for qemubox-$name"
     systemctl --user stop --no-block "${units[@]}" ||
         note "cannot stop every share of qemubox-$name"
     cleanup_capture "$name" || return
@@ -1014,17 +1012,6 @@ setup_box() {
         --timer-property=BindsTo="$(box_unit "$name")" \
         -E QEMUBOX_HOME="$ROOT" -E PATH="$PATH" \
         -E QEMUBOX_RESUME_FREE="$RESUME_FREE" /bin/bash "$SELF" _check "$name"
-}
-
-detect_gpg() {
-    gpg_sock="$(gpgconf --list-dirs agent-extra-socket 2>/dev/null || true)"
-    if [ -S "$gpg_sock" ] && gpg-connect-agent -S "$gpg_sock" /bye >/dev/null 2>&1; then
-        note "forwarding gpg-agent into qemubox-$name over SSH"
-        return
-    fi
-    if [ -n "$gpg_sock" ]; then
-        note "gpg: host gpg-agent not answering ($gpg_sock); run 'gpgconf --launch gpg-agent' to sign in the box"
-    fi
 }
 
 shutdown_box() {
@@ -1909,17 +1896,13 @@ do
 done
 [ -n "$untrusted" ] && apply_untrusted
 
-[ -n "$untrusted" ] || detect_gpg
 [[ "$LINGER" =~ ^[0-9]{1,9}$ ]] || {
     echo "qemubox: QEMUBOX_LINGER must be whole seconds, at most 9 digits, got '$LINGER'" >&2
     exit 2
 }
 enter_session </dev/null
 env_file="/dev/shm/qemubox-env.$$"
-if [ -z "$untrusted" ]
-then
-    envs=("SSH_AUTH_SOCK=$GUEST_HOME/.ssh/agent.sock" "${envs[@]}")
-fi
+[ -n "$untrusted" ] || envs=("SSH_AUTH_SOCK=$GUEST_HOME/.ssh/agent.sock" "${envs[@]}")
 envs=(CLAUDE_SANDBOX=qemubox "${envs[@]}" CARGO_TARGET_DIR=/tmp/cargo-target
     CODEX_SQLITE_HOME=/tmp/codex-sqlite)
 send_envs

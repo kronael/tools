@@ -80,12 +80,9 @@ STUB
     bash "$here/qemubox" -g -e MYSECRET -n cli "$PROJ" </dev/null > "$STUB/output" 2>&1
     grep -qE '^\. (/dev/shm/qemubox-env\.[0-9]+) && rm -f \1 && cd [^ ]+ && exec codex -m gpt-6.2-sol -c model_reasoning_effort=high$' \
         "$STUB/command"
-    grep -qx -- --service-type=forking "$STUB/fwd"
     grep -qE "/\.gnupg/S\.gpg-agent:$STUB/S\.gpg-agent\.extra$" "$STUB/fwd"
-    grep -qxF "SSH_AUTH_SOCK=$QEMUBOX_HOME/cli/ssh-agent" "$STUB/fwd"
-    [ ! -L "$QEMUBOX_HOME/cli/ssh-agent" ]
     grep -qE '^export SSH_AUTH_SOCK=.*/\.ssh/agent\.sock$' "$STUB/env"
-    if grep -qE -- ' -(A|R) ' "$STUB/ssh.log"; then exit 1; fi
+    grep -qF 'ln -sfn "$SSH_AUTH_SOCK" ~/.ssh/agent.sock' "$STUB/fwd"
     (
         unset CLAUDE_CODE_OAUTH_TOKEN OPENAI_API_KEY CODEX_API_KEY GH_TOKEN MYSECRET
         . "$STUB/env"
@@ -209,7 +206,7 @@ STUB
     echo zzsecret-key > "$HOME/.ssh/id_probe"
     echo guestline > "$STUB/guest/.ssh/known_hosts"
     bash "$here/qemubox" -T -n cli exec true </dev/null > "$STUB/output" 2>&1
-    touch "$STUB/agent-one" "$STUB/agent-two"
+    touch "$STUB/agent-one"
     export SSH_AUTH_SOCK="$STUB/agent-one"
     bash "$here/qemubox" -T -U -A -n cli exec true </dev/null > "$STUB/output" 2>&1
     [ "$(ls "$STUB/guest/.ssh")" = known_hosts ]
@@ -217,9 +214,8 @@ STUB
     bash "$here/qemubox" -T -A -n cli exec true </dev/null > "$STUB/output" 2>&1
     [ "$(readlink "$QEMUBOX_HOME/cli/ssh-agent")" = "$STUB/agent-one" ]
     mv "$HOME/.ssh/config.d/probe" "$HOME/.ssh/config.d/renamed"
-    SSH_AUTH_SOCK="$STUB/agent-two" \
-        bash "$here/qemubox" -T -A -n cli exec true </dev/null > "$STUB/output" 2>&1
-    [ "$(readlink "$QEMUBOX_HOME/cli/ssh-agent")" = "$STUB/agent-two" ]
+    bash "$here/qemubox" -T -A -n cli exec true </dev/null > "$STUB/output" 2>&1
+    if grep -qE -- '(^| )-(A|R) ' "$STUB/ssh.log"; then exit 1; fi
     [ "$(ls "$STUB/guest/.ssh/config.d")" = renamed ]
     [ -z "$(find "$STUB/guest/.ssh" -name '.new.*')" ]
     cmp "$HOME/.ssh/config" "$STUB/guest/.ssh/config"

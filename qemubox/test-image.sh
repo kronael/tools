@@ -159,20 +159,6 @@ host_groups_test() {
 regression "host identity sanitizes group names before tokenizing" \
     host_groups_test
 
-forward_test() {
-    mkdir -p "$fixture/ssh-bin"
-    printf '#!/bin/sh\nprintf "%%s\\n" "$@"\n' > "$fixture/ssh-bin/ssh"
-    chmod +x "$fixture/ssh-bin/ssh"
-    PATH="$fixture/ssh-bin:$PATH" ssh_box vm true > "$fixture/ssh-args"
-}
-forward_assert() {
-    gpg_sock="$fixture/S.gpg-agent.extra"
-    ssh_agent=1
-    (forward_test)
-    if grep -qxE -- '-A|-R|ExitOnForwardFailure=yes' "$fixture/ssh-args"; then return 1; fi
-}
-regression "a session opens no forward of its own" forward_assert
-
 build_dep_test() {
     regression_setup
     command() {

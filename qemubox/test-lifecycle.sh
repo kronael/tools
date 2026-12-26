@@ -145,9 +145,7 @@ for key, action in (("ExecStartPost", "_ready"), ("ExecStop", "_stop"),
 stopped = pathlib.Path(sys.argv[3])
 assert not stopped.exists()
 PY
-    : > "$systemd_log"
     cleanup_box vm
-    grep -qxF "systemctl --user stop --no-block qemubox-fwd@vm.service" "$systemd_log"
     [ -f "$ROOT/vm/stopped" ]
 }
 regression "unit commands run a non-executable source with spaces and stamp stop completion" \
@@ -423,7 +421,7 @@ assert "QEMUBOX_RESUME_FREE=2048" in args
 PY
     : > "$systemd_log"
     cleanup_box shares
-    [ "$(tail -1 "$systemd_log")" = \
+    [ "$(cat "$systemd_log")" = \
         'systemctl --user stop --no-block qemubox-fs@shares-qbx0.service qemubox-fs@shares-qbx1.service qemubox-fs@shares-cfg.service qemubox-fs@shares-root.service' ]
     [ -f "$ROOT/shares/stopped" ]
 }
