@@ -6,6 +6,51 @@ plan/specs, BUGS.md, the record dir's `critique-*.md` (`ship` § Work record); N
 what a critique on file already refuted. ALWAYS name the page's reader and the
 decision they face before drafting; the project README records them.
 
+## Fact list — what the page may state
+
+A onepager carries a spec and its results to a reader who saw neither. The
+fact list is the one step between them and the page.
+
+- ALWAYS write the fact list before the page: the reader, the decision the
+  reader faces, the one sentence of section 1, then one row per fact. A row
+  holds the claim in plain words, its value and unit, and its source: a spec
+  line, a result file, a ledger section (`topology.md` § Numbers), a
+  `BUGS.md` entry.
+- ALWAYS take a spec row for what the thing is and how it works, and a
+  result row for each number and each limit. ALWAYS mark a spec row with no
+  shipped code as design.
+- ALWAYS write every sentence and number of the page from a row. NEVER put a
+  fact on the page that has no row. A row with no source is cut, or it stays
+  as an estimate that says so.
+- ALWAYS show the fact list to the owner before the page when the owner did
+  not name the reader: a wrong reader costs the whole page, a wrong row costs
+  one line.
+- ALWAYS keep the fact list in the record dir (`ship` § Work record), NEVER
+  in the repo. A second page for a second reader takes the same rows in a
+  different order, NEVER a second set of facts.
+
+## Skeleton and measurement
+
+- ALWAYS start from `onepager.html` in this directory: copy it, keep its
+  stylesheet, fill each `{{ slot }}` from a row, delete a section with nothing
+  true to say. NEVER write the page's CSS from nothing: the skeleton holds
+  one font, four sizes, both themes and the phone layout, each one measured.
+  With sibling pages or a project brand, their tokens replace the skeleton's
+  (`writing/page.md` § Layout) and the skeleton gives the order only.
+- ALWAYS run `python3 ~/.claude/skills/readme/page_measure.py <page>` after
+  each edit and before handing over. It renders the page at 375 and 1440 px,
+  light and dark, and reports sideways scroll, content cut at the right
+  edge, contrast below 4.5:1, font families and sizes, the word count, a
+  missing phone viewport, files the page loads, dead in-page links,
+  unlabelled figures and unfilled slots. It needs `agent-browser` (`browse`
+  skill). Exit 0 means no finding.
+- ALWAYS fix the page on a finding, NEVER the limit, and NEVER hand over a
+  page that has one.
+- ALWAYS read the four screenshots it saves and the first-screen text it
+  prints. The tool measures; whether the page explains is still read by eye.
+  It does not measure text inside an SVG, generated text, opacity, a
+  background that a positioned sibling draws, or external links.
+
 ## Sections — this order; cut any with nothing true to say
 
 1. **Name + one sentence.** What it does, plain words, no metaphor. A reader
