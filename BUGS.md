@@ -1328,16 +1328,6 @@
   too. Test: `--mount-sensitive` from a fixture home leaves its `.gitconfig`
   and `.ssh/authorized_keys` unchanged.
 
-- **GPG-SOCKET-SHARED-ACROSS-SESSIONS** (MED, design) — needs sign-off. Every
-  trusted session binds the same guest path `~/.gnupg/S.gpg-agent`
-  (`qemubox/qemubox` `ssh_box`) with `StreamLocalBindUnlink yes`
-  (`qemubox/Dockerfile` sshd config). A second session replaces the first's
-  listener, and when the second exits the first can lose signing. It existed
-  with `-K` and is now the default. **Options:** a per-session socket path
-  plus guest gpg-agent config pointing at it, or one guest-side relay that
-  every session reaches. Test: two sessions on one box, the second exits,
-  the first still signs.
-
 - **BOXES-SHARE-CLAUDE-RUNTIME-STATE** (MED, design) — needs sign-off.
   VMs bind the whole `~/.claude` rw (`qemubox/qemubox` `assemble_mounts`). It holds persistent state the
   contract wants shared (`projects/`, `memory`, `skills`, `settings.json`,

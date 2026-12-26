@@ -284,14 +284,60 @@ forward_config_test() {
             > "$fixture/ssh-forward/$mode"
     done
     grep -Fxq 'forwardagent no' "$fixture/ssh-forward/disabled"
-    grep -Fxq 'forwardagent yes' "$fixture/ssh-forward/enabled"
+    grep -Fxq 'forwardagent no' "$fixture/ssh-forward/enabled"
     grep -Fxq 'serveraliveinterval 0' "$fixture/ssh-forward/disabled"
     (PATH="$fixture/ssh-forward:$PATH" ssh_plain_box vm true) \
         > "$fixture/ssh-forward/control"
     grep -Fxq 'serveraliveinterval 5' "$fixture/ssh-forward/control"
     grep -Fxq 'serveralivecountmax 2' "$fixture/ssh-forward/control"
 }
-regression 'configured SSH forwarding stays disabled until explicit -A' forward_config_test
+regression 'a session forwards no SSH agent itself, with -A or a host ForwardAgent yes' \
+    forward_config_test
+
+forward_box_test() {
+    regression_setup
+    mkdir -p "$ROOT/vm" "$fixture/fwd-bin"
+    printf '#!/bin/sh\nexec /usr/bin/ssh -G "$@"\n' > "$fixture/fwd-bin/ssh"
+    chmod +x "$fixture/fwd-bin/ssh"
+    PATH="$fixture/fwd-bin:$PATH"
+    systemctl() { return 5; }
+    systemd-run() {
+        printf '%s\n' "$@" > "$fixture/fwd-args"
+        while [[ "$1" = -* ]]
+        do
+            [ "$1" != -p ] || shift
+            shift
+        done
+        "$@" > "$fixture/fwd-config"
+    }
+    gpg_sock="$fixture/S.gpg-agent.extra"
+    ssh_agent=''
+    export SSH_AUTH_SOCK="$fixture/agent-one"
+    forward_box vm
+    [ ! -L "$ROOT/vm/ssh-agent" ]
+    for arg in --service-type=forking --unit=qemubox-fwd@vm.service Restart=always \
+        -f -N 127.0.0.2 ExitOnForwardFailure=yes \
+        "$GUEST_HOME/.gnupg/S.gpg-agent:$gpg_sock" \
+        "$GUEST_HOME/.ssh/agent.sock:$ROOT/vm/ssh-agent"
+    do
+        grep -Fxq -- "$arg" "$fixture/fwd-args"
+    done
+    grep -Fxq 'serveraliveinterval 0' "$fixture/fwd-config"
+    grep -Fxq 'forwardagent no' "$fixture/fwd-config"
+    ssh_agent=1
+    gpg_sock=''
+    forward_box vm
+    [ "$(readlink "$ROOT/vm/ssh-agent")" = "$fixture/agent-one" ]
+    if grep -q S.gpg-agent "$fixture/fwd-args"; then return 1; fi
+    rm "$fixture/fwd-args"
+    systemctl() { return 0; }
+    SSH_AUTH_SOCK="$fixture/agent-two"
+    forward_box vm
+    [ "$(readlink "$ROOT/vm/ssh-agent")" = "$fixture/agent-two" ]
+    [ ! -e "$fixture/fwd-args" ]
+}
+regression 'one forward unit per box; -A links the host agent; a loaded unit is reused' \
+    forward_box_test
 
 codex_bridge_test() {
     local dir="$fixture/codex-bridge"

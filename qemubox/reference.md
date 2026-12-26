@@ -25,7 +25,8 @@ The readiness loop also checks free space during startup, within its timeout.
 Session SSH disables application keepalive timeouts so a pause can preserve the
 running command. Control probes retain their timeouts.
 
-Sessions are the established SSH connections to the box's forwarded port.
+Sessions are the established SSH connections to the box's forwarded port, except
+the one from `127.0.0.2`, which holds the box's [socket forwards](#what-crosses-into-the-vm).
 Running containers on the native guest Docker daemon also keep the VM busy.
 An idle daemon does not count. A failed container probe preserves the VM and reports an error.
 Boot and every session exit stamp the box's `idle` file with `QEMUBOX_LINGER`
@@ -180,9 +181,14 @@ use direct ext4 directories on the guest disk. Container networking
 stays inside the VM; `docker run --network host` uses the guest's network.
 
 Each VM gets its own SSH key on a localhost-only forwarded port, so guests can't reach or
-log into each other. Every trusted session forwards the gpg-agent's restricted extra socket
-when the host agent answers. `-A` forwards your SSH agent, `-G` mounts
-`~/.config/gcloud` ro, `-g` forwards `GH_TOKEN`/`GITHUB_TOKEN`.
+log into each other. `-G` mounts `~/.config/gcloud` ro, `-g` forwards `GH_TOKEN`/`GITHUB_TOKEN`.
+
+Each trusted box has the user unit `qemubox-fwd@<name>.service`: one SSH connection without a
+shell that holds the gpg-agent's restricted extra socket and your SSH agent in the guest. An idle
+session, and work left running after its session closed, can use them until the VM stops. A launch
+starts the unit; it reconnects 5 s after a drop and stops with the VM. The SSH agent answers only
+after a launch with `-A`, then for every process of your guest user until the VM stops. Each
+`-A` launch points it at that launch's `SSH_AUTH_SOCK`.
 
 `-A` also copies `config`, `config.d/`, `known_hosts` and `*.pub` from the host's `~/.ssh`
 into the guest's at each session start, so host aliases, users and trusted host keys work in the
@@ -192,8 +198,8 @@ keys you accept in the box stay in the guest's `known_hosts`. An `Include` outsi
 finds no file in the guest. Each `-A` session replaces the guest's `config.d/`. The copies stay
 on the box's disk until the box is removed.
 
-Through the gpg socket the guest can sign and decrypt with your keys while the session
-lasts. It cannot export your secret keys: the agent answers "Forbidden".
+Through the gpg socket the guest can sign and decrypt with your keys while the box
+runs. It cannot export your secret keys: the agent answers "Forbidden".
 
 `-H` is an egress kill-switch: it disables the guest's outbound network. `-U`
 (or `--untrusted`) goes further — it injects **no** host config or credentials
