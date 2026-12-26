@@ -146,6 +146,9 @@ What it does **not** give you — do **not** run genuinely hostile code here:
   shares your live `~/.claude` / `~/.codex` / `~/.pi` (tokens included) and the agent
   token variables, and copies your Antigravity sign-in.
   Guest code can read, change and exfiltrate those tokens and config files.
+- **A trusted box can use your keys until it powers off.** It signs and decrypts
+  through your gpg-agent, and after `-A` uses your SSH agent, also with no
+  session open.
 - **Writable shares reach host code.** The project dir is shared read-write,
   also under `-U`. Guest code can change `.git/hooks`, a `Makefile` or a
   package script there, or a hook in `~/.claude` or `~/.pi`; the host runs

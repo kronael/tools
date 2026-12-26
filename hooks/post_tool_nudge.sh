@@ -1,6 +1,6 @@
 #!/bin/bash
-# PostToolUse: reflow a written Markdown file, then nudge commit every 100 tool
-# calls OR 10 minutes — non-blocking.
+# PostToolUse: reflow a written Markdown file, then run stop.py's nudges every
+# 100 tool calls OR 10 minutes — non-blocking.
 PAYLOAD=$(cat)
 
 # pretool_nudge.py reflows the .md a write tool touched when its repository

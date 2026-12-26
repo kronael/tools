@@ -166,10 +166,12 @@ forward_test() {
     PATH="$fixture/ssh-bin:$PATH" ssh_box vm true > "$fixture/ssh-args"
 }
 forward_assert() {
+    gpg_sock="$fixture/S.gpg-agent.extra"
+    ssh_agent=1
     (forward_test)
-    grep -qx ExitOnForwardFailure=yes "$fixture/ssh-args"
+    if grep -qxE -- '-A|-R|ExitOnForwardFailure=yes' "$fixture/ssh-args"; then return 1; fi
 }
-regression "failed reverse forwards must fail the session" forward_assert
+regression "a session opens no forward of its own" forward_assert
 
 build_dep_test() {
     regression_setup
