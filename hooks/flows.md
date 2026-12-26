@@ -30,7 +30,7 @@ stop.
    Codex only accepts block decisions for that event; forward
    `decision:block` if a hook emits one.
 5. Forward Stop `decision:block` output after the same nudge-ref rewrite, so
-   commit/diary nudges work in both runtimes.
+   diary nudges work in both runtimes.
 
 This keeps the business logic in one hook implementation while allowing Codex
 and Claude to use different lifecycle wiring.
@@ -194,7 +194,7 @@ otherwise silent. Always exits 0 — never blocks a tool call.
    parse as none.
 2. Increment the call counter.
 3. At 100 calls or 600 s, reset state and pipe the original payload to
-   `stop.py`, which reads the `PostToolUse` event from it, so the commit/diary
+   `stop.py`, which reads the `PostToolUse` event from it, so the diary
    nudge also fires mid-session as advisory context.
 
 ## local.py (UserPromptSubmit + PreCompact)
@@ -248,7 +248,7 @@ advisory `hookSpecificOutput.additionalContext` on PostToolUse, or silent.
    `reviewer`, `verifier`, `worker-<id>`); only workers build and commit.
 2. With `stop_hook_active` set, skip the commit and diary nudges — this
    prevents recursion. The away block (step 6) still applies.
-3. Check `git status --porcelain -uno`; if dirty and the stamp is missing or
+3. For a `worker` role only, check `git status --porcelain -uno`; if dirty and the stamp is missing or
    at least `NUDGE_INTERVAL` (600 s) old, append a commit nudge with
    `git diff --stat` and re-stamp. A failed `git status` inside a repo
    appends its stderr instead, unthrottled — an unreadable tree is reported,
@@ -271,7 +271,7 @@ advisory `hookSpecificOutput.additionalContext` on PostToolUse, or silent.
    PostToolUse emits the same message as advisory context only.
 6. On `Stop` only, read `away-{session_id}` (`<prompt time> <blocks>`,
    written by `prompt_nudge.py`). With a prompt at least `AWAY_AFTER` (900 s)
-   old, fewer than `AWAY_BLOCKS` (2) blocks and a `pending` or `in_progress`
+   old, fewer than `AWAY_BLOCKS` (1) blocks and a `pending` or `in_progress`
    task in `~/.claude/tasks/<session_id>/*.json`, store the new count and add
    the away message, with the minutes away and each open task's `subject`, to
    the reason. A count that cannot be stored blocks nothing. The cap counts

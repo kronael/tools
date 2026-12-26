@@ -217,7 +217,7 @@ def test_stop_continues_once_then_not_again(monkeypatch, capsys, tmp_path) -> No
     first = fire(monkeypatch, capsys, tmp_path, 'Stop', executionNum=0, **fields)
     assert first is not None
     assert first['decision'] == 'continue'
-    assert 'Uncommitted changes' in first['reason']
+    assert 'Run /diary' in first['reason']
     assert fire(monkeypatch, capsys, tmp_path, 'Stop', executionNum=1, **fields) == {}
 
 

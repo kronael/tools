@@ -65,7 +65,7 @@ Macros for instructions you'd otherwise type out every time:
 On its own the model often misses the right skill (Preload model, above).
 Hooks add explicit nudges: keyword →
 skill routing on prompt submit, file extension → language skill
-on file touch, commit/diary checks on stop. Without them the LLM picks
+on file touch, a diary check on stop. Without them the LLM picks
 the wrong skill or none. With them, common workflows surface
 automatically. The hook list and wiring live in `../hooks/README.md`.
 

@@ -23,6 +23,7 @@ from stop import rollups_due
 HOOK = Path.cwd() / 'stop.py'
 UNSET = ('CLAUDE_EVAL', 'SHIP_ROLE', 'KRONAEL_HOOK_STATE')
 ENV = {k: v for k, v in os.environ.items() if k not in UNSET}
+WORKER = {'SHIP_ROLE': 'worker-w0'}
 ENV.update(
     GIT_CONFIG_GLOBAL='/dev/null',
     GIT_AUTHOR_NAME='t',
@@ -149,7 +150,7 @@ def test_periodic_post_tool_nudge_is_context(tmp_path, home) -> None:
         capture_output=True,
         text=True,
         cwd=repo,
-        env=ENV,
+        env={**ENV, **WORKER},
         check=True,
     )
 
@@ -159,11 +160,18 @@ def test_periodic_post_tool_nudge_is_context(tmp_path, home) -> None:
     assert 'Uncommitted changes' in output['hookSpecificOutput']['additionalContext']
 
 
-def test_dirty_tree_blocks(tmp_path, home) -> None:
+def test_dirty_tree_is_silent_outside_a_ship_worker(tmp_path, home) -> None:
     repo = make_repo(tmp_path, home)
     (repo / 'a.txt').write_text('one\ntwo\n')
 
-    out = run_hook(repo)
+    assert run_hook(repo) is None
+
+
+def test_dirty_tree_blocks_a_ship_worker(tmp_path, home) -> None:
+    repo = make_repo(tmp_path, home)
+    (repo / 'a.txt').write_text('one\ntwo\n')
+
+    out = run_hook(repo, env=WORKER)
 
     assert out['decision'] == 'block'
     assert out['reason'].startswith('Uncommitted changes detected.\na.txt | 1 +')
@@ -176,7 +184,7 @@ def test_broken_git_status_blocks_instead_of_reading_clean(tmp_path, home) -> No
     (repo / 'a.txt').write_text('one\ntwo\n')
     (repo / '.git' / 'index').write_text('corrupt')
 
-    out = run_hook(repo)
+    out = run_hook(repo, env=WORKER)
 
     assert out['decision'] == 'block'
     assert out['reason'].startswith('git status failed')
@@ -192,15 +200,6 @@ def test_ship_judging_role_is_silent(tmp_path, home) -> None:
     os.utime(diary, (stale, stale))
 
     assert run_hook(repo, env={'SHIP_ROLE': 'planner'}) is None
-
-
-def test_ship_worker_keeps_nudges(tmp_path, home) -> None:
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
-
-    out = run_hook(repo, env={'SHIP_ROLE': 'worker-w0'})
-
-    assert 'Run /commit.' in out['reason']
 
 
 def test_outside_a_git_repo_is_silent(tmp_path) -> None:
@@ -465,22 +464,20 @@ def test_away_block_waits_for_the_idle_time(tmp_path, home) -> None:
     assert is_away_block(run_hook(tmp_path))
 
 
-def test_away_blocks_twice_per_prompt_while_the_stop_hook_is_active(tmp_path, home) -> None:
+def test_away_blocks_once_per_prompt_while_the_stop_hook_is_active(tmp_path, home) -> None:
     write_tasks(home, 'pending')
     send_prompt(tmp_path)
     age_prompt(home, AWAY_AFTER)
 
-    assert is_away_block(run_hook(tmp_path))
     assert is_away_block(run_hook(tmp_path, stop_hook_active=True))
     assert run_hook(tmp_path, stop_hook_active=True) is None
     assert run_hook(tmp_path) is None
 
 
-def test_concurrent_stops_share_the_last_block(tmp_path, home, monkeypatch) -> None:
+def test_concurrent_stops_share_the_one_block(tmp_path, home, monkeypatch) -> None:
     write_tasks(home, 'pending')
     send_prompt(tmp_path)
     age_prompt(home, AWAY_AFTER)
-    assert is_away_block(run_hook(tmp_path))
     monkeypatch.setenv('HOME', str(home))
     monkeypatch.delenv('KRONAEL_HOOK_STATE', raising=False)
     barrier = Barrier(2, timeout=1)
@@ -503,13 +500,11 @@ def test_prompt_resets_the_away_blocks(tmp_path, home) -> None:
     send_prompt(tmp_path)
     age_prompt(home, AWAY_AFTER)
     run_hook(tmp_path)
-    run_hook(tmp_path)
 
     send_prompt(tmp_path, 'fix the stop hook')
     assert run_hook(tmp_path) is None
     age_prompt(home, AWAY_AFTER)
 
-    assert is_away_block(run_hook(tmp_path))
     assert is_away_block(run_hook(tmp_path))
     assert run_hook(tmp_path) is None
 
@@ -532,7 +527,6 @@ def test_a_turn_nobody_typed_does_not_reset_the_away_blocks(tmp_path, home, prom
 
     send_prompt(tmp_path, prompt)
 
-    assert is_away_block(run_hook(tmp_path))
     assert run_hook(tmp_path) is None
 
 
@@ -568,7 +562,7 @@ def test_away_block_joins_the_commit_nudge(tmp_path, home) -> None:
     age_prompt(home, AWAY_AFTER)
     (repo / 'a.txt').write_text('one\ntwo\n')
 
-    out = run_hook(repo)
+    out = run_hook(repo, env=WORKER)
 
     assert out['reason'].startswith('Uncommitted changes detected.')
     assert '\nThe user is away 15 min. Open tasks:\n- task 1\n' in out['reason']
@@ -599,7 +593,6 @@ def test_completed_tasks_never_block_nor_spend_the_cap(tmp_path, home) -> None:
 
     write_tasks(home, 'completed', 'pending')
 
-    assert is_away_block(run_hook(tmp_path))
     assert is_away_block(run_hook(tmp_path))
     assert run_hook(tmp_path) is None
 

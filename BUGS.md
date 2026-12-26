@@ -821,20 +821,6 @@
   prompt reason; (b) keep. **Default if nothing is decided:** (b). No test —
   design.
 
-- **STOP-COMMIT-NUDGE-BLAMES-OTHER-WRITERS** (MED, design) — needs sign-off.
-  `hooks/stop.py` `nudges()` blocks on every dirty tracked file under the
-  payload `cwd`; it cannot tell the session's edits from a Codex worker's or
-  a background agent's in the same tree, or in a worker's worktree the
-  session `cd`'d into. Measured over three days of sessions that drive
-  workers: about one commit block in ten led to a commit; the rest were
-  answered "that change belongs to the worker". Ownership by the session's
-  `Edit`/`Write` paths would silence most of them, and also a real case where
-  the session edited with `sed -i` in Bash. **Options:** (a) block only on a
-  dirty file whose mtime falls inside one of the session's own tool calls in
-  `transcript_path` (covers Bash edits; one transcript read per Stop, tens of
-  MB for a long session); (b) `Edit`/`Write`/`MultiEdit`/`NotebookEdit` paths
-  only; (c) keep. **Default if nothing is decided:** (c). No test — design.
-
 - **STOP-DIARY-BLOCK-REPEATS-THE-ANSWER** (LOW, design) — needs sign-off.
   `hooks/stop.py` blocks a Stop while the diary is due, after the answer is on
   screen. The model writes the entry and closes the turn; measured over two
@@ -866,7 +852,7 @@
   nouns, or all matches listed) — a routing redesign.
 
 - **STOP-CLAUDE-EVAL-NO-PRODUCER** (LOW, config) — needs sign-off.
-  `hooks/stop.py` `main` suppresses the commit/diary block when `CLAUDE_EVAL` is
+  `hooks/stop.py` `main` suppresses the diary block when `CLAUDE_EVAL` is
   set. Nothing sets it: its other hits are `hooks/test_stop.py` `ENV`, which
   strips it from the test env, and `hooks/flows.md` § stop.py, which
   documents the clause — none in `Makefile`, `.github/`, or any
