@@ -1,7 +1,7 @@
 ---
 name: tsx
 description: Frontend React/Next.js. NOT for plain TypeScript without JSX (use ts).
-when_to_use: "editing .tsx files or writing React components with JSX; web app security, CSP, response headers, Trusted Types, dangerouslySetInnerHTML, cookie flags, SES lockdown, harden, LavaMoat, supply chain"
+when_to_use: "editing .tsx files or writing React components with JSX; React app setup, Vite, Tailwind theme file, fixture route; web app security, CSP, response headers, Trusted Types, dangerouslySetInnerHTML, cookie flags, SES lockdown, harden, LavaMoat, supply chain"
 ---
 
 # Frontend (React / Next.js)
@@ -41,14 +41,10 @@ whose React lens it is.
 - `../software/testing.md` § Kinds: a hook and the request layer have no
   vitest test, the play journeys drive them.
 
-## Styling
-- ALWAYS use theme variables, NEVER hardcoded colours — not HEX, not a Tailwind
-  palette entry, not an arbitrary value: `bg-card text-foreground border-border`,
-  never `bg-[#1C1C1C] text-gray-50 border-gray-800`
-- Theme variables live in `globals.css` under `@theme` (Tailwind 4 has no
-  `tailwind.config.ts`)
-- When a colour looks wrong, ALWAYS fix the theme — NEVER reach for a hardcoded
-  workaround at the call site
+## Web UI
+ALWAYS load the `ui` skill before building or changing a screen: it owns
+journeys, screens, visual elements, help and the manual, and themes in `web.md`.
+For a new app, its theme file, page frame or fixture routes, ALWAYS read `setup.md`.
 
 ## Accessibility
 - Semantic HTML (`button` not `div onClick`)
