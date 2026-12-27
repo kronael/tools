@@ -27,10 +27,10 @@ For self-contained tests: three kinds, each proving one thing; a test that fits 
   database runs on the testcontainers fixture, NEVER on a patch of an own
   query function; HTTP tests through the app on the same fixture prove the
   contract — what the API answers.
-- Play: user journeys end to end through the built frontend, the real API and
-  testcontainers Postgres, one per journey the FLOWS doc names, data created
-  through the API calls the UI makes. A UI state is a component test, a
-  refusal an API test. Least code: one migrated template database and
+- Play: `ui` owns journey coverage. ALWAYS run the built frontend.
+  When the app has its own API, ALWAYS run it and create data through the
+  calls the UI makes. A UI state is a component test, a refusal an API test.
+  For Postgres, ALWAYS use testcontainers with one migrated template database and
   `CREATE DATABASE ... TEMPLATE` per test; one API process per worker on its
   own port and database; `storageState` once per worker; `page.clock`. A slow
   or lost answer is the real answer held or aborted with a route, NEVER a

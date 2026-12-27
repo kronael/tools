@@ -89,7 +89,8 @@ SKILL_KEYWORDS = {
     'tooltip': '/writing',
     'tweet': '/tweet',
     'usability': '/eval',
-    'ux': '/eval',
+    'ui': '/ui',
+    'ux': '/ui',
     'visual': '/visual',
     'walkthrough': '/eval',
     'wisdom': '/wisdom',
@@ -143,6 +144,8 @@ def route_with_trigger(prompt):
     for pattern, route in [
         (r'\bdispatch\b', '/dispatch'),
         (r'\bsecond\s+opinion\b', '/dispatch'),
+        # `eval` owns a judgement of an interface, `ui` its design.
+        (r'\bu[ix]\s+(?:\w+\s+)?(?:audit|review|walkthrough|evaluation)\b', '/eval'),
         *MODEL_PATTERNS,
     ]:
         found = re.search(pattern, lower)

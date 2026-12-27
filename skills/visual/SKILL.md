@@ -1,15 +1,16 @@
 ---
 name: visual
-description: Render and refine an existing UI or graphic. NOT for findings-only design audits (use eval design) or general code (use improve).
-when_to_use: "refine the UI, fix the styling, implement design findings, before and after screenshots, SVG or CSS tweaks, polish the dashboard or chat"
+description: Render and refine an existing UI or graphic. NOT for choosing what a screen shows (use ui), findings-only design audits (use eval design) or general code (use improve).
+when_to_use: "refine the UI, fix the styling, implement design findings, before and after screenshots, SVG or CSS tweaks, polish a rendered screen"
 user-invocable: true
 ---
 
 # Visual — refine rendered UI
 
-ALWAYS read `render.md` before editing. For a page or diagram, ALWAYS read
-`writing/page.md`. For a web UI, ALWAYS use the evidence and play-test
-contract in `eval/design/web.md`.
+ALWAYS read `render.md` before editing. For an explanatory page or diagram,
+ALWAYS read `../writing/page.md`. For a working web app, ALWAYS load
+the `ui` skill for the app contracts and the removal pass, and `../eval/design/web.md`
+for evidence and play tests.
 
 ## Where it runs
 

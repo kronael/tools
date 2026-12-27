@@ -1,7 +1,7 @@
 ---
 name: htmx
 description: Server-rendered HTML with htmx attributes — .html templates with hx-* or htmx in deps. NOT for React/JSX (use tsx) or plain TypeScript (use ts).
-when_to_use: "htmx, hx-get, hx-post, hx-swap, hx-target, server-rendered HTML, HTML over the wire, partial templates"
+when_to_use: "htmx, hx-get, hx-post, hx-swap, hx-target, server-rendered HTML, HTML over the wire, partial templates, htmx app setup, failed refresh, Pico.css"
 user-invocable: false
 ---
 
@@ -13,9 +13,10 @@ comments, design and the boring-code rules.
 State lives on the server; DOM is a projection. For React, use `tsx`.
 
 ## Stack
-- ALWAYS no client build step — `<script src="htmx.min.js">` (CDN or vendored), nothing to bundle
+- For a new app or page shell, ALWAYS read `setup.md`: files, page or fragment from one URL, failed refresh, tests
+- ALWAYS no client build step — `<script src="/static/htmx.min.js">` from the repository, nothing to bundle
 - Server: any language (Go/Python/Rust/Bun/etc.); template engine renders HTML fragments
-- CSS: plain CSS, Pico.css, or Tailwind via CDN — no PostCSS pipeline by default
+- CSS: plain CSS or Pico.css from the repository — no PostCSS pipeline by default
 - NEVER reach for vite/webpack/JSX — if you find yourself wanting them, you're building React, use `tsx`
 
 ## Server
@@ -34,14 +35,13 @@ State lives on the server; DOM is a projection. For React, use `tsx`.
 - `hx-boost="true"` on parent makes child `<a>`/`<form>` use AJAX swaps with `hx-push-url`
 
 ## Accessibility
-- Wrap async-updated content in `<div aria-live="polite">` for screen readers
+- ALWAYS announce a result count or an error in an element with `role="status"`. NEVER put `aria-live` on a swapped table: a screen reader then reads every row
 - `hx-confirm` uses native `confirm()` (accessible); custom dialogs use `<dialog>` opened via `HX-Trigger`
 
 ## Performance
 - Cache fragment GETs with normal HTTP cache headers — htmx respects them
 - Lazy-load: `hx-trigger="revealed"`; polling: `hx-trigger="every 10s"` (prefer SSE/WebSocket for real-time)
 
-## Styling
-- Read project `AGENTS.md` for token system
-- Tailwind: semantic classes (`bg-card`, `text-foreground`); scoped CSS: same rule
-- NEVER raw hex literals in templates
+## Web UI
+ALWAYS load the `ui` skill before building or changing a screen: it owns
+journeys, screens, visual elements, help and the manual, and themes in `web.md`.

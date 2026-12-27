@@ -211,13 +211,19 @@ def test_continue_routes_to_continue_skill() -> None:
         'novice',
         'pentest',
         'roi',
-        'ux',
         'usability',
         'walkthrough',
     ],
 )
 def test_eval_lens_words_route_to_eval(word) -> None:
     assert explicit_route(f'run a {word} pass on the dashboard') == '/eval'
+
+
+def test_interface_words_route_to_ui() -> None:
+    assert explicit_route('think about the ux of the dashboard') == '/ui'
+    assert explicit_route('the ui has too many badges') == '/ui'
+    assert explicit_route('run a ui design audit on the dashboard') == '/eval'
+    assert explicit_route('do an adversarial UX walkthrough') == '/eval'
 
 
 def test_grill_routes_to_grill_me() -> None:
