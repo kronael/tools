@@ -131,8 +131,8 @@ for many projects in one repository:
    `CLAUDE.md` as a symlink beside each. The root holds what is true
    everywhere: the checks, how to add a project, what needs the owner's word.
    A project holds only its own rules.
-2. **Core** — the part an agent changes only in a pull request of its own,
-   merged only when the owner has accepted that request. Name it by path.
+2. **Core** — the part whose change merges only when the owner has accepted
+   the pull request that carries it. Name it by path.
 3. **One set of checks** — one pre-commit, one Ruff and one uv configuration in
    the root. An agent meets the same rules in every directory.
 4. **The same targets everywhere** — `make prepare right test integration
@@ -148,8 +148,8 @@ table, with the way to extend the project without touching it:
 ```markdown
 ## Core and extension points
 
-A change here goes in a pull request of its own and merges only when the owner
-has accepted it.
+A change here merges only when the owner has accepted its pull request. One
+that other parts feel goes in a pull request of its own, merged first.
 
 | Core | Where |
 |---|---|
