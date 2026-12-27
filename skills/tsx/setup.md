@@ -50,17 +50,19 @@ file holds for both. The `ui` skill owns what the pages show.
   --color-bad: var(--bad);
 }
 :root {
-  color-scheme: light;
-  --page: #fff; --panel: #f5f6f8; --line: #dfe3ea; --control: #7d8898;
-  --ink: #11161f; --muted: #525c6b; --accent: #1d5fd6; --on-accent: #fff; --bad: #a61b1b;
+  color-scheme: light dark;
+  --page: light-dark(#fff, #0d1117);
+  --panel: light-dark(#f5f6f8, #161b22);
+  --line: light-dark(#dfe3ea, #29313d);
+  --control: light-dark(#7d8898, #697587);
+  --ink: light-dark(#11161f, #edf2f7);
+  --muted: light-dark(#525c6b, #b4bdcb);
+  --accent: light-dark(#1d5fd6, #85b6ff);
+  --on-accent: light-dark(#fff, #0d1117);
+  --bad: light-dark(#a61b1b, #ffa3a3);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --page: #0d1117; --panel: #161b22; --line: #29313d; --control: #697587;
-    --ink: #edf2f7; --muted: #b4bdcb; --accent: #85b6ff; --on-accent: #0d1117; --bad: #ffa3a3;
-  }
-}
+[data-theme='light'] { color-scheme: light; }
+[data-theme='dark'] { color-scheme: dark; }
 ```
 
 - ALWAYS keep the four `initial` lines: they remove Tailwind's own palette, sizes,
@@ -69,8 +71,9 @@ file holds for both. The `ui` skill owns what the pages show.
   the switch between themes and the search that rejects a literal value.
 - On Tailwind 3, ALWAYS map the same variables in `theme.extend` of
   `tailwind.config.ts`.
-- An app with a theme switch sets the saved choice in a small script file in `head`.
-  A file lets the security policy forbid inline scripts.
+- The device setting picks the theme. An app with a theme switch sets `data-theme` on
+  the root from the saved choice, in a small script file in `head`. A file lets the
+  security policy forbid inline scripts. Without a switch, leave out both rules.
 
 ## One frame for every page
 

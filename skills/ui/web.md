@@ -36,7 +36,7 @@
   server-rendered pages included. NEVER copy the values into a second stylesheet.
 - ALWAYS use the roles in components, templates, scoped CSS and charts.
   NEVER patch a colour with a literal, a palette utility or a `dark:` class. ALWAYS fix the shared role or select the correct one.
-- For light and dark modes, ALWAYS rebind the same CSS variables on the root.
+- For light and dark modes, ALWAYS define both values of each role on the root.
   For a new app, ALWAYS support both unless the brief fixes one mode.
   For an existing app, ALWAYS keep its modes unless asked to change them.
   ALWAYS match `color-scheme` to the active mode for native controls.
@@ -60,10 +60,11 @@
 A written limit drifts without a check. ALWAYS add one search to the app's lint
 target that fails on a colour, text size, radius or shadow outside the file that
 defines the roles. `tsx` → `setup.md` removes Tailwind's own palette, so the search
-looks for literal values:
+looks for literal values. ALWAYS name the directories that hold the components, such
+as `src` or `app`: `grep` answers 1 for no match and 2 for a missing directory.
 
 ```bash
-! grep -rniE '\b(bg|text|border|ring|fill|stroke|rounded|shadow)(-[a-z]+)*-\[|\b(rgb|hsl|oklch)a?\(|(color|background|fill|stroke|border)[a-z]*=?["'"'"': {]+#[0-9a-f]{3,8}' src --include='*.ts' --include='*.tsx'
+grep -rniE '\b(bg|text|border|ring|fill|stroke|rounded|shadow)(-[a-z]+)*-\[|\b(rgb|hsl|oklch)a?\(|(fontSize|borderRadius|boxShadow): *["'"'"']?[0-9]|(color|background|fill|stroke|border)[a-z]*=?["'"'"': {]+#[0-9a-f]{3,8}' src --include='*.ts' --include='*.tsx'; test $? -eq 1
 ```
 
 For plain CSS, ALWAYS search the templates and every rule below the roles in the

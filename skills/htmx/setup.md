@@ -32,7 +32,7 @@ The `ui` skill owns what the pages show.
 </form>
 <p id="failed" role="status"></p>
 <div id="rows" hx-get="/" hx-include="#filters" hx-trigger="every 300s"
-     hx-swap="outerHTML" hx-indicator="#rows">…</div>
+     hx-swap="outerHTML" hx-sync="#filters:abort" hx-indicator="#rows">…</div>
 ```
 
 - ALWAYS render both answers from one handler and one query, and send
@@ -45,6 +45,8 @@ The `ui` skill owns what the pages show.
   `outerHTML` replaces it and the next poll needs them.
 - The form is a plain GET form, so it works without a script.
 - A list that must stay current polls itself and sends the filters with it.
+  `hx-sync` drops a poll that meets a filter request, so that the older answer
+  cannot replace the newer one.
   Server-sent events are for messages that the user waits for.
 
 ## Loading and failure
