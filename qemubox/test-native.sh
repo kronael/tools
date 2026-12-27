@@ -163,6 +163,28 @@ box -A exec bash -c '
 box exec gpg --batch --local-user "$fingerprint" \
     --output "$run/project/gpg.sig" --detach-sign "$run/project/payload"
 gpg --batch --verify "$run/project/gpg.sig" "$run/project/payload" > "$run/gpg-verify.log" 2>&1
+echo 'native: signing for work left running while another session comes and goes'
+cat > "$run/project/sign-later" <<'GUEST'
+set -e
+until [[ -e "$PROJECT/go" ]]
+do
+    sleep 0.1
+done
+gpg --batch --local-user "$1" --output "$PROJECT/left.gpg" --detach-sign "$PROJECT/payload"
+ssh-keygen -Y sign -n file -f "$PROJECT/sign.pub" < "$PROJECT/payload" > "$PROJECT/left.ssh"
+touch "$PROJECT/signed"
+GUEST
+box -e "PROJECT=$run/project" exec bash -c \
+    'setsid nohup bash "$PROJECT/sign-later" "$1" > /dev/null 2>&1 < /dev/null &' \
+    fixture "$fingerprint"
+box exec true
+touch "$run/project/go"
+deadline=$((SECONDS + 20))
+until [[ -e "$run/project/signed" ]]
+do
+    ((SECONDS < deadline))
+    sleep 0.1
+done
 echo 'native: Docker isolation, networking, DNS, build and busy lifetime'
 guest_id=$(box exec docker info --format '{{.ID}}')
 [[ -n "$guest_id" && "$guest_id" != "$host_id" ]]
@@ -197,6 +219,12 @@ do
     sleep 0.1
 done
 [[ ! -f "$QEMUBOX_HOME/$main/capture-stage" ]]
+deadline=$((SECONDS + 10))
+while [[ "$(systemctl --user is-active "qemubox-fwd@$main.service")" =~ ^(active|activating)$ ]]
+do
+    ((SECONDS < deadline))
+    sleep 0.1
+done
 echo 'native: network restrictions, untrusted config and build mounts'
 for mode in u h b p
 do
@@ -220,6 +248,7 @@ do
                 test ! -e /mnt/qemubox-home
                 test -z "${SSH_AUTH_SOCK:-}${DOCKER_HOST:-}"
                 test ! -e "$HOME/.gnupg/S.gpg-agent"
+                test ! -e "$HOME/.ssh/agent.sock"
             fi
             touch "$PROJECT/node_modules/$1"
             case "$1" in
@@ -234,7 +263,9 @@ done
 echo 'native: project rc restrictions and random scratch names'
 printf '%s\n' '-A -n attacker -d codex -P -N' > "$run/project/.qemuboxrc"
 timeout --foreground 180 bash "$launcher" -n "$main-p" exec bash -c '
-    test -z "${SSH_AUTH_SOCK:-}${DOCKER_HOST:-}" && test ! -s .qemuboxrc
+    rc=0
+    ssh-add -l > /dev/null 2>&1 || rc=$?
+    test "$rc" = 2 && test -z "${DOCKER_HOST:-}" && test ! -s .qemuboxrc
 '
 for n in 1 2
 do

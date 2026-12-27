@@ -270,28 +270,67 @@ regression 'native containers prevent idle stop; idle daemon permits it; failed 
 
 forward_config_test() {
     mkdir -p "$fixture/ssh-forward"
-    printf 'Host *\n ForwardAgent yes\n' > "$fixture/ssh-forward/config"
+    printf 'Host *\n ForwardAgent yes\n ControlPath /tmp/shared\n' > "$fixture/ssh-forward/config"
     printf '#!/bin/sh\nexec /usr/bin/ssh -G -F "$FORWARD_CONFIG" "$@"\n' \
         > "$fixture/ssh-forward/ssh"
     chmod +x "$fixture/ssh-forward/ssh"
-    local mode
     export FORWARD_CONFIG="$fixture/ssh-forward/config"
-    for mode in disabled enabled
-    do
-        ssh_agent=''
-        [[ "$mode" != enabled ]] || ssh_agent=1
-        (PATH="$fixture/ssh-forward:$PATH" ssh_box vm true) \
-            > "$fixture/ssh-forward/$mode"
-    done
-    grep -Fxq 'forwardagent no' "$fixture/ssh-forward/disabled"
-    grep -Fxq 'forwardagent yes' "$fixture/ssh-forward/enabled"
-    grep -Fxq 'serveraliveinterval 0' "$fixture/ssh-forward/disabled"
+    (PATH="$fixture/ssh-forward:$PATH" ssh_box vm true) > "$fixture/ssh-forward/session"
+    grep -Fxq 'forwardagent no' "$fixture/ssh-forward/session"
+    grep -Fxq 'serveraliveinterval 0' "$fixture/ssh-forward/session"
     (PATH="$fixture/ssh-forward:$PATH" ssh_plain_box vm true) \
         > "$fixture/ssh-forward/control"
     grep -Fxq 'serveraliveinterval 5' "$fixture/ssh-forward/control"
     grep -Fxq 'serveralivecountmax 2' "$fixture/ssh-forward/control"
+    grep -Fxq 'identitiesonly yes' "$fixture/ssh-forward/control"
+    if grep -q /tmp/shared "$fixture/ssh-forward/"{session,control}; then return 1; fi
 }
-regression 'configured SSH forwarding stays disabled until explicit -A' forward_config_test
+regression 'a session forwards no SSH agent itself and reads no host SSH config' \
+    forward_config_test
+
+forward_box_test() {
+    regression_setup
+    mkdir -p "$ROOT/vm"
+    systemctl() { return 5; }
+    systemd-run() { printf '%s\n' "$@" > "$fixture/fwd-args"; }
+    extra="$fixture/S.gpg-agent.extra"
+    gpgconf() { echo "$extra"; }
+    gpg-connect-agent() { return 1; }
+    ssh_agent=''
+    touch "$fixture/agent-one" "$fixture/agent-two" "$fixture/agent-dead"
+    ssh-add() {
+        case "$SSH_AUTH_SOCK" in *-dead) return 2 ;; *-two) return 1 ;; esac
+    }
+    export SSH_AUTH_SOCK="$fixture/agent-one"
+    forward_box vm
+    [ ! -L "$ROOT/vm/ssh-agent" ]
+    for arg in --service-type=forking --unit=qemubox-fwd@vm.service Restart=always \
+        BindsTo=qemubox@vm.service -f -A 127.0.0.2 ExitOnForwardFailure=yes \
+        "$GUEST_HOME/.gnupg/S.gpg-agent:$extra" "SSH_AUTH_SOCK=$ROOT/vm/ssh-agent"
+    do
+        grep -Fxq -- "$arg" "$fixture/fwd-args"
+    done
+    [ "$(grep -m1 ServerAliveInterval "$fixture/fwd-args")" = ServerAliveInterval=0 ]
+    ssh_agent=1
+    extra=''
+    forward_box vm
+    [ "$(readlink "$ROOT/vm/ssh-agent")" = "$fixture/agent-one" ]
+    if grep -q S.gpg-agent "$fixture/fwd-args"; then return 1; fi
+    rm "$fixture/fwd-args"
+    systemctl() { echo "$2" >> "$fixture/fwd-actions"; }
+    SSH_AUTH_SOCK="$fixture/agent-two"
+    forward_box vm
+    forward_box vm
+    SSH_AUTH_SOCK="$fixture/agent-dead"
+    forward_box vm
+    [ "$(readlink "$ROOT/vm/ssh-agent")" = "$fixture/agent-two" ]
+    ssh_agent=''
+    forward_box vm
+    [ "$(cat "$fixture/fwd-actions")" = $'restart\nstart\nstart\nstart' ]
+    [ ! -e "$fixture/fwd-args" ]
+}
+regression 'one forward unit per box; -A restarts the unit only for another live host agent' \
+    forward_box_test
 
 codex_bridge_test() {
     local dir="$fixture/codex-bridge"

@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Stop hook: nudge commit and diary when either is due, and keep an
-unattended session on its open tasks.
+"""Stop hook: nudge the diary when it is due, and keep an unattended session
+on its open tasks.
 
-Silent in a ship child that judges rather than builds: SHIP_ROLE set to
-anything but a worker. Workers keep the nudges; the commit nudge is what
-makes them commit.
+SHIP_ROLE names the role of a ship child. A worker also gets the commit nudge,
+which is what makes it commit; every other role judges, and the hook is silent.
 """
 
 import glob
@@ -24,13 +23,17 @@ from lib.state import write_start
 
 NUDGE_INTERVAL = 600
 AWAY_AFTER = 900
-AWAY_BLOCKS = 2
+AWAY_BLOCKS = 1
 
 AWAY_NUDGE = (
     'The user is away {minutes} min. Open tasks:\n{tasks}\n'
     'Continue them per /fin. When only the user can unblock one, say once what '
     'you need and end the turn.'
 )
+
+
+def ship_role():
+    return os.environ.get('SHIP_ROLE', '')
 
 
 def git_run(cwd, *args, timeout=5):
@@ -146,9 +149,8 @@ def emit(parts, data):
     print(json.dumps({'decision': 'block', 'reason': reason}))
 
 
-def nudges(cwd, now):
+def commit_nudges(cwd, now):
     parts = []
-
     stamp = git_path(cwd, 'claude-commit-nudge')
     r = git_run(cwd, 'git', 'status', '--porcelain', '-uno')
     if stamp is not None and r.returncode != 0:
@@ -174,6 +176,11 @@ def nudges(cwd, now):
         parts.append(msg)
         if stamp is not None:
             write_stamp(stamp, now.isoformat())
+    return parts
+
+
+def nudges(cwd, now):
+    parts = commit_nudges(cwd, now) if ship_role().startswith('worker') else []
 
     # Diary freshness (missing today or stale > 1h) — only inside a git repo,
     # at most once per NUDGE_INTERVAL on its own stamp. The diary lives under
@@ -235,11 +242,6 @@ def add_away_block(session_id, now):
     return AWAY_NUDGE.format(minutes=minutes, tasks='\n'.join(f'- {t}' for t in tasks))
 
 
-def is_ship_judge():
-    role = os.environ.get('SHIP_ROLE', '')
-    return bool(role) and not role.startswith('worker')
-
-
 def main():
     try:
         data = json.load(sys.stdin)
@@ -248,7 +250,7 @@ def main():
 
     if not isinstance(data, dict) or os.environ.get('CLAUDE_EVAL'):
         sys.exit(0)
-    if is_ship_judge():
+    if ship_role() and not ship_role().startswith('worker'):
         sys.exit(0)
 
     cwd = data.get('cwd', '.')

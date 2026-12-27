@@ -17,6 +17,14 @@ before the call that posts it.
 ALWAYS make the description understandable without the conversation: a brief
 TL;DR, then only the context a reviewer needs to assess the change.
 
+## A new PR or an open one
+
+ALWAYS settle this before drafting: run `gh pr list` and apply `software` →
+`code.md` § One PR per piece of work. When the work joins an open PR, put the
+commits on that PR's head and rewrite its body (§ Setting the description on
+an EXISTING PR). Completion criterion: the reply names the open PR the
+commits join, or the case of that section that makes this a new PR.
+
 ## Workflow
 
 1. Find true merge base and read the whole change:
@@ -94,7 +102,7 @@ NEVER change an existing PR's title — the PATCH sends `body` alone, never
 `title`. Rewrite the title ONLY when the user explicitly asks; otherwise the
 author's title stands even if it doesn't match your body.
 
-NEVER open a second PR for an existing one. A merge goes through the permission prompt (WISDOM § Git).
+A merge goes through the permission prompt (WISDOM § Git).
 
 ## Format
 

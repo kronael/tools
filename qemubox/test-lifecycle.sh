@@ -28,6 +28,7 @@ exits 2 'remove_boxes --bad' "rm rejects unknown options"
     echo disk > "$ROOT/staged/upper.raw"
     touch "$ROOT/staged/hostcfg/.claude.json" "$ROOT/staged/hostcfg/.gitconfig" \
         "$ROOT/staged/hostcfg/.gnupg/pubring.kbx" "$ROOT/staged/hostcfg/.gnupg/pubring.gpg"
+    ln -s "$fixture/gone-agent" "$ROOT/staged/ssh-agent"
     remove_box staged
     [ ! -e "$ROOT/staged" ]
 ) > "$fixture/removal-hostcfg.log" 2>&1
@@ -111,8 +112,11 @@ service_commands_test() {
     missing_deps() { :; }
     assemble_mounts() { mount_tags=(); mount_srcs=(); mount_dests=(); mount_modes=(); }
     systemd-run() { printf '%s\0' "$@" > "$fixture/service-args"; }
+    mkdir -p "$ROOT/vm"
+    ln -s "$fixture/gone-agent" "$ROOT/vm/ssh-agent"
     start_box vm
     unlock_box
+    [ ! -L "$ROOT/vm/ssh-agent" ]
     python3 - "$fixture/service-args" "$SELF" "$ROOT/vm/stopped" <<'PY'
 import pathlib
 import shlex
@@ -265,7 +269,7 @@ session_count_test() {
     echo 43210 > "$ROOT/vm/port"
     ss() { echo "$*" > "$fixture/ss-args"; printf 'a\nb\n'; }
     [ "$(session_count vm)" = 2 ]
-    [ "$(cat "$fixture/ss-args")" = '-Htn state established ( dport = :43210 )' ]
+    [ "$(cat "$fixture/ss-args")" = '-Htn state established ( dport = :43210 and not src 127.0.0.2 )' ]
 }
 regression "sessions are established connections to the box port" session_count_test
 

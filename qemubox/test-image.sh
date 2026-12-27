@@ -159,18 +159,6 @@ host_groups_test() {
 regression "host identity sanitizes group names before tokenizing" \
     host_groups_test
 
-forward_test() {
-    mkdir -p "$fixture/ssh-bin"
-    printf '#!/bin/sh\nprintf "%%s\\n" "$@"\n' > "$fixture/ssh-bin/ssh"
-    chmod +x "$fixture/ssh-bin/ssh"
-    PATH="$fixture/ssh-bin:$PATH" ssh_box vm true > "$fixture/ssh-args"
-}
-forward_assert() {
-    (forward_test)
-    grep -qx ExitOnForwardFailure=yes "$fixture/ssh-args"
-}
-regression "failed reverse forwards must fail the session" forward_assert
-
 build_dep_test() {
     regression_setup
     command() {
