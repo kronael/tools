@@ -1,7 +1,7 @@
 ---
 name: ui
 description: "Design and build the interface of any app: journeys, screens, visual elements, shared style, help and manual. NOT for a landing page or mockup (use create), a findings-only audit (use eval design) or a before-and-after fix loop (use visual)."
-when_to_use: "build an app's interface, change a UI, UI/UX, web app, dashboard, terminal UI, TUI, screens, user stories, user journeys, visual taxonomy, design system of an app, minimal, cluttered, declutter, too many colours or badges, status colours, icons, in-app manual, help marks, responsive layout, dark mode, semantic styles, SCREENS.md, FLOWS.md, JOURNEYS.md, VISUALS.md, DESIGN.md"
+when_to_use: "build or change an app's UI/UX, web app, dashboard, terminal UI, user stories, design system, cluttered, too many colours, mobile layout, dark mode, semantic styles, SCREENS.md, DESIGN.md"
 ---
 
 # UI — the least interface that finishes the task
@@ -14,7 +14,7 @@ directory.
 |---|---|
 | to choose, add, restyle or remove anything a user sees: the order of decisions, the closed set of elements, colour, icons, type, motion, the removal pass | `visuals.md` |
 | to write or change the manual and the help beside labels | `manual.md` |
-| an app in a browser: semantics, URLs and Back, phone widths, light and dark themes, Tailwind roles, the search that rejects a literal style | `web.md` |
+| an app in a browser: semantics, URLs and Back, phone widths, light and dark themes, the search that rejects a literal style | `web.md` |
 | finished screens with the common elements, to copy from when the app has no stylesheet of its own | `specimen.html` |
 | the review lens, which `refine` step 4 reads — NEVER before an edit | `refine.md` |
 
@@ -23,6 +23,14 @@ A new app takes its files and wiring from the stack's own skill: `htmx` →
 
 For a working app, ALWAYS start with the task the user needs to finish.
 For a change to one screen or theme, ALWAYS trace just the affected journeys.
+
+## A change keeps the approved screens
+
+The screens that run count as approved. ALWAYS keep everything they show that the
+task does not name: at each supported size the layout, values, pictures, actions,
+states and elements. Before a rebuild or a restyle, ALWAYS record them in
+`SCREENS.md` and `DESIGN.md` first. When a rule here asks for a further cut, ALWAYS
+propose the cut to the owner. NEVER make it.
 
 ## A complete app
 
@@ -33,8 +41,7 @@ task needs stays out, and `SCREENS.md` says so in one line.
   place on every page. A fact that every number depends on,
   such as the current period, also sits here.
 - **List** — the records, with search, filters and a count.
-- **Detail** — one record at its own address: the answer, the numbers, the reasons
-  and the main action.
+- **Detail** — one record at its own address.
 - **Next step** — what the user can do about a record, on its row and its detail.
 - **Help beside the label** — a short explanation with a link into the manual.
 - **Manual** — a page of the app that explains every label and sign on its screens.
@@ -66,28 +73,19 @@ task needs stays out, and `SCREENS.md` says so in one line.
 | `FLOWS.md` or the existing `JOURNEYS.md` | The stories, each at the head of its journey: starting state, actions through named screens, branches, recovery and observable result. |
 | `SCREENS.md` | View, route or entry action, visible information, controls and their destinations, data states and phone layout. For a table: each column's source, unit and sort key, the default order, and what hides a row. For a status: each threshold with its label and colour role. |
 | `DESIGN.md` or the existing `VISUALS.md` | Shared shell, components, interaction states and visual roles, with a link to the stylesheet that defines them. Each entry says what the element is, the one rule for its use and the file that holds it. |
-| The manual, a page of the app | What the user reads: `manual.md`. |
 | `AGENTS.md` | Which change updates which of these files in the same commit, and the copy rules an editor must keep. |
 
 ALWAYS reuse the project's names and locations, including lowercase filenames.
 NEVER duplicate a journey list. ALWAYS link the steps to their screen entries.
 For Google's machine-readable token format, ALWAYS use `create`.
 
-**One journey across the three records.** In "Resolve a request", a reviewer
-opens a pending row, confirms the change and returns to the list. The detail
-screen owns the retry state. The shared design defines the confirmation
-control. The browser test checks that a failed save leaves the request
-pending. After a successful retry and reload, the row leaves the pending list.
-
 [User stories](https://www.gov.uk/service-manual/agile-delivery/writing-user-stories) ·
-[Mapping a task](https://www.gov.uk/service-manual/design/map-a-users-whole-problem) ·
-[Grouping journeys](https://www.gov.uk/service-manual/user-research/creating-an-experience-map)
+[Mapping a task](https://www.gov.uk/service-manual/design/map-a-users-whole-problem)
 
 ## Screens
 
 - ALWAYS build with the app's existing stack, shell and shared controls.
-  ALWAYS put the main work and its next action first. ALWAYS keep shared tools
-  in predictable places. For UI text, ALWAYS use `writing`.
+  ALWAYS keep shared tools in predictable places. For UI text, ALWAYS use `writing`.
 - ALWAYS distinguish loading, no results, denied access and a failed request
   wherever they can occur. ALWAYS explain the cause when known and offer the
   available next action. ALWAYS keep navigation available when content fails.
@@ -116,13 +114,11 @@ For a gallery, a chat or a form, `visuals.md` § Four orders comes first.
   When a threshold splits the list, ALWAYS draw it as a labelled row between
   the records.
 - ALWAYS make the whole row open the detail through one real link. When the row has
-  its own controls or text to copy, only the name is the link. ALWAYS keep
-  the list's filters and position on the way back.
+  its own controls or text to copy, only the name is the link.
 - ALWAYS start the detail with the record's name, its main number, the
   judgement and the main action, when the app has one. Then come the numbers as
   label and value pairs, then the reasons. Raw data comes last, closed.
-- ALWAYS give each tab one question it answers, such as "what will I pay?".
-  ALWAYS mark a closed tab whose content needs attention.
+- ALWAYS mark a closed tab whose content needs attention.
 
 [List and details](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/list-details) ·
 [Empty states](https://www.carbondesignsystem.com/building-blocks/core/patterns/empty-states)
@@ -134,13 +130,8 @@ For a gallery, a chat or a form, `visuals.md` § Four orders comes first.
   cause the user can change before its symptom.
 - ALWAYS build that sentence in one function. The row, the detail and the card
   print the same words.
-- ALWAYS let colour say how urgent a thing is and the icon say what it is about. A
-  word or a different sign repeats the urgency. A fact that is no problem stays
-  neutral.
 - ALWAYS keep the icon, label and meaning of each code in one table in the
   source. The screens and the manual both print from it.
-
-[Status indicators](https://www.carbondesignsystem.com/building-blocks/core/patterns/status-indicators)
 
 ## Numbers
 
@@ -188,5 +179,4 @@ For a gallery, a chat or a form, `visuals.md` § Four orders comes first.
   size and theme. For a browser app, ALWAYS use `../eval/design/web.md` for checks
   and evidence. For fixes and replay, ALWAYS use `visual`.
 
-[Playwright](https://playwright.dev/docs/best-practices) ·
-[WCAG 2.2](https://www.w3.org/TR/WCAG22/)
+[Playwright](https://playwright.dev/docs/best-practices)

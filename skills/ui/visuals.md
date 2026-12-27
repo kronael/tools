@@ -46,13 +46,12 @@ rung where the user finds the thing or tells it apart.
 | 4 | Weight and size | the one main value |
 | 5 | Hairline rule | rows that the eye must follow |
 | 6 | Sign: an icon or a dot | one kind of thing in a dense row |
-| 7 | Status colour | a state that needs action |
+| 7 | Colour | a state that needs action, one kind among a few |
 | 8 | Filled surface | the primary button, a banner, an overlay |
 | 9 | Motion | work in progress |
 
 - NEVER stack rungs on one thing: a fill, a border, a colour and an icon together
-  say it four times. A status is the exception: its colour ALWAYS has a word or a
-  sign beside it.
+  say it four times. The second cue that § Colour asks for is the exception.
 - When two things compete, ALWAYS lower one. NEVER raise the other.
 - A terminal has the same ladder with other means: order, a blank line, dim text,
   bold, a line of `─`, a sign, a colour, reverse video, a spinner. It marks the
@@ -107,14 +106,11 @@ app. An app needs only some of them, and its `DESIGN.md` lists which.
 - ALWAYS try three things before a new kind: another element of the set, a
   clearer word, a better order. When all fail, ALWAYS ask the owner and add the
   kind to `DESIGN.md` with its job and its one rule.
-- ALWAYS keep one component in the code for each element of the set. When two do
-  one job, such as a tag and a status capsule, ALWAYS merge them into the lower rung.
+- ALWAYS keep one component in the code for each element of the set.
 - ALWAYS make a state and a control look different. A state has no border, fill or hover
   effect that a button has, and a thing the user cannot press has no hover effect.
 - NEVER a card inside a card, a shadow to show depth on a flat page, a coloured
   side stripe, a gradient, or an icon that only decorates.
-
-`specimen.html` shows the common ones on real screens.
 
 [Common region](https://www.nngroup.com/articles/common-region/) ·
 [Tags are not buttons](https://design-system.service.gov.uk/components/tag/) ·
@@ -124,8 +120,6 @@ app. An app needs only some of them, and its `DESIGN.md` lists which.
 
 - ALWAYS render nothing, or muted text, for a healthy state. A sign appears when
   something breaks, and says what broke and what still works.
-- ALWAYS give colour only to what needs the user's action. When most rows carry
-  a colour, none of them stands out.
 - When every row has the same value or sign, ALWAYS say it once above the list.
 - ALWAYS show a message once per view. A banner that repeats the header goes.
 - ALWAYS show a value once per view. A tile that repeats a table goes, and so does
@@ -135,55 +129,69 @@ app. An app needs only some of them, and its `DESIGN.md` lists which.
 - ALWAYS give help only to labels that a new user cannot explain. NEVER a mark on
   every row: link the section heading to the manual instead.
 
-## Colour, signs, text and motion
+## Colour
 
-- **Colour.** Main ink, muted ink, one accent and up to three status roles: good,
-  warning, bad. Good marks a direction, such as a gain beside its plus sign, or an
-  action that just succeeded, NEVER a routine "OK". The accent marks the primary action, links, focus and the current
-  place. NEVER use it for a state. One colour has one meaning in the whole app.
-  A what-if mode may add one role of its own.
-  A chart takes its series colours from its own roles, NEVER from the status roles.
+- ALWAYS give one colour one meaning in the whole app. NEVER let colour carry the
+  meaning alone: a word, a sign or a shape beside it says the same.
+- **Ink and accent.** Main ink, muted ink and one accent. The accent marks the
+  primary action, links, focus and the current place, NEVER a state.
+- **Status.** Up to three roles: good, warning and bad. Warning and bad go only to
+  what needs the user's action. The colour says how urgent the thing is, and the
+  icon says what it is about. A fact that is no problem stays neutral. When most
+  rows carry a status colour, none of them stands out. Good marks a direction,
+  such as a gain beside its plus sign, or an action that just succeeded, NEVER a
+  routine "OK".
+- **Category.** Colour may tell apart the kinds of record that the user chooses
+  between, such as two metals in one list. ALWAYS give each kind one role, on its
+  word or letter, in a hue that the user cannot take for a status.
+- **Chart.** A chart takes its series colours from its own roles, NEVER from the
+  status roles.
+- At most 12 roles beside the chart series, so a category of many kinds stays text.
+
+[Colour is not the only sign](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html) ·
+[Status indicators](https://www.carbondesignsystem.com/building-blocks/core/patterns/status-indicators)
+
+## Signs, text, shape and motion
+
 - **Signs.** A word is the default. An icon stands without its word only in a dense
   list where it repeats, and then it has an accessible name, the word on the
   detail and an entry in the manual. ALWAYS one icon set, one size, one stroke.
-- **Text.** A few named sizes, such as small, body, title and main value. NEVER an
-  arbitrary size at one place. Weight marks the main value and the headings.
+- **Text.** At most six named sizes, such as small, body, title and main value.
+  NEVER an arbitrary size at one place. Weight marks the main value and the headings.
   Digits have equal width, numbers align right, and a unit that a column shares
   stands once.
 - **Names.** ALWAYS cut a label to the shortest name the user would say, without an
   aside in parentheses. `writing` § Rules allows a unit or a count in them.
-- **Shape.** One radius, one spacing scale and one line width. Lines have three
-  roles: the edge of a pane, the rule between rows and the edge of a field.
+- **Shape.** One radius beside the full circle, one spacing scale, one line width,
+  and one shadow, for overlays only. Lines have three roles: the edge of a pane,
+  the rule between rows and the edge of a field.
 - **Motion.** Only for progress, for new data and for showing where a thing went. It
   ends by itself and moves nothing the user reads. ALWAYS follow
   `prefers-reduced-motion`. NEVER a pulse on a state that stays.
 
-A new app starts within these limits: 6 text sizes, 1 radius and the full circle,
-1 shadow for overlays, 12 colour roles beside the chart series, 1 icon set. They are
-house limits.
-In an app past them, ALWAYS lower the count with each change and NEVER raise it.
+The counts here and in § Colour are house limits for a new app. In an app past
+them, ALWAYS lower the count with each change and NEVER raise it.
 
-[Icons need labels](https://www.nngroup.com/articles/icon-usability/) ·
-[Colour is not the only sign](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html) ·
-[Status indicators](https://www.carbondesignsystem.com/building-blocks/core/patterns/status-indicators)
+[Icons need labels](https://www.nngroup.com/articles/icon-usability/)
 
 ## The removal pass
 
-ALWAYS run it on the rendered screen, at its smallest and largest size, before you
-call the screen done. A mark is a thing the eye can count: an icon, a box, a fill, a
-line, a coloured or bold text, a control. Repeated rows count once.
+ALWAYS run it on the rendered screen, at its smallest and largest size. A mark is a
+thing the eye can count: an icon, a box, a fill, a line, a coloured or bold text, a
+control. Repeated rows count once.
 
 1. List every kind of mark on the screen, with its number and its job. Count the
    distinct text sizes, radii, shadows and colours that the screen renders.
 2. For each one, ask what the user loses without it. Nothing: remove it.
 3. For each one left, try the next lower rung. Keep the change when a
    glance at the new screenshot still finds the thing.
-4. Merge kinds that share a job.
-5. Compare with the start: every value and action is still reachable, every state
-   still shows, and contrast and accessible names still pass.
+4. Merge kinds that share a job, such as a tag and a status capsule, into the lower
+   rung.
+5. Compare with the start: every value, picture and action is still reachable at
+   each size, every state still shows, and contrast and accessible names still pass.
 6. In a browser app, run the search in `web.md` § Pin the set in a check.
 7. Report the kinds and the marks before and after. A higher count needs a reason
    that names a decision the user could not make before.
 
-ALWAYS keep the elements that the app's `DESIGN.md` or its owner approved, and
-propose their removal instead.
+On a screen that already runs, steps 2 to 4 propose what the task does not name:
+`SKILL.md` § A change keeps the approved screens.

@@ -1,7 +1,5 @@
 # UI in a browser
 
-`SKILL.md` and `visuals.md` hold the rules for every app. A browser adds these.
-
 ## Semantics, addresses and history
 
 - In the menu, ALWAYS use links in `nav` and mark the current page with
@@ -49,16 +47,11 @@
 - When users can choose, ALWAYS apply the saved choice before first paint.
   ALWAYS use one root selector and one preference store. An explicit choice
   overrides device changes. Selecting System clears that override.
-- In Tailwind 4, ALWAYS declare utility tokens in a top-level `@theme`.
-  ALWAYS use `@theme inline` for aliases such as `--color-card: var(--card)`.
-  This exposes `bg-card` while the root supplies `--card`. If the app uses
-  manual selection and `dark:`, ALWAYS align `@custom-variant dark` with
-  the same selector.
+- For Tailwind, `tsx` → `setup.md` holds the theme file that turns the roles into
+  utilities.
 
 [Design tokens](https://designsystem.digital.gov/design-tokens/) ·
 [Surface pairs](https://ui.shadcn.com/docs/theming) ·
-[Tailwind theme](https://tailwindcss.com/docs/theme) ·
-[Dark mode](https://tailwindcss.com/docs/dark-mode) ·
 [Device preference](https://web.dev/articles/prefers-color-scheme) ·
 [Native controls](https://tailwindcss.com/docs/color-scheme)
 

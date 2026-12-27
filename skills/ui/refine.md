@@ -6,7 +6,7 @@ Hunt marks that `visuals.md` § The removal pass cuts:
 
 - a second element for one job;
 - a repeated message, value or measure;
-- colour on a normal state;
+- a status colour on a normal state;
 - a box around a group;
 - an icon beside a word that says the same;
 - a help mark on a clear label.
@@ -19,9 +19,9 @@ owns the rule.
 
 ## Lost information `correctness`
 
-Compare the values, actions and states in `SCREENS.md` with the rendered screen.
-Find one that a simplification removed and no other screen shows. The opening of
-`visuals.md` owns the rule.
+Compare the layout, values, pictures, actions and states in `SCREENS.md` with the
+rendered screen at each size. Find one that the change removed and no other screen
+shows. `SKILL.md` § A change keeps the approved screens owns the rule.
 
 ## Manual drift `correctness`
 
