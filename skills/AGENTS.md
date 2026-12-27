@@ -30,8 +30,9 @@ repo AGENTS.md links to this file.
 
 - `solve` § 3 lists every skill once, in a category, with a hint where the listing
   often drops the text and where a router holds files that a request does not name.
-  ALWAYS add, rename or remove a skill there in the same commit. Lint: solve-index
-  (hard fail).
+  ALWAYS add, rename or remove a skill there in the same commit. Lint: solve-index,
+  a hard fail in `make skills-frontmatter` and CI. The commit hook checks it only
+  when `solve` itself changes.
 - ALWAYS write a hint as the task in the user's words, NEVER as a second
   `when_to_use`.
 

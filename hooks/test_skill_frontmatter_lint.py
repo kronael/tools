@@ -450,7 +450,7 @@ def test_missing_path_fails_loud(tmp_path: Path) -> None:
 
 INDEX = (
     VALID.replace('demo', 'solve')
-    + '\n- **Languages** — `go`; `rs`: Rust,\n  Cargo\n- **Git** — `commit`\n'
+    + '\n## 3. Dispatch\n\n- **Languages** — `go`; `rs`: Rust,\n  Cargo\n- **Git** — `commit`\n'
 )
 
 
@@ -474,3 +474,12 @@ def test_solve_index_reports_a_missing_an_unknown_and_a_double_name(tmp_path: Pa
         (True, False, False),
         (False, False, True),
     ]
+
+
+def test_solve_index_counts_only_its_own_section(tmp_path: Path) -> None:
+    moved = (
+        INDEX.replace('- **Git** — `commit`', '- **Git** — `fake2`')
+        + '\n## 4. Act\n\n- **Git** — `commit`\n'
+    )
+    messages = index_problems(tmp_path, moved)
+    assert ['`fake2` names no' in messages[0], '`commit` is not in' in messages[1]] == [True, True]

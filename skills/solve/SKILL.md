@@ -70,10 +70,11 @@ the listing.
 
 When neither text nor hint decides between candidates, ALWAYS read their
 frontmatter. The index leaves out project and plugin skills, so the same holds for
-one of them with a bare name, in its own directory:
+one of them with a bare name. The directory is `~/.claude/skills/<name>`,
+`.claude/skills/<name>` of the project, or the one that the harness gives:
 
 ```bash
-for n in <name> <name>; do sed -n '2,/^---$/p' ~/.claude/skills/$n/SKILL.md; done
+for d in <directory> <directory>; do sed -n '2,/^---$/p' "$d/SKILL.md"; done
 ```
 
 A skill whose body is a table of files is a category too: ALWAYS open the file that

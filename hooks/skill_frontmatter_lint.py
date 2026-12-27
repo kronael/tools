@@ -71,10 +71,11 @@ PRELOADED = frozenset({'SKILL.md', 'CLAUDE.md', 'AGENTS.md'})
 # stand for a root `manim.md`. The lookbehind keeps `contexts.md` from yielding
 # `ts.md`; it admits `/` so a path still starts after `../` or `~/`.
 PATH_TOKEN = re.compile(r'(?<![\w.-])[\w-][\w.-]*(?:/[\w.-]+)*\.md')
-# A category of the `solve` index, `- **Name** — ` and its wrapped lines, and a
-# skill named in it.
+# § 3 of `solve`, a category of its index, `- **Name** — ` and its wrapped lines,
+# and a skill named in it.
+INDEX_SECTION = re.compile(r'^## 3\. .*?(?=^## |\Z)', re.MULTILINE | re.DOTALL)
 INDEX_ENTRY = re.compile(r'^- \*\*.+?(?=^\S|^\s*$|\Z)', re.MULTILINE | re.DOTALL)
-INDEX_NAME = re.compile(r'`([a-z][a-z-]*)`')
+INDEX_NAME = re.compile(r'`([\w-]+)`')
 # Not skills to pick: `solve` holds the index, `global` installs as CLAUDE.md.
 UNINDEXED = frozenset({'solve', 'global'})
 LOCAL_PATH = re.compile(r'/(?:home|Users)/[A-Za-z0-9._-]{2,}')
@@ -418,8 +419,9 @@ def check_reachable(path: Path) -> list[Finding]:
 def check_index(path: Path, body: str) -> list[Finding]:
     if path.absolute().parent.name != 'solve':
         return []
+    section = ''.join(INDEX_SECTION.findall(body))
     names = Counter(
-        name for entry in INDEX_ENTRY.findall(body) for name in INDEX_NAME.findall(entry)
+        name for entry in INDEX_ENTRY.findall(section) for name in INDEX_NAME.findall(entry)
     )
     skills = {skill.parent.name for skill in path.absolute().parents[1].glob('*/SKILL.md')}
     wrong = {
