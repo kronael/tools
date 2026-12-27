@@ -70,4 +70,7 @@ criticizes, the cheaper ones ship.
   ALWAYS prepare the concrete change for the owner's decision.
 - ALWAYS treat a permission refusal as their policy. NEVER hunt for a spelling
   that passes.
-- ALWAYS keep fixes that preserve the approved contract in the PR in hand.
+- ALWAYS plan the fewest PRs. The owner reads each one alone, often on a
+  phone, and every extra PR is one more to open, read and merge: a piece of
+  work, the fixes that preserve its approved contract and its follow-ups stay
+  in the PR in hand (`software` → `code.md` § One PR per piece of work).

@@ -7,14 +7,29 @@
         ANTHROPIC_API_KEY='zzsecret-anthropic $x' GEMINI_API_KEY='zzsecret-gemini $x'
     unset GITHUB_TOKEN
     mkdir -p "$STUB/bin" "$QEMUBOX_HOME/cli"
-    for binary in qemu-system-x86_64 qemu-img systemd-run journalctl; do
+    for binary in qemu-system-x86_64 qemu-img journalctl gpg-connect-agent; do
         printf '#!/bin/sh\nexit 99\n' > "$STUB/bin/$binary"
         chmod +x "$STUB/bin/$binary"
     done
-    printf '#!/bin/sh\n[ "$2" != is-active ] || echo active\n' > "$STUB/bin/systemctl"
+    cat > "$STUB/bin/systemd-run" <<'STUB'
+#!/bin/sh
+case " $* " in
+    *' --unit=qemubox-fwd@cli.service '*) printf '%s\n' "$@" > "$STUB/fwd" ;;
+    *) exit 99 ;;
+esac
+STUB
+    cat > "$STUB/bin/systemctl" <<'STUB'
+#!/bin/sh
+case "$*" in
+    '--user start qemubox-fwd@cli.service'|'--user restart qemubox-fwd@cli.service') [ -e "$STUB/fwd" ] || exit 5 ;;
+    *is-active*) echo active ;;
+esac
+STUB
+    printf '#!/bin/sh\necho "$STUB/S.gpg-agent.extra"\n' > "$STUB/bin/gpgconf"
+    printf '#!/bin/sh\n[ -e "$SSH_AUTH_SOCK" ] || exit 2\n' > "$STUB/bin/ssh-add"
     printf '#!/bin/sh\necho yes\n' > "$STUB/bin/loginctl"
     printf '#!/bin/sh\n' > "$STUB/bin/ss"
-    chmod +x "$STUB/bin/systemctl" "$STUB/bin/loginctl" "$STUB/bin/ss"
+    chmod +x "$STUB/bin/"*
     cat > "$STUB/bin/ssh" <<'STUB'
 #!/usr/bin/env bash
 set -e
@@ -65,6 +80,9 @@ STUB
     bash "$here/qemubox" -g -e MYSECRET -n cli "$PROJ" </dev/null > "$STUB/output" 2>&1
     grep -qE '^\. (/dev/shm/qemubox-env\.[0-9]+) && rm -f \1 && cd [^ ]+ && exec codex -m gpt-6.2-sol -c model_reasoning_effort=high$' \
         "$STUB/command"
+    grep -qE "/\.gnupg/S\.gpg-agent:$STUB/S\.gpg-agent\.extra$" "$STUB/fwd"
+    grep -qE '^export SSH_AUTH_SOCK=.*/\.ssh/agent\.sock$' "$STUB/env"
+    grep -qF 'ln -sfn "$SSH_AUTH_SOCK" ~/.ssh/agent.sock' "$STUB/fwd"
     (
         unset CLAUDE_CODE_OAUTH_TOKEN OPENAI_API_KEY CODEX_API_KEY GH_TOKEN MYSECRET
         . "$STUB/env"
@@ -110,11 +128,15 @@ STUB
     bash "$here/qemubox" -T -n cli -d agy </dev/null > "$STUB/output" 2>&1
     grep -qE '&& cd /tmp/work && exec agy$' "$STUB/command"
     if grep -qE 'ANTHROPIC_API_KEY|GEMINI_API_KEY' "$STUB/env"; then exit 1; fi
-    bash "$here/qemubox" -T -n cli -d agy -e GEMINI_API_KEY=session </dev/null > "$STUB/output" 2>&1
+    bash "$here/qemubox" -T -n cli -d agy -e GEMINI_API_KEY=session -e SSH_AUTH_SOCK=/own \
+        </dev/null > "$STUB/output" 2>&1
+    [ "$(. "$STUB/env" && echo "$SSH_AUTH_SOCK")" = /own ]
     [ "$(grep -c '^export GEMINI_API_KEY=' "$STUB/env")" = 1 ]
     grep -qxF 'export GEMINI_API_KEY=session' "$STUB/env"
+    rm "$STUB/fwd"
     bash "$here/qemubox" -T -U -n cli -d pi -e GEMINI_API_KEY </dev/null > "$STUB/output" 2>&1
-    if grep -qE 'ANTHROPIC_API_KEY|GEMINI_API_KEY' "$STUB/env"; then exit 1; fi
+    if grep -qE 'ANTHROPIC_API_KEY|GEMINI_API_KEY|SSH_AUTH_SOCK' "$STUB/env"; then exit 1; fi
+    [ ! -e "$STUB/fwd" ]
     printf '%s\n' '-e CLAUDE_CODE_OAUTH_TOKEN' '-e RCPROBE' > "$PROJ/.qemuboxrc"
     (cd "$PROJ" && bash "$here/qemubox" -U -g -n cli exec true) </dev/null > "$STUB/output" 2>&1
     rm "$PROJ/.qemuboxrc"
@@ -184,11 +206,16 @@ STUB
     echo zzsecret-key > "$HOME/.ssh/id_probe"
     echo guestline > "$STUB/guest/.ssh/known_hosts"
     bash "$here/qemubox" -T -n cli exec true </dev/null > "$STUB/output" 2>&1
+    touch "$STUB/agent-one"
+    export SSH_AUTH_SOCK="$STUB/agent-one"
     bash "$here/qemubox" -T -U -A -n cli exec true </dev/null > "$STUB/output" 2>&1
     [ "$(ls "$STUB/guest/.ssh")" = known_hosts ]
+    [ ! -L "$QEMUBOX_HOME/cli/ssh-agent" ]
     bash "$here/qemubox" -T -A -n cli exec true </dev/null > "$STUB/output" 2>&1
+    [ "$(readlink "$QEMUBOX_HOME/cli/ssh-agent")" = "$STUB/agent-one" ]
     mv "$HOME/.ssh/config.d/probe" "$HOME/.ssh/config.d/renamed"
     bash "$here/qemubox" -T -A -n cli exec true </dev/null > "$STUB/output" 2>&1
+    if grep -qE -- '(^| )-(A|R) ' "$STUB/ssh.log"; then exit 1; fi
     [ "$(ls "$STUB/guest/.ssh/config.d")" = renamed ]
     [ -z "$(find "$STUB/guest/.ssh" -name '.new.*')" ]
     cmp "$HOME/.ssh/config" "$STUB/guest/.ssh/config"

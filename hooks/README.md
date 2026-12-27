@@ -2,7 +2,7 @@
 
 Lifecycle hooks: keyword routing, language-skill nudges, LOCAL.md injection,
 shell permission checks, a GitHub text gate, a message length check for brief
-mode, Markdown formatting, commit/diary stop checks and a session memory nudge.
+mode, Markdown formatting, a diary check on stop and a session memory nudge.
 Scripts install to `~/.claude/hooks/`.
 
 | Harness | Wiring | Check |
@@ -107,7 +107,7 @@ not wire it.
 Pipes a payload that names a `.md` file through `pretool_nudge.py` first (the
 Markdown reflow above); a note from it is the call's only output. Then counts
 tool calls in the current repo's git dir; every 100 calls or 10 minutes
-re-runs `stop.py`'s commit/diary check mid-session using the original hook
+re-runs `stop.py`'s diary check mid-session using the original hook
 payload. Non-blocking, always exits 0.
 
 ### codex_hook.py (Codex adapter)
@@ -139,13 +139,11 @@ discards (BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL).
 
 ### stop.py (Stop)
 
-Real `Stop` emits top-level `decision: "block"` if `git status --porcelain
--uno` shows uncommitted changes ("Run /commit"; Codex sees `@commit`) or
-today's diary entry is missing or >1h stale ("Run /diary"; Codex sees
-`@diary`). Each nudge repeats at most every 10 minutes (`NUDGE_INTERVAL`),
-on its own stamp in the git dir, until the tree is committed or today's
-entry exists and is under an hour old. When called from
-periodic `PostToolUse`, the same checks emit advisory
+Real `Stop` emits top-level `decision: "block"` if today's diary entry is
+missing or >1h stale ("Run /diary"; Codex sees `@diary`). The nudge repeats at
+most every 10 minutes (`NUDGE_INTERVAL`), on a stamp in the git dir, until
+today's entry exists and is under an hour old. When called from
+periodic `PostToolUse`, the same check emits advisory
 `hookSpecificOutput.additionalContext` and never block a tool call.
 
 Today's entry is `~/.claude/projects/<slug>/diary/YYYYMMDD.md` (UTC date),
@@ -154,12 +152,11 @@ so every linked worktree reads the same file (rule: `../skills/diary/SKILL.md`
 § Where it lives; detail: `flows.md` § stop.py). A diary inside the repo does not
 count.
 
-A `git status` that fails inside a repo blocks with its stderr — the tree is
-reported as unreadable rather than assumed clean.
-
 Under the [`ship` CLI](../ship/), each
 `claude` process it starts carries its role in `SHIP_ROLE`. A worker
-(`worker-<id>`) gets both nudges — the commit nudge is what makes it commit.
+(`worker-<id>`) also gets a commit nudge while `git status --porcelain -uno`
+shows changes ("Run /commit"), on its own stamp: it is what makes a worker
+commit. A `git status` that fails there blocks with its stderr.
 Any other non-empty role (validator, spec-check, planner, replanner,
 reviewer, verifier) judges rather than builds, and the hook exits silently
 for it, on Stop and PostToolUse alike.
@@ -171,7 +168,7 @@ LLM call, NEVER pushes.
 A real `Stop` more than 15 minutes after the user's last typed prompt, with a
 pending or in-progress task in `~/.claude/tasks/<session_id>/`, also blocks:
 the reason names the away time and the open tasks and asks to continue them per
-`/fin`, or say once what only the user can provide. It fires at most twice per
+`/fin`, or say once what only the user can provide. It fires once per
 typed prompt, with `stop_hook_active` set too. `prompt_nudge.py` records the
 prompt time.
 

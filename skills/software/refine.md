@@ -214,8 +214,9 @@ every code context reads this file.
 ## Shared behavior and runtime changes lack review sign-off `correctness`
 
 - ALWAYS inspect the whole PR against `software/code.md` § Review sign-off,
-  including vars and config. ALWAYS flag mixed feature/shared behavior PRs,
-  unrelated shared changes and missing human review evidence.
+  including vars and config. ALWAYS flag a shared change others feel riding
+  in a feature PR, a shared or deployment change without its own commit and
+  size-table row (§ One PR per piece of work) and missing human review evidence.
 - ALWAYS check whether any change since sign-off is material to the reviewed
   scope before requiring a new review.
 
@@ -297,7 +298,7 @@ every code context reads this file.
 
 - ALWAYS group `git diff --stat <range>` by top-level directory and read every
   file against the nouns of the ask: a touched sibling component, `lib/` or
-  `ansible/` the ask never named, an added `__init__.py`, a formatted file the
+  `ansible/` the goal does not need, an added `__init__.py`, a formatted file the
   change did not need, a regenerated workflow — each is a finding, reverted or
   parked (`code.md` § System changes: no drive-by). State the added-line count
   beside the ask's size; "why is it 16k lines" is the owner's next question.
@@ -305,8 +306,11 @@ every code context reads this file.
   --diff-filter=A <range> -- '*.md'`): one outside README, ARCHITECTURE,
   CHANGELOG, `specs/` and `BUGS.md` — a plan, report, summary or analysis —
   is a finding, deleted (WISDOM § Documentation).
-- ALWAYS check an open PR that holds one job: a second PR or branch opened for
-  the same job, or a copy of files in place of a change to them, is a finding.
+- ALWAYS list the open PRs beside this one (`gh pr list`): a second PR or
+  branch, a PR stacked on it or one whose body says to merge after it, for the same
+  piece of work with no case of `code.md` § One PR per piece of work, is a
+  finding: its commits belong on the first PR's head. A copy of files in
+  place of a change to them is a finding.
 
 ## Deleted without being understood `correctness`
 

@@ -112,11 +112,13 @@ PR body with the robot. These win.
   `.github/workflows`: report GitHub's refusal, NEVER work around it. Where
   the SSH origin refuses a fetch, `rif -g <refspec>` reads it the same way.
 - NEVER push to `<default head>` on a general request — ALWAYS default to a dated
-  `YYYYMMDD_<tag>` head and offer the PR, and send an open PR's fix to its own
-  head by SHA. `<tag>` is lowercase words joined by underscores, NEVER hyphens,
-  in a branch head and a run's report directory alike: `20261017_db1_disk`, not
-  `20261017_db1-disk`. `<default head>` needs explicit
-  authorization naming it; "push it" and "ship it" alone are NEVER that authorization.
+  `YYYYMMDD_<tag>` head and offer the PR. `<tag>` is lowercase words joined by underscores,
+  NEVER hyphens, in a branch head and a run's report directory alike: `20261017_db1_disk`,
+  not `20261017_db1-disk`. `<default head>` needs explicit authorization naming it;
+  "push it" and "ship it" alone are NEVER that authorization.
+- ALWAYS keep one piece of work in ONE PR: fixes and follow-ups go to the open PR's own head
+  by SHA, and a second PR needs a case of `software/code.md` § One PR per piece of work. Its
+  § Review sign-off binds shared-library and runtime changes; no permission prompt replaces it.
 - The permission prompt is the approval gate for a push to `master` or
   `main`, an approving review, a review submit, a PR merge and `gh release create`: settings
   `ask` rules and the `pretool_nudge.py` hook raise it in every mode. A push to
@@ -134,8 +136,6 @@ PR body with the robot. These win.
   full text and title to post, the target (repo, PR or issue, head, base), the
   refspec with its full SHA, the command. NEVER a summary or a pointer to
   earlier chat: the user may see only that request.
-- ALWAYS apply `software/code.md` § Review sign-off to shared-library and
-  runtime changes. A permission prompt does not replace that review.
 - ALWAYS post PR comments and handoff recalls with `/gh-comment` and write a PR
   body with `/pr-draft` — NEVER freehand; they hold the shape, cap, REST path and `🤖`.
 - ALWAYS run two phases over any text bound for GitHub — PR title and body,

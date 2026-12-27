@@ -114,10 +114,14 @@ By the 2026-10-25 phases, largest first:
 - Before Linux: launcher, virtiofsd start, QEMU start and firmware are not
   timed apart.
 
-## Trusted sessions forward a restricted gpg-agent socket
+## One service per trusted box holds the gpg and SSH agent sockets
 
 ```
-host                                       guest
+host               qemubox-fwd@<name>      guest
+┌──────────────────────┐   ssh -A   ┌───────────────────────────┐
+│ SSH agent, through   │◄───────────┤ ~/.ssh/agent.sock         │
+│ <state>/ssh-agent    │            │ ssh, git push             │
+└──────────────────────┘            └───────────────────────────┘
 ┌──────────────────────┐   ssh -R   ┌───────────────────────────┐
 │ gpg-agent            │◄───────────┤ ~/.gnupg/S.gpg-agent      │
 │ extra socket         │            │ gpg, git commit -S        │
@@ -128,7 +132,25 @@ host                                       guest
 └──────────────────────┘            └───────────────────────────┘
 ```
 
-- The forward uses the agent's extra socket. The guest can sign and decrypt;
+- Sessions open no forward: of two connections that bind one guest path, only
+  the newer one is reachable.
+- The service connects from `127.0.0.2`, so the idle check does not count it as
+  a session. It is bound to the VM unit and stops with it; any other end restarts it.
+- `forward_box` tries `systemctl start` before `systemd-run`: a unit that waits
+  for its restart is still loaded, and `systemd-run` refuses its name. When a
+  launch reports "already loaded", the cause is in the unit's journal.
+- `-A` takes over a host agent only when it answers: `ssh-add -l` exits 1 for a
+  live agent without keys and 2 for one it cannot reach.
+- The SSH agent goes through `ssh -A`, not `-R`: only `-A` tells the host agent
+  that a request is remote, so it refuses to load a provider library. `-A` needs
+  a session, so the service runs `sleep`, after it links `~/.ssh/agent.sock` to
+  the socket sshd made.
+- No connection to a box reads your SSH config (`-F none`): an `IdentityAgent`
+  there would give the box an agent without `-A`, and a `ControlPersist` master
+  would keep an idle box up.
+- `ssh-agent` in the box's state dir is a link that a `-A` launch points at its
+  `SSH_AUTH_SOCK`. Boot deletes it, so without `-A` the guest gets no agent.
+- The gpg forward uses the agent's extra socket. The guest can sign and decrypt;
   the agent refuses secret-key export.
 - The guest has no systemd, so `/run/user/<uid>` does not exist and guest gpg
   looks for its agent in `~/.gnupg`, where the forward lands.
