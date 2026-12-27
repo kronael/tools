@@ -3,9 +3,9 @@
 
     python3 board.py --title 'acme — open issues' BUGS.md api/BUGS.md > index.html
 
-An entry is `- **ID** (tag, tag) — text`, or a `## ` heading that has an ID with a digit,
-`## ID — title (tag, tag)`, or a date, `## title (YYYY-MM-DD, tag)`. It ends at the next
-entry or `## ` heading. A heading that opens with a mark such as a check is history and is
+An entry is `- **ID** (tag, tag) — text`, or a `## ` heading that has an ID, with a digit
+or in hyphenated capitals, `## ID — title (tag, tag)`, or a date, `## title (YYYY-MM-DD,
+tag)`. It ends at the next entry or `## ` heading; text in a code fence starts none. A heading that opens with a mark such as a check is history and is
 left out, and so is what stands under a "not a defect" heading. Prints nothing and exits 1
 when no file holds an entry.
 """
@@ -20,7 +20,7 @@ from pathlib import Path
 
 BULLET = re.compile(r'- \*\*(?P<id>[^*\s]+)\*\* \((?P<tag>[^)]*)\) — (?P<text>.*)', re.DOTALL)
 HEADING = re.compile(
-    r'## (?:(?P<id>[\w./-]*\d[\w./-]*) — (?P<text>.*?)(?: \((?P<tag>[^()]*)\))?'
+    r'## (?:(?P<id>[\w./-]*\d[\w./-]*|[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+) — (?P<text>.*?)(?: \((?P<tag>[^()]*)\))?'
     r'|(?P<plain>\w.*) \((?P<dated>\d{4}-\d\d-\d\d[^()]*)\))'
 )
 RULED = re.compile(r'not a defect|design invariants', re.IGNORECASE)
@@ -50,18 +50,28 @@ code,pre{font-family:ui-monospace,monospace;font-size:14px}pre{overflow-x:auto}.
 """
 
 
+def starts_bullet(line, block):
+    """Under a heading entry a bold bullet is its text, unless it has an ID and tags."""
+    if block and block[0].startswith('## '):
+        return re.match(r'- \*\*[^*\s]+\*\* \(', line)
+    return line.startswith('- **')
+
+
 def blocks(text):
     """(section, lines) per entry, in file order; its first line is the bullet or heading."""
-    found, section, block = [], '', None
+    found, section, block, fenced = [], '', None, False
     for line in text.splitlines():
-        heading = line.startswith('## ')
+        fenced ^= line.lstrip().startswith('```')
+        heading = line.startswith('## ') and not fenced
         if heading and not HEADING.fullmatch(line):
             block = None
             section = line[3:] if re.match(r'## \w', line) else ''
-        elif heading or (line.startswith('- **') and not (block and block[0].startswith('## '))):
+        elif heading or (not fenced and starts_bullet(line, block)):
             block = [line]
-            if heading or not RULED.search(section):
-                found.append(('' if heading else section, block))
+            if heading:
+                section = ''
+            if not RULED.search(section):
+                found.append((section, block))
         elif block is not None:
             block.append(line)
     return found

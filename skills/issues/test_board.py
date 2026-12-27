@@ -26,6 +26,14 @@ Only the host command renames.
 
 - **Severity:** low.
 
+- **GW-UNDER** (LOW, docs) — An entry after a heading entry.
+
+## GW-NO-DIGIT — an ID in capitals (MED, 2026-12-27)
+
+```
+## L13 — an example in a fence
+```
+
 ## \u2705 FIXED L11 — history (2026-12-24)
 
 ## two reads survive the rule (2026-06-16, one of two fixed)
@@ -50,6 +58,8 @@ def test_page_shows_each_open_entry_with_its_state():
         ('GW-MEDIA', 'request'),
         ('GW-SPLIT', 'decision'),
         ('L12', 'decision'),
+        ('GW-UNDER', 'open'),
+        ('GW-NO-DIGIT', 'open'),
         ('', 'open'),
         ('L10', 'fixed'),
         ('GW-LATE', 'open'),
