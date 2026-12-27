@@ -71,6 +71,12 @@ PRELOADED = frozenset({'SKILL.md', 'CLAUDE.md', 'AGENTS.md'})
 # stand for a root `manim.md`. The lookbehind keeps `contexts.md` from yielding
 # `ts.md`; it admits `/` so a path still starts after `../` or `~/`.
 PATH_TOKEN = re.compile(r'(?<![\w.-])[\w-][\w.-]*(?:/[\w.-]+)*\.md')
+# A category of the `solve` index, `- **Name** — ` and its wrapped lines, and a
+# skill named in it.
+INDEX_ENTRY = re.compile(r'^- \*\*.+?(?=^\S|^\s*$|\Z)', re.MULTILINE | re.DOTALL)
+INDEX_NAME = re.compile(r'`([a-z][a-z-]*)`')
+# Not skills to pick: `solve` holds the index, `global` installs as CLAUDE.md.
+UNINDEXED = frozenset({'solve', 'global'})
 LOCAL_PATH = re.compile(r'/(?:home|Users)/[A-Za-z0-9._-]{2,}')
 HISTORICAL_CHANGELOG = Path('CHANGELOG.md').resolve()
 HISTORICAL_HOMES = frozenset({'/home/dockbox', '/home/claude'})
@@ -409,6 +415,30 @@ def check_reachable(path: Path) -> list[Finding]:
     ]
 
 
+def check_index(path: Path, body: str) -> list[Finding]:
+    if path.absolute().parent.name != 'solve':
+        return []
+    names = Counter(
+        name for entry in INDEX_ENTRY.findall(body) for name in INDEX_NAME.findall(entry)
+    )
+    skills = {skill.parent.name for skill in path.absolute().parents[1].glob('*/SKILL.md')}
+    wrong = {
+        'names no skill': names.keys() - skills,
+        'is not in the index': skills - names.keys() - UNINDEXED,
+        'is in the index twice': {name for name, count in names.items() if count > 1},
+    }
+    return [
+        Finding(
+            Severity.ERROR,
+            'solve-index',
+            f'{path}: [solve-index] `{name}` {problem} — the index holds every skill of '
+            'the bundle once, in one category',
+        )
+        for problem, found in wrong.items()
+        for name in sorted(found)
+    ]
+
+
 def check_leaks(doc: Path) -> list[Finding]:
     text = doc.read_text()
     is_historical = doc.resolve() == HISTORICAL_CHANGELOG
@@ -451,6 +481,7 @@ def check_body(path: Path, text: str, meta: dict | None, body: str) -> list[Find
         *check_length(path, body),
         *check_router(path),
         *check_reachable(path),
+        *check_index(path, body),
     ]
 
 

@@ -520,24 +520,6 @@
   the ban to commands the agent runs, as the hook and the `deny` rules do;
   (b) keep. **Default if nothing is decided:** (b). No test — docs.
 
-- **SKILL-LISTING-OVER-WHOLE-BUDGET** (MED, config) — needs sign-off.
-  `skills/AGENTS.md` § Flat skills vs router skills gives the whole listing 1%
-  of the window, 8,000 chars at 200k; `description` + `when_to_use` summed
-  over `skills/*/SKILL.md` is about 21,800 chars, and the lint checks only the
-  1,536 per entry. The 1% figure is the file's, not measured. **Options:**
-  (a) the lint reports the sum against a stated window; (b) the paragraph
-  names the window the bundle targets (40,000 at 1M). **Default if nothing is
-  decided:** neither. No test — config.
-
-- **SOLVE-SCAN-MISSES-PLUGIN-SKILLS** (MED, docs) — needs sign-off.
-  `skills/solve/SKILL.md:3` promises "every skill's frontmatter"; the loop at
-  `:42` reads `~/.claude/skills/*/` and `$PWD/.claude/skills/*/` only, while
-  org overlays and `kronael:sync` install as plugins under
-  `~/.claude/plugins/cache/` (`ARCHITECTURE.md` § Org overlays). **Options:**
-  (a) add the plugin cache glob to the loop; (b) the description says
-  "installed and project skills". **Default if nothing is decided:** as is.
-  No test — docs.
-
 - **RELEASE-GH-RELEASE-CREATE-ASK-VS-BAN** (LOW, config) — needs sign-off.
   `skills/release/SKILL.md:130-131` bans a GitHub release object (`gh release
   create`); WISDOM (`skills/global/SKILL.md:119-121`) lists `gh release
