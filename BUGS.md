@@ -7,6 +7,13 @@
   at 200. **Fix:** move § Set up a repository for agents to a linked sibling
   file. No test — docs.
 
+- **REFACTOR-STACK-NAMES-A-PR-BODY-LINE-PR-DRAFT-LACKS** (LOW, docs) — found
+  2026-12-26, PR boundary pass. `skills/software/refactor-stack.md` § Landing
+  on GitHub says the PR body's `⚠️` line (`pr-draft`) states a stack's merge
+  order; `skills/pr-draft/SKILL.md` § Format defines no such line. **Fix:**
+  state in one of the two files where a stack member's body names its merge
+  order. No test — docs.
+
 - **MERGE-SQUASH-BOUNDARY-MISSES-UPSTREAM-CHANGES** (MEDIUM, correctness) —
   proposal, found 2026-12-20, release audit. `skills/merge/SKILL.md` § 0b finds
   the rebase boundary by comparing each first-parent tree with the tree of

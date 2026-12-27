@@ -15,6 +15,9 @@ Otherwise, use the shared tree with one writer at a time.
 - NEVER isolate a change only because a subagent writes it or it spans multiple
   files — ALWAYS use the delivery boundary, the user's request or an applicable
   skill's explicit opt-in.
+- NEVER base a follow-up of an open PR on the default head — ALWAYS build it
+  on that PR's head, in its worktree while one stands (`software` → `code.md`
+  § One PR per piece of work).
 - NEVER run concurrent writers on the shared tree — ALWAYS include the parent
   agent, code-editing subagents and write-producing tools in the one-writer rule.
 - NEVER worktree-isolate a READ-ONLY sub (review / verify / research) — ALWAYS
