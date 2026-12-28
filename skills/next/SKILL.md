@@ -1,6 +1,6 @@
 ---
 name: next
-description: /next — park a discovered bug or TODO without stopping; defer an owner's follow-up to TODO.md. NOT for audit findings or an owner's decision (use /bugs) or diary entries (use /diary).
+description: /next — park a discovered bug or TODO without stopping; defer an owner's follow-up to TODO.md. NOT for audit findings or an owner's decision (use /issues) or diary entries (use /diary).
 when_to_use: "park this, log this and keep going, don't fix now, do this next, add to TODO, defer this, note for later, later"
 user-invocable: true
 ---
@@ -14,12 +14,12 @@ working in the same turn.
 - Found a side issue while fixing something else — park it, keep going.
 - Noticed a missing feature — note it, finish the current task first.
 - The owner defers a follow-up past this session — `TODO.md`, see § Later.
-- NOT for bugs found during a deliberate code audit — use `/bugs` for that.
+- NOT for bugs found during a deliberate code audit — use `/issues` for that.
 
 ## What to record
 
 If it looks like a bug: append an entry to the owning project's `BUGS.md`
-(`bugs` § Where it lives), in its § Entry format (create the file if missing).
+(`issues` § Where an issue goes), in the form of its § Entry (create the file if missing).
 
 If it looks like a feature or general TODO for this session: add it to the
 native checklist (WISDOM § Agents) as a new pending task. NEVER write a session TODO to
@@ -41,7 +41,7 @@ at `/schedule`, NEVER auto-schedule. With no text given, ask "What do you want
 to defer?" and wait for one reply.
 
 A decision the owner owes is not a deferral: record it in `BUGS.md` with status
-`needs sign-off` or `owner decision`, per the `bugs` skill § Entry format.
+`needs sign-off` or `owner decision`, per the `issues` skill § Entry.
 
 ## After recording
 

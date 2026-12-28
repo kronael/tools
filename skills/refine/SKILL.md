@@ -1,7 +1,7 @@
 ---
 name: refine
 description: Finalize a change before it is called done — the code good and every claim it makes true. NOT for a targeted fix (use improve) or a second opinion (use dispatch).
-when_to_use: "refine this, polish this, final pass before shipping, finalize the PR, settle the claims, is that actually true, verify the numbers, the subagent says it is done, run the acceptance criteria, clean up the diff, PR assigned to you, review and fix until converged, approve if converged, request changes"
+when_to_use: "refine this, polish this, final pass before shipping, finalize the PR, settle the claims, is that actually true, verify the numbers, the subagent says it is done, run the acceptance criteria, clean up the diff, PR assigned to you, review and fix until converged, approve if converged, request changes, four audits, audit for minimality, feature implementation audit, structure audit, is this reviewable"
 user-invocable: true
 ---
 
@@ -59,7 +59,7 @@ code, deployment, specs or data; documents also carry claims to verify.
    complete scope: the bug and fix, the plan and its implementation, or the
    release range. Select the audit task through `dispatch`; provider runbooks
    own the launch. NEVER use a same-model inline shortcut or an author of the
-   change. ALWAYS read `converge.md` and brief it on its three lenses. The
+   change. ALWAYS read `converge.md` and brief it on its four lenses. The
    audit also checks intent, acceptance gaps, cross-context behavior and
    systemic risks, and returns findings and the required context review depth.
    ALWAYS record the audited snapshot, scope and evidence in the existing work
@@ -81,13 +81,20 @@ code, deployment, specs or data; documents also carry claims to verify.
    (`software/refine.md` § Rules the instruction files state). A validation
    gate a lens names that the test target misses (a typecheck) runs once the
    lens is read, and again at step 10. ALWAYS seed the correctness lenses from
-   `defaults.md`. Tag each lens `simplify` (reuse, dead code, minimisation, a
-   new path grown beside an old one the change should have changed or deleted,
-   cross-boundary leaks and coupling between packages) or `correctness` (bugs,
-   logic errors, edge cases). `contexts.md` carries the recurring contexts and
-   what each one's sub must be handed.
+   `defaults.md`. Tag each lens `simplify` (what `minimality.md` and
+   `structure.md` ask) or `correctness` (what `feature.md` asks). `contexts.md`
+   carries the recurring contexts and what each one's sub must be handed.
    → every path and claim sits in exactly one context, and each context names
    its lenses and its command family.
+
+4.5. **Lens audits** — the audit's four lenses each put one question to the
+   whole range: `feature.md`, `minimality.md`, `structure.md` and
+   `reviewability.md` (`converge.md` § The audit's lenses). When the ask
+   names a lens ("audit this for minimality"), ALWAYS run that lens alone;
+   when it asks for four audits or a comprehensive audit, all four. Each is
+   its own fresh worker: a `dispatch` Review task, launched at step 6 with
+   one lens file, the range and the ask, NEVER another lens's findings.
+   → every lens the ask names has its own worker's evidenced findings.
 
 5. **Threads** — find the open PR for this work: the one whose head is an
    ancestor of HEAD (`gh-comment` § Setup, which also covers `GH_TOKEN` when
@@ -181,12 +188,6 @@ code, deployment, specs or data; documents also carry claims to verify.
   settle one by explaining it.
 - NEVER report a number without reading what it counted, and NEVER take the
   second number from the shape that produced the first.
-- ALWAYS ask the redesign question before polishing when the code shows one of
-  three signals: a local closure or helper that only builds an error from an
-  input, the same parse or validation repeated at several call sites, or an
-  `expect`/`panic` on a state the types allow but "cannot happen". Each says the
-  interface sits at the wrong layer: parse at the boundary into a type that
-  cannot hold the bad state.
 - NEVER read an empty result as a finding until that same query has produced a
   non-empty one where one belongs.
 - NEVER print a verdict or an "(empty = none)" gloss beside a command — a label

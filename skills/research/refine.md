@@ -5,8 +5,7 @@ What a refine pass over a research run goes looking for — the run record
 behind them. Each lens names the section in this directory that owns its
 rule: ALWAYS read that section before judging a hit, NEVER this file instead
 of it. `<run>` is the run's tag directory, `<code>` the experiment's code,
-`<page>` a report page. Each lens carries the tag refine step 6 reads to pick
-the agent type.
+`<page>` a report page.
 
 ## The record cannot repeat the run `correctness`
 

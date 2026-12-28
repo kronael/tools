@@ -62,10 +62,9 @@ ALWAYS run this pass. ALWAYS verify its KEEP and DROP evidence before triage.
 
 ## 5. Minimality
 
-Walk every hunk; flag any that don't serve the stated goal — behavior-free
-renames, reflow of untouched lines, unrelated refactors, whitespace churn,
-premature abstractions. ALWAYS prefer less diff for the same outcome, unless
-quality or aim suffers.
+ALWAYS walk every hunk under `../refine/minimality.md`: one that does not
+serve the stated goal is a finding. ALWAYS prefer less diff for the same
+outcome, unless quality or aim suffers.
 
 ## 6. Triage
 

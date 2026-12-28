@@ -3,8 +3,7 @@
 What a refine pass hunts for against the language-agnostic baseline. Read WITH
 `code.md` (write-time rules), NEVER as a substitute — each lens names
 the section that holds the rule. Every language skill requires `software`, so
-every code context reads this file. Each lens carries the tag refine step 6
-reads to pick the agent type.
+every code context reads this file.
 
 ## Coined and drifted names `simplify`
 

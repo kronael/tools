@@ -2,7 +2,7 @@
 
 What a refine pass over SQL goes looking for — `.sql` files and SQL text in
 `.py` strings. Read WITH the `sql` skill (write-time rules), NEVER instead of
-it. Each lens carries the tag refine step 6 reads to pick the agent type.
+it.
 
 ## Round trips grow with the batch `simplify`
 

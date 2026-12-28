@@ -223,7 +223,7 @@ your diff against every `##` heading here before calling an edit done.
   it and bolt on counters and collectors to recover the drops: more code, less
   reported.
 - NEVER improve beyond what the task asks — no drive-by cleanup, rename or
-  feature in the same change; park it (`next`, `bugs`).
+  feature in the same change; park it (`next`, `issues`).
 - ALWAYS retry inside a job or request only a failure that returns fast —
   refused or reset connection, a cut body, a rate-limit answer — on short
   delays (1, 1, 2, 5 s) under one deadline per call. NEVER retry a timeout
@@ -259,7 +259,7 @@ uses, across components — with every fix and follow-up until it merges.
 - ALWAYS open a second PR in these cases only, and name the case in the reply:
   1. The owner asked for it.
   2. Other work: a goal of its own that merges with or without this one.
-     Small fixes outside the goal are parked (`next`, `bugs`); when the owner
+     Small fixes outside the goal are parked (`next`, `issues`); when the owner
      wants them now, they share one PR between them.
   3. A shared change others feel: library behaviour, a shared role, a default
      or a contract that other callers, services or hosts get. It merges
