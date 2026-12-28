@@ -423,7 +423,12 @@ def check_index(path: Path, body: str) -> list[Finding]:
     names = Counter(
         name for entry in INDEX_ENTRY.findall(section) for name in INDEX_NAME.findall(entry)
     )
-    skills = {skill.parent.name for skill in path.absolute().parents[1].glob('*/SKILL.md')}
+    root = path.absolute().parents[1]
+    skills = {
+        skill.parent.name
+        for skill in visible_files(root, 'SKILL.md')
+        if skill.parent.parent == root
+    }
     wrong = {
         'names no skill': names.keys() - skills,
         'is not in the index': skills - names.keys() - UNINDEXED,

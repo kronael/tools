@@ -56,7 +56,7 @@ RESUMED_SESSION = re.compile(r'\s*This session is being continued from a previou
 
 SKILL_KEYWORDS = {
     'browse': '/browse',
-    'bugs': '/issues',
+    'bugs': '/bugs',
     'ceo': '/eval',
     'commit': '/commit',
     'cont': '/continue',
@@ -108,6 +108,12 @@ MODEL_PATTERNS = [
     (r'(?<![\w/.-])(?:astra|luna|terra|haiku|sonnet|opus|fable)(?![\w/.-])', '/dispatch'),
 ]
 
+# `eval` owns a judgement of an interface, `ui` its design.
+JUDGED_INTERFACE = re.compile(
+    r'\bu[ix]\s+(?:\w+\s+)?(?:audit|review|walkthrough|evaluation)\b'
+    r'|\b(?:audit|review|evaluate)\s+(?:\w+\s+){0,2}u[ix]\b'
+)
+
 
 def exact_match(word, keywords):
     word = word.lower()
@@ -144,8 +150,6 @@ def route_with_trigger(prompt):
     for pattern, route in [
         (r'\bdispatch\b', '/dispatch'),
         (r'\bsecond\s+opinion\b', '/dispatch'),
-        # `eval` owns a judgement of an interface, `ui` its design.
-        (r'\bu[ix]\s+(?:\w+\s+)?(?:audit|review|walkthrough|evaluation)\b', '/eval'),
         *MODEL_PATTERNS,
     ]:
         found = re.search(pattern, lower)
@@ -155,6 +159,9 @@ def route_with_trigger(prompt):
     if provider:
         name = provider.group(1)
         return ('/agy' if name == 'antigravity' else f'/{name}'), provider.group(0)
+    judged = JUDGED_INTERFACE.search(lower)
+    if judged:
+        return '/eval', judged.group(0)
     words = re.findall(r'\b[a-zA-Z]{2,}\b', prompt)
     for word in words:
         matched = exact_match(word, SKILL_KEYWORDS)

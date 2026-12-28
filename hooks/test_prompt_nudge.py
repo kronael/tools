@@ -224,6 +224,8 @@ def test_interface_words_route_to_ui() -> None:
     assert explicit_route('the ui has too many badges') == '/ui'
     assert explicit_route('run a ui design audit on the dashboard') == '/eval'
     assert explicit_route('do an adversarial UX walkthrough') == '/eval'
+    assert explicit_route('audit the ux of the dashboard') == '/eval'
+    assert explicit_route('ask codex for a ui review') == '/codex'
 
 
 def test_grill_routes_to_grill_me() -> None:
