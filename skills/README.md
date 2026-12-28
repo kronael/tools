@@ -71,10 +71,10 @@ automatically. The hook list and wiring live in `../hooks/README.md`.
 
 ## Skill categories
 
-A hand-maintained per-skill table drifts the moment a skill lands, so
-there isn't one. **Run `ls skills/` for the full set** — each dir has a
-`SKILL.md` whose frontmatter (`name`, `description`, `when_to_use`) is
-the authoritative entry. The categories:
+The one list of every skill is the index in [`solve`](solve/SKILL.md) § 3,
+which the agent picks from; a lint fails when a skill is missing there. Each
+dir has a `SKILL.md` whose frontmatter (`name`, `description`, `when_to_use`)
+is the authoritative entry. What the kinds of skill are for:
 
 - **Languages** (`go`, `py`, `rs`, `sh`, `sql`, `ts`, `tsx`) —
   codestyle only: naming, idioms, test layout, build flags.

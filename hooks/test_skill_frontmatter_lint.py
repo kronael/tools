@@ -446,3 +446,40 @@ def test_missing_path_fails_loud(tmp_path: Path) -> None:
     result = run_lint(tmp_path / 'nope.md')
     assert result.returncode != 0
     assert 'nope.md' in result.stderr
+
+
+INDEX = (
+    VALID.replace('demo', 'solve')
+    + '\n## 3. Dispatch\n\n- **Languages** — `go`; `rs`: Rust,\n  Cargo\n- **Git** — `commit`\n'
+)
+
+
+def index_problems(tmp_path: Path, text: str) -> list[str]:
+    for name in 'go', 'rs', 'commit', 'global':
+        make(tmp_path, VALID.replace('demo', name), name)
+    items = findings(make(tmp_path, text, 'solve'))
+    return [item.message for item in items if item.rule == 'solve-index']
+
+
+def test_a_complete_solve_index_passes(tmp_path: Path) -> None:
+    assert index_problems(tmp_path, INDEX) == []
+
+
+def test_solve_index_reports_a_missing_an_unknown_and_a_double_name(tmp_path: Path) -> None:
+    messages = index_problems(tmp_path, INDEX.replace('`commit`', '`go`, `gone`'))
+    assert [
+        ('`commit` is not in' in m, '`gone` names no' in m, '`go` is in' in m) for m in messages
+    ] == [
+        (False, True, False),
+        (True, False, False),
+        (False, False, True),
+    ]
+
+
+def test_solve_index_counts_only_its_own_section(tmp_path: Path) -> None:
+    moved = (
+        INDEX.replace('- **Git** — `commit`', '- **Git** — `fake2`')
+        + '\n## 4. Act\n\n- **Git** — `commit`\n'
+    )
+    messages = index_problems(tmp_path, moved)
+    assert ['`fake2` names no' in messages[0], '`commit` is not in' in messages[1]] == [True, True]

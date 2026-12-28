@@ -20,12 +20,21 @@ repo AGENTS.md links to this file.
   ALWAYS make a router when several rarely-invoked skills share an audience —
   N preloaded entries collapse to 1.
 - The listing has a SECOND cap the per-entry one hides: the whole listing gets
-  1% of the context window at 4 chars/token — 8,000 chars at a 200k window.
-  Over budget, every entry falls back to `- <name>` and descriptions are
-  bought back in descending recency-weighted-use order, so a skill nobody
-  invoked loses its description first and its keywords stop routing. Deleting
+  1% of the context window; 169 listings of November and December 2026 were cut
+  near 30,000 chars. Over budget, the skills invoked least lose their description
+  first and show as `- <name>`, so their keywords stop routing. Deleting
   an entry frees its name AND its claim on that pool; trimming a `when_to_use`
   under the 1,536 cap only frees the pool.
+
+## The index in `solve`
+
+- `solve` § 3 lists every skill once, in a category, with a hint where the listing
+  often drops the text and where a router holds files that a request does not name.
+  ALWAYS add, rename or remove a skill there in the same commit. Lint: solve-index,
+  a hard fail in `make skills-frontmatter` and CI. The commit hook checks it only
+  when `solve` itself changes.
+- ALWAYS write a hint as the task in the user's words, NEVER as a second
+  `when_to_use`.
 
 ## Length cap
 
@@ -40,7 +49,7 @@ repo AGENTS.md links to this file.
 - `SKILL.md` — dispatch table: trigger keywords → data file. NEVER prose
   links alone. `description` = one-line summary + `NOT for…` clause — no
   keyword dump, no workflow text. `when_to_use` = trimmed keyword list,
-  at least one anchor per folded mode, no synonyms — `/solve` scans both
+  at least one anchor per folded mode, no synonyms — the listing shows both
   fields.
 - Light content lives flat: `<mode>.md`.
 - Heavy content nests: `<mode>/<slug>.md` + `<mode>/<slug>/` keeping the

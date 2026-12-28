@@ -1,6 +1,6 @@
 ---
 name: solve
-description: Universal entry point — invoke BEFORE any domain skill to pick the best-matching skill from every skill's frontmatter. NOT for skill authoring (use wisdom).
+description: Universal entry point — invoke BEFORE any domain skill to pick the best-matching skill from an index of all skills by category. NOT for skill authoring (use wisdom).
 when_to_use: "which skill, what should I use, start of task, new task, mid-session new task, prompt after a pause, subagent brief, first message, no skill matched"
 user-invocable: true
 ---
@@ -32,20 +32,53 @@ If unsure, treat as new task.
 
 ## 3. Dispatch (new task only)
 
-The listing in the system prompt is not the full text: each entry is cut
-at 1,536 chars, and when the listing overflows its budget the skills
-with the least recent use show as a bare name. ALWAYS scan the
-frontmatter from disk:
+The listing in the system prompt shows the skills used least as a bare name,
+without trigger words. This index holds every skill of the bundle. ALWAYS pick
+the category first, then the skill in it. A skill without a hint has its text in
+the listing.
+
+- **Languages** — `go`, `py`, `sh`, `sql`, `ts`; `rs`: Rust; `tsx`: React, Next.js,
+  web security headers; `htmx`: server-rendered HTML with `hx-*`; `solana`:
+  on-chain programs, Anchor, contract audit; `mk`: a Makefile
+- **Building** — `software`: the code rules, and runbooks for tests, CI, a CLI, a
+  service, a scraper or data pipeline, logs, money, stacked PRs; `ops`: deploy,
+  Docker, systemd, Ansible; `server-init`: facts of this host, its ports, disks and
+  services; `astgrep`: search or rewrite code by structure; `emacs`: Emacs setup
+- **Pages, pictures and text** — `create`: a landing page, CV, video, art, logo;
+  `visual`: fix how a rendered screen looks; `demo`: a terminal recording as GIF or
+  MP4; `diagrams`: ASCII diagrams; `writing`: how prose and a page read; `humanize`:
+  remove the AI voice; `tweet`: a post or thread on X; `readme`: project docs and
+  where each file goes; `caveman`: chat replies
+- **Facts and research** — `recall-memories`: what earlier sessions decided or ran;
+  `research`: backtests, reports, run tags and their directories; `ingest`: a PDF,
+  office file, audio or video into text; `browse`: drive a browser
+- **Planning and judging** — `specs`: write, place or retire a spec; `grill-me`:
+  question the user until a plan is settled; `eval`: judge a product or UI from one
+  lens; `review`: a code review; `refine`: the final pass on a change; `owner`: how
+  the owner decides
+- **Doing** — `ship`: build a spec-sized change to the end; `fin`: finish without
+  stops; `continue`: resume paused work; `fix`: one small bug from a screenshot or a
+  short report; `improve`: one targeted improvement; `ans`: answer only, touch
+  nothing; `next`: park a finding and go on; `bugs`: the queue of open defects
+- **Git and GitHub** — `commit`, `merge`, `squash`, `release`, `pr-draft`,
+  `gh-comment`; `gh-issue`: file an issue; `worktree`: a second checkout for a
+  change, and its removal
+- **Memory and rules** — `diary`, `compact-memories`; `learn`: lessons from sessions;
+  `wisdom`: write or change a skill or an AGENTS.md
+- **Other models** — `dispatch`: choose a worker, a second opinion; `claude`,
+  `codex`, `agy`; `pi`: the pi CLI
+
+When neither text nor hint decides between candidates, ALWAYS read their
+frontmatter. The index leaves out project and plugin skills, so the same holds for
+one of them with a bare name. The directory is `~/.claude/skills/<name>`,
+`.claude/skills/<name>` of the project, or the one that the harness gives:
 
 ```bash
-for d in ~/.claude/skills/*/ "$PWD"/.claude/skills/*/; do
-  n=$(basename "$d")
-  desc=$(awk 'NR>1 && /^---$/{exit} /^(description|when_to_use):/{f=1; sub(/^[a-z_]*:[[:space:]]*/,""); print; next} f && /^[^ ]/{f=0} f{print}' "$d/SKILL.md" 2>/dev/null | tr '\n' ' ' | sed 's/^[>[:space:]]*//')
-  [ -n "$desc" ] && echo "$n: $desc"
-done
+for d in <directory> <directory>; do sed -n '2,/^---$/p' "$d/SKILL.md"; done
 ```
 
-Match the request against each entry (`description` + `when_to_use`):
+A skill whose body is a table of files is a category too: ALWAYS open the file that
+its matching row names.
 
 - One skill matches → read its SKILL.md and follow it.
 - Several match → take the one whose `NOT for` clause does not exclude
