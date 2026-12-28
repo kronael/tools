@@ -18,7 +18,7 @@ page's craft: `page.md`. Prose: `writing`.
 | `PLAN.md` | Why is it split this way, and which decisions must stay true? |
 | `ARCHITECTURE.md` | Where does each piece live, and how does each flow run? |
 | `FEATURES.md` | What does it do today, and which test proves it? |
-| `BUGS.md`, `<dir>/BUGS.md` | What is open: defects, deliberate limits, decisions owed? Placement and format: `bugs`. |
+| `BUGS.md`, `<dir>/BUGS.md` | What is open: defects, deliberate limits, decisions owed? Placement and format: `issues`. |
 | `TODO.md` | What is deferred and not yet a spec? Format: `next` § Later. |
 | `specs/<NN>-<topic>.md` | What change is in flight, and why? No row above links it. Format: `specs`. |
 | `<dir>/README.md` | What does this directory implement, and how is it used? |
@@ -26,6 +26,8 @@ page's craft: `page.md`. Prose: `writing`.
 | `test/research/verified.md` | Where does each number in these documents come from? |
 | `AGENTS.md`, `<dir>/AGENTS.md` | What must an editor not break? |
 | `LICENSE`, `NOTICE` | Under what terms? Copyright in `LICENSE`; provenance and third-party terms in `NOTICE`. |
+
+For web-app screen, journey and design contracts and the in-app manual, ALWAYS use the `ui` skill.
 
 - ALWAYS put a fact or a section in the one file whose question it answers —
   README, ARCHITECTURE, a package README and a diagram never repeat a section

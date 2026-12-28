@@ -7,12 +7,12 @@ when_to_use: "write a doc, doc prose, headers as claims, tooltip, help text, lab
 # Writing — prose and page router
 
 Only this file preloads. Its rules apply to every piece of prose. For a
-document or HTML page with any layout, ALSO read exactly ONE matched file
+document or explanatory page with layout, ALSO read exactly ONE matched file
 below. Paths are relative to this directory.
 
 | If you need | Read |
 |---|---|
-| document and app page rules — box and card headers, shared app shell and action labels, stable names and anchors, in-page navigation, word budget, exact-line source links, faithful diagrams, contrast and standalone page handover | `page.md` |
+| explanatory page rules — box and card headers, stable anchors, in-page navigation, word budget, exact-line source links, faithful diagrams, contrast and standalone page handover | `page.md` |
 
 The owner's name for a violation of any rule here is "AI slop"; "fix the slop"
 routes here. Prose tells with worked fixes are the `humanize` catalogue.

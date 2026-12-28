@@ -15,11 +15,10 @@ beat angle/area beat hue/saturation): exact value → text; magnitude →
 length/position; category → hue; overview → luminance. NEVER encode magnitude
 by hue.
 
-**2. Colour system & tokens.** Three tiers: primitive stops → semantic roles
-(named by MEANING) → component inks (Salesforce / W3C DTCG). The render reads
-semantic/component, never raw hex; a theme swap rebinds the semantic tier only.
-Colour = meaning, never decoration; few colours, each with intent. FINDING if
-colours are raw hex scattered in the render, or a colour carries no meaning.
+**2. Colour system & tokens.** For web UIs, ALWAYS audit against
+`../../ui/web.md` § Semantic themes. For other renderers, check the
+mapping from primitive stops to semantic roles to component inks. ALWAYS flag
+a colour with no purpose or a render that bypasses its theme roles.
 
 **3. Contrast — MEASURED, both models.** WCAG floors: text ≥ 4.5:1 (1.4.3; 3:1
 only if large), non-text glyphs/UI ≥ 3:1 (1.4.11). **APCA Lc** floors (Somers,

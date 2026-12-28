@@ -2,8 +2,7 @@
 
 What a refine pass over documentation goes looking for — README, ARCHITECTURE,
 `docs/**`, an HTML explainer page. Read WITH the `readme` skill (write-time
-rules), NEVER instead of it. Each lens carries the tag refine step 6
-reads to pick the agent type.
+rules), NEVER instead of it.
 
 ## Facts drift from the repo `correctness`
 
@@ -27,5 +26,5 @@ reads to pick the agent type.
 
 - ALWAYS read the doc set once per reader type, each working as that reader
   would: newcomer, evaluator, one integrator per SDK language, auditor. A
-  product bug a reader hits goes to `BUGS.md` (`bugs` skill), NEVER into a
+  product bug a reader hits goes to `BUGS.md` (`issues` skill), NEVER into a
   doc fix that writes around it.

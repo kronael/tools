@@ -7,6 +7,13 @@
   at 200. **Fix:** move § Set up a repository for agents to a linked sibling
   file. No test — docs.
 
+- **REFACTOR-STACK-NAMES-A-PR-BODY-LINE-PR-DRAFT-LACKS** (LOW, docs) — found
+  2026-12-26, PR boundary pass. `skills/software/refactor-stack.md` § Landing
+  on GitHub says the PR body's `⚠️` line (`pr-draft`) states a stack's merge
+  order; `skills/pr-draft/SKILL.md` § Format defines no such line. **Fix:**
+  state in one of the two files where a stack member's body names its merge
+  order. No test — docs.
+
 - **MERGE-SQUASH-BOUNDARY-MISSES-UPSTREAM-CHANGES** (MEDIUM, correctness) —
   proposal, found 2026-12-20, release audit. `skills/merge/SKILL.md` § 0b finds
   the rebase boundary by comparing each first-parent tree with the tree of
@@ -192,7 +199,7 @@
   `grep -i 'sequence\|swimlane\|state' skills/diagrams/SKILL.md` → no hits.
 
 - **BUGS-SIGN-OFF-ENTRIES-PREDATE-OPTIONS** (LOW, docs) — owner decision, no
-  test — docs. `skills/bugs/SKILL.md` § Entry format requires `**Options:**`
+  test — docs. `skills/issues/SKILL.md` § Entry requires `**Options:**`
   and `**Default if nothing is decided:**` on every entry whose status is
   `needs sign-off`; several entries lack those fields, including
   `FORM-KEEPER-SIZE-THRESHOLD-UNENFORCEABLE`. **Options:** (a) fill the fields when its subject is
@@ -505,7 +512,7 @@
   the task's model. **Default if nothing is decided:** (a). No test — docs.
 
 - **BUGS-COMPONENT-PLACEMENT-VS-ROOT-FILE** (HIGH, docs) — needs sign-off.
-  `skills/bugs/SKILL.md:26-29` and WISDOM (`skills/global/SKILL.md:65`) put an
+  `skills/issues/SKILL.md` § Where an issue goes and WISDOM (`skills/global/SKILL.md:65`) put an
   entry in the owning component's `BUGS.md`, NEVER the root; this repo has one
   (`git ls-files '*BUGS.md'` → `BUGS.md`) with component sections, and root
   `AGENTS.md` states no override. **Options:** (a) split this file by

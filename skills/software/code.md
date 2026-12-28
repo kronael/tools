@@ -223,7 +223,7 @@ your diff against every `##` heading here before calling an edit done.
   it and bolt on counters and collectors to recover the drops: more code, less
   reported.
 - NEVER improve beyond what the task asks — no drive-by cleanup, rename or
-  feature in the same change; park it (`next`, `bugs`).
+  feature in the same change; park it (`next`, `issues`).
 - ALWAYS retry inside a job or request only a failure that returns fast —
   refused or reset connection, a cut body, a rate-limit answer — on short
   delays (1, 1, 2, 5 s) under one deadline per call. NEVER retry a timeout
@@ -243,10 +243,40 @@ your diff against every `##` heading here before calling an edit done.
   ast-grep, a language server's rename) rewrite syntax nodes, not strings, and
   are not this.
 
+## One PR per piece of work
+
+A PR is one decision: one person reads it, often on a phone, and merges or
+rejects it whole. A piece of work is everything one goal needs on the default
+head — code, tests, docs, config and the host or deployment settings only it
+uses, across components — with every fix and follow-up until it merges.
+
+- ALWAYS decide the PR before the first push and again at each follow-up ask.
+  List the open PRs (`gh pr list`): work that continues one, or cannot merge
+  without it, builds on `origin/<its head>` and is pushed to that head. NEVER
+  a new head off the default head, a PR stacked on it or a "merge after #N"
+  PR for it. Once it has merged, its follow-ups collect in ONE new PR. A PR
+  another session opened takes this work only when the owner names it.
+- ALWAYS open a second PR in these cases only, and name the case in the reply:
+  1. The owner asked for it.
+  2. Other work: a goal of its own that merges with or without this one.
+     Small fixes outside the goal are parked (`next`, `issues`); when the owner
+     wants them now, they share one PR between them.
+  3. A shared change others feel: library behaviour, a shared role, a default
+     or a contract that other callers, services or hosts get. It merges
+     first, on its own sign-off.
+  4. Bulk a tool wrote — a repo-wide reformat, rename, move or regenerated
+     file — that would bury the hand-written lines. It merges first.
+  5. More than the owner will read at once, several thousand hand-written
+     lines: ask before building whether to cut it into a stack
+     (`refactor-stack.md`). Without that yes it stays one PR, one commit per
+     logical change.
+- ALWAYS give a shared or deployment change that stays in the work's PR its
+  own commit and its own row in the PR body's size table.
+
 ## Review sign-off
 
-- ALWAYS put shared-library behavior and runtime/deployment changes in dedicated
-  review PRs, separate from feature work. ALWAYS split unrelated shared changes.
+- ALWAYS hold shared-library behaviour and runtime or deployment changes to
+  this sign-off, in whichever PR § One PR per piece of work puts them.
 - ALWAYS prepare the complete diff and review before seeking sign-off. ALWAYS
   identify the PR, head and base SHAs, findings and unresolved risks. ALWAYS
   show changed runtime settings, including vars and config, with old and new
