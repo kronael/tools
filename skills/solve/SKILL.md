@@ -44,7 +44,8 @@ the listing.
   service, a scraper or data pipeline, logs, money, stacked PRs; `ops`: deploy,
   Docker, systemd, Ansible; `server-init`: facts of this host, its ports, disks and
   services; `astgrep`: search or rewrite code by structure; `emacs`: Emacs setup
-- **Pages, pictures and text** — `create`: a landing page, CV, video, art, logo;
+- **Pages, pictures and text** — `ui`: the screens, elements and style of an app;
+  `create`: a landing page, CV, video, art, logo;
   `visual`: fix how a rendered screen looks; `demo`: a terminal recording as GIF or
   MP4; `diagrams`: ASCII diagrams; `writing`: how prose and a page read; `humanize`:
   remove the AI voice; `tweet`: a post or thread on X; `readme`: project docs and
@@ -59,7 +60,7 @@ the listing.
 - **Doing** — `ship`: build a spec-sized change to the end; `fin`: finish without
   stops; `continue`: resume paused work; `fix`: one small bug from a screenshot or a
   short report; `improve`: one targeted improvement; `ans`: answer only, touch
-  nothing; `next`: park a finding and go on; `bugs`: the queue of open defects
+  nothing; `next`: park a finding and go on; `issues`: the queue of open defects
 - **Git and GitHub** — `commit`, `merge`, `squash`, `release`, `pr-draft`,
   `gh-comment`; `gh-issue`: file an issue; `worktree`: a second checkout for a
   change, and its removal
