@@ -16,7 +16,8 @@ you move on.
 4. **Record each real one** as its own entry (`SKILL.md` § Entry). Report the
    IDs and titles, and each hit you dropped with the reason.
 
-A sweep reads only; parallel readers take one concern each. Fix when the person
+The search only reads: a sweep of the whole repository goes to a read-only worker
+through `dispatch`, one concern each, and you write the entries. Fix when the person
 asked for it: one concern per change, one writer at a time on a shared tree, the
 test in the same commit. ALWAYS read the diff and run the tests yourself; a
 worker's report is not evidence.

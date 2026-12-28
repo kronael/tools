@@ -13,8 +13,7 @@ The diary has levels: `YYYYMMDD.md` written as the work happens (`diary`),
 the period in the name. A level is distilled from the level below it with one
 method; the Stop hook (`hooks/stop.py`) checks the last completed week and
 last calendar month. It names each missing period, including source weeks
-required by that month. arizuko runs the same skill on a cron and adds the
-`episodes` lens; here the only lens is `diary`.
+required by that month.
 
 ## Protocol
 

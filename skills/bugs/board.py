@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Render the entries of issue queues as one HTML page.
+"""Render the entries of `BUGS.md` queues as one HTML page.
 
-    python3 board.py --title 'acme — open issues' BUGS.md api/BUGS.md > index.html
+    python3 board.py --title 'acme — open bugs' BUGS.md api/BUGS.md > "$page"
 
 An entry is `- **ID** (tag, tag) — text`, or a `## ` heading that has an ID, with a digit
 or in hyphenated capitals, `## ID — title (tag, tag)`, or a date, `## title (YYYY-MM-DD,
 tag)`. It ends at the next entry or `## ` heading; text in a code fence starts none. A heading that opens with a mark such as a check is history and is
-left out, and so is what stands under a "not a defect" heading. Prints nothing and exits 1
+left out, and so is what stands under a "not a defect" or "technical debt" heading. Prints nothing and exits 1
 when no file holds an entry.
 """
 
@@ -23,10 +23,10 @@ HEADING = re.compile(
     r'## (?:(?P<id>[\w./-]*\d[\w./-]*|[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+) — (?P<text>.*?)(?: \((?P<tag>[^()]*)\))?'
     r'|(?P<plain>\w.*) \((?P<dated>\d{4}-\d\d-\d\d[^()]*)\))'
 )
-RULED = re.compile(r'not a defect|design invariants', re.IGNORECASE)
+RULED = re.compile(r'not a defect|design invariants|technical debt', re.IGNORECASE)
 # A sentence at the start of the text that says where the entry stands, not what is wrong.
 STANDING = re.compile(
-    r'(?:needs sign-off|owner decision|confirmed|found \d|open\b|propos|deferred|no test)[^.]*\.(?:\s+|$)',
+    r'(?:needs sign-off|owner decision|confirmed|found \d|open(?=[.,;]|\s*[(—])|propos|deferred|no test)[^.]*\.(?:\s+|$)',
     re.IGNORECASE,
 )
 STATES = (
@@ -160,7 +160,7 @@ def page(title, texts):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Render issue queues as one HTML page')
+    parser = argparse.ArgumentParser(description='Render BUGS.md queues as one HTML page')
     parser.add_argument('--title', required=True)
     parser.add_argument('files', nargs='+')
     args = parser.parse_args()

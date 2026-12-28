@@ -1,3 +1,5 @@
+import re
+
 import board
 
 QUEUE = """# acme
@@ -47,13 +49,20 @@ Only the host command renames.
 ## \u2705 FIXED L9 — more history (2026-06-14)
 
 - **GW-LATE** (LOW, ops) — A live entry after history.
+- **GW-VANISH** (LOW, docs) — Open files vanish. No test.
+
+## Long-term technical debt
+
+- **GW-DEBT** (LOW, design) — Two type sets. **Trigger:** a third one.
 """
 
 
 def test_page_shows_each_open_entry_with_its_state():
     out = board.page('acme <issues>', [QUEUE])
-    states = [(ident, board.state(tag, body)) for _, ident, tag, _, body in board.entries(QUEUE)]
-    assert states == [
+    shown = re.findall(
+        r'<summary><span class="tag (\w+)">\1</span>.*? <span class=id>([^<]*)</span>', out
+    )
+    assert [(ident, state) for state, ident in shown] == [
         ('GW-REPLY', 'open'),
         ('GW-MEDIA', 'request'),
         ('GW-SPLIT', 'decision'),
@@ -63,6 +72,7 @@ def test_page_shows_each_open_entry_with_its_state():
         ('', 'open'),
         ('L10', 'fixed'),
         ('GW-LATE', 'open'),
+        ('GW-VANISH', 'open'),
     ]
     assert out.count('<h2>') == 2  # Gateway, then the headings that are entries
     assert '</span>One package or two <span class=id>GW-SPLIT' in out
