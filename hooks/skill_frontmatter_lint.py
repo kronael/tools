@@ -71,6 +71,8 @@ PRELOADED = frozenset({'SKILL.md', 'CLAUDE.md', 'AGENTS.md'})
 # stand for a root `manim.md`. The lookbehind keeps `contexts.md` from yielding
 # `ts.md`; it admits `/` so a path still starts after `../` or `~/`.
 PATH_TOKEN = re.compile(r'(?<![\w.-])[\w-][\w.-]*(?:/[\w.-]+)*\.md')
+# "`dispatch` → `plan.md`": a file of another skill, the bundle's one form for it.
+POINTER = re.compile(r'`([a-z][\w-]*)`\s+→\s+`([\w./-]+\.md)`')
 # § 3 of `solve`, a category of its index, `- **Name** — ` and its wrapped lines,
 # and a skill named in it.
 INDEX_SECTION = re.compile(r'^## 3\. .*?(?=^## |\Z)', re.MULTILINE | re.DOTALL)
@@ -416,6 +418,34 @@ def check_reachable(path: Path) -> list[Finding]:
     ]
 
 
+def check_pointers(path: Path) -> list[Finding]:
+    """A renamed skill or file leaves its pointers behind, and the reader finds
+    nothing there. The skill stands beside this one or, for a skill outside the
+    bundle such as `kronael/sync`, in the bundle's `skills/` above it.
+    """
+    above = path.absolute().parents[1:]
+    homes = [above[0], *(ancestor / 'skills' for ancestor in above)]
+    findings: list[Finding] = []
+    for doc in sorted([path, *(path.parent / rel for rel in sibling_docs(path.parent))]):
+        for name, target in POINTER.findall(doc.read_text()):
+            root = next((h / name for h in homes if (h / name / 'SKILL.md').is_file()), None)
+            if root is None:
+                problem = f'no skill `{name}`'
+            elif not any(target in forms for forms in name_forms(sibling_docs(root)).values()):
+                problem = f'`{name}` holds no `{target}`'
+            else:
+                continue
+            findings.append(
+                Finding(
+                    Severity.ERROR,
+                    'skill-pointer',
+                    f'{doc}: [skill-pointer] `{name}` → `{target}`: {problem} — name the '
+                    'file that holds the rule now, or drop the pointer',
+                )
+            )
+    return findings
+
+
 def check_index(path: Path, body: str) -> list[Finding]:
     if path.absolute().parent.name != 'solve':
         return []
@@ -489,6 +519,7 @@ def check_body(path: Path, text: str, meta: dict | None, body: str) -> list[Find
         *check_length(path, body),
         *check_router(path),
         *check_reachable(path),
+        *check_pointers(path),
         *check_index(path, body),
     ]
 
