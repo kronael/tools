@@ -804,7 +804,8 @@
   PR merge shows the command and a fixed reason. A body passed by file
   (`--body-file`, `--input`) is not in it, so the user approves text the
   prompt never showed; WISDOM § Git requires the payload only in a request
-  the agent writes. **Options:** (a) the hook reads the body file into the
+  the agent writes. Under a live grant no prompt shows at all, so the text lint
+  is the only check of a posted body. **Options:** (a) the hook reads the body file into the
   prompt reason; (b) keep. **Default if nothing is decided:** (b). No test —
   design.
 

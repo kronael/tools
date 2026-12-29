@@ -13,6 +13,7 @@ Subagent ──> SubagentStart ──> prompt_nudge.py (/solve for the brief)
 
 Tool call ──> PreToolUse  ──> pretool_nudge.py   (shell guards / settings rules / GitHub gates / file nudges)
                           ──> caveman.py         (SendUserMessage: caveman line ceiling)
+          ──> PermissionRequest ──> pretool_nudge.py (answers a due prompt from a live grant)
           ──> PostToolUse ──> post_tool_nudge.sh (rumdl fmt on a written .md via
                                                   pretool_nudge.py; periodic
                                                   diary nudge)
@@ -111,6 +112,31 @@ The `proceed-in-sandbox` runtime behavior is unverified.
    text). Non-zero exit → one line with rumdl's first output line; no binary,
    a timeout or an OS error → one line, and a timed-out run gets the written
    bytes back.
+
+**Grant flow** (`answer_request` on PermissionRequest, `add_grant` on PostToolUse):
+1. A prompt is due for a Bash call: a settings `ask` rule or this hook's own ask raised it.
+2. `command_grant` names the class of the command. `LAND`: a push that names `master` or `main`,
+   a PR merge into one of them or into a base the hook cannot read, an approving review. `PR`: a
+   push to another head, a merge into another branch, a review submit, a `gh` post. None: a push
+   flag the hook does not know, a delete, a tag, a destination the text does not name, or any simple
+   command beside the covered one other than `cd`. For a merge, `merge_base` makes one `gh` read of
+   at most `GH_TIMEOUT_S` seconds.
+3. No class → silent, the prompt shows. A live `grant-<class>` key → `decision.behavior: allow`
+   and one `systemMessage`. Else the hook writes `grant-asked-<digest of the command>` = class
+   and the prompt shows.
+4. On PostToolUse, a call whose mark exists turns the mark to `used` with compare-and-set and
+   writes `grant-<class>`: `until <local time>`, 86400 s for `pr`, 600 s for `land`.
+
+| Key | Scope | Value and expiry |
+|---|---|---|
+| `grant-pr`, `grant-land` | session, project of the command's directory | `until YYYY-MM-DD HH:MM`; 86400 s and 600 s |
+| `grant-asked-<16 hex>` | the same | the class, one day; `used` for one second once a grant was written |
+
+The settings `ask` rules stay the gate: a failed hook, a missing kvs or a class the hook does
+not know ends in the prompt. The grant is no security boundary: hook, store and agent are one
+Unix user, and the block on `kvs … set|incr … grant-` stops the plain spelling only. Only Claude
+Code sends `PermissionRequest`; Codex, agy and pi ask as before. A default head named other than
+`master` or `main` has no class. A grant starts after a call that exits 0.
 
 **PreToolUse flow:**
 0. `load_repo_rules` runs after the guards pass and adds to the output. The

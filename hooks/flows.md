@@ -195,7 +195,7 @@ Codex's reply budget.
 
 **Input:** original hook payload; env `CLAUDE_CODE_SESSION_ID`; state in
 [kvs](../kvs/), the session's `stop-calls` counter.
-**Output:** `pretool_nudge.py`'s Markdown note when it has one, else
+**Output:** `pretool_nudge.py`'s Markdown note or grant line when it has one, else
 `stop.py`'s advisory `hookSpecificOutput` on the first tool call of each 10
 minutes and on every 100th, otherwise silent. Always exits 0 — never blocks
 a tool call.
