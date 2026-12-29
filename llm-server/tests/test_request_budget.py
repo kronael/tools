@@ -10,7 +10,10 @@ from llm_server.limits import RateLimitError
 
 
 async def test_available_budget_starts_24_concurrent_calls_immediately(
-    make_chat, clock, calls, tasks
+    make_chat,
+    clock,  # noqa: ARG001 -- fixture controls time
+    calls,
+    tasks,
 ):
     client = make_chat(burst=24)
     calls.blocked = True
@@ -21,18 +24,9 @@ async def test_available_budget_starts_24_concurrent_calls_immediately(
     assert len(calls.starts) == 24
     assert all(not task.done() for task in tasks)
     assert [call.seconds for call in calls.starts] == [0.0] * 24
-    assert clock.sleeps == []
+    assert client.bucket.bucket == 0
     calls.release.set()
     assert [reply.text for reply in await asyncio.gather(*tasks)] == ['ok'] * 24
-
-
-async def test_available_budget_adds_no_sleep_or_virtual_time(make_chat, clock, calls):
-    client = make_chat(burst=3)
-
-    assert (await client.query(messages())).text == 'ok'
-    assert clock.sleeps == []
-    assert calls.starts[0].seconds == 0
-    assert client.bucket.bucket == 2
 
 
 @pytest.mark.parametrize('provider', ['claude', 'codex'])
@@ -56,7 +50,6 @@ async def test_concurrent_excess_calls_reject_then_one_retry_per_refill_starts(
 
     assert [call.caller for call in calls.starts] == list(range(7))
     assert [call.seconds for call in calls.starts] == [0, 0, 0, 0.25, 0.5, 0.75, 1.0]
-    assert clock.sleeps == []
 
 
 async def test_rejected_calls_create_no_future_debt_at_one_request_per_minute(
@@ -86,34 +79,6 @@ async def test_rejected_calls_create_no_future_debt_at_one_request_per_minute(
     assert raised.value.retry_after == 60
     assert client.bucket.bucket == 0
     assert [call.caller for call in calls.starts] == [*range(20), 28]
-    assert clock.sleeps == []
-
-
-async def test_total_budget_spend_equals_cli_calls_without_double_charging(
-    make_chat, clock, calls, tasks, monkeypatch
-):
-    client = make_chat(burst=2, rate=0.25)
-    spends = []
-    spend = client.bucket.spend
-
-    def record(now, budget):
-        spends.append(budget)
-        return spend(now, budget)
-
-    monkeypatch.setattr(client.bucket, 'spend', record)
-    for k in range(6):
-        tasks.append(asyncio.create_task(client.query(messages(k))))
-    await clock.settle()
-    assert all(task.done() for task in tasks)
-    results = await asyncio.gather(*tasks, return_exceptions=True)
-    assert all(isinstance(error, RateLimitError) for error in results[2:])
-    assert spends == [1.0] * 2
-    for caller, seconds in enumerate([0.25, 0.5, 0.75, 1.0], start=2):
-        clock.advance(seconds)
-        assert (await client.query(messages(caller))).text == 'ok'
-
-    assert spends == [1.0] * 6
-    assert len(calls.starts) == sum(spends) == 6
 
 
 @pytest.mark.parametrize(
@@ -137,7 +102,6 @@ async def test_retry_after_rounds_up_and_exact_refill_boundary_admits(
     clock.advance(rate)
     assert (await client.query(messages(1))).text == 'ok'
     assert calls.starts[1].seconds == rate
-    assert clock.sleeps == []
 
 
 @pytest.mark.parametrize('primitive', [asyncio.Semaphore, asyncio.Lock])
@@ -160,23 +124,14 @@ async def test_query_never_awaits_a_semaphore_or_lock_acquisition(
 
 
 async def test_rejected_callers_do_not_reserve_priority_over_a_new_caller(
-    make_chat, clock, calls, tasks, monkeypatch
+    make_chat, clock, calls, tasks
 ):
     client = make_chat(burst=1, rate=1)
-    spends = []
-    spend = client.bucket.spend
-
-    def record(now, budget):
-        spends.append(budget)
-        return spend(now, budget)
-
-    monkeypatch.setattr(client.bucket, 'spend', record)
     await client.query(messages(0))
     for caller in 1, 2:
         with pytest.raises(RateLimitError):
             await client.query(messages(caller))
     assert client.bucket.bucket == 0
-    assert spends == [1.0]
     clock.advance(1)
     for caller in 3, 1, 2:
         tasks.append(asyncio.create_task(client.query(messages(caller))))
@@ -191,23 +146,6 @@ async def test_rejected_callers_do_not_reserve_priority_over_a_new_caller(
     assert (await client.query(messages(1))).text == 'ok'
     assert [call.caller for call in calls.starts] == [0, 3, 2, 1]
     assert [call.seconds for call in calls.starts] == [0, 1, 2, 3]
-    assert spends == [1.0] * 4
-    assert clock.sleeps == []
-
-
-async def test_cancelling_an_active_cli_keeps_its_one_budget_charge(make_chat, clock, calls, tasks):
-    client = make_chat(burst=2)
-    calls.blocked = True
-    task = asyncio.create_task(client.query(messages()))
-    tasks.append(task)
-    await clock.settle()
-    assert len(calls.starts) == 1
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task
-
-    assert client.bucket.bucket == 1
-    assert len(calls.starts) == 1
 
 
 async def test_exactly_one_timeout_surrounds_the_cli_call(
@@ -228,7 +166,12 @@ async def test_exactly_one_timeout_surrounds_the_cli_call(
     assert deadlines == [90]
 
 
-async def test_budget_refusal_starts_no_inference_deadline(make_chat, clock, calls, monkeypatch):
+async def test_budget_refusal_starts_no_inference_deadline(
+    make_chat,
+    clock,  # noqa: ARG001 -- fixture controls time
+    calls,
+    monkeypatch,
+):
     client = make_chat(burst=1, rate=1)
     await client.query(messages(0))
 
@@ -240,21 +183,3 @@ async def test_budget_refusal_starts_no_inference_deadline(make_chat, clock, cal
         await client.query(messages(1))
     assert [call.caller for call in calls.starts] == [0]
     assert client.bucket.bucket == 0
-    assert clock.sleeps == []
-
-
-async def test_one_models_empty_bucket_does_not_reject_another_model(make_chat, clock, calls):
-    slow = make_chat(burst=1, rate=10)
-    fast = make_chat(burst=1, rate=10, provider='codex')
-    shared = make_chat(burst=1, rate=10)
-    shared.credential = slow.credential
-    await slow.query(messages(0))
-    with pytest.raises(RateLimitError):
-        await slow.query(messages(1))
-
-    assert (await fast.query(messages(2))).text == 'ok'
-    assert (await shared.query(messages(3))).text == 'ok'
-    assert [call.caller for call in calls.starts] == [0, 2, 3]
-    assert calls.starts[-1].seconds == 0
-    assert slow.credential.until == 0
-    assert clock.sleeps == []

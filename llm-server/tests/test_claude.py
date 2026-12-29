@@ -1,5 +1,4 @@
 # pyright: basic
-# ruff: noqa: ASYNC110 — subprocess polling and local artifact checks.
 import asyncio
 import json
 import os
@@ -9,17 +8,21 @@ from time import monotonic
 
 import pytest
 from conftest import is_running
-from llm_server.backends.claude import Claude
-from llm_server.backends.model_types import ChatMessage
-from llm_server.backends.model_types import Image
-from llm_server.backends.model_types import ProviderError
-from llm_server.backends.model_types import RefusalError
-from llm_server.backends.model_types import RequestError
-from llm_server.backends.model_types import Role
-from llm_server.backends.model_types import Subtype
+from llm_server.backend import AuthError
+from llm_server.backend import ChatMessage
+from llm_server.backend import Image
+from llm_server.backend import OverloadedError
+from llm_server.backend import ProviderError
+from llm_server.backend import RefusalError
+from llm_server.backend import RequestError
+from llm_server.backend import Role
+from llm_server.backend import Subtype
+from llm_server.backend import UsageLimitError
+from llm_server.backend import prepare_messages
+from llm_server.claude import Claude
 
 pytestmark = pytest.mark.asyncio
-MODEL = Claude('sonnet', 'test-oauth', 4096)
+MODEL = Claude('sonnet', 'test-oauth')
 MESSAGES = [
     ChatMessage(Role.SYSTEM, 'rate quickly'),
     ChatMessage(Role.USER, 'the article'),
@@ -37,8 +40,13 @@ def fake_executables(fake_claude, fake_codex):
     pass
 
 
-async def ask(fake_claude, *, reasoning_effort='low', **kwargs):  # noqa: ARG001 -- fixture or callback signature
-    return await MODEL.query(MESSAGES, reasoning_effort=reasoning_effort, **kwargs)
+async def ask(fake_claude, *, schema=None, reasoning_effort='low', **kwargs):  # noqa: ARG001 -- fixture or callback signature
+    return await MODEL.query(
+        prepare_messages(MESSAGES, schema),
+        schema=schema,
+        reasoning_effort=reasoning_effort,
+        **kwargs,
+    )
 
 
 async def test_structured_request_preserves_prompts_restrictions_and_environment(
@@ -77,13 +85,17 @@ async def test_structured_request_preserves_prompts_restrictions_and_environment
             'modelUsage': {'claude-sonnet-test': {}, 'claude-test-oauth': {}},
         },
     )
-    reply = await Claude('sonnet', 'test-oauth', 16384, temp_dir=tmp_path).query(
-        [
-            *MESSAGES,
-            ChatMessage(Role.SYSTEM, 'context'),
-            ChatMessage(Role.USER, 'extra'),
-        ],
+    reply = await Claude('sonnet', 'test-oauth', temp_dir=tmp_path).query(
+        prepare_messages(
+            [
+                *MESSAGES,
+                ChatMessage(Role.SYSTEM, 'context'),
+                ChatMessage(Role.USER, 'extra'),
+            ],
+            SCHEMA,
+        ),
         schema=SCHEMA,
+        max_tokens=16384,
         reasoning_effort='high',
     )
     assert reply.text == '{"answer": 0}'
@@ -149,6 +161,9 @@ async def test_text_request_uses_one_turn_and_preserves_text(fake_claude):
     (call,) = fake_claude.read_calls()
     assert '--json-schema' not in call['argv']
     assert call['argv'][call['argv'].index('--max-turns') + 1] == '1'
+    assert call['argv'][call['argv'].index('--tools') + 1] == ''
+    assert call['stdin'] == 'the article'
+    assert call['files'] == []
 
 
 async def test_text_request_rejects_a_second_turn(fake_claude):
@@ -162,18 +177,18 @@ async def test_text_request_rejects_a_second_turn(fake_claude):
     ('response', 'error'),
     [
         ({'is_error': True}, ProviderError),
-        *[
-            ({'api_error_status': status}, RequestError)
-            for status in (400, 401, 402, 403, 404, 422)
-        ],
-        *[({'api_error_status': status}, ProviderError) for status in (408, 429, 500, 529)],
-        ({'code': 'usage_limit_reached'}, ProviderError),
-        ({'error': 'rate_limit_error'}, ProviderError),
+        *[({'api_error_status': status}, RequestError) for status in (400, 402, 404, 422)],
+        *[({'api_error_status': status}, AuthError) for status in (401, 403)],
+        *[({'api_error_status': status}, ProviderError) for status in (408, 500)],
+        ({'api_error_status': 429}, UsageLimitError),
+        ({'api_error_status': 529}, OverloadedError),
+        ({'code': 'usage_limit_reached'}, UsageLimitError),
+        ({'error': 'rate_limit_error'}, UsageLimitError),
         ({'stop_reason': 'refusal'}, RefusalError),
         ({'subtype': 'error_refusal'}, RefusalError),
-        ({'stop_reason': 'refusal', 'api_error_status': 529}, ProviderError),
-        ({'stop_reason': 'refusal', 'api_error_status': 401}, RequestError),
-        ({'api_error_status': 401, 'code': 'usage_limit'}, ProviderError),
+        ({'stop_reason': 'refusal', 'api_error_status': 529}, OverloadedError),
+        ({'stop_reason': 'refusal', 'api_error_status': 401}, AuthError),
+        ({'api_error_status': 401, 'code': 'usage_limit'}, AuthError),
         ({'subtype': 'error_max_turns'}, ProviderError),
         ({'subtype': 'error_max_structured_output_retries'}, ProviderError),
         ({'subtype': 'unknown'}, ProviderError),
@@ -194,6 +209,7 @@ async def test_failed_responses_raise_classified_errors_without_retry(fake_claud
     fake_claude.configure(response=response)
     with pytest.raises(error) as raised:
         await ask(fake_claude, schema=SCHEMA)
+    assert raised.type is error
     assert raised.value.diagnostics is not None
     assert len(fake_claude.read_calls()) == 1
     assert all(not Path(call['cwd']).exists() for call in fake_claude.read_calls())
@@ -253,7 +269,7 @@ async def test_malformed_results_exclude_payloads_from_errors(fake_claude, stdou
     ('response', 'error'),
     [
         ({}, ProviderError),
-        ({'api_error_status': 401}, RequestError),
+        ({'api_error_status': 401}, AuthError),
         ({'api_error_status': 529}, ProviderError),
     ],
 )
@@ -331,7 +347,7 @@ async def test_timeout_and_cancellation_reap_process_group_and_remove_cwd(fake_c
     task = asyncio.create_task(ask(fake_claude))
     descendant = fake_claude.home / 'descendant'
     async with asyncio.timeout(3):
-        while not descendant.exists():
+        while not descendant.exists():  # noqa: ASYNC110 -- polling child process
             await asyncio.sleep(0.005)
     started = monotonic()
     if cancel:
@@ -342,30 +358,23 @@ async def test_timeout_and_cancellation_reap_process_group_and_remove_cwd(fake_c
     assert 4.8 <= monotonic() - started < 7
     (call,) = fake_claude.read_calls()
     async with asyncio.timeout(5):
-        while is_running(call['pid']) or is_running(int(descendant.read_text())):
+        while is_running(call['pid']) or is_running(int(descendant.read_text())):  # noqa: ASYNC110 -- polling child process
             await asyncio.sleep(0.005)
     assert not Path(call['cwd']).exists()
     assert len(fake_claude.read_calls()) == 1
 
 
-@pytest.mark.parametrize('error', [FileNotFoundError, ProcessLookupError])
-async def test_is_running_handles_a_process_removed_during_stat_read(monkeypatch, error):
-    def disappeared(path, *args, **kwargs):  # noqa: ARG001 -- fixture or callback signature
-        raise error()
-
-    monkeypatch.setattr(Path, 'read_text', disappeared)
-    assert not is_running(123)
-
-
 IMAGES = (Image('image-1.jpg', b'first-bytes'), Image('image-2.png', b'second-bytes'))
-IMAGE_MESSAGES = [ChatMessage(Role.USER, 'Value [image-1.jpg] and [image-2.png]', IMAGES)]
+IMAGE_PROMPT = prepare_messages(
+    [ChatMessage(Role.USER, 'Value [image-1.jpg] and [image-2.png]', IMAGES)], None
+)
 
 
 async def test_images_are_written_to_the_working_directory_and_enable_the_read_tool(
     fake_claude, tmp_path
 ):
     fake_claude.configure(response={'num_turns': 3})
-    reply = await Claude('sonnet', 'test-oauth', temp_dir=tmp_path).query(IMAGE_MESSAGES)
+    reply = await Claude('sonnet', 'test-oauth', temp_dir=tmp_path).query(IMAGE_PROMPT)
     assert reply.text == 'because'
     (call,) = fake_claude.read_calls()
     argv = call['argv']
@@ -383,20 +392,12 @@ async def test_images_are_written_to_the_working_directory_and_enable_the_read_t
 async def test_image_turn_bound_rises_by_the_image_count(fake_claude):
     schema_turns = 2 + len(IMAGES)
     fake_claude.configure(response={'num_turns': schema_turns})
-    await MODEL.query(IMAGE_MESSAGES, schema=SCHEMA)
+    await MODEL.query(IMAGE_PROMPT, schema=SCHEMA)
     fake_claude.configure(response={'num_turns': schema_turns + 1})
     with pytest.raises(ProviderError, match='Unsuccessful CLI result'):
-        await MODEL.query(IMAGE_MESSAGES, schema=SCHEMA)
+        await MODEL.query(IMAGE_PROMPT, schema=SCHEMA)
     argv = fake_claude.read_calls()[0]['argv']
     assert argv[argv.index('--max-turns') + 1] == str(schema_turns)
-
-
-async def test_requests_without_images_keep_tools_off_and_stdin_unchanged(fake_claude):
-    await ask(fake_claude)
-    (call,) = fake_claude.read_calls()
-    assert call['argv'][call['argv'].index('--tools') + 1] == ''
-    assert call['stdin'] == 'the article'
-    assert call['files'] == []
 
 
 async def test_cancellation_reaps_descendant_after_leader_exits(fake_claude):
@@ -404,17 +405,17 @@ async def test_cancellation_reaps_descendant_after_leader_exits(fake_claude):
     task = asyncio.create_task(ask(fake_claude))
     descendant = fake_claude.home / 'descendant'
     async with asyncio.timeout(5):
-        while not descendant.exists():
+        while not descendant.exists():  # noqa: ASYNC110 -- polling child process
             await asyncio.sleep(0.01)
     call = fake_claude.read_calls()[0]
     async with asyncio.timeout(5):
-        while is_running(call['pid']):
+        while is_running(call['pid']):  # noqa: ASYNC110 -- polling child process
             await asyncio.sleep(0.01)
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task
     async with asyncio.timeout(5):
-        while is_running(int(descendant.read_text())):
+        while is_running(int(descendant.read_text())):  # noqa: ASYNC110 -- polling child process
             await asyncio.sleep(0.01)
     assert not Path(call['cwd']).exists()
 
@@ -423,10 +424,3 @@ async def test_text_response_rejects_tool_use_stop_reason(fake_claude):
     fake_claude.configure(response={'stop_reason': 'tool_use'})
     with pytest.raises(ProviderError):
         await ask(fake_claude)
-
-
-async def test_text_response_at_max_tokens_returns_partial_text_as_length(fake_claude):
-    fake_claude.configure(response={'stop_reason': 'max_tokens', 'result': 'partial'})
-    reply = await ask(fake_claude)
-    assert reply.text == 'partial'
-    assert reply.finish_reason == 'length'

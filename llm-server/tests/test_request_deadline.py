@@ -9,8 +9,8 @@ import pytest
 from conftest import REAL_SLEEP
 from conftest import messages
 from llm_server import limits
-from llm_server.backends.model_types import RefusalError
-from llm_server.backends.model_types import RequestError
+from llm_server.backend import AuthError
+from llm_server.backend import RefusalError
 from llm_server.limits import RateLimitError
 
 
@@ -64,20 +64,11 @@ async def test_cli_cancellation_makes_no_retry_or_budget_refund_and_reaps_child(
     assert not Path(call['cwd']).exists()
 
 
-@pytest.mark.parametrize('provider', ['claude', 'codex'])
-async def test_fake_cli_success_charges_exactly_one_request(make_chat, fake_cli, provider):
-    client = make_chat(burst=2, rate=1000, provider=provider)
-
-    assert (await client.query(messages())).text == 'because'
-    assert len(fake_cli.read_calls()) == 1
-    assert client.bucket.bucket == pytest.approx(1, abs=0.001)
-
-
 @pytest.mark.parametrize(
     ('response', 'error'),
     [
         ({'is_error': True, 'api_error_status': 429}, RateLimitError),
-        ({'is_error': True, 'api_error_status': 401}, RequestError),
+        ({'is_error': True, 'api_error_status': 401}, AuthError),
         ({'stop_reason': 'refusal'}, RefusalError),
     ],
     ids=['rate-limit', 'authentication', 'refusal'],

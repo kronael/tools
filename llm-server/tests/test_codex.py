@@ -1,5 +1,4 @@
 # pyright: basic
-# ruff: noqa: ASYNC110 — subprocess polling and local artifact checks.
 import asyncio
 import json
 import os
@@ -11,15 +10,18 @@ from time import monotonic
 
 import pytest
 from conftest import is_running
-from llm_server.backends.claude import Claude
-from llm_server.backends.codex import Codex
-from llm_server.backends.model_types import ChatMessage
-from llm_server.backends.model_types import Image
-from llm_server.backends.model_types import Provider
-from llm_server.backends.model_types import ProviderError
-from llm_server.backends.model_types import RequestError
-from llm_server.backends.model_types import Role
-from llm_server.backends.model_types import Subtype
+from llm_server.backend import AuthError
+from llm_server.backend import ChatMessage
+from llm_server.backend import Image
+from llm_server.backend import Provider
+from llm_server.backend import ProviderError
+from llm_server.backend import RequestError
+from llm_server.backend import Role
+from llm_server.backend import Subtype
+from llm_server.backend import UsageLimitError
+from llm_server.backend import prepare_messages
+from llm_server.claude import Claude
+from llm_server.codex import Codex
 
 pytestmark = pytest.mark.asyncio
 MESSAGES = [
@@ -43,9 +45,9 @@ def fake_executables(fake_claude, fake_codex):
     pass
 
 
-async def ask(fake_codex, *, reasoning_effort='low', **kwargs):
+async def ask(fake_codex, *, schema=None, reasoning_effort='low'):
     return await Codex('gpt-test', fake_codex.home / 'codex').query(
-        MESSAGES, reasoning_effort=reasoning_effort, **kwargs
+        prepare_messages(MESSAGES, schema), schema=schema, reasoning_effort=reasoning_effort
     )
 
 
@@ -203,6 +205,8 @@ async def test_text_uses_the_answer_file_and_never_progress_events(fake_codex):
     assert reply.text == 'because'
     (call,) = fake_codex.read_calls()
     assert '--output-schema' not in call['argv']
+    assert '-i' not in call['argv']
+    assert call['files'] == []
     assert call['schema'] is None
     assert_clean(fake_codex)
 
@@ -229,7 +233,7 @@ async def test_system_instructions_are_valid_toml_without_shell_interpolation(
 ):
     system = 'quotes " \\ \n\r\t\b\f\x00\x1f\x7f café 😀 $(touch no) `touch no`'
     await Codex('gpt-test', fake_codex.home / 'codex').query(
-        [ChatMessage(Role.SYSTEM, system), ChatMessage(Role.USER, 'hello')],
+        prepare_messages([ChatMessage(Role.SYSTEM, system), ChatMessage(Role.USER, 'hello')], None),
         reasoning_effort='medium',
     )
     (call,) = fake_codex.read_calls()
@@ -261,13 +265,13 @@ async def test_two_rounds_replay_history_in_order_in_fresh_children(
 ):
     fake = fake_claude if provider is Provider.CLAUDE else fake_codex
     model = (
-        Claude('sonnet', 'test-oauth', 4096)
+        Claude('sonnet', 'test-oauth')
         if provider is Provider.CLAUDE
         else Codex('gpt-test', fake.home / 'codex')
     )
     messages = [ChatMessage(Role.SYSTEM, 'first'), ChatMessage(Role.USER, 'one')]
     first = await model.query(
-        messages,
+        prepare_messages(messages, None),
         reasoning_effort='low',
     )
     messages.extend(
@@ -281,7 +285,7 @@ async def test_two_rounds_replay_history_in_order_in_fresh_children(
         fake.configure(response={'result': 'second reply'})
     else:
         fake.configure(answer='second reply')
-    second = await model.query(messages, reasoning_effort='low')
+    second = await model.query(prepare_messages(messages, None), reasoning_effort='low')
     assert second.text == 'second reply'
     one, two = fake.read_calls()
     assert one['stdin'] == 'one'
@@ -389,18 +393,24 @@ async def test_unsuccessful_events_fail_without_retry_and_hide_details(fake_code
 @pytest.mark.parametrize(
     ('message', 'error'),
     [
-        ('unexpected status 401 Unauthorized secret', RequestError),
-        ('authentication failed secret', RequestError),
-        ('Not logged in secret', RequestError),
+        ('unexpected status 401 Unauthorized secret', AuthError),
+        ('unexpected status 403 Forbidden secret', AuthError),
+        ('authentication failed secret', AuthError),
+        ('Not logged in secret', AuthError),
+        ('HTTP 403: not logged in, see usage limit secret', AuthError),
+        ('HTTP 400: authentication field is not supported secret', RequestError),
         ('invalid model secret', RequestError),
         ('invalid request secret', RequestError),
-        ('rate limit secret', ProviderError),
-        ('usage limit secret', ProviderError),
-        ('unexpected status 429 Too Many Requests secret', ProviderError),
+        ('rate limit secret', UsageLimitError),
+        ('usage limit secret', UsageLimitError),
+        ('unexpected status 429 Too Many Requests secret', UsageLimitError),
         ('unexpected status 503 secret', ProviderError),
         ('unexpected status 408 secret', ProviderError),
         ('unexpected status 401; unexpected status 529 secret', ProviderError),
-        ('authentication failed; usage limit secret', ProviderError),
+        ('authentication failed; usage limit secret', UsageLimitError),
+        ('HTTP 404: see usage limit secret', ProviderError),
+        ('HTTP 418; HTTP 400 secret', RequestError),
+        ('HTTP 418; HTTP 401 secret', AuthError),
         ('model-test-401500 failed secret', ProviderError),
     ],
 )
@@ -408,9 +418,11 @@ async def test_provider_errors_are_classified_without_raw_messages(fake_codex, m
     fake_codex.configure(
         events=[{'type': 'turn.failed', 'error': {'message': message}}],
         exit=1,
+        stderr='Error: Not logged in',
     )
     with pytest.raises(error) as raised:
         await ask(fake_codex)
+    assert raised.type is error
     assert raised.value.diagnostics.exit_code == 1
     assert raised.value.diagnostics.is_error is True
     assert raised.value.diagnostics.subtype is Subtype.ERROR_DURING_EXECUTION
@@ -429,9 +441,18 @@ async def test_codex_errors_preserve_http_status_in_diagnostics(fake_codex, stat
             }
         ]
     )
-    error = RequestError if status in {400, 401, 402, 403, 404, 422} else ProviderError
+    error = (
+        AuthError
+        if status in {401, 403}
+        else RequestError
+        if status in {400, 402, 404, 422}
+        else UsageLimitError
+        if status == 429
+        else ProviderError
+    )
     with pytest.raises(error) as raised:
         await ask(fake_codex)
+    assert raised.type is error
     assert raised.value.diagnostics is not None
     assert raised.value.diagnostics.api_status == status
     assert 'secret' not in repr(raised.value.diagnostics)
@@ -473,7 +494,7 @@ async def test_codex_cancel_and_timeout_kill_the_group_and_remove_artifacts(fake
     task = asyncio.create_task(ask(fake_codex, schema=SCHEMA))
     descendant = fake_codex.home / 'codex-descendant'
     async with asyncio.timeout(3):
-        while not descendant.exists():
+        while not descendant.exists():  # noqa: ASYNC110 -- polling child process
             await asyncio.sleep(0.005)
     started = monotonic()
     if cancel:
@@ -484,7 +505,7 @@ async def test_codex_cancel_and_timeout_kill_the_group_and_remove_artifacts(fake
     assert 4.8 <= monotonic() - started < 7
     (call,) = fake_codex.read_calls()
     async with asyncio.timeout(5):
-        while is_running(call['pid']) or is_running(int(descendant.read_text())):
+        while is_running(call['pid']) or is_running(int(descendant.read_text())):  # noqa: ASYNC110 -- polling child process
             await asyncio.sleep(0.005)
     assert len(fake_codex.read_calls()) == 1
     assert_clean(fake_codex)
@@ -500,7 +521,7 @@ async def test_images_are_attached_with_the_image_flag_before_the_prompt_argumen
     messages = [ChatMessage(Role.USER, 'Value [image-1.jpg] and [image-2.png]', images)]
     fake_codex.configure(answer='{"answer": 4}')
     await Codex('gpt-test', fake_codex.home / 'codex', temp_dir=tmp_path).query(
-        messages, schema=SCHEMA
+        prepare_messages(messages, SCHEMA), schema=SCHEMA
     )
     (call,) = fake_codex.read_calls()
     argv = call['argv']
@@ -519,10 +540,3 @@ async def test_images_are_attached_with_the_image_flag_before_the_prompt_argumen
     }
     assert call['stdin'] == 'Value [image-1.jpg] and [image-2.png]'
     assert_clean(fake_codex)
-
-
-async def test_requests_without_images_have_no_image_flag(fake_codex):
-    await ask(fake_codex)
-    (call,) = fake_codex.read_calls()
-    assert '-i' not in call['argv']
-    assert call['files'] == []

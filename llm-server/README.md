@@ -1,172 +1,151 @@
 # llm-server
 
-llm-server serves an OpenAI-style HTTP chat endpoint backed by local Claude Code
-and Codex CLI processes.
+llm-server lets local clients use Claude Code or Codex through the OpenAI chat completions format.
 
 ```text
-HTTP client → llm-server → claude or codex → provider
-                   ↑
-           config and credentials
+Client ──► llm-server ──► Claude Code or Codex ──► Provider
 ```
 
-## Install and start
+- Keep HTTP on loopback. The server has no authentication or encryption. Add both for remote access.
+- Trust every client. Each can spend your quota and send text and images to the provider.
+- Protect `PATH`, credentials, prompts, images and answers. Both commands inherit the server's
+  environment and permissions. Tool restrictions provide no operating system isolation.
 
-The server is tested on Linux and requires POSIX process groups. Install
-[uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.14 or
-newer. From a clone, install the server with one command.
+## Get the first answer
+
+Use Linux with [uv](https://docs.astral.sh/uv/getting-started/installation/), Python 3.14 or later
+and npm. Start at the repository root as the server user. Keep credentials out of version control.
 
 ```sh
-uv tool install ./llm-server
-```
-
-Put each provider CLI you use on `PATH`. The supported CLI versions are Claude
-Code 2.1.310 and Codex 0.162.1. For example, use npm.
-
-```sh
-npm install -g @anthropic-ai/claude-code@2.1.310 @openai/codex@0.162.1
-```
-
-Use a Claude subscription with Claude Code access and run `claude setup-token`
-to create a token. Use a ChatGPT account with Codex access for Codex. Provider
-access and model availability depend on the account and plan.
-
-Create `config.toml` in your working directory. A clone also includes
-[config.example.toml](config.example.toml) to copy.
-
-```toml
-[server]
-host = "127.0.0.1"
-port = 49200
-
-[paths]
-key_dir = "key/llm_server"
-
-[[model]]
-name = "claude/sonnet"
-
-[[model]]
-name = "codex/gpt-6.2-sol"
-```
-
-Remove any model whose provider you do not use. Create the secrets file even
-when you use Codex alone. Keep it private and out of version control.
-
-```sh
+cd llm-server
+uv tool install .
+cp config.example.toml config.toml
+export PREFIX="$HOME/.local/share/llm-server"
 umask 077
-mkdir -p "$HOME/.local/share/llm-server/key/llm_server"
-touch "$HOME/.local/share/llm-server/key/llm_server/secrets.toml"
-chmod 700 "$HOME/.local/share/llm-server/key/llm_server"
-chmod 600 "$HOME/.local/share/llm-server/key/llm_server/secrets.toml"
+mkdir -p "$PREFIX/key/llm_server"
+touch "$PREFIX/key/llm_server/secrets.toml"
 ```
 
-For Claude, add `claude_code_oauth_token = "YOUR_TOKEN"` to the secrets file.
-For Codex, give the server user write access to its separate Codex home and log
-in as that user.
+Remove unused `[[model]]` entries from `config.toml`. Put llm-server and your CLI on `PATH`.
+
+| Provider | Example installation | Account |
+|---|---|---|
+| Claude Code | `npm install -g @anthropic-ai/claude-code@2.1.356` | Claude subscription |
+| Codex | `npm install -g @openai/codex@0.179.0` | ChatGPT with Codex access |
+
+For Claude, run `claude setup-token`. In `$PREFIX/key/llm_server/secrets.toml`, set
+`claude_code_oauth_token = "YOUR_TOKEN"` to the result without a section header.
+For Codex, sign in as follows. Keep the secrets file empty if you use only Codex.
 
 ```sh
-mkdir -p "$HOME/.local/share/llm-server/spool/llm_server/codex"
-CODEX_HOME="$HOME/.local/share/llm-server/spool/llm_server/codex" codex login --device-auth
+mkdir -p "$PREFIX/spool/llm_server/codex"
+CODEX_HOME="$PREFIX/spool/llm_server/codex" codex login --device-auth
 ```
 
-Start the server with one command.
+Run `llm-server config.toml` in the same shell. In another terminal, try a model you kept.
+For Codex, replace `claude/sonnet` with `codex/gpt-6.2-sol`.
 
 ```sh
-llm-server config.toml
-```
-
-[Claude Code setup](https://code.claude.com/docs/en/setup) and
-[Codex authentication](https://developers.openai.com/codex/auth/) describe
-provider installation and login.
-
-## Configure models and paths
-
-Each `[[model]]` name starts with `claude/` or `codex/` and ends with a provider
-model name. Names must be unique. The model's optional `bucket_burst` defaults
-to 1 and `bucket_rate_seconds` defaults to 5. Each request spends one unit. An
-empty bucket refills to its full burst over the configured interval.
-
-The server reads `config.toml`, then sorted `config.d/*.toml` fragments. Nested
-tables merge. Other values, including model arrays, replace earlier values. The
-base file may be absent if fragments exist. Unknown configuration fields fail
-validation.
-
-`PREFIX` changes the base directory for relative paths. Its default is
-`$HOME/.local/share/llm-server`. `paths.key_dir` selects the directory
-containing `secrets.toml`. A `[secrets]` table may set `load_from` to another
-secrets file. Relative paths resolve under `PREFIX`. Absolute paths remain
-absolute. Secrets file values override inline secret values. Codex stores its
-login under `PREFIX/spool/llm_server/codex`. Both backends use the spool
-directory for temporary request files.
-
-## Trust the operator and clients
-
-- The HTTP server has no authentication or transport encryption. Bind to
-  loopback and expose it only through a trusted, authenticated transport.
-- Any client with access can spend the operator's provider quota and send
-  prompts and images to the provider.
-- The CLI processes inherit the server environment and run with the server
-  user's permissions. CLI restrictions reduce available tools but do not
-  establish an operating-system security boundary. Protect the host,
-  credentials, spool directory and executable search path.
-- Protect prompts, images, model output and credentials in transit and on disk.
-
-## Send a request
-
-```sh
-curl -s http://127.0.0.1:49200/v1/chat/completions \
+curl -sS http://127.0.0.1:49200/v1/chat/completions \
   -H 'Content-Type: application/json' \
   -d '{"model":"claude/sonnet","messages":[{"role":"user","content":"Say hello."}]}'
 ```
 
-For an OpenAI-compatible SDK, set the base URL to `http://127.0.0.1:49200/v1`.
-If the SDK requires an API key, supply any dummy value. The server does not
-check it.
+Look for the answer in `choices[0].message.content`. Only a chat request tests the login.
 
-The response contains the answer in `choices[0].message.content`.
-`GET /v1/models` lists configured models. `GET /ready` returns 200 when configured
-providers are not in cooldown, or 503 with an `unready` list. Readiness does not
-test credentials or provider connectivity.
+## What a client can send
 
-The endpoint accepts system, developer, user, assistant, tool and function
-messages that carry text or image content. It does not implement tool calling:
-a message without content, such as an assistant message that has only
-`tool_calls`, gets a 400 error, and tool-call fields (`tool_calls`,
-`tool_call_id`, `name`) on a message that has content are ignored. It
-supports `reasoning_effort` and, for Claude only, `max_tokens`. The pinned Claude CLI accepts `low`, `medium`, `high`, `xhigh`
-and `max`. It falls back to its default for `none` and `minimal`. Supported
-efforts also depend on the model and provider.
+Set the SDK base URL to `http://127.0.0.1:49200/v1`. Use a dummy key if the SDK requires one.
+`GET /v1/models` lists the configured names in `data[].id`.
 
-Set `response_format` for structured output. Explicit schemas must meet the
-chosen provider's schema restrictions. The server validates the result against
-the requested JSON Schema before returning it as message text. Its validation
-resolves references within the supplied schema without fetching external
-resources. The following object requests a structured answer.
+Send JSON to `POST /v1/chat/completions`. Supply a listed `model` and a `messages` array.
+Omit `stream` and `n` or set them to `false` and `1`. Limit the body to 32 MiB including base64.
+
+| Message role | Required content | Also required |
+|---|---|---|
+| `system`, `developer`, `assistant` | String or text parts | |
+| `user` | String or an array of text or image parts | |
+| `tool` | String or text parts | `tool_call_id` |
+| `function` | String | `name` |
+
+A parts array can contain `{"type":"text","text":"Describe this"}`. For an image, add
+`{"type":"image_url","image_url":{"url":"data:image/png;base64,BASE64"}}`.
+Replace `BASE64` with encoded image bytes. Use `image/jpeg`, `image/png`, `image/webp` or
+`image/gif`. Remote URLs fail. Claude reads temporary files and Codex gets attachments.
+
+System and developer messages form a separate instruction. The server joins user messages as text.
+With assistant, tool or function history, it sends the conversation as JSON. It ignores tool
+metadata after validation and never executes client tools. It ignores other fields, such as
+`temperature`.
+
+- `reasoning_effort` passes through to the command. The API accepts `none`, `minimal`, `low`,
+  `medium`, `high`, `xhigh` and `max`. Claude Code lists only the last five. Omit it for the
+  command's default. Model support varies.
+- `max_tokens` sets Claude's output limit. Codex rejects it. A partial Claude text answer has
+  `finish_reason: "length"`. Other successful answers have `"stop"`.
+- `response_format` defaults to text. Use `{"type":"json_object"}` for any object or supply a
+  schema as below. The server checks the answer against the schema, by default in Draft 2020-12,
+  and returns JSON as message text. Keep references local and follow the provider's schema
+  restrictions.
 
 ```json
-{"type":"json_schema","json_schema":{"name":"answer","schema":{"type":"object","properties":{"answer":{"type":"string"}},"required":["answer"],"additionalProperties":false}}}
+{"type":"json_schema","json_schema":{"name":"answer","schema":{"type":"object",
+  "properties":{"answer":{"type":"string"}},"required":["answer"],"additionalProperties":false}}}
 ```
 
-Use `{"type":"json_object"}` to require a JSON object without a custom schema.
+## When to retry
 
-## Limits and errors
+Read `error.code` and `error.message` on chat errors. Limit retries to conserve quota.
+For 404 or 405, fix the path or method before retrying. These errors can be plain text.
 
-- Only non-streaming chat completions are implemented. The server is not a
-  complete OpenAI API and does not execute client-supplied tools.
-- Images must be base64 data URLs using JPEG, PNG, WebP or GIF. Remote image
-  URLs are not accepted. Claude reads temporary image files. Codex receives
-  image attachments.
-- Request bodies are limited to 32 MiB. Each provider request has a 90-second
-  deadline.
-- A spent model bucket returns HTTP 429 with `Retry-After`. A provider usage or
-  rate limit triggers a 60-second cooldown shared by that provider's configured
-  models.
-- HTTP 400 reports invalid requests, unsupported CLI options, authentication
-  errors or refusals. HTTP 502 reports provider or result failures. HTTP 503
-  reports an unavailable executable, service or overloaded provider; overload
-  starts no cooldown. HTTP 504 reports a timeout. A Claude text answer cut at
-  `max_tokens` returns with `finish_reason` `length`.
-  Check server logs and provider login when a request fails.
+| HTTP | `error.code` | Cause | Client action |
+|---|---|---|---|
+| 200 | | One answer | Check `finish_reason` |
+| 400 | `invalid_request` | Invalid or oversized input, unknown model, CLI option or refusal | Stop and check input or CLI |
+| 429 | `rate_limit_exceeded` | Model budget or provider limit | Wait `Retry-After` seconds |
+| 502 | `provider_error` | Provider or I/O failure, or an invalid answer | Retry briefly with backoff |
+| 503 | `unavailable` | Failed login, missing CLI or permission denied | Keep the request and send it again after the repair |
+| 503 | `overloaded` | Provider busy | Retry with backoff |
+| 504 | `timeout` | 90-second provider deadline | Retry later or shorten the prompt |
 
-## License
+Each model starts with a full budget. Each admitted request spends one unit, even on failure.
+The budget refills continuously at `bucket_burst / bucket_rate_seconds` units per second.
+Only a provider usage or rate limit starts a 60-second cooldown for all its models.
 
-[MIT](LICENSE).
+## Restore a login
+
+`GET /ready` returns 200 with `{"unready":[]}` or 503 listing models in cooldown or with a known
+login failure. Neither GET calls a provider. A spent model budget leaves readiness unchanged.
+
+For `unavailable`, look for `authentication failed` and the model name on standard error.
+If absent, check the CLI on `PATH` and file permissions. Otherwise [sign in](#get-the-first-answer).
+Replace the Claude token and restart llm-server. Codex reads its login on each call,
+so sign in again with the same writable `CODEX_HOME` and leave llm-server running.
+
+Try chat even if `/ready` returns 503. Success clears the login failure for the whole provider.
+
+## What the server reads at startup
+
+| [Configuration](config.example.toml) | Default | Value |
+|---|---|---|
+| `server.host` | Required | Bind address |
+| `server.port` | Required | 1 to 65535 |
+| `paths.key_dir` | Required | Nonempty directory path, even with `load_from` |
+| `secrets.load_from` | `<key_dir>/secrets.toml` | Secrets file path |
+| `secrets.claude_code_oauth_token` | Unset | Nonempty Claude token |
+| `name` per `[[model]]` | Required | Unique `claude/NAME` or `codex/NAME` without whitespace |
+| `bucket_burst` per model | 1 | Capacity of at least 1 |
+| `bucket_rate_seconds` per model | 5 | Positive seconds to refill from empty |
+
+Supply at least one model. For `config.toml`, the server reads the file then `config.d/*.toml`
+in filename order. Fragments can stand alone. Tables merge and later values replace earlier ones,
+including the whole model list. The secrets file overrides inline values. Unknown keys fail startup.
+Relative key and secrets paths start at `PREFIX`, by default `$HOME/.local/share/llm-server`.
+Temporary files go in `$PREFIX/spool/llm_server`.
+
+## How to change the server
+
+In [the package](src/llm_server/), `main.py` builds clients from `config.py`. `app.py` handles HTTP.
+`limits.py` controls budgets and deadlines. `backend.py` prepares prompts and checks schemas.
+`claude.py` and `codex.py` translate CLI input and output. `process.py` handles cancellation.
+Run `make test` in `llm-server/`. The tests use fake CLIs. [MIT license](LICENSE).
