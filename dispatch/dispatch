@@ -88,7 +88,7 @@ worker_slots() {
 }
 
 run_model() {
-    local name=$1 arg model effort='' headless='' help='' group slots
+    local name=$1 arg model effort='' headless='' group slots
     local -a command options args
     shift
     find_row "$name" || { echo "dispatch: unknown model: $name" >&2; exit 1; }
@@ -107,7 +107,6 @@ run_model() {
         shift
         case "${command[0]} $arg" in
             *' --') break ;;
-            *' -h'|*' --help') help=1 ;;
             *' --model'|'codex -m') options=(); model=${1:-} ;;
             *' --model='*|'codex -m'*) options=(); model=$arg ;;
             *' --effort') effort=${1:-} ;;
@@ -117,7 +116,7 @@ run_model() {
         esac
     done
     command+=("${options[@]}" "${args[@]}")
-    if [[ -n "$headless" && -z "$help" && -n "${CLAUDE_CODE_SESSION_ID:-}" ]]
+    if [[ -n "$headless" && -n "${CLAUDE_CODE_SESSION_ID:-}" ]]
     then
         if command -v kvs > /dev/null
         then
