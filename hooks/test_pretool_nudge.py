@@ -265,26 +265,21 @@ PUSH_A = f'rip -g {SHA}:refs/heads/20261229_a'
 PUSH_B = f'rip -g {SHA}:refs/heads/20261229_b'
 PUSH_MASTER = f'rip -g {SHA}:refs/heads/master'
 MERGE = f'gh api -X PUT repos/o/r/pulls/5/merge -f merge_method=squash -f sha={SHA}'
-STACK_MERGE = f'gh api -X PUT repos/o/r/pulls/5/merge-async -f sha={SHA} -f merge_method=merge'
 REVIEW = 'gh api repos/o/r/pulls/5/reviews'
-SUBMIT = (
-    f'{REVIEW}/7/events --method POST --input - <<\'EOF\'\n{{"event":"COMMENT","body":""}}\nEOF'
-)
+SUBMIT = f'{REVIEW} --method POST -f event=COMMENT -f body=x'
 
 GRANT_CASES = [
     (PUSH_A, 'pr'),
     (PUSH_MASTER, 'land'),
-    (f'rig push -g {SHA}:refs/heads/main', 'land'),
-    (f'rig p -g HEAD:refs/heads/20261229_main_page {SHA}:refs/heads/x', 'pr'),
-    (f'{PUSH_A} {SHA}:refs/heads/main', 'land'),
-    (f'cd /repo && timeout 60 {PUSH_A} 2>&1 | tail -3', 'pr'),
+    (f'rip -g {SHA}:refs/heads/main', 'land'),
+    ('rip -g HEAD:refs/heads/20261229_main_page', 'pr'),
+    (f'cd /repo && {PUSH_A} 2>&1 | tail -3', 'pr'),
     (
         "gh pr create -R o/r --base master --head x --title 'feat: A | b' --body-file b.md 2>&1",
         'pr',
     ),
     ('gh pr create --repo o/r --head x --title "feat!: A" --body-file b.md --label bug', 'pr'),
     (SUBMIT, 'pr'),
-    ('gh api repos/{owner}/{repo}/pulls/5/reviews -f event=REQUEST_CHANGES -f body=x', 'pr'),
 ]
 NO_GRANT_CASES = [
     '',
@@ -303,7 +298,7 @@ NO_GRANT_CASES = [
     'rip -g :refs/heads/x',
     'rip -g a:heads/master',
     'rip -g a:refs/tags/v1',
-    'rip -g a:refs/heads/x refs/tags/v1:refs/tags/v1',
+    'rip -g a:refs/heads/x b:refs/heads/master',
     'rip -g a:refs/heads/{x,master}',
     'rip -g a:refs/heads/$b',
     'rip -g "$(git rev-parse HEAD):refs/heads/x"',
@@ -327,13 +322,12 @@ NO_GRANT_CASES = [
     MERGE.replace('o/r', 'o/other'),
     MERGE.replace('gh', 'GH_HOST=ghe.example gh', 1),
     f'{MERGE} --hostname ghe.example',
-    f'{STACK_MERGE} --unknown',
+    MERGE.replace('/merge', '/merge-async'),
     f'{REVIEW}/7 --method DELETE',
     SUBMIT.replace('COMMENT', 'APPROVE'),
     f"{REVIEW} -f commit_id={SHA} -f event=APPROVE -f body='all good'",
     f'{REVIEW} -f commit_id={SHA}',
-    f"{REVIEW}/7/events -f body='<<E\n' -f event=APPROVE -f z='\nE\n'",
-    f"{SUBMIT}\nrsync a b\ncat <<'EOF'\nx\nEOF",
+    f"{REVIEW} -f body='<<E\n' -f event=APPROVE -f z='\nE\n'",
     "gh api graphql -f query='mutation { mergePullRequest(input:{}) { x } deleteRef(input:{}) { x } }'",
     'gh api -X PATCH repos/o/r/pulls/5 -f state=closed',
     'gh release create v1',
@@ -429,12 +423,6 @@ def test_any_other_command_has_no_class(command: str) -> None:
 def test_a_merge_takes_its_class_from_the_base(base: str | None, grant: str | None, pull) -> None:
     pull.base = base
     assert grant_of(f"{MERGE} --jq '.sha,.merged'") == grant
-
-
-@pytest.mark.parametrize('base', ['master', '20261229_a'])
-def test_a_stack_merge_is_always_land(base: str, pull) -> None:
-    pull.base = base
-    assert grant_of(STACK_MERGE) == 'land'
 
 
 def grant_payload(event: str, command: str, cwd: Path, session: str = 's1') -> dict:

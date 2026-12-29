@@ -97,18 +97,17 @@ Codex sees matched Kronael routes as `@skill` instead of `/skill`.
 
 1. A prompt is due for a Bash call: a settings `ask` rule or this hook's own ask raised it.
 2. `call_grant` names the class of the call. The whole text must match one of these forms, each
-   after at most `cd <dir> &&` and `timeout <n>`, and before at most `2>&1` and `| tail -<n>` or
-   `| head -<n>`. The values are literal: no `$`, backtick, brace or `<`.
+   after at most `cd <dir> &&` and before at most `2>&1` and `| tail -<n>`. The values are
+   literal: no `$` or backtick outside single quotes.
 
    | Form | Class |
    |---|---|
-   | `rip -g`, `rig p -g` or `rig push -g` with `<src>:refs/heads/<head>` refspecs only | `LAND` when one head is `master` or `main`, else `PR` |
+   | `rip -g <src>:refs/heads/<head>` | `LAND` when the head is `master` or `main`, else `PR` |
    | `gh api -X PUT repos/<repo>/pulls/<n>/merge` | `LAND` when the base is `master` or `main`, else `PR`; none when the one `gh` read of it fails or takes over `READ_TIMEOUT_S` |
-   | `gh api -X PUT repos/<repo>/pulls/<n>/merge-async` | `LAND` always, without reading the base (merges every open PR below it down to the default head) |
-   | `gh api repos/<repo>/pulls/<n>/reviews[/<id>/events]` with the event `COMMENT` or `REQUEST_CHANGES` | `PR` |
+   | `gh api repos/<repo>/pulls/<n>/reviews` with the event `COMMENT` or `REQUEST_CHANGES` | `PR` |
    | `gh pr create` with the flags of `PR_CREATE` | `PR` |
 
-   `<repo>` is the slug of `origin` in the call's directory, or `{owner}/{repo}`.
+   `<repo>` is the slug of `origin` in the call's directory.
 3. No class → silent, the prompt shows. A live `grant-<class>` key → `decision.behavior: allow`
    and one `systemMessage`. Else the hook writes `grant-asked-<digest of the command>` = class
    and the prompt shows.

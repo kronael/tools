@@ -465,23 +465,19 @@ GRANT_TEXT = {
 ASKED_TTL_S = 86400
 READ_TIMEOUT_S = 3
 DEFAULT_HEADS = frozenset({'master', 'main'})
-WORD = r"""(?:[\w@%+=:,./-]|'[^'<]*'|"[^"$`\\<]*")+"""
-REPO = r'(?P<repo>[\w.-]+/[\w.-]+|\{owner\}/\{repo\})'
+WORD = r"""(?:[\w@%+=:,./-]|'[^']*'|"[^"$`\\]*")+"""
+REPO = r'(?P<repo>[\w.-]+/[\w.-]+)'
 CALL = re.compile(
-    r'(?:cd (?P<dir>~?[\w./][\w./-]*) && )?(?:timeout \d+ )?(?P<call>.+?)'
-    r'(?: 2>&1)?(?: \| (?:tail|head) -\d+)?',
-    re.DOTALL,
+    r'(?:cd (?P<dir>~?[\w./][\w./-]*) && )?(?P<call>.+?)(?: 2>&1)?(?: \| tail -\d+)?', re.DOTALL
 )
-PUSH = re.compile(r'(?:rip|rig p|rig push) -g(?P<refs>(?: \w[\w./-]*:refs/heads/[\w./-]+)+)')
+PUSH = re.compile(r'rip -g \w[\w./-]*:refs/heads/(?P<head>[\w./-]+)')
 PR_CREATE = re.compile(
     rf'gh pr create(?: (?:-R|--repo) {REPO}| --draft'
     rf'| --(?:base|head|title|body|body-file|label) {WORD})+'
 )
 PR_CALL = re.compile(
-    rf'gh api(?: -X PUT)? (?P<pull>repos/{REPO}/pulls/\d+)/'
-    r'(?:merge(?P<async>-async)?|reviews(?:/\d+/events)?)'
+    rf'gh api(?: -X PUT)? (?P<pull>repos/{REPO}/pulls/\d+)/(?:merge|reviews)'
     rf'(?: --method POST| (?:-f|-F|--input|--jq) {WORD})*'
-    r"(?: <<'EOF'\n(?:(?!EOF\n)[^\n]*\n)*EOF)?"
 )
 
 
@@ -504,7 +500,7 @@ def run_process(args: list[str], cwd: str) -> str | None:
 
 
 def is_origin(repo: str | None, directory: str) -> bool:
-    if repo in (None, '{owner}/{repo}'):
+    if repo is None:
         return True
     url = run_process(['git', 'remote', 'get-url', 'origin'], directory) or ''
     return url.removesuffix('.git').endswith((f'/{repo}', f':{repo}'))
@@ -516,18 +512,15 @@ def call_grant(call: str, directory: str) -> Grant | None:
     raises."""
     push = PUSH.fullmatch(call)
     if push:
-        heads = {ref.split(':refs/heads/')[1] for ref in push['refs'].split()}
-        return Grant.LAND if heads & DEFAULT_HEADS else Grant.PR
+        return Grant.LAND if push['head'] in DEFAULT_HEADS else Grant.PR
     create = PR_CREATE.fullmatch(call)
     found = create or PR_CALL.fullmatch(call)
     if not found or not is_origin(found['repo'], directory):
         return None
     if create:
         return Grant.PR
-    action = github_action(*mark_heredocs(call), directory)
+    action = github_action(call, [], directory)
     if action is Action.MERGE:
-        if found['async']:
-            return Grant.LAND
         base = run_process(['gh', 'api', found['pull'], '--jq', '.base.ref'], directory)
         if not base:
             return None
