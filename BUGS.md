@@ -1498,9 +1498,17 @@
 
 ## llm-server
 
+- **LLM-SERVER-CANCEL-DURING-SPAWN-LEAVES-A-CHILD** (LOW, correctness) — found
+  2026-12-29, review of the flat package; read in the source, not reproduced.
+  `llm-server/src/llm_server/process.py` `run_process` cleans the process group
+  only after `create_subprocess_exec` returns. A cancel inside that call kills
+  the CLI alone, so a child it already forked keeps running. **Fix:** shield the
+  spawn until it returns the process, then use the existing cleanup. Test: cancel
+  during the spawn of a fake CLI that forks.
+
 - **LLM-SERVER-OVERFLOW-NUMBER-ACCEPTED** (LOW, correctness) — found
   2026-12-26, release audit. A number past the float range, such as
-  `temperature: 1e999`, parses to `inf` (`handlers/completions.py`; `from_json`
+  `temperature: 1e999`, parses to `inf` (`llm_server/app.py`; `from_json`
   with `allow_inf_nan=False` refuses only the literals), so the request answers
   200 and spends budget; the backend never sees the temperature. **Fix:** a
   finite-number constraint on the request's float fields. Test:

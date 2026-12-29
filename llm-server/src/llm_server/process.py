@@ -1,11 +1,17 @@
 import asyncio
 import os
 import signal
-from collections.abc import AsyncGenerator
 from collections.abc import Mapping
-from contextlib import asynccontextmanager
+from collections.abc import Sequence
 from contextlib import suppress
-from typing import IO
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True, slots=True)
+class ProcessResult:
+    returncode: int | None
+    stdout: bytes
+    stderr: bytes
 
 
 async def _stop(proc: asyncio.subprocess.Process) -> None:
@@ -20,27 +26,25 @@ async def _stop(proc: asyncio.subprocess.Process) -> None:
     await proc.wait()
 
 
-@asynccontextmanager
-async def spawn_process(
-    *cmd: str,
-    cwd: str | os.PathLike[str] | None = None,
-    env: Mapping[str, str] | None = None,
-    stdin: int | IO[bytes] | None = None,
-    stdout: int | IO[bytes] | None = None,
-    stderr: int | IO[bytes] | None = None,
-) -> AsyncGenerator[asyncio.subprocess.Process]:
+async def run_process(
+    cmd: Sequence[str],
+    *,
+    cwd: str | os.PathLike[str],
+    env: Mapping[str, str],
+    stdin: bytes,
+) -> ProcessResult:
     proc = await asyncio.create_subprocess_exec(
         *cmd,
         cwd=cwd,
         env=env,
-        stdin=stdin,
-        stdout=stdout,
-        stderr=stderr,
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
         start_new_session=True,
     )
     try:
-        yield proc
-        await proc.wait()
+        stdout, stderr = await proc.communicate(stdin)
+        return ProcessResult(proc.returncode, stdout, stderr)
     except BaseException:
         cleanup = asyncio.create_task(_stop(proc))
         while not cleanup.done():

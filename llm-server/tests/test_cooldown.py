@@ -2,8 +2,8 @@
 import pytest
 from conftest import messages
 from llm_server import limits
-from llm_server.backends.model_types import OverloadedError
-from llm_server.backends.model_types import ProviderError
+from llm_server.backend import OverloadedError
+from llm_server.backend import ProviderError
 from llm_server.limits import COOLDOWN_SECONDS
 from llm_server.limits import RateLimitError
 
@@ -94,59 +94,36 @@ async def test_retry_after_budget_refusal_checks_new_cooldown_before_charging(
     assert len(fake_claude.read_calls()) == 2
 
 
-@pytest.mark.parametrize('provider', ['claude', 'codex'])
-async def test_overload_does_not_start_credential_cooldown(make_chat, fake_cli, provider):
-    if provider == 'claude':
-        fake_cli.configure(response={'is_error': True, 'error': 'overloaded_error'})
-    else:
-        fake_cli.configure(events=[{'type': 'error', 'message': 'Selected model is overloaded'}])
-    client = make_chat(provider=provider)
-    with pytest.raises(OverloadedError):
-        await client.query(messages())
-    assert client.credential.until == 0
-
-
-@pytest.mark.parametrize('provider', ['claude', 'codex'])
-async def test_overload_with_http_status_is_still_overload(make_chat, fake_cli, provider):
-    if provider == 'claude':
-        fake_cli.configure(
-            response={'is_error': True, 'error': 'overloaded_error', 'api_error_status': 529}
-        )
-    else:
-        fake_cli.configure(
-            events=[{'type': 'error', 'message': 'HTTP 503: Selected model is overloaded'}]
-        )
-    client = make_chat(provider=provider)
-    with pytest.raises(OverloadedError):
-        await client.query(messages())
-    assert client.credential.until == 0
-
-
-@pytest.mark.parametrize('provider', ['claude', 'codex'])
-async def test_overload_with_429_status_does_not_start_credential_cooldown(
-    make_chat, fake_cli, provider
+@pytest.mark.parametrize(
+    ('provider', 'payload'),
+    [
+        ('claude', {'response': {'is_error': True, 'error': 'overloaded_error'}}),
+        (
+            'claude',
+            {'response': {'is_error': True, 'error': 'overloaded_error', 'api_error_status': 529}},
+        ),
+        (
+            'claude',
+            {'response': {'is_error': True, 'error': 'overloaded_error', 'api_error_status': 429}},
+        ),
+        ('claude', {'response': {'is_error': True, 'api_error_status': 529}}),
+        ('codex', {'events': [{'type': 'error', 'message': 'Selected model is overloaded'}]}),
+        (
+            'codex',
+            {'events': [{'type': 'error', 'message': 'HTTP 503: Selected model is overloaded'}]},
+        ),
+        (
+            'codex',
+            {'events': [{'type': 'error', 'message': 'HTTP 429: Selected model is overloaded'}]},
+        ),
+        ('codex', {'events': [{'type': 'error', 'message': 'Selected model is at capacity'}]}),
+    ],
+)
+async def test_overload_forms_raise_overloaded_without_cooldown(
+    make_chat, fake_cli, provider, payload
 ):
-    if provider == 'claude':
-        fake_cli.configure(
-            response={'is_error': True, 'error': 'overloaded_error', 'api_error_status': 429}
-        )
-    else:
-        fake_cli.configure(
-            events=[{'type': 'error', 'message': 'HTTP 429: Selected model is overloaded'}]
-        )
+    fake_cli.configure(**payload)
     client = make_chat(provider=provider)
     with pytest.raises(OverloadedError):
         await client.query(messages())
     assert client.credential.until == 0
-
-
-async def test_claude_status_529_alone_is_overload(make_chat, fake_claude):
-    fake_claude.configure(response={'is_error': True, 'api_error_status': 529})
-    with pytest.raises(OverloadedError):
-        await make_chat().query(messages())
-
-
-async def test_codex_model_at_capacity_is_overload(make_chat, fake_codex):
-    fake_codex.configure(events=[{'type': 'error', 'message': 'Selected model is at capacity'}])
-    with pytest.raises(OverloadedError):
-        await make_chat(provider='codex').query(messages())
