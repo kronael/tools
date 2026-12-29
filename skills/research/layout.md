@@ -159,7 +159,10 @@ A tag with no active or retired report directory, no page or record inside it an
 directory in any commit (`git log --all --oneline -1 -- <experiments
 dir>/<tag>` prints nothing) is a development run's output, which `ship`
 § Work record keeps out of the spool: ALWAYS delete it once no write touched
-it for 3 days (`find <spool>/<tag> -mtime -3 -print -quit` prints nothing).
+it for 3 days (`find <spool>/<tag> -mtime -3 -print -quit` prints nothing)
+and every file in it is output a command in the repo writes again. NEVER
+delete a tag holding a file no command makes — a download, a hand-placed
+input, an export: it fails this check and stays.
 Every other tag that fails a check stays. This rule is the owner's
 standing delete order for WISDOM § Shell: `find <spool>/<tag> -depth
 -delete`, one named dir at a time. ALWAYS sweep every tag in the spool, not
