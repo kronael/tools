@@ -40,7 +40,7 @@ Inside a Claude Code session, a headless run (`codex exec`, `agy -p`, `claude -p
 of its session while it runs, through [`kvs lock`](../kvs/). The model that runs picks the group:
 haiku, luna, spark, and sonnet or helium at effort low have 4 slots, sonnet, terra and helium 4, every other model 2. When every
 slot of the group is held, the worker does not start and the exit code is 75. An interactive run
-and a run outside Claude Code take no slot. `kvs` must be on `PATH`.
+and a run outside Claude Code take no slot. Without `kvs` on `PATH` the run takes no slot and says so.
 
 ## Installation
 

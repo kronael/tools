@@ -74,6 +74,12 @@ eq "agy --prompt is headless" "$(slot neon --prompt hi)" "kvs -g lock worker-s1-
 eq "an interactive run takes no slot" "$(slot opus)" "claude $PWD --model claude-opus-5-6 --effort high"
 eq "a -p after -- takes no slot" "$(slot opus -- -p)" "claude $PWD --model claude-opus-5-6 --effort high -- -p"
 eq "a slot keeps the command" "$(CLAUDE_CODE_SESSION_ID=s1 "$bin/gpt" exec "a b" | sed 's/.* -n -- //')" "codex -m gpt-6.3-astra -c model_reasoning_effort=high exec a b"
+mkdir "$tmp/stub_nokvs"
+cp "$tmp/stub/claude" "$tmp/stub_nokvs/claude"
+nokvs_path="$tmp/stub_nokvs:$(printf '%s' "$PATH" | tr ':' '\n' | while read -r d; do [[ -x "$d/kvs" ]] || printf '%s:' "$d"; done | sed 's/:$//')"
+out=$(PATH=$nokvs_path CLAUDE_CODE_SESSION_ID=s1 "$bin/opus" -p hi 2>"$tmp/nokvs.err" || true)
+eq "without kvs the worker still runs" "$out" "claude $PWD --model claude-opus-5-6 --effort high -p hi"
+eq "without kvs it prints one warning" "$(cat "$tmp/nokvs.err")" "dispatch: kvs is not on PATH, so no worker limit holds"
 printf '#!/bin/sh\n' > "$tmp/foreign"
 mkdir "$tmp/held"
 install -m 755 "$tmp/foreign" "$tmp/held/dispatch"
