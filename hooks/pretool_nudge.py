@@ -211,11 +211,9 @@ def unsafe_command_reason(command: str, harness: str | None = None) -> str | Non
         base = os.path.basename(token)
         if base == 'dispatch':
             base = next(words, '')
-        if base not in {'codex', 'gpt', 'mini', 'spark'}:
+        if base != 'codex':
             continue
         args = list(words)
-        if args and os.path.isdir(args[0]):
-            args = args[1:]
         options = args[: args.index('--')] if '--' in args else args
         if any(arg in {'-h', '--help', '-V', '--version'} for arg in options):
             continue
@@ -451,42 +449,19 @@ def settings_decision(command: str) -> tuple[str, str] | None:
     return None
 
 
-HEADLESS = {
-    'codex': {'exec', 'e', 'review'},
-    'agy': {'-p', '--print', '--prompt'},
-    'claude': {'-p', '--print'},
-}
-SHELLS = {'sh', 'bash', 'zsh'}
+HEADLESS = {'codex': {'exec'}, 'agy': {'-p', '--print'}, 'claude': {'-p', '--print'}}
 
 
 def direct_worker(command: str) -> str | None:
     """Pure: the program of a headless codex, agy or claude run that a command starts itself."""
     for segment in command_segments(command):
-        lexer = shlex.shlex(segment_variants(segment)[-1], posix=True, punctuation_chars='<>')
-        lexer.whitespace_split = True
-        lexer.commenters = ''
+        variant = segment_variants(segment.removeprefix('setsid '))[-1]
         try:
-            words = list(lexer)
+            words = shlex.split(variant)
         except ValueError:
             continue
-        names = [os.path.basename(word) for word in words]
-        start = 0
-        if names and (
-            names[0] in {'env', 'setsid', 'exec', 'sudo'}
-            or words[0].startswith(('<', '>'))
-            or words[0].isdigit()
-        ):
-            programs = {*HEADLESS, *SHELLS, 'dispatch'}
-            start = next((i for i, name in enumerate(names) if name in programs), 0)
-        name = names[start] if names else ''
-        args = words[start + 1 :]
-        options = set(args[: args.index('--')] if '--' in args else args)
-        if name in SHELLS:
-            for option, script in zip(args, args[1:]):
-                worker = direct_worker(script) if re.fullmatch(r'-\w*c', option) else None
-                if worker:
-                    return worker
-        if HEADLESS.get(name, set()) & options and not {'-h', '--help'} & options:
+        name = os.path.basename(words[0]) if words else ''
+        if HEADLESS.get(name, set()) & set(words[1:]) and '--help' not in words:
             return name
     return None
 
