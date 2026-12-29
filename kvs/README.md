@@ -54,9 +54,9 @@ kvs lock NAME [-c N] [-n] -- CMD ARGS...   run CMD while holding one of N slots 
   `-c N` gives the lock up to N holders (default 1); callers that name different N share the
   lower slots. It exits with CMD's exit code. Without `-n` it waits for a free slot; with `-n`
   a lock whose slots are all held exits 75. `flock(1)` does the same for one path you name;
-  `kvs lock` names the lock, counts its holders and scopes it to the project. If the `kvs`
-  process alone is killed, its slot is free while CMD still runs. The slot files stay; they
-  are empty.
+  `kvs lock` names the lock, counts its holders and scopes it to the project. A SIGTERM to `kvs`
+  goes on to CMD and the slot stays held until CMD ends; after a SIGKILL of `kvs` alone the slot
+  is free while CMD still runs. The slot files stay; they are empty.
 
 Options: `-p DIR` (project directory), `-s ID` (session), `-g` (global scope), `-h` (help).
 
