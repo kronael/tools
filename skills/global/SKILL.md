@@ -119,24 +119,18 @@ PR body with the robot. These win.
 - ALWAYS keep one piece of work in ONE PR: fixes and follow-ups go to the open PR's own head
   by SHA, and a second PR needs a case of `software/code.md` § One PR per piece of work. Its
   § Review sign-off binds shared-library and runtime changes; no permission prompt replaces it.
-- The permission prompt is the approval gate for a push to `master` or
-  `main`, an approving review, a review submit, a PR merge and `gh release create`: settings
-  `ask` rules and the `pretool_nudge.py` hook raise it in every mode. A push to
-  a dated head or another branch runs without a prompt. One yes holds for that
-  session and repository: 1 day for PR work, 10 minutes for a push or merge into
-  `master` or `main`. It answers the prompt, NEVER the owner's words for a merge.
-  ALWAYS run such a command alone, at most a `cd` before it. ALWAYS run an authorized
-  one through the native tool and report its actual decision. NEVER add a chat
-  gate, bypass a refusal or change permission settings to proceed. NEVER claim
-  an agent-written review is human-authored. Hook limits:
-  `~/.claude/hooks/ARCHITECTURE.md` § pretool_nudge.py.
-- ALWAYS have the owner's own words before a PR merges into `<default head>`: they say merge and
-  name the PR by number or another clear identifier ("merge 684"). NEVER take a yes or a go-ahead
-  for them, not even in reply to a list — ALWAYS ask by number.
-- ALWAYS squash-merge a PR into the default head: `gh api -X PUT
-  repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=squash -f sha=<head sha>`
-  (`gh pr merge` needs `read:org`). A stack member lands per `software` →
-  `refactor-stack.md` § Landing on GitHub. Other bases are out of scope.
+- The permission prompt gates a push to `master` or `main`, a PR merge, a review submit or approval and
+  `gh release create` in every mode; a push to another head runs without one. One yes holds in that
+  session and repository, 1 day for PR work and 10 minutes for `master` or `main`, for a call that stands
+  alone with literal values: `cd <dir> && rip -g <sha>:refs/heads/<head> 2>&1 | tail -3`. ALWAYS run an
+  authorized one through the native tool and report its actual decision. NEVER add a chat gate, bypass a
+  refusal, change permission settings to proceed or claim an agent-written review is human-authored.
+  Hook limits: `~/.claude/hooks/ARCHITECTURE.md` § pretool_nudge.py.
+- ALWAYS have the owner's own words before a PR merges into `<default head>`: "merge" and the PR's number
+  or another clear identifier. NEVER take a held yes, a go-ahead or a yes to a list — ALWAYS ask by number.
+- ALWAYS squash-merge a PR into the default head, `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge
+  -f merge_method=squash -f sha=<head sha>` (`gh pr merge` needs `read:org`). A stack member lands per
+  `software` → `refactor-stack.md` § Landing on GitHub. Other bases are out of scope.
 - ALWAYS show the exact payload inside any request you write for approval of a
   git or GitHub operation (an `AskUserQuestion` dialog, a chat message): the
   full text and title to post, the target (repo, PR or issue, head, base), the
