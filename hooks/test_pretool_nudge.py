@@ -518,6 +518,9 @@ def test_process_lints_a_review_submit_body_before_asking(review_tree) -> None:
         'dispatch mini exec resume --last',
         'dispatch spark exec resume --last',
         'dispatch codex /tmp exec resume --last',
+        'gpt exec resume --last',
+        'mini exec resume --last',
+        'spark exec resume --last',
     ],
 )
 def test_process_blocks_recursive_codex_inside_codex(command: str, monkeypatch) -> None:
@@ -554,6 +557,7 @@ def test_process_blocks_recursive_codex_inside_codex(command: str, monkeypatch) 
         "printf '%s\\n' ';' 'codex' 'exec' 'resume' '--last'",
         "cat <<'EOF'\ncodex exec resume --last\nEOF",
         'dispatch opus -p resume',
+        'opus exec resume',
     ],
 )
 def test_process_allows_isolated_codex_and_status(command: str) -> None:

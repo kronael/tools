@@ -210,16 +210,12 @@ def unsafe_command_reason(command: str, harness: str | None = None) -> str | Non
             continue
         base = os.path.basename(token)
         if base == 'dispatch':
-            model = next(words, None)
-            if not model or model not in {'codex', 'gpt', 'mini', 'spark'}:
-                continue
-            args = list(words)
-            if args and os.path.isdir(args[0]):
-                args = args[1:]
-        elif base == 'codex':
-            args = list(words)
-        else:
+            base = next(words, '')
+        if base not in {'codex', 'gpt', 'mini', 'spark'}:
             continue
+        args = list(words)
+        if args and os.path.isdir(args[0]):
+            args = args[1:]
         options = args[: args.index('--')] if '--' in args else args
         if any(arg in {'-h', '--help', '-V', '--version'} for arg in options):
             continue
