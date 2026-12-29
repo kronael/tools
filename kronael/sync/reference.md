@@ -935,11 +935,13 @@ one toolchain is missing — report that tool skipped and continue.
 | Tool | Command | Notes |
 |------|---------|-------|
 | `rig` | `cd rig && make install` | git helpers: rig + rip/rif/rco/rir/rim; `rip -g` and `rif -g` push and fetch over HTTPS with the `gh` token |
+| `dispatch` | `cd dispatch && make install` | model launchers: one symlink per model (`opus`, `gpt`, `neon`, ...) that cds into a directory argument and runs the model; qemubox reads its aliases from `dispatch models` |
 | `udfix` | `cd udfix && make install` | needs a Go toolchain |
-| `kvs` | `cd kvs && make install` | key-value store on one SQLite file for scripts (`kvs/README.md`); needs a Go toolchain |
+| `kvs` | `cd kvs && make install` | key-value store on one SQLite file for scripts (`kvs/README.md`), and the memory of the `stop.py` hook: skipped, every Stop repeats its nudge (`hooks/flows.md` § stop.py); needs a Go toolchain |
 | `speclint` | `cd speclint && make install` | the `specs` skill's linter; uv manages Python 3.13+ |
 | `ship` | `cd ship && make install` | the `ship` skill's CLI executor; uv manages Python 3.14+ |
 | `diskclean` | `cd diskclean && make install` | frees disk space in two levels (`-1`, `-2`), removes as it finds, no dry run; bash only |
+| `seccheck` | `cd seccheck && make install` | pinned gitleaks, zizmor and osv-scanner on the current git repo; Linux x86-64; downloads them on the first run |
 | shell block | the block below, in `~/.bashrc` | `cd <project>` from `~/app`, `~/wk`, `~/sandbox`; `PI_OFFLINE=1` and `AGY_CLI_DISABLE_AUTO_UPDATE=true`; always |
 | `qemubox` | `cd qemubox && make install` | builds and exports a VM image — needs Docker and the host dependencies in `qemubox/README.md`; refresh every sync |
 
