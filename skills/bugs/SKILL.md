@@ -75,7 +75,7 @@ status is a claim. A deferred entry stays.
 
 ## Board
 
-One page of the open entries, readable on a phone:
+One page of the entries and their states, readable on a phone:
 
 ```bash
 page=$(mktemp --suffix=.html)
@@ -83,7 +83,7 @@ python3 "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/skills/bugs/board.py \
   --title '<project> — open bugs' BUGS.md > "$page" && echo "$page"
 ```
 
-It takes several files, and it renders `## <ID> — <title> (<date>, <status>)`
+ALWAYS pass every `BUGS.md` that belongs to the queue. It renders `## <ID> — <title> (<date>, <status>)`
 entries as well as bullets, and leaves out rulings and accepted debt. ALWAYS read the page first: take a name, a token or a
 private path out of the entry, then rebuild; NEVER edit the page.
 

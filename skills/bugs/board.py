@@ -20,7 +20,7 @@ from datetime import datetime
 from datetime import timezone
 from pathlib import Path
 
-BULLET = re.compile(r'- \*\*(?P<id>[^*\s]+)\*\* \((?P<tag>[^)]*)\) — (?P<text>.*)', re.DOTALL)
+BULLET = re.compile(r'- \*\*(?P<id>[^*\s]+)\*\* \((?P<tag>[^)]*)\) — (?P<text>.*)')
 HEADING = re.compile(
     r'## (?:(?P<id>[\w./-]*\d[\w./-]*|[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+) — (?P<text>.*?)'
     r'(?: \((?P<tag>[^()]*)\))?|(?P<plain>\w.*) \((?P<dated>\d{4}-\d\d-\d\d[^()]*)\))'
