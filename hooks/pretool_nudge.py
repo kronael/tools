@@ -15,7 +15,6 @@ import shlex
 import shutil
 import subprocess
 import sys
-from itertools import pairwise
 
 from gh_text_lint import HEREDOC
 from gh_text_lint import MARKED
@@ -471,7 +470,7 @@ def direct_worker(command: str) -> str | None:
         args = words[start + 1 :]
         options = set(args[: args.index('--')] if '--' in args else args)
         if name in SHELLS:
-            for option, script in pairwise(args):
+            for option, script in zip(args, args[1:]):
                 worker = direct_worker(script) if re.fullmatch(r'-\w*c', option) else None
                 if worker:
                     return worker
