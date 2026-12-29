@@ -295,6 +295,7 @@ NO_GRANT_CASES = [
     'rip',
     'rip x',
     'rip master',
+    f'rip {SHA}:refs/heads/x',
     'rip -g -u',
     'rip -g -f a:refs/heads/x',
     'rip -g -n a:refs/heads/x',
@@ -479,6 +480,28 @@ def test_a_call_nobody_asked_about_grants_nothing(tmp_path) -> None:
     assert finish(PUSH_A, tmp_path) is None
     assert ask(PUSH_B, tmp_path) is None
     assert ask(PUSH_A, tmp_path) is None
+
+
+def test_a_different_asked_call_grants_nothing(tmp_path) -> None:
+    assert ask(PUSH_A, tmp_path) is None
+    assert finish(PUSH_B, tmp_path) is None
+    assert ask(PUSH_B, tmp_path) is None
+
+
+def test_is_origin_requires_a_separator_before_the_repo_slug(monkeypatch) -> None:
+    monkeypatch.setattr(pn, 'run_process', lambda _args, _cwd: 'https://github.com/other-o/r.git')
+    assert not pn.is_origin('o/r', '/repo')
+    assert pn.call_grant('gh pr create -R r --head x --title t --body-file b.md', '/repo') is None
+
+
+def test_read_call_ignores_non_bash_tools(tmp_path) -> None:
+    payload = {**grant_payload('PermissionRequest', PUSH_A, tmp_path), 'tool_name': 'Monitor'}
+    assert pn.read_call(payload) is None
+    assert pn.answer_request(payload) is None
+
+
+def test_run_process_returns_none_on_nonzero_exit(tmp_path) -> None:
+    assert pn.run_process(['sh', '-c', 'echo out; exit 1'], str(tmp_path)) is None
 
 
 def test_one_yes_is_used_once(tmp_path) -> None:
