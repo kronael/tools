@@ -130,7 +130,7 @@ PR body with the robot. These win.
   or another clear identifier. NEVER take a held yes, a go-ahead or a yes to a list — ALWAYS ask by number.
 - ALWAYS squash-merge a PR into the default head, `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge
   -f merge_method=squash -f sha=<head sha>` (`gh pr merge` needs `read:org`). A stack member lands per
-  `software` → `refactor-stack.md` § Landing on GitHub. Other bases are out of scope.
+  `software` → `refactor-stack.md` § Landing on GitHub. A merge into another PR's head is work on that PR: ALWAYS have the owner's leave to work on it.
 - ALWAYS show the exact payload inside any request you write for approval of a
   git or GitHub operation (an `AskUserQuestion` dialog, a chat message): the
   full text and title to post, the target (repo, PR or issue, head, base), the
