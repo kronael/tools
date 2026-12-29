@@ -34,6 +34,8 @@ when it is done.
 - An ask for lens audits alone runs steps 1, 3 and 3.2, the lens workers and
   step 7, and reports the settled findings. NEVER add the whole-change audit
   or a fix to it — ALWAYS record what it confirms (WISDOM § Bug triage).
+- Where a hunt needs a separate checkout, a worker may create and remove its
+  own throwaway detached worktree. It NEVER touches the tree under review.
 
 ## Rounds
 
