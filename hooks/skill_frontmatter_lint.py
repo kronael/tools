@@ -421,10 +421,16 @@ def check_reachable(path: Path) -> list[Finding]:
 def check_pointers(path: Path) -> list[Finding]:
     """A renamed skill or file leaves its pointers behind, and the reader finds
     nothing there. The skill stands beside this one or, for a skill outside the
-    bundle such as `kronael/sync`, in the bundle's `skills/` above it.
+    bundle such as `kronael/sync`, in the bundle's `skills/` above it. The
+    search ends at the repository root: a worktree can sit inside another
+    checkout.
     """
     above = list(path.absolute().parents)[1:]
-    homes = [above[0], *(ancestor / 'skills' for ancestor in above)]
+    homes = [above[0]]
+    for ancestor in above:
+        homes.append(ancestor / 'skills')
+        if (ancestor / '.git').exists():
+            break
     findings: list[Finding] = []
     for doc in sorted([path, *(path.parent / rel for rel in sibling_docs(path.parent))]):
         for name, target in POINTER.findall(doc.read_text()):
