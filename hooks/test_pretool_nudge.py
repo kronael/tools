@@ -328,6 +328,12 @@ WORKER_CASES = [
     ("bash -c 'dispatch codex exec b'", None),
     ("env MODE=worker opus -p 'b'", None),
     ('bash test.sh "codex exec"', None),
+    ('codex exec resume --help | head', None),
+    ('claude mcp add docs -- npx -p docs-mcp serve', None),
+    ('codex mcp add db -- docker exec -i db mcp', None),
+    ("codex exec -m x -- '--help'", 'codex'),
+    ('codex review --base master', 'codex'),
+    ("agy --prompt 'b'", 'agy'),
 ]
 
 

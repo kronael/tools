@@ -66,6 +66,8 @@ eq "a headless opus takes a judgment slot" "$(slot opus -p hi)" "kvs -g lock wor
 eq "a headless helium takes an implementation slot" "$(slot helium -p hi)" "kvs -g lock worker-s1-implementation -c 4"
 eq "codex exec takes the slot of its -m model" "$(slot codex exec -m gpt-6-luna hi)" "kvs -g lock worker-s1-lightweight -c 4"
 eq "the slot follows --model=, not the name" "$(slot haiku --print --model=claude-fable-5-2 hi)" "kvs -g lock worker-s1-judgment -c 2"
+eq "codex review is headless" "$(slot codex review --base x)" "kvs -g lock worker-s1-judgment -c 2"
+eq "agy --prompt is headless" "$(slot neon --prompt hi)" "kvs -g lock worker-s1-judgment -c 2"
 eq "an interactive run takes no slot" "$(slot opus)" "claude $PWD --model claude-opus-5-6 --effort high"
 eq "a -p after -- takes no slot" "$(slot opus -- -p)" "claude $PWD --model claude-opus-5-6 --effort high -- -p"
 eq "a slot keeps the command" "$(CLAUDE_CODE_SESSION_ID=s1 "$bin/gpt" exec "a b" | sed 's/.* -n -- //')" "codex -m gpt-6.3-astra -c model_reasoning_effort=high exec a b"

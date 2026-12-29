@@ -447,7 +447,11 @@ def settings_decision(command: str) -> tuple[str, str] | None:
     return None
 
 
-HEADLESS = {'codex': {'exec', 'e'}, 'agy': {'-p', '--print'}, 'claude': {'-p', '--print'}}
+HEADLESS = {
+    'codex': {'exec', 'e', 'review'},
+    'agy': {'-p', '--print', '--prompt'},
+    'claude': {'-p', '--print'},
+}
 SHELLS = {'sh', 'bash', 'zsh'}
 
 
@@ -465,12 +469,13 @@ def direct_worker(command: str) -> str | None:
             start = next((i for i, name in enumerate(names) if name in programs), 0)
         name = names[start] if names else ''
         args = words[start + 1 :]
+        options = set(args[: args.index('--')] if '--' in args else args)
         if name in SHELLS:
             for option, script in pairwise(args):
                 worker = direct_worker(script) if re.fullmatch(r'-\w*c', option) else None
                 if worker:
                     return worker
-        if HEADLESS.get(name, set()) & set(args):
+        if HEADLESS.get(name, set()) & options and not {'-h', '--help'} & options:
             return name
     return None
 

@@ -101,7 +101,8 @@ run_model() {
             *' --') break ;;
             *' --model'|'codex -m') options=(); model=${1:-} ;;
             *' --model='*|'codex -m'*) options=(); model=$arg ;;
-            'codex exec'|'codex e'|'claude -p'|'claude --print'|'agy -p'|'agy --print') headless=1 ;;
+            'codex exec'|'codex e'|'codex review'|'claude -p'|'claude --print') headless=1 ;;
+            'agy -p'|'agy --print'|'agy --prompt') headless=1 ;;
         esac
     done
     command+=("${options[@]}" "${args[@]}" "$@")
