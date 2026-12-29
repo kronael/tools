@@ -226,6 +226,13 @@ def test_interface_words_route_to_ui() -> None:
     assert explicit_route('do an adversarial UX walkthrough') == '/eval'
     assert explicit_route('audit the ux of the dashboard') == '/eval'
     assert explicit_route('ask codex for a ui review') == '/codex'
+    assert explicit_route('review the ui PR') == '/review'
+    assert explicit_route('code review of the ui') == '/review'
+    assert explicit_route('ui code review') == '/review'
+    assert explicit_route('ui eval') == '/eval'
+    assert explicit_route('ui usability') == '/eval'
+    assert explicit_route('ui pentest') == '/eval'
+    assert explicit_route('evaluation of the ui') == '/eval'
 
 
 def test_grill_routes_to_grill_me() -> None:

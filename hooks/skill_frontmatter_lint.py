@@ -428,10 +428,11 @@ def check_index(path: Path, body: str) -> list[Finding]:
         skill.parent.name
         for skill in visible_files(root, 'SKILL.md')
         if skill.parent.parent == root
-    }
+    } - UNINDEXED
     wrong = {
-        'names no skill': names.keys() - skills,
-        'is not in the index': skills - names.keys() - UNINDEXED,
+        'names no skill': names.keys() - skills - UNINDEXED,
+        'is not a skill to pick': names.keys() & UNINDEXED,
+        'is not in the index': skills - names.keys(),
         'is in the index twice': {name for name, count in names.items() if count > 1},
     }
     return [

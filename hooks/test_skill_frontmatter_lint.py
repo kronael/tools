@@ -483,3 +483,15 @@ def test_solve_index_counts_only_its_own_section(tmp_path: Path) -> None:
     )
     messages = index_problems(tmp_path, moved)
     assert ['`fake2` names no' in messages[0], '`commit` is not in' in messages[1]] == [True, True]
+
+
+def test_solve_index_rejects_unindexed_skills(tmp_path: Path) -> None:
+    messages = index_problems(tmp_path, INDEX.replace('`commit`', '`commit`, `solve`, `global`'))
+    assert len(messages) == 2
+    assert any('`global`' in m for m in messages)
+    assert any('`solve`' in m for m in messages)
+
+
+def test_solve_index_ignores_skills_in_hidden_directories(tmp_path: Path) -> None:
+    make(tmp_path, VALID.replace('demo', '.hidden'), '.hidden')
+    assert index_problems(tmp_path, INDEX) == []
