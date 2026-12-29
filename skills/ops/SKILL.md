@@ -67,6 +67,7 @@ ALWAYS apply `../software/code.md` § System changes to runtime/deployment edits
 
 ## CI/CD
 
+- A project calls the one CI workflow of the tools repository: `../software/ci.md` § The workflow file
 - `make` for build/lint/test/clean: `../software/code.md` § House conventions; the build/temp-dir rule: WISDOM § Environment — explicit targets: `make prepare`, `make image`, `make test`
 - ALWAYS debug builds locally (faster, better errors); NEVER run release builds locally, NEVER mix debug/release artifacts
 
@@ -77,7 +78,7 @@ Deep patterns live in `../software/`; read the one file you need:
 | Need | File |
 |---|---|
 | Python+uv two-layer Dockerfile, m4 monorepo Dockerfiles | `../software/docker.md` |
-| Makefile pattern for Python+uv (prepare/test/right/image) | `../software/ci.md` |
+| Makefile pattern for Python+uv (prepare/build/right/test/integration/image), the one GitHub Actions workflow and how a project calls it | `../software/ci.md` |
 | Ansible docker-service role, per-deployable subdir layout | `../software/deploy.md` |
 | Logging format, monitoring, SLO/burn-rate alerts, error handling | `../software/observe.md` |
 | Distributing Python tools: PEP 723 single-file, uvx, packages | `../software/uvx-tools.md` |
