@@ -213,6 +213,7 @@ func lockCommand(dir string, scope Scope, opts options, args []string, stderr io
 	path := filepath.Join(dir, "locks", project, name)
 	code, err := runLocked(path, opts.count, opts.wait, args[1:])
 	if errors.Is(err, errHeld) {
+		fmt.Fprintf(stderr, "kvs: every slot of the lock %s is held\n", name)
 		return exitHeld
 	}
 	if err != nil {
