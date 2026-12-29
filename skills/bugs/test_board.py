@@ -74,7 +74,9 @@ def test_page_shows_each_open_entry_with_its_state():
         ('GW-LATE', 'open'),
         ('GW-VANISH', 'open'),
     ]
-    assert out.count('<h2>') == 2  # Gateway, then the headings that are entries
+    assert out.count('<h2>') == 1
+    assert '<h2></h2>' not in out
+    assert '<hr>' in out
     assert '</span>One package or two <span class=id>GW-SPLIT' in out
     assert 'LOW, design, 2026-09-02, owner decision, No test — design<' in out
     assert '<p>Measured</p><p><b>Severity:</b> low.</p>' in out
@@ -93,3 +95,28 @@ def test_page_escapes_text_and_leaves_code_alone():
 
 def test_a_queue_with_no_entry_has_no_page():
     assert board.page('acme', ['# empty\n']) is None
+
+
+def test_long_title_cuts_before_an_open_code_or_bold_mark():
+    prefix = 'word ' * 30
+    code_queue = f'- **T-1** (LOW, docs) — {prefix}`code span crossing the title limit` tail.\n'
+    bold_queue = f'- **T-2** (LOW, docs) — {prefix}**bold span crossing the title limit** tail.\n'
+    for queue, mark, tag in (
+        (code_queue, '`', '<code>code span crossing the title limit</code>'),
+        (bold_queue, '**', '<b>bold span crossing the title limit</b>'),
+    ):
+        out = board.page('acme', [queue])
+        summary = re.search(r'<summary>(.*?)</summary>', out)[1]
+        assert mark not in summary
+        assert '… <span class=id>' in summary
+        assert tag in out
+
+
+def test_single_standing_sentence_stays_as_the_title():
+    queue = (
+        '- **T-DEF** (LOW, design) — Deferred until the protocol ships.\n'
+        '- **T-DEC** (LOW, design) — Owner decision on the split.\n'
+    )
+    out = board.page('acme', [queue])
+    assert '<span class="tag open">open</span>Deferred until the protocol ships ' in out
+    assert '<span class="tag decision">decision</span>Owner decision on the split ' in out
