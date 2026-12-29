@@ -515,7 +515,8 @@ def test_process_lints_a_review_submit_body_before_asking(review_tree) -> None:
         'dispatch codex /tmp exec resume --last',
     ],
 )
-def test_process_blocks_recursive_codex_inside_codex(command: str) -> None:
+def test_process_blocks_recursive_codex_inside_codex(command: str, monkeypatch) -> None:
+    monkeypatch.setattr(pn, 'direct_worker', lambda _: None)
     payload = {'tool_name': 'exec_command', 'tool_input': {'cmd': command}}
     result = process(normalize(payload, 'PreToolUse'))
     assert result is not None
