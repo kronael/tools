@@ -765,3 +765,77 @@ async def test_overload_returns_503_and_keeps_models_ready(client, fake_claude):
 async def test_n_null_or_one_means_one_choice(client, fake_claude, n):  # noqa: ARG001 -- fixture starts fake executable
     response = await client.post('/v1/chat/completions', json=body(n=n))
     assert response.status == 200
+
+
+@pytest.mark.parametrize(
+    ('model', 'payload', 'unready', 'other'),
+    [
+        (
+            'claude/sonnet',
+            {'response': {'is_error': True, 'api_error_status': 401}},
+            ['claude/sonnet', 'claude/haiku'],
+            'codex/gpt-test',
+        ),
+        (
+            'claude/sonnet',
+            {'response': {'is_error': True, 'api_error_status': 403}},
+            ['claude/sonnet', 'claude/haiku'],
+            'codex/gpt-test',
+        ),
+        (
+            'codex/gpt-test',
+            {'events': [{'type': 'error', 'message': 'unexpected status 401 Unauthorized'}]},
+            ['codex/gpt-test'],
+            'claude/sonnet',
+        ),
+        (
+            'codex/gpt-test',
+            {'events': [{'type': 'error', 'message': 'unexpected status 403 Forbidden'}]},
+            ['codex/gpt-test'],
+            'claude/sonnet',
+        ),
+        (
+            'codex/gpt-test',
+            {'events': [{'type': 'error', 'message': 'Not logged in'}]},
+            ['codex/gpt-test'],
+            'claude/sonnet',
+        ),
+    ],
+)
+async def test_login_failure_returns_503_marks_provider_unready_logs_and_recovers(
+    client, fake_claude, fake_codex, caplog, model, payload, unready, other
+):
+    caplog.set_level(logging.INFO, logger='llm_server.limits')
+    fake = fake_claude if model.startswith('claude/') else fake_codex
+    fake.configure(**payload)
+    response = await client.post('/v1/chat/completions', json=body(model))
+    assert response.status == 503
+    assert await response.json() == {
+        'error': {
+            'message': 'Model unavailable',
+            'type': 'server_error',
+            'code': 'unavailable',
+            'param': None,
+        }
+    }
+    errors = [
+        record
+        for record in caplog.records
+        if record.name == 'llm_server.limits' and record.levelno == logging.ERROR
+    ]
+    assert len(errors) == 1
+    assert model in errors[0].getMessage()
+    assert 'authentication failed' in errors[0].getMessage()
+    assert 'synthetic-oauth' not in errors[0].getMessage()
+    ready_resp = await client.get('/ready')
+    assert ready_resp.status == 503
+    assert await ready_resp.json() == {'unready': unready}
+    assert (await client.post('/v1/chat/completions', json=body(other))).status == 200
+    assert (await client.post('/v1/chat/completions', json=body(model))).status == 503
+    assert len(fake.read_calls()) == 2
+    assert client.server.app[CLIENTS_KEY][model].credential.until == 0
+    fake.configure()
+    assert (await client.post('/v1/chat/completions', json=body(model))).status == 200
+    ready_resp = await client.get('/ready')
+    assert ready_resp.status == 200
+    assert await ready_resp.json() == {'unready': []}

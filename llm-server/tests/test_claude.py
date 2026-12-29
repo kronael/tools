@@ -8,6 +8,7 @@ from time import monotonic
 
 import pytest
 from conftest import is_running
+from llm_server.backend import AuthError
 from llm_server.backend import ChatMessage
 from llm_server.backend import Image
 from llm_server.backend import ProviderError
@@ -165,17 +166,15 @@ async def test_text_request_rejects_a_second_turn(fake_claude):
     ('response', 'error'),
     [
         ({'is_error': True}, ProviderError),
-        *[
-            ({'api_error_status': status}, RequestError)
-            for status in (400, 401, 402, 403, 404, 422)
-        ],
+        *[({'api_error_status': status}, RequestError) for status in (400, 402, 404, 422)],
+        *[({'api_error_status': status}, AuthError) for status in (401, 403)],
         *[({'api_error_status': status}, ProviderError) for status in (408, 429, 500, 529)],
         ({'code': 'usage_limit_reached'}, ProviderError),
         ({'error': 'rate_limit_error'}, ProviderError),
         ({'stop_reason': 'refusal'}, RefusalError),
         ({'subtype': 'error_refusal'}, RefusalError),
         ({'stop_reason': 'refusal', 'api_error_status': 529}, ProviderError),
-        ({'stop_reason': 'refusal', 'api_error_status': 401}, RequestError),
+        ({'stop_reason': 'refusal', 'api_error_status': 401}, AuthError),
         ({'api_error_status': 401, 'code': 'usage_limit'}, ProviderError),
         ({'subtype': 'error_max_turns'}, ProviderError),
         ({'subtype': 'error_max_structured_output_retries'}, ProviderError),
@@ -256,7 +255,7 @@ async def test_malformed_results_exclude_payloads_from_errors(fake_claude, stdou
     ('response', 'error'),
     [
         ({}, ProviderError),
-        ({'api_error_status': 401}, RequestError),
+        ({'api_error_status': 401}, AuthError),
         ({'api_error_status': 529}, ProviderError),
     ],
 )

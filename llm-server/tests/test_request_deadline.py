@@ -9,8 +9,8 @@ import pytest
 from conftest import REAL_SLEEP
 from conftest import messages
 from llm_server import limits
+from llm_server.backend import AuthError
 from llm_server.backend import RefusalError
-from llm_server.backend import RequestError
 from llm_server.limits import RateLimitError
 
 
@@ -68,7 +68,7 @@ async def test_cli_cancellation_makes_no_retry_or_budget_refund_and_reaps_child(
     ('response', 'error'),
     [
         ({'is_error': True, 'api_error_status': 429}, RateLimitError),
-        ({'is_error': True, 'api_error_status': 401}, RequestError),
+        ({'is_error': True, 'api_error_status': 401}, AuthError),
         ({'stop_reason': 'refusal'}, RefusalError),
     ],
     ids=['rate-limit', 'authentication', 'refusal'],

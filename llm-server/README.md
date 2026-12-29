@@ -124,8 +124,8 @@ check it.
 
 The response contains the answer in `choices[0].message.content`.
 `GET /v1/models` lists configured models. `GET /ready` returns 200 when configured
-providers are not in cooldown, or 503 with an `unready` list. Readiness does not
-test credentials or provider connectivity.
+providers have no cooldown and no failed login, or 503 with an `unready` list.
+A failed login shows only after a request meets it: `/ready` calls no provider.
 
 The endpoint accepts system, developer, user, assistant, tool and function
 messages that carry text or image content. It does not implement tool calling:
@@ -160,11 +160,15 @@ Use `{"type":"json_object"}` to require a JSON object without a custom schema.
 - A spent model bucket returns HTTP 429 with `Retry-After`. A provider usage or
   rate limit triggers a 60-second cooldown shared by that provider's configured
   models.
-- HTTP 400 reports invalid requests, unsupported CLI options, authentication
-  errors or refusals. HTTP 502 reports provider or result failures. HTTP 503
-  reports an unavailable executable, service or overloaded provider; overload
-  starts no cooldown. HTTP 504 reports a timeout. A Claude text answer cut at
+- HTTP 400 reports invalid requests, unsupported CLI options or refusals. HTTP
+  502 reports provider or result failures. HTTP 503 reports an unavailable
+  executable, a failed provider login or an overloaded provider; none of them
+  starts a cooldown. HTTP 504 reports a timeout. A Claude text answer cut at
   `max_tokens` returns with `finish_reason` `length`.
+- After a failed login the provider's models stay in the `unready` list until a
+  request succeeds. Requests still reach the provider, so a new login takes
+  effect without a restart where the CLI reads it from disk (Codex); a new
+  Claude token in the secrets file needs a restart.
   Check server logs and provider login when a request fails.
 
 ## License

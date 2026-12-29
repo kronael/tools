@@ -10,6 +10,7 @@ from time import monotonic
 
 import pytest
 from conftest import is_running
+from llm_server.backend import AuthError
 from llm_server.backend import ChatMessage
 from llm_server.backend import Image
 from llm_server.backend import Provider
@@ -390,9 +391,10 @@ async def test_unsuccessful_events_fail_without_retry_and_hide_details(fake_code
 @pytest.mark.parametrize(
     ('message', 'error'),
     [
-        ('unexpected status 401 Unauthorized secret', RequestError),
-        ('authentication failed secret', RequestError),
-        ('Not logged in secret', RequestError),
+        ('unexpected status 401 Unauthorized secret', AuthError),
+        ('unexpected status 403 Forbidden secret', AuthError),
+        ('authentication failed secret', AuthError),
+        ('Not logged in secret', AuthError),
         ('invalid model secret', RequestError),
         ('invalid request secret', RequestError),
         ('rate limit secret', ProviderError),
@@ -430,7 +432,13 @@ async def test_codex_errors_preserve_http_status_in_diagnostics(fake_codex, stat
             }
         ]
     )
-    error = RequestError if status in {400, 401, 402, 403, 404, 422} else ProviderError
+    error = (
+        AuthError
+        if status in {401, 403}
+        else RequestError
+        if status in {400, 402, 404, 422}
+        else ProviderError
+    )
     with pytest.raises(error) as raised:
         await ask(fake_codex)
     assert raised.value.diagnostics is not None

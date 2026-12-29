@@ -14,7 +14,8 @@ from pydantic import JsonValue
 from referencing import Registry
 
 DEFAULT_SYSTEM_PROMPT = 'Respond to the user request.'
-CLIENT_ERROR_STATUSES = frozenset({400, 401, 402, 403, 404, 422})
+AUTH_ERROR_STATUSES = frozenset({401, 403})
+CLIENT_ERROR_STATUSES = frozenset({400, 402, 404, 422})
 
 
 class Provider(Enum):
@@ -95,6 +96,10 @@ class OverloadedError(ProviderError):
 
 
 class UsageLimitError(ProviderError):
+    pass
+
+
+class AuthError(ProviderError):
     pass
 
 

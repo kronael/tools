@@ -6,6 +6,7 @@ from math import ceil
 from time import monotonic
 from time import monotonic_ns
 
+from llm_server.backend import AuthError
 from llm_server.backend import ChatMessage
 from llm_server.backend import Provider
 from llm_server.backend import ProviderError
@@ -52,9 +53,10 @@ class RateLimitError(Exception):
 @dataclass
 class Credential:
     until: float = 0
+    auth_failed: bool = False
 
     def is_ready(self, now: float) -> bool:
-        return self.until <= now
+        return self.until <= now and not self.auth_failed
 
     def check(self, plan: str) -> None:
         remaining = self.until - monotonic()
@@ -107,6 +109,7 @@ class ChatClient:
                         reasoning_effort=reasoning_effort,
                         prepared=prepared,
                     )
+                self.credential.auth_failed = False
                 diagnostics = reply.diagnostics
                 return reply
         except UsageLimitError as exc:
@@ -115,6 +118,11 @@ class ChatClient:
             raise RateLimitError(
                 f'{self.plan} usage or rate limit reached', COOLDOWN_SECONDS
             ) from None
+        except AuthError as exc:
+            diagnostics = exc.diagnostics
+            self.credential.auth_failed = True
+            log.error('model=%s authentication failed: %s', self.name, exc)  # noqa: TRY400 -- a failed login needs no traceback
+            raise
         except (ProviderError, RequestError, RefusalError) as exc:
             diagnostics = exc.diagnostics
             raise

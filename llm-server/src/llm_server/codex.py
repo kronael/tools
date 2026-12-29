@@ -9,8 +9,10 @@ from tempfile import TemporaryDirectory
 from time import monotonic
 
 from jsonschema.exceptions import ValidationError
+from llm_server.backend import AUTH_ERROR_STATUSES
 from llm_server.backend import CLIENT_ERROR_STATUSES
 from llm_server.backend import DEFAULT_SYSTEM_PROMPT
+from llm_server.backend import AuthError
 from llm_server.backend import ChatMessage
 from llm_server.backend import Diagnostics
 from llm_server.backend import OverloadedError
@@ -171,10 +173,14 @@ def _classify_events(
         raise UsageLimitError('Usage limit or unavailable provider', diagnostics)
     if transient_status is not None:
         raise ProviderError('Usage limit or unavailable provider', diagnostics)
-    if any(status in CLIENT_ERROR_STATUSES for status in statuses) or any(
-        phrase in error for error in errors for phrase in _AUTH_PHRASES + _REQUEST_PHRASES
+    if any(status in AUTH_ERROR_STATUSES for status in statuses) or any(
+        phrase in error for error in errors for phrase in _AUTH_PHRASES
     ):
-        raise RequestError('Invalid Codex request or authentication', diagnostics)
+        raise AuthError('Codex authentication failed', diagnostics)
+    if any(status in CLIENT_ERROR_STATUSES for status in statuses) or any(
+        phrase in error for error in errors for phrase in _REQUEST_PHRASES
+    ):
+        raise RequestError('Invalid Codex request', diagnostics)
     if (
         returncode != 0
         or failures

@@ -11,8 +11,10 @@ from time import monotonic
 from typing import Literal
 
 from jsonschema.exceptions import ValidationError
+from llm_server.backend import AUTH_ERROR_STATUSES
 from llm_server.backend import CLIENT_ERROR_STATUSES
 from llm_server.backend import DEFAULT_SYSTEM_PROMPT
+from llm_server.backend import AuthError
 from llm_server.backend import ChatMessage
 from llm_server.backend import Diagnostics
 from llm_server.backend import OverloadedError
@@ -163,6 +165,8 @@ def _classify_result(
         if status is None:
             raise UsageLimitError('Usage or rate limit', diagnostics)
         raise ProviderError('Usage or rate limit', diagnostics)
+    if status in AUTH_ERROR_STATUSES:
+        raise AuthError(f'API status {status}', diagnostics)
     if status in CLIENT_ERROR_STATUSES:
         raise RequestError(f'API status {status}', diagnostics)
     if result.stop_reason is _StopReason.REFUSAL or result.subtype is Subtype.ERROR_REFUSAL:

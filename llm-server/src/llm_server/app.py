@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from aiohttp import web
 from aiohttp.web import AppKey
+from llm_server.backend import AuthError
 from llm_server.backend import ChatMessage
 from llm_server.backend import Image
 from llm_server.backend import OverloadedError
@@ -218,7 +219,7 @@ def create_app(clients: dict[str, ChatClient]) -> web.Application:
             )
         except TimeoutError:
             return _error_response(504, 'Model request timed out', 'server_error', 'timeout')
-        except FileNotFoundError, PermissionError:
+        except AuthError, FileNotFoundError, PermissionError:
             return _error_response(503, 'Model unavailable', 'server_error', 'unavailable')
         except OverloadedError:
             return _error_response(503, 'Model overloaded', 'server_error', 'overloaded')
