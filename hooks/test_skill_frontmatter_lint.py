@@ -132,6 +132,22 @@ def test_hidden_and_ignored_siblings_are_not_orphans(tmp_path: Path) -> None:
     assert findings(path) == []
 
 
+def test_pointer_to_a_file_of_another_skill(tmp_path: Path) -> None:
+    other = make(tmp_path, VALID.replace('demo', 'other') + '\n- Read `deep/plan.md`.\n', 'other')
+    sibling(other, 'deep/plan.md')
+    path = make(
+        tmp_path, VALID + '\n- `other` → `plan.md` owns it, `other` →\n  `deep/plan.md` too.\n'
+    )
+    assert findings(path) == []
+
+
+@pytest.mark.parametrize('pointer', ['`other` → `gone.md`', '`renamed` → `plan.md`'])
+def test_pointer_to_nothing(tmp_path: Path, pointer: str) -> None:
+    make(tmp_path, VALID.replace('demo', 'other'), 'other')
+    path = make(tmp_path, VALID + f'\n- Read {pointer}.\n')
+    assert rules(findings(path), Severity.ERROR) == {'skill-pointer'}
+
+
 def test_unnamed_sibling_is_an_orphan(tmp_path: Path) -> None:
     path = make(tmp_path, VALID)
     sibling(path, 'lonely.md')
