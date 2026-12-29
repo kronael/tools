@@ -20,7 +20,7 @@ NEVER Sonnet or Haiku: merge-back resolves each conflict by the edit's intent.
   below, else `CLAUDE_PLUGIN_ROOT`. Merge-back writes here, so a live edit
   survives only in the owner's clone — NEVER a plugin or marketplace snapshot.
 - **live** — `~/.claude/`. **bundle** — the live paths sync owns and replaces:
-  `skills/ agents/ hooks/ output-styles/ commands/ CLAUDE.md RECLAUDE.md
+  `skills/ agents/ hooks/ output-styles/ commands/ CLAUDE.md
   kronael-install-manifest.json`. NOTHING else in `~/.claude/` moves:
   credentials, `settings*.json`, `LOCAL.md`, `CLAUDE.local.md`, `projects/`,
   `plugins/`, history and hook `state/` stay put.
@@ -62,7 +62,7 @@ Later syncs skip the questionnaire and apply step 5's always-apply set. ALWAYS c
 
 0. **Preflight.** Verify at `SRC`: `skills/ agents/ hooks/ hooks/lib/
    output-styles/ codex-hooks.json settings-recommended.json
-   RECLAUDE.md codex/AGENTS.md` — missing means the wrong directory: stop and
+   codex/AGENTS.md` — missing means the wrong directory: stop and
    ask. No `kronael@*` in `~/.claude/plugins/installed_plugins.json` → note
    `/kronael:sync` won't resolve; the user says "sync" in this repo. A leftover
    `~/.claude/.kronael-sync-new` or `.kronael-sync-old` is a killed swap or a

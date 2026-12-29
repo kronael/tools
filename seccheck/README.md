@@ -22,28 +22,13 @@ first run downloads it to `~/.cache/seccheck`. Linux x86-64 only.
 
 ## In CI
 
+One step after a checkout with `fetch-depth: 0`:
+
 ```yaml
-name: Security
-on:
-    push:
-        branches: [main]
-    pull_request:
-    schedule:
-        - cron: '23 5 * * *'   # new advisories appear without a commit
-permissions:
-    contents: read
-jobs:
-    seccheck:
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@<commit> # v7.0.1
-              with:
-                  fetch-depth: 0
-                  persist-credentials: false
-            - uses: kronael/tools/seccheck@<commit> # v0.5.68
+- uses: kronael/tools/seccheck@<commit>  # <version>
 ```
 
-Dependabot's `github-actions` updates move both pins.
+[ci.yml](../.github/workflows/ci.yml) is the whole workflow, which a repository can call.
 
 ## Exceptions
 

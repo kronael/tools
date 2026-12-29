@@ -28,11 +28,11 @@ RECOVER_TEXT = (
     'summary dropped: the in-progress plan and each step status, owner '
     'decisions and quotes, commands, SHAs, paths and background work still '
     'running. Restore the plan in the native checklist, update every step to '
-    'its real status, then continue. '
+    'its real status, then continue.'
 )
 
 
-def emit(event, text=NUDGE_TEXT):
+def emit(event, text):
     print(
         json.dumps(
             {
@@ -64,8 +64,7 @@ def main():
     session_id = data.get('session_id') or 'default'
 
     if event == 'SessionStart' and data.get('source') == 'compact':
-        emit('SessionStart', RECOVER_TEXT.format(session_id=session_id) + NUDGE_TEXT)
-        touch_done(session_state('memory-nudge-done', session_id))
+        emit('SessionStart', RECOVER_TEXT.format(session_id=session_id))
         sys.exit(0)
 
     if event == 'UserPromptSubmit':
@@ -87,7 +86,7 @@ def main():
         write_start(start_file, started, count)
 
         if now - started >= SESSION_THRESHOLD or count >= PROMPT_COUNT_THRESHOLD:
-            emit(event)
+            emit(event, NUDGE_TEXT)
             touch_done(done_file)
 
     sys.exit(0)

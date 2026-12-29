@@ -9,7 +9,7 @@ Input, output and state for the shared hook scripts.
 `hook_event(data)`, which reads the event key across all three spellings.
 
 `local.py`, `memory_nudge.py`, `prompt_nudge.py`, `pretool_nudge.py`,
-`reclaude.py`, `caveman.py`, `stop.py` and `agy_hook.py` import it as
+`caveman.py`, `stop.py` and `agy_hook.py` import it as
 `lib.state`, resolved from the hook script's own directory (`sys.path[0]`), so
 an install that omits the directory tracebacks on every prompt, tool call and
 stop.
@@ -34,14 +34,8 @@ that did not hold. `stop.py` imports it.
 1. Normalize payload fields to the Claude hook shape:
    `cwd`, `session_id`, `hook_event`, `prompt`, `tool_name`, `tool_input`.
 2. Dispatch to one installed target hook under `~/.claude/hooks/`.
-3. Translate Claude output for Codex: strip Claude-only `ok`, promote
-   `systemMessage` to `hookSpecificOutput.additionalContext` for prompt/tool
-   hooks, and rewrite Kronael nudge refs from `/skill` to `@skill`.
-4. For Codex `PreCompact`, suppress context-only `systemMessage` output because
-   Codex only accepts block decisions for that event; forward
-   `decision:block` if a hook emits one.
-5. Forward Stop `decision:block` output after the same nudge-ref rewrite, so
-   diary nudges work in both runtimes.
+3. Rewrite Kronael nudge refs from `/skill` to `@skill` in
+   `hookSpecificOutput.additionalContext` and in a Stop block's `reason`.
 
 This keeps the business logic in one hook implementation while allowing Codex
 and Claude to use different lifecycle wiring.
@@ -222,40 +216,24 @@ exits before the count, so the parent's next call keeps the slot. Only a
 payload that contains the text `agent_id` pays the Python start-up for that
 check.
 
-## local.py (UserPromptSubmit + PreCompact)
+## local.py (UserPromptSubmit + SessionStart compact)
 
-**Input:** JSON with `prompt`, `session_id`, `cwd`, and hook event identity
-(`hook_event`/`hook_event_name`/`hookEventName`, read via `lib/state.py`).
-**Output:** on UserPromptSubmit `{"hookSpecificOutput": {"hookEventName":
-"UserPromptSubmit", "additionalContext": "<content>"}}`; on PreCompact
-`{"ok": true, "systemMessage": "<content>"}`; or silent.
-Codex runs this through `codex_hook.py`; PreCompact context output is
-suppressed there to avoid invalid Codex hook JSON.
+**Input:** JSON with `source`, `session_id`, `cwd`, and hook event
+identity (`hook_event`/`hook_event_name`/`hookEventName`, read via
+`lib/state.py`).
+**Output:** `{"hookSpecificOutput": {"hookEventName": "<event>",
+"additionalContext": "<content>"}}` or silent.
 
 **Flow:**
-1. First prompt per session (tracked via the `local-{sid}` stamp in `~/.claude/state`)
-   or `PreCompact` event → inject `~/.claude/LOCAL.md` and `$cwd/LOCAL.md`
-   contents; on `PreCompact` the output is a `systemMessage`, which Claude
-   discards (BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL). Every later
-   prompt is silent.
+1. First prompt per session (tracked via the `local-{sid}` stamp in
+   `~/.claude/state`), or `SessionStart` with `source: compact` → inject
+   `~/.claude/LOCAL.md` and `$cwd/LOCAL.md` contents. Every other prompt is
+   silent.
 
-## reclaude.py (PreCompact)
-
-**Input:** JSON with hook event identity
-(`hook_event`/`hook_event_name`/`hookEventName`, read via `lib/state.py`).
-**Output:** `{"ok": true, "systemMessage": "<RECLAUDE.md>"}` or silent.
-Codex runs this through `codex_hook.py`; PreCompact context output is
-suppressed there to avoid invalid Codex hook JSON.
-
-**Flow:**
-1. Reads `~/.claude/RECLAUDE.md`; silent exit if missing.
-2. On `PreCompact`, prints the content with an appended preservation note
-   as a `systemMessage`, which Claude discards (BUGS.md
-   HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL).
-
-The script also has a continue/recap-keyword trigger path, but the
-recommended wiring runs it on `PreCompact` only — the keyword path is
-unwired.
+Claude Code re-attaches `CLAUDE.md` after a compaction by itself; `LOCAL.md`
+has only this hook. No hook runs on `PreCompact`: Claude Code takes the whole
+stdout of such a hook as instructions for the summary, not as context for the
+model, and an exit code of 2 blocks the compaction.
 
 ## stop.py (Stop)
 
@@ -400,7 +378,7 @@ The recommended `SessionStart` matcher is `compact`.
 set to `SessionStart` or `UserPromptSubmit`. Silent, with no state written,
 on any other event or on `SessionStart` with another source.
 
-The prompt requests `/learn`'s memory pass against the recorded session
+The prompt text requests `/learn`'s memory pass against the recorded session
 transcript, run first, before the work the turn asks for. It requests the
 shared evidence check, qualifying durable memory, and a report of what
 qualified or that nothing qualified, then the requested work, and that the
@@ -414,22 +392,17 @@ another session
 lists them), so the count can reach 4 before the user has typed four prompts,
 and the request can land while workers still run. The request arrives with a
 prompt, so it cannot follow a session's last turn: a session that ends before
-its fourth prompt and before a prompt 30 minutes in, and never compacts, gets
-no request.
+its fourth prompt and before a prompt 30 minutes in gets no request.
 
-`SessionStart` supplies context after compaction. Claude discards
-`PreCompact.systemMessage`, so the memory nudge uses the supported
-`additionalContext` field. Event contracts:
-[SessionStart](https://code.claude.com/docs/en/hooks#sessionstart),
-[PreCompact](https://code.claude.com/docs/en/hooks#precompact).
+`SessionStart` supplies context after compaction. Event contract:
+[SessionStart](https://code.claude.com/docs/en/hooks#sessionstart).
 
 **Flow:**
 1. On `SessionStart` with `source: compact`, emit after each manual or auto
-   compaction. This text first asks for `/recall-memories` on the session's own
+   compaction. This text asks for `/recall-memories` on the session's own
    transcript (`recall.py digest <session_id>`) to restore the in-progress
-   plan and its step statuses and the details the summary dropped, then for
-   the memory pass. Write the session's `done` marker to suppress later prompt
-   nudges. An existing marker does not suppress another compact event.
+   plan and its step statuses and the details the summary dropped. It reads
+   and writes no marker.
 2. On `UserPromptSubmit`: silent if the `done` marker exists. Otherwise read
    the `start` file (`started_ts count`); the first prompt just records
    `now 1` and stays silent. Each later prompt increments the count. Emit when
@@ -482,5 +455,5 @@ See the [Codex hook contract](https://learn.chatgpt.com/docs/hooks#pretooluse).
 checks cheap (no network, no LLM) and guard with a path/directory probe
 so the hook stays silent in projects that don't use the feature.
 
-**Add a new injected file** — model it on `local.py`'s first-prompt branch
-and `memory_nudge.py`'s `SessionStart compact` branch.
+**Add a new injected file** — model it on `local.py`: the first prompt and
+`SessionStart compact`.

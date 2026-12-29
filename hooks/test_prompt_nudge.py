@@ -131,7 +131,7 @@ def test_leading_workflow_receives_no_provider_nudge(
         main()
     output = capsys.readouterr().out
     if harness == 'codex':
-        output = codex_hook.translate_output(output, 'UserPromptSubmit', 'prompt_nudge')
+        output = codex_hook.translate_output(output, 'prompt_nudge')
     output = json.loads(output)
     context = output['hookSpecificOutput']['additionalContext']
     assert context == expected
@@ -441,7 +441,7 @@ def test_codex_caveman_line_follows_the_bridged_style(
     with pytest.raises(SystemExit):
         main()
     out = capsys.readouterr().out.strip()
-    translated = codex_hook.translate_output(out, 'UserPromptSubmit', 'prompt_nudge')
+    translated = codex_hook.translate_output(out, 'prompt_nudge')
     text = json.loads(translated)['hookSpecificOutput']['additionalContext'] if out else ''
     assert (prompt_nudge.CAVEMAN_NUDGE in text) is installed
     if installed and prompt == 'fix the stop hook':
@@ -458,9 +458,7 @@ def test_codex_reaches_the_skill_without_an_output_style(pytestconfig) -> None:
             'additionalContext': prompt_nudge.CAVEMAN_NUDGE,
         }
     }
-    translated = codex_hook.translate_output(
-        json.dumps(hook_output), 'UserPromptSubmit', 'prompt_nudge'
-    )
+    translated = codex_hook.translate_output(json.dumps(hook_output), 'prompt_nudge')
     context = json.loads(translated)['hookSpecificOutput']['additionalContext']
     assert context == prompt_nudge.CAVEMAN_NUDGE
     assert 'Skill tool' not in context

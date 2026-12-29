@@ -681,6 +681,12 @@
   compaction retries inside the running turn, so that retry runs without the
   text and the next prompt gets it. **Fix:** deliver the text on the retry.
 
+- **PI-POSTCOMPACT-FIELD-NAME** (LOW, correctness) — open (record only), found
+  2026-12-29. `hooks/pi-claude-hooks/extensions/claude-hooks.ts` sends
+  `compaction_summary` to a `PostCompact` hook; the hooks reference names the
+  field `compact_summary`. No bundle hook reads it. **Fix:** rename the field.
+  Test: a `PostCompact` hook that echoes its input.
+
 - **AGY-HOOK-USES-EVENT-CWD** (LOW, correctness) — found 2026-12-13, release
   audit. `hooks/agy_hook.py` `normalize` takes the event's directory, and
   `skills/recall-memories/recall.py` gives every agy call the first workspace
@@ -692,7 +698,7 @@
   design. The Antigravity CLI 1.5.25 hook event list has no compaction
   event. `hooks/agy_hook.py:143-155` calls `local.py` on the prompt path,
   where the session stamp allows one injection. The bridge cannot refresh
-  `LOCAL.md` or inject `RECLAUDE.md` at compaction. **Fix:** wire a compaction
+  `LOCAL.md` at compaction. **Fix:** wire a compaction
   event if Antigravity exposes one.
 
 - **AGY-STARTUP-AGENTS-DUPLICATION** (LOW, duplication) — open (record only),
@@ -1054,19 +1060,6 @@
   **Fix:** read the Codex record shape too, keeping the newest-message check;
   or adopt the dialog with the redesign. Measured by hand with
   `iter_lines_reversed` stubbed to one Codex record; the test is still to write.
-
-- **HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL** (HIGH, correctness) — needs
-  sign-off. `local.py` and `reclaude.py` answer PreCompact with `{"ok": true,
-  "systemMessage": ...}`; the hooks reference says "Claude Code discards a
-  PreCompact hook's `systemMessage` and `continue` fields", so `LOCAL.md` (the
-  leak scan's private-name source) and `RECLAUDE.md` never reach the model
-  after a compaction. `codex_hook.py` suppresses both Codex PreCompact entries
-  (`codex-hooks.json`). Five of the thirteen RECLAUDE rules are in WISDOM,
-  which survives compaction; the other eight reach no model today.
-  **Options:** (a) rewire both under `SessionStart` matcher `compact` with
-  `additionalContext`, as `memory_nudge.py` does; (b) delete `RECLAUDE.md`,
-  `reclaude.py` and their sync bundle entries. Test: compact a session and look
-  for `LOCAL.md` text in the next context.
 
 - **HOOKS-PRETOOL-BLOCK-USES-TOP-LEVEL-DECISION** (MED, correctness) — open
   (record only). `pretool_nudge.py:152,157,277` block an unsafe command or a
