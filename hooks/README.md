@@ -65,10 +65,8 @@ command. Antigravity requests confirmation with `force_ask` or denies the
 call if the adapter detects a prompt-skipping mode.
 [Command check order](ARCHITECTURE.md#pretool_nudgepy-pretooluse-posttooluse-via-post_tool_nudgesh).
 
-One yes on a permission prompt holds for the session in that repository: 1 day
-for PR work, 10 minutes for a push or a PR merge into `master` or `main`.
-The `kvs … del grant-<class>` line the hook printed ends it.
-[Grant flow](ARCHITECTURE.md#pretool_nudgepy-pretooluse-posttooluse-via-post_tool_nudgesh).
+One yes holds per session and repo: 1 day for PR work, 10 min for `master` or
+`main`. The printed `kvs … del grant-<class>` ends it. [Grant flow](flows.md#grant-flow-permissionrequest--posttooluse).
 
 On PostToolUse, the hook runs `rumdl fmt` after a Markdown write or edit in a
 repository with a root `.rumdl.toml`. A nested repository needs its own
