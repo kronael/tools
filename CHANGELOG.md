@@ -1,5 +1,42 @@
 # Changelog
 
+## [v0.5.71] — 20261229
+
+> kronael v0.5.71 — fewer prompts, firm worker limits
+>
+> One yes now covers the pull request work of a day, and one session cannot start more agents than its limit.
+>
+> • Approvals — a yes holds per session and repo: 1 day for PR work, 10 minutes for master or main
+> • Worker limits — at most 10 subagents, and 4 light, 4 coding and 2 judgment workers per session
+> • Merges — an agent merges a PR only when your words name it
+> • kvs — `kvs lock -c N` lets up to N holders share one lock
+> • Python — a lint warns about a tuple of three or more values; a dataclass names each one
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Added
+
+- hooks: `pretool_nudge.py` answers a due prompt from a held yes on the new `PermissionRequest` event.
+- dispatch: a headless worker of a Claude Code session holds a slot; exit 75 when all are taken.
+- kvs: `kvs lock -c N`; SIGTERM reaches the locked command.
+- py: lint `py-no-tuple-record`; a sort key or a stored row takes an ignore comment.
+
+### Changed
+
+- hooks: a headless `codex exec`, `agy -p` or `claude -p` must start through `dispatch`.
+- settings: `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` is 10.
+- skills: the worker caps hold per session; five lessons on specs, checks and command output.
+
+### Removed
+
+- kvs: `kvs lock -w`.
+
+### Operator note
+
+Install `kvs` before `dispatch`: an older `kvs` refuses `-c`, and no worker starts. The sync does it
+in that order. No live session has shown the `PermissionRequest` event yet; without it every prompt
+stays.
+
 ## [v0.5.70] — 20261229
 
 > kronael v0.5.70 — one request after a compaction
