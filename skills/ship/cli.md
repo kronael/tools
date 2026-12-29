@@ -66,6 +66,11 @@ record dir itself must never be `DATA_DIR`. Ensure the file
 carries concrete deliverables, owned paths, acceptance checks, gates,
 exclusions and worker boundaries.
 
+The validator rejects a file that leaves out the language and runtime, the
+inputs and outputs, the scope, the constraints or how each deliverable is
+accepted, and each rejection costs a run. ALWAYS close all of these before
+the launch.
+
 Pass the owner boundaries, including that public actions stay with the main
 agent, through the supported instruction override.
 

@@ -24,6 +24,10 @@ The config file and API-keys positions: `code.md` § House conventions.
 - stdout: results, stderr: errors
 - --json for machine parsing, --quiet for scripts
 - Error messages MUST be actionable (show got + fix)
+- ALWAYS show three things while a command runs parallel or minutes-long work: done of total,
+  the task each worker holds, and the worker's latest output line as it arrives. NEVER print the
+  output only at the end: the user cannot tell slow from stuck. ALWAYS recount the total, because
+  work can add tasks.
 
 ## Modes
 

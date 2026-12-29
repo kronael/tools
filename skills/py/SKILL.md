@@ -45,6 +45,8 @@ whose Python lens it is.
 ## Naming
 `software/code.md` § Naming owns names. Python additions:
 - ALWAYS call `datetime.now(UTC)` and `.date()` directly — NEVER add a `now()`/`today()` wrapper.
+- ALWAYS end a module name that the stdlib owns with an underscore (`types_.py`, `queue_.py`):
+  a `types.py` beside the script replaces the stdlib module for every import; lint: Ruff `A005`.
 - ALWAYS name item-iteration helpers `iter_<items>`; preserve framework-required names.
 - ALWAYS name a local after the parameter it fills when nothing else fixes its
   name, so the call reads `resize(old_width=old_width, width=width)`;
