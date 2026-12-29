@@ -1,5 +1,35 @@
 # Changelog
 
+## [v0.5.68] — 20261229
+
+> kronael v0.5.68 — any model from any shell
+>
+> Two new tools: `dispatch` starts any model from any shell, and `seccheck` finds leaked secrets and vulnerable packages.
+>
+> • dispatch — `opus ~/dir` goes to that directory and starts the model; one short command per model
+> • seccheck — finds secrets, unsafe workflows and known vulnerabilities in a git repo or in CI
+> • hooks — a diary reminder comes back only when something changed, counted per session
+> • llm-server — an expired login of the server answers 503, so clients try again and lose nothing
+> • readme — a ready page skeleton and a tool that measures a public page on phone and desktop
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Added
+
+- dispatch: run `make -C dispatch install`; `dispatch models` prints the model table.
+- seccheck: run `make -C seccheck install`; Linux x86-64 only; also a GitHub action.
+- readme: `page_measure.py` needs `agent-browser`.
+
+### Changed
+
+- hooks: `stop.py` keeps its state in kvs; run `make -C kvs install`, or each Stop repeats its nudge.
+- qemubox: reads model names from dispatch; run `make install`, then `qemubox build-base -f`.
+- llm-server: a 400 names its cause; the log line has no `queue_wait`.
+
+### Fixed
+
+- speclint: filelock is past 30 known advisories.
+
 ## [v0.5.67] — 20261229
 
 > kronael v0.5.67 — a skill for app screens
@@ -84,6 +114,39 @@
 - statusline: single-word agy model labels are shorter.
 - statusline: Codex and agy weekly usage refreshes in the background, shared across sessions.
 - writing: a standalone document is tested on a reader without context.
+
+## [v0.5.63] — 20261224
+
+> kronael v0.5.63 — dispatch, and nudges per session
+>
+> A new `dispatch` tool runs any model from any shell, and the Stop hook repeats a nudge only when what it reports changed.
+>
+> • dispatch — `opus ~/dir` or `dispatch opus ~/dir` cds there and runs that model
+> • dispatch — `dispatch models` prints the model table, one tab-separated row per model
+> • qemubox — tool aliases come from dispatch; the image ships every kronael CLI tool
+> • hooks — commit and diary nudges are kept per session in kvs and repeat only on a change
+> • hooks — an unattended session keeps working on its open tasks, at most twice per prompt
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- dispatch: new tool. `make -C dispatch install` adds `dispatch` and one symlink per model
+  (`opus`, `sonnet`, `gpt`, `neon`, ...); it refuses to replace another program.
+- dispatch: `dispatch models [model...]` prints name, command and options; unknown model exits 1.
+- qemubox: aliases read `dispatch models`; `make install` in qemubox installs dispatch first.
+- qemubox: the image installs every tool with an install target, qemubox aside, and `glow`;
+  rebuild the base image (`qemubox build-base -f`) to get them in boxes.
+- hooks: Stop nudge state lives in kvs (`make -C kvs install`); without kvs every Stop repeats it.
+- hooks: a subagent's tool calls no longer spend the parent's periodic check.
+- hooks: 15 min after the last typed prompt, Stop blocks up to twice to continue open tasks;
+  `CLAUDE_CODE_TASK_LIST_ID` selects the task list.
+- kvs: takes the session from `CLAUDE_CODE_SESSION_ID`.
+- qemubox: `-A` also copies `~/.ssh` config, `config.d`, `known_hosts` and `*.pub`, never a key.
+- statusline: single-word agy models show as short labels (`Nh`, `He`).
+- rig: `make install PREFIX=<dir>` picks the install directory.
+- research: a spool tag holding a file no command makes is never deleted; studies stay on one
+  pushed project branch; the in-use check no longer matches its own shell.
+- writing: test a standalone document on a reader without context, and say when the test was
+  not isolated.
 
 ## [v0.5.62] — 20261222
 
