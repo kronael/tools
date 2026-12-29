@@ -126,10 +126,12 @@ Codex sees matched Kronael routes as `@skill` instead of `/skill`.
 | `grant-pr`, `grant-land` | session, project of the call's directory | `until YYYY-MM-DD HH:MM`; 86400 s and 600 s |
 | `grant-asked-<16 hex>` | the same | the class, one day; `used` for one second once a grant was written |
 
-The settings `ask` rules stay the gate: a failed hook, a missing kvs and every other command,
-an approving review, `git push`, `rip <branch>` (it pushes all tags), `gh pr merge` and GraphQL
-included, end in the prompt. The grant is no security boundary: hook, store and agent are one Unix user, and the block
-on `kvs … set|incr … grant-` stops the plain spelling only. Only Claude Code sends
+The settings `ask` rules stay the gate, and a grant only answers a prompt they raise: a command
+no rule asks about, such as a force push to a dated head, runs as before. After a failed hook,
+without kvs, and for every other command, an approving review, `git push`, `rip <branch>` (it
+pushes all tags), `gh pr merge` and GraphQL included, a due prompt shows. The grant is no security
+boundary: hook, store and agent are one Unix user, and the block on `kvs … set|incr … grant-`
+stops the plain spelling only. Only Claude Code sends
 `PermissionRequest`; Codex, agy and pi ask as before. A default head named other than `master` or
 `main` counts as PR work, and no settings rule guards it. A call that fails sends no PostToolUse,
 so it starts no grant; behind `| tail` a refused push does not fail.
