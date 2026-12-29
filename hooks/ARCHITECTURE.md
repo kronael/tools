@@ -20,7 +20,7 @@ Tool call ──> PreToolUse  ──> pretool_nudge.py   (shell guards / setting
 Claude stops ──> Stop ──> stop.py       (diary block; away block)
 
 Compaction ──> SessionStart (compact) ──> local.py        (LOCAL.md)
-                                      ──> memory_nudge.py (recall + memory pass request)
+                                      ──> memory_nudge.py (recall request)
 ```
 
 Claude event/matcher wiring is owned by `../settings-recommended.json`.

@@ -456,14 +456,12 @@ def test_run_passes_a_clean_result_through_when_strict(tmp_path) -> None:
     [
         (None, ''),
         ({}, ''),
-        ({'systemMessage': 'sys'}, 'sys'),
         ({'hookSpecificOutput': {'additionalContext': 'ctx'}}, 'ctx'),
-        ({'hookSpecificOutput': {'additionalContext': 'ctx'}, 'systemMessage': 'sys'}, 'ctx'),
-        ({'hookSpecificOutput': {}, 'systemMessage': 'sys'}, 'sys'),
+        ({'hookSpecificOutput': {}}, ''),
         ({'hookSpecificOutput': None}, ''),
     ],
 )
-def test_context_prefers_additional_context(output, text) -> None:
+def test_context_reads_additional_context(output, text) -> None:
     assert agy_hook.context(output) == text
 
 

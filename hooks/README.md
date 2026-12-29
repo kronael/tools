@@ -168,11 +168,12 @@ prompt time.
 
 ### memory_nudge.py (SessionStart compact + UserPromptSubmit)
 
-Requests `/learn`'s memory pass against the recorded session transcript after
-compaction, and once per session at a prompt: the fourth, or an earlier one at
-least 30 minutes after the session's first. Every `UserPromptSubmit`
+After every compaction, requests `/recall-memories` on the session's own
+transcript, to restore the plan. Once per session at a prompt, requests
+`/learn`'s memory pass against that transcript: the fourth prompt, or an earlier
+one at least 30 minutes after the session's first. Every `UserPromptSubmit`
 event counts as a prompt, a message queued mid-turn and a background
-subagent's report included. The request asks for the pass before that turn's
+subagent's report included. The memory request asks for the pass before that turn's
 work and for the turn to end on the answer to the user. The request covers
 qualifying durable memory only. It does not authorize skill or lint edits or
 prove that learn ran. Codex wires it on `UserPromptSubmit` and on `SessionStart`

@@ -34,11 +34,8 @@ that did not hold. `stop.py` imports it.
 1. Normalize payload fields to the Claude hook shape:
    `cwd`, `session_id`, `hook_event`, `prompt`, `tool_name`, `tool_input`.
 2. Dispatch to one installed target hook under `~/.claude/hooks/`.
-3. Translate Claude output for Codex: strip Claude-only `ok`, promote
-   `systemMessage` to `hookSpecificOutput.additionalContext` for prompt/tool
-   hooks, and rewrite Kronael nudge refs from `/skill` to `@skill`.
-4. Forward Stop `decision:block` output after the same nudge-ref rewrite, so
-   diary nudges work in both runtimes.
+3. Rewrite Kronael nudge refs from `/skill` to `@skill` in
+   `hookSpecificOutput.additionalContext` and in a Stop block's `reason`.
 
 This keeps the business logic in one hook implementation while allowing Codex
 and Claude to use different lifecycle wiring.
@@ -381,7 +378,7 @@ The recommended `SessionStart` matcher is `compact`.
 set to `SessionStart` or `UserPromptSubmit`. Silent, with no state written,
 on any other event or on `SessionStart` with another source.
 
-The prompt requests `/learn`'s memory pass against the recorded session
+The prompt text requests `/learn`'s memory pass against the recorded session
 transcript, run first, before the work the turn asks for. It requests the
 shared evidence check, qualifying durable memory, and a report of what
 qualified or that nothing qualified, then the requested work, and that the
@@ -395,19 +392,17 @@ another session
 lists them), so the count can reach 4 before the user has typed four prompts,
 and the request can land while workers still run. The request arrives with a
 prompt, so it cannot follow a session's last turn: a session that ends before
-its fourth prompt and before a prompt 30 minutes in, and never compacts, gets
-no request.
+its fourth prompt and before a prompt 30 minutes in gets no request.
 
 `SessionStart` supplies context after compaction. Event contract:
 [SessionStart](https://code.claude.com/docs/en/hooks#sessionstart).
 
 **Flow:**
 1. On `SessionStart` with `source: compact`, emit after each manual or auto
-   compaction. This text first asks for `/recall-memories` on the session's own
+   compaction. This text asks for `/recall-memories` on the session's own
    transcript (`recall.py digest <session_id>`) to restore the in-progress
-   plan and its step statuses and the details the summary dropped, then for
-   the memory pass. Write the session's `done` marker to suppress later prompt
-   nudges. An existing marker does not suppress another compact event.
+   plan and its step statuses and the details the summary dropped. It reads
+   and writes no marker.
 2. On `UserPromptSubmit`: silent if the `done` marker exists. Otherwise read
    the `start` file (`started_ts count`); the first prompt just records
    `now 1` and stays silent. Each later prompt increments the count. Emit when
