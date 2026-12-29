@@ -466,14 +466,19 @@ SHELLS = {'sh', 'bash', 'zsh'}
 def direct_worker(command: str) -> str | None:
     """Pure: the program of a headless codex, agy or claude run that a command starts itself."""
     for segment in command_segments(command):
+        lexer = shlex.shlex(segment_variants(segment)[-1], posix=True, punctuation_chars='<>')
+        lexer.whitespace_split = True
+        lexer.commenters = ''
         try:
-            words = shlex.split(segment_variants(segment)[-1])
+            words = list(lexer)
         except ValueError:
             continue
         names = [os.path.basename(word) for word in words]
         start = 0
         if names and (
-            names[0] in {'env', 'setsid', 'exec', 'sudo'} or words[0].startswith(('<', '>'))
+            names[0] in {'env', 'setsid', 'exec', 'sudo'}
+            or words[0].startswith(('<', '>'))
+            or words[0].isdigit()
         ):
             programs = {*HEADLESS, *SHELLS, 'dispatch'}
             start = next((i for i, name in enumerate(names) if name in programs), 0)

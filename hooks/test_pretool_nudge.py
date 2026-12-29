@@ -336,6 +336,11 @@ WORKER_CASES = [
     ('codex e hi', 'codex'),
     ('/usr/bin/codex exec hi', 'codex'),
     ('codex exec -h', None),
+    ('2>log claude -p hi', 'claude'),
+    ('codex exec</dev/null', 'codex'),
+    ('codex exec -m x hi>out.log', 'codex'),
+    ('git commit -m "claude -p > x"', None),
+    ("echo 'codex exec</dev/null'", None),
 ]
 
 
