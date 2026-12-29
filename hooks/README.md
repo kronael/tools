@@ -112,7 +112,7 @@ repo it then counts the call in kvs and pipes a session's first call of each
 ### codex_hook.py (Codex adapter)
 
 Translates Codex events and hook replies. The adapter rewrites nudge skill
-names to `@skill` and drops context-only PreCompact output.
+names to `@skill`.
 [Codex adapter flow](flows.md#codex_hookpy-codex-adapter).
 
 ### agy_hook.py (Antigravity adapter)
@@ -122,19 +122,12 @@ shared scripts. File nudges reach the model at the next invocation.
 The adapter wires no compaction event.
 [Antigravity adapter flow](ARCHITECTURE.md#agy_hookpy-antigravity-adapter).
 
-### local.py (UserPromptSubmit + PreCompact)
+### local.py (UserPromptSubmit + SessionStart compact)
 
 Injects `~/.claude/LOCAL.md` (and `$cwd/LOCAL.md` if present) on the
-first prompt of a session; every later prompt is silent. On PreCompact it
-prints the same content as a `systemMessage`, which Claude discards
-(BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL). State: the session-keyed
-stamp `local-{session_id}` in `~/.claude/state` (`lib/state.py`).
-
-### reclaude.py (PreCompact)
-
-Prints `~/.claude/RECLAUDE.md` before compaction, with a note instructing
-the model to preserve the wisdom, as a `systemMessage`, which Claude
-discards (BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL).
+first prompt of a session and after every compaction; every other prompt is
+silent. State: the session-keyed stamp `local-{session_id}` in
+`~/.claude/state` (`lib/state.py`).
 
 ### stop.py (Stop)
 

@@ -18,7 +18,6 @@ TARGETS = {
     'memory_nudge': ['python3', str(HOOKS_DIR / 'memory_nudge.py')],
     'pretool_nudge': ['python3', str(HOOKS_DIR / 'pretool_nudge.py')],
     'post_tool_nudge': ['bash', str(HOOKS_DIR / 'post_tool_nudge.sh')],
-    'reclaude': ['python3', str(HOOKS_DIR / 'reclaude.py')],
     'stop': ['python3', str(HOOKS_DIR / 'stop.py')],
 }
 CONTEXT_EVENTS = {'UserPromptSubmit', 'PreToolUse', 'PostToolUse'}
@@ -153,15 +152,6 @@ def translate_output(stdout: str, event: str, target: str = '') -> str:
         return stdout
     output.pop('ok', None)
     rewrite_nudge_output(output, target)
-
-    if event == 'PreCompact':
-        if output.get('decision') == 'block':
-            translated: dict[str, Any] = {'decision': 'block'}
-            reason = output.get('reason')
-            if isinstance(reason, str) and reason:
-                translated['reason'] = reason
-            return json.dumps(translated)
-        return ''
 
     system_message = output.get('systemMessage')
     if not isinstance(system_message, str) or not system_message:

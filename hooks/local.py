@@ -8,12 +8,10 @@ from lib.state import hook_event
 from lib.state import session_state
 
 
-def output(is_compaction, text):
-    if is_compaction:
-        return {'ok': True, 'systemMessage': text}
+def output(event, text):
     return {
         'hookSpecificOutput': {
-            'hookEventName': 'UserPromptSubmit',
+            'hookEventName': event,
             'additionalContext': text,
         },
     }
@@ -40,9 +38,9 @@ def main():
 
     parts = []
     first_prompt = state_file is None or not os.path.isfile(state_file)
-    is_compaction = event == 'PreCompact'
+    after_compaction = event == 'SessionStart' and data.get('source') == 'compact'
 
-    if first_prompt or is_compaction:
+    if first_prompt or after_compaction:
         for path in [
             os.path.expanduser('~/.claude/LOCAL.md'),
             os.path.join(cwd, 'LOCAL.md'),
@@ -61,7 +59,8 @@ def main():
                 open(state_file, 'w').close()
 
     if parts:
-        print(json.dumps(output(is_compaction, '\n\n'.join(parts))))
+        event = 'SessionStart' if after_compaction else 'UserPromptSubmit'
+        print(json.dumps(output(event, '\n\n'.join(parts))))
 
     sys.exit(0)
 

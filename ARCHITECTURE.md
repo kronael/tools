@@ -16,7 +16,6 @@ codex-hooks.json            Codex hook wiring, copied to ~/.codex/hooks.json
 arizuko.yml                 arizuko package manifest (kronael-tools)
 codex/AGENTS.md             Kronael block merged into ~/.codex/AGENTS.md
 codex/config.toml           Codex keys a sync merges into ~/.codex/config.toml
-RECLAUDE.md                 installed as ~/.claude/RECLAUDE.md; reclaude.py reads it at PreCompact, whose output Claude discards (BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL)
 AGENTS.md                   repo conventions for Codex and Claude Code; CLAUDE.md links to it
 COOKBOOK.md                 daily git recipes (detached HEAD with rig)
 BUGS.md                     open issues
@@ -85,7 +84,7 @@ agent's guest:
   `codex-hooks.json` to `.codex/hooks.json`, with `~/` expanded to the guest
   user's home directory: a guest hook command gets no shell. `stop.py` blocks
   a Stop on a host diary, `memory_nudge.py` requests a host memory pass, and
-  `local.py` and `reclaude.py` read files the guest lacks.
+  `local.py` reads a file the guest lacks.
 - `speclint`: built with uv into the package, at `/usr/local/bin/speclint`.
 - No manual: the root `CLAUDE.md` holds this repo's conventions, so the step
   removes it from the package.
@@ -143,7 +142,7 @@ which the OS clears on reboot.
 1. Claude Code starts in a project
 2. Loads ~/.claude/CLAUDE.md (global wisdom)
 3. Loads ./CLAUDE.md, a link to ./AGENTS.md (project conventions)
-4. Hooks fire on SessionStart / UserPromptSubmit / SubagentStart / PreToolUse / PostToolUse / Stop / PreCompact
+4. Hooks fire on SessionStart / UserPromptSubmit / SubagentStart / PreToolUse / PostToolUse / Stop
 5. Skills load on invocation (skills/AGENTS.md § Flat skills vs router skills)
 6. `dispatch` prefers native launches and defaults to Codex for documentation, review and audit
 ```

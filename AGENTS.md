@@ -14,7 +14,7 @@ The **kronael toolkit** — three things in one repo:
    them. The tool inventory lives in `README.md` — when adding a tool, add
    its row there.
 2. **A Claude Code bundle** (`skills/`, `agents/`, `hooks/`, `output-styles/`,
-   `settings-recommended.json`, `RECLAUDE.md`) distributed as a
+   `settings-recommended.json`) distributed as a
    plugin and deployed into a user's `~/.claude/` by a sync step.
 3. **A thin Codex sync bridge** (`plugins/kronael/` plus
    `.agents/plugins/`) exposing one Codex skill that runs the same sync
@@ -37,7 +37,7 @@ make skills-frontmatter-fix  # auto-fix loose SKILL.md YAML
 - **Hooks** (`hooks/`): `make -C hooks test` runs pytest over the explicit
   `TEST_FILES` list in `hooks/Makefile`, never the directory. A new
   `test_*.py` does not run until it is added to that list — the suite passes
-  while silently skipping it. `reclaude.py` carries no tests.
+  while silently skipping it.
 - **CLI tools**: each has its own Makefile — `cd <tool> && make install`
   (installs to `~/.local/bin`). `qemubox` also has `make image`.
 - **Python scripts** (`tw-fetch`, `tg-fetch`, `dc-fetch`): `uv run main.py`

@@ -191,22 +191,6 @@ def test_translate_output_rewrites_stop_refs_for_codex(
     assert json.loads(output)['reason'] == 'Run @commit. Run @diary.'
 
 
-def test_translate_output_suppresses_precompact_context_for_codex() -> None:
-    output = translate_output(
-        json.dumps({'ok': True, 'systemMessage': 'Reload context before compact.'}),
-        'PreCompact',
-    )
-    assert output == ''
-
-
-def test_translate_output_keeps_precompact_block_for_codex() -> None:
-    output = translate_output(
-        json.dumps({'ok': True, 'decision': 'block', 'reason': 'finish summary first'}),
-        'PreCompact',
-    )
-    assert json.loads(output) == {'decision': 'block', 'reason': 'finish summary first'}
-
-
 def test_targeted_action_denial_survives_codex_translation():
     command = 'gh pr merge 1'
     payload = normalize({'tool_name': 'Bash', 'tool_input': {'command': command}}, 'PreToolUse')
@@ -335,7 +319,29 @@ def test_memory_nudge_is_wired_for_prompt_and_compact(pytestconfig) -> None:
     assert 'python3 ~/.claude/hooks/codex_hook.py UserPromptSubmit memory_nudge' in prompt
     (group,) = hooks['SessionStart']
     assert group['matcher'] == '^compact$'
-    assert group['hooks'][0]['command'].endswith('codex_hook.py SessionStart memory_nudge')
+    assert [h['command'] for h in group['hooks']] == [
+        'python3 ~/.claude/hooks/codex_hook.py SessionStart local',
+        'python3 ~/.claude/hooks/codex_hook.py SessionStart memory_nudge',
+    ]
+
+
+def test_local_md_reaches_codex_unchanged_after_a_compaction(
+    monkeypatch, capsys, tmp_path, pytestconfig
+) -> None:
+    (tmp_path / 'skills').mkdir()
+    install_skills(monkeypatch, tmp_path / 'skills', 'learn')
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    monkeypatch.setenv('KRONAEL_HOOK_STATE', str(tmp_path / 'state'))
+    (tmp_path / 'home' / '.claude').mkdir(parents=True)
+    (tmp_path / 'home' / '.claude' / 'LOCAL.md').write_text('sync to ~/learn, see /learn\n')
+    monkeypatch.setitem(TARGETS, 'local', [sys.executable, str(pytestconfig.rootpath / 'local.py')])
+    monkeypatch.setattr(sys, 'argv', ['codex_hook.py', 'SessionStart', 'local'])
+    payload = {'cwd': str(tmp_path), 'session_id': 'cx', 'source': 'compact'}
+    monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps(payload)))
+    main()
+    result = json.loads(capsys.readouterr().out)['hookSpecificOutput']
+    assert result['hookEventName'] == 'SessionStart'
+    assert result['additionalContext'] == 'sync to ~/learn, see /learn'
 
 
 def run_stop(monkeypatch, capsys, pytestconfig, repo, session, event='Stop', **extra):
