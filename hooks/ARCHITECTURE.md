@@ -13,6 +13,7 @@ Subagent ──> SubagentStart ──> prompt_nudge.py (/solve for the brief)
 
 Tool call ──> PreToolUse  ──> pretool_nudge.py   (shell guards / settings rules / GitHub gates / file nudges)
                           ──> caveman.py         (SendUserMessage: caveman line ceiling)
+          ──> PermissionRequest ──> pretool_nudge.py (answers a due prompt from a live grant)
           ──> PostToolUse ──> post_tool_nudge.sh (rumdl fmt on a written .md via
                                                   pretool_nudge.py; periodic
                                                   diary nudge)
@@ -107,6 +108,8 @@ The `proceed-in-sandbox` runtime behavior is unverified.
    text). Non-zero exit → one line with rumdl's first output line; no binary,
    a timeout or an OS error → one line, and a timed-out run gets the written
    bytes back.
+
+**Grant flow:** [PermissionRequest and PostToolUse](flows.md#grant-flow-permissionrequest--posttooluse).
 
 **PreToolUse flow:**
 0. `load_repo_rules` runs after the guards pass and adds to the output. The

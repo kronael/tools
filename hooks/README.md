@@ -65,6 +65,9 @@ command. Antigravity requests confirmation with `force_ask` or denies the
 call if the adapter detects a prompt-skipping mode.
 [Command check order](ARCHITECTURE.md#pretool_nudgepy-pretooluse-posttooluse-via-post_tool_nudgesh).
 
+One yes holds per session and repo: 1 day for PR work, 10 min for `master` or
+`main`. The printed `kvs … del grant-<class>` ends it. [Grant flow](flows.md#grant-flow-permissionrequest--posttooluse).
+
 The hook blocks a headless `codex exec`, `agy -p` or `claude -p` that does not go through the
 [`dispatch` launcher](../dispatch/), which holds the worker limits of a session.
 

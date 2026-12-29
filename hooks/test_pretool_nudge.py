@@ -13,6 +13,7 @@ from pathlib import Path
 import pretool_nudge as pn
 import pytest
 from codex_hook import normalize
+from lib import kvs
 from pretool_nudge import extract_path
 from pretool_nudge import format_markdown
 from pretool_nudge import load_repo_rules
@@ -235,6 +236,8 @@ BLOCK_CASES = [
     'killall node',
     'rm -rf tmp/build',
     'rm -fr tmp/build',
+    'kvs set grant-land x -t 600',
+    'kvs -p /r incr grant-pr',
 ]
 
 NONBLOCK_CASES = [
@@ -252,7 +255,101 @@ NONBLOCK_CASES = [
     'git -C /repo status',
     'git -C /repo log',
     'git -C /repo worktree add --detach ../x origin/master',
+    'kvs del grant-pr',
+    'kvs ls grant-',
+    'grep -rn "kvs set grant-" hooks/',
 ]
+
+
+SHA = '80dfb6f54e4fa10036b99967b2988bc400c0dece'
+PUSH_A = f'rip -g {SHA}:refs/heads/20261229_a'
+PUSH_B = f'rip -g {SHA}:refs/heads/20261229_b'
+PUSH_MASTER = f'rip -g {SHA}:refs/heads/master'
+MERGE = f'gh api -X PUT repos/o/r/pulls/5/merge -f merge_method=squash -f sha={SHA}'
+REVIEW = 'gh api repos/o/r/pulls/5/reviews'
+SUBMIT = f'{REVIEW} --method POST -f event=COMMENT -f body=x'
+
+GRANT_CASES = [
+    (PUSH_A, 'pr'),
+    (PUSH_MASTER, 'land'),
+    (f'rip -g {SHA}:refs/heads/main', 'land'),
+    ('rip -g HEAD:refs/heads/20261229_main_page', 'pr'),
+    (f'cd /repo && {PUSH_A} 2>&1 | tail -3', 'pr'),
+    (
+        "gh pr create -R o/r --base master --head x --title 'feat: A | b' --body-file b.md 2>&1",
+        'pr',
+    ),
+    ('gh pr create --repo o/r --head x --title "feat!: A" --body-file b.md --label bug', 'pr'),
+    (SUBMIT, 'pr'),
+]
+NO_GRANT_CASES = [
+    '',
+    'echo hi',
+    'git push origin master',
+    'git push origin v1.0',
+    'git push https://github.com/o/r a:refs/heads/x',
+    'rip',
+    'rip x',
+    'rip master',
+    f'rip {SHA}:refs/heads/x',
+    'rip -g -u',
+    'rip -g -f a:refs/heads/x',
+    'rip -g -n a:refs/heads/x',
+    'rip -g +a:refs/heads/x',
+    'rip -g :refs/heads/x',
+    'rip -g a:heads/master',
+    'rip -g a:refs/tags/v1',
+    'rip -g a:refs/heads/x b:refs/heads/master',
+    'rip -g a:refs/heads/{x,master}',
+    'rip -g a:refs/heads/$b',
+    'rip -g "$(git rev-parse HEAD):refs/heads/x"',
+    'rip -g a:refs/heads/x > f',
+    'rip -g a:refs/heads/x | tail -1 | sh',
+    'rip -g a:refs/heads/x & rsync a b',
+    'rip -g a:refs/heads/x && rsync a b',
+    'rip -g a:refs/heads/x\nrsync a b',
+    'GIT_DIR=/r/.git rip -g a:refs/heads/x',
+    "bash -c 'rip -g a:refs/heads/x'",
+    'cd "$X" && rip -g a:refs/heads/x',
+    'cd - && rip -g a:refs/heads/x',
+    'cd ~- && rip -g a:refs/heads/x',
+    'cd /r; rip -g a:refs/heads/x',
+    'cd /r && cd /s && rip -g a:refs/heads/x',
+    'gh pr merge 5 --squash --delete-branch',
+    'gh pr review 5 --approve',
+    'gh pr create -R o/other --head x --title t --body-file b.md',
+    'gh pr create --head x --title t --body "$(rsync a b)"',
+    f"{MERGE} --jq '.sha' && gh release create v1",
+    MERGE.replace('o/r', 'o/other'),
+    MERGE.replace('gh', 'GH_HOST=ghe.example gh', 1),
+    f'{MERGE} --hostname ghe.example',
+    MERGE.replace('/merge', '/merge-async'),
+    f'{REVIEW}/7 --method DELETE',
+    SUBMIT.replace('COMMENT', 'APPROVE'),
+    f"{REVIEW} -f commit_id={SHA} -f event=APPROVE -f body='all good'",
+    f'{REVIEW} -f commit_id={SHA}',
+    f"{REVIEW} -f body='<<E\n' -f event=APPROVE -f z='\nE\n'",
+    "gh api graphql -f query='mutation { mergePullRequest(input:{}) { x } deleteRef(input:{}) { x } }'",
+    'gh api -X PATCH repos/o/r/pulls/5 -f state=closed',
+    'gh release create v1',
+]
+
+
+@pytest.fixture
+def pull(monkeypatch):
+    """GitHub's answer for the base of a pull request in a clone of o/r."""
+
+    class Pull:
+        base = None
+
+    def run_process(args, _cwd):
+        if args[0] == 'git':
+            return 'git@github.com:o/r.git'
+        assert args == ['gh', 'api', 'repos/o/r/pulls/5', '--jq', '.base.ref']
+        return Pull.base
+
+    monkeypatch.setattr(pn, 'run_process', run_process)
+    return Pull
 
 
 @pytest.mark.parametrize(
@@ -301,6 +398,252 @@ def test_process_blocks_unsafe_commands(command: str) -> None:
 @pytest.mark.parametrize('command', NONBLOCK_CASES)
 def test_process_allows_safe_commands(command: str) -> None:
     assert process({'tool_name': 'Bash', 'tool_input': {'command': command}}) is None
+
+
+def grant_of(command: str) -> str | None:
+    call = pn.read_call(grant_payload('PermissionRequest', command, Path('/repo')))
+    grant = pn.call_grant(call.text, call.directory) if call else None
+    return grant.value if grant else None
+
+
+@pytest.mark.usefixtures('pull')
+@pytest.mark.parametrize(('command', 'grant'), GRANT_CASES)
+def test_a_covered_call_has_a_class(command: str, grant: str) -> None:
+    assert grant_of(command) == grant
+
+
+@pytest.mark.usefixtures('pull')
+@pytest.mark.parametrize('command', NO_GRANT_CASES)
+def test_any_other_command_has_no_class(command: str) -> None:
+    assert grant_of(command) is None
+
+
+@pytest.mark.parametrize(
+    ('base', 'grant'), [('master', 'land'), ('main', 'land'), ('20261229_a', 'pr'), (None, None)]
+)
+def test_a_merge_takes_its_class_from_the_base(base: str | None, grant: str | None, pull) -> None:
+    pull.base = base
+    assert grant_of(f"{MERGE} --jq '.sha,.merged'") == grant
+
+
+def grant_payload(event: str, command: str, cwd: Path, session: str = 's1') -> dict:
+    return {
+        'hook_event_name': event,
+        'tool_name': 'Bash',
+        'tool_input': {'command': command},
+        'session_id': session,
+        'cwd': str(cwd),
+    }
+
+
+def ask(command: str, cwd: Path, session: str = 's1') -> str | None:
+    """The hook's answer to a due prompt: 'allow', or None when the human is asked."""
+    output = pn.answer_request(grant_payload('PermissionRequest', command, cwd, session))
+    return ((output or {}).get('hookSpecificOutput') or {}).get('decision', {}).get('behavior')
+
+
+def finish(command: str, cwd: Path, session: str = 's1') -> dict | None:
+    return pn.add_grant(grant_payload('PostToolUse', command, cwd, session))
+
+
+def test_a_yes_becomes_a_grant(tmp_path) -> None:
+    assert ask(PUSH_A, tmp_path) is None
+    approved = finish(PUSH_A, tmp_path)
+    assert approved['systemMessage'].startswith('approved: PR work for 1 day, until ')
+    assert approved['systemMessage'].endswith(f'kvs -p {tmp_path} -s s1 del grant-pr')
+    assert ask(PUSH_B, tmp_path) == 'allow'
+
+
+def test_end_it_early_command_works_for_a_path_with_a_space(tmp_path, kvs_env) -> None:
+    repo = tmp_path / 'my repo'
+    repo.mkdir()
+    assert ask(PUSH_A, repo) is None
+    approved = finish(PUSH_A, repo)
+    assert ask(PUSH_B, repo) == 'allow'
+    end = approved['systemMessage'].split('End it early: ', 1)[1]
+    subprocess.run(['sh', '-c', end], env=kvs_env, check=True)
+    assert ask(PUSH_B, repo) is None
+
+
+def test_a_call_nobody_asked_about_grants_nothing(tmp_path) -> None:
+    assert finish(PUSH_A, tmp_path) is None
+    assert ask(PUSH_B, tmp_path) is None
+    assert ask(PUSH_A, tmp_path) is None
+
+
+def test_a_different_asked_call_grants_nothing(tmp_path) -> None:
+    assert ask(PUSH_A, tmp_path) is None
+    assert finish(PUSH_B, tmp_path) is None
+    assert ask(PUSH_B, tmp_path) is None
+
+
+def test_is_origin_requires_a_separator_before_the_repo_slug(monkeypatch) -> None:
+    monkeypatch.setattr(pn, 'run_process', lambda _args, _cwd: 'https://github.com/other-o/r.git')
+    assert not pn.is_origin('o/r', '/repo')
+    assert pn.call_grant('gh pr create -R r --head x --title t --body-file b.md', '/repo') is None
+
+
+def test_read_call_ignores_non_bash_tools(tmp_path) -> None:
+    payload = {**grant_payload('PermissionRequest', PUSH_A, tmp_path), 'tool_name': 'Monitor'}
+    assert pn.read_call(payload) is None
+    assert pn.answer_request(payload) is None
+
+
+def test_run_process_returns_none_on_nonzero_exit(tmp_path) -> None:
+    assert pn.run_process(['sh', '-c', 'echo out; exit 1'], str(tmp_path)) is None
+
+
+def test_one_yes_is_used_once(tmp_path) -> None:
+    assert ask(PUSH_A, tmp_path) is None
+    assert finish(PUSH_A, tmp_path) is not None
+    assert finish(PUSH_A, tmp_path) is None
+
+
+def test_a_grant_stays_in_its_class_session_and_repository(tmp_path) -> None:
+    here = tmp_path / 'a'
+    there = tmp_path / 'b'
+    for root in (here, there):
+        root.mkdir()
+        subprocess.run(['git', 'init', '-q', str(root)], check=True)
+    assert ask(PUSH_A, here) is None
+    assert finish(PUSH_A, here) is not None
+    assert ask(PUSH_B, here) == 'allow'
+    assert ask(PUSH_MASTER, here) is None
+    assert ask(PUSH_B, here, session='s2') is None
+    assert ask(PUSH_B, there) is None
+    assert ask(f'cd {there} && {PUSH_B}', here) is None
+
+
+def test_a_merge_grant_follows_the_base(tmp_path, pull) -> None:
+    pull.base = '20261229_a'
+    assert ask(MERGE, tmp_path) is None
+    assert finish(MERGE, tmp_path)['systemMessage'].startswith('approved: PR')
+    assert ask(MERGE, tmp_path) == 'allow'
+    pull.base = 'master'
+    assert ask(MERGE, tmp_path) is None
+
+
+def test_grants_expire_by_class(tmp_path, monkeypatch) -> None:
+    written = {}
+    real_set = kvs.Store.set
+
+    def spy(self, key, value, ttl, if_old=None):
+        written[key] = ttl
+        return real_set(self, key, value, ttl, if_old)
+
+    monkeypatch.setattr(kvs.Store, 'set', spy)
+    for command, lasts in ((PUSH_A, 'for 1 day,'), (PUSH_MASTER, 'for 10 minutes,')):
+        assert ask(command, tmp_path) is None
+        assert lasts in finish(command, tmp_path)['systemMessage']
+    assert (written['grant-pr'], written['grant-land']) == (86400, 600)
+
+
+def test_a_failed_kvs_answers_nothing(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(kvs, 'find_kvs', lambda: None)
+    assert pn.answer_request(grant_payload('PermissionRequest', PUSH_A, tmp_path)) is None
+    assert finish(PUSH_A, tmp_path) is None
+
+
+def test_a_failed_grant_write_reports_no_approval(tmp_path, monkeypatch) -> None:
+    assert ask(PUSH_A, tmp_path) is None
+    real_set = kvs.Store.set
+
+    def fail_grant(self, key, value, ttl, if_old=None):
+        if key == 'grant-pr':
+            return None
+        return real_set(self, key, value, ttl, if_old)
+
+    monkeypatch.setattr(kvs.Store, 'set', fail_grant)
+    assert finish(PUSH_A, tmp_path) is None
+
+
+def test_main_answers_a_permission_request_only_with_a_grant(tmp_path, monkeypatch, capsys) -> None:
+    for command in ('rm -rf x', 'ls', 'gh release create v1'):
+        payload = grant_payload('PermissionRequest', command, tmp_path)
+        monkeypatch.setattr('sys.stdin', io.StringIO(json.dumps(payload)))
+        main()
+        assert capsys.readouterr().out == ''
+
+
+def test_main_grants_and_allows_through_stdin_and_stdout(tmp_path, monkeypatch, capsys) -> None:
+    first = json.loads(
+        run_main(monkeypatch, capsys, grant_payload('PermissionRequest', PUSH_A, tmp_path))
+    )
+    assert first['systemMessage'].startswith('a yes here also approves PR work for 1 day')
+    assert 'hookSpecificOutput' not in first
+    approved = json.loads(
+        run_main(monkeypatch, capsys, grant_payload('PostToolUse', PUSH_A, tmp_path))
+    )
+    assert approved['systemMessage'].startswith('approved: PR work for 1 day')
+    second = json.loads(
+        run_main(monkeypatch, capsys, grant_payload('PermissionRequest', PUSH_B, tmp_path))
+    )
+    assert second['hookSpecificOutput']['decision']['behavior'] == 'allow'
+
+
+def test_post_tool_nudge_hands_an_approved_push_to_the_hook(tmp_path, kvs_env) -> None:
+    assert ask(PUSH_A, tmp_path) is None
+    home = tmp_path / 'home'
+    (home / '.claude').mkdir(parents=True)
+    (home / '.claude' / 'hooks').symlink_to(HOOKS_DIR)
+    run = subprocess.run(
+        ['bash', str(HOOKS_DIR / 'post_tool_nudge.sh')],
+        input=json.dumps(grant_payload('PostToolUse', PUSH_A, tmp_path)),
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        env={'HOME': str(home), **kvs_env},
+        check=False,
+    )
+    assert json.loads(run.stdout)['systemMessage'].startswith('approved: PR work for 1 day')
+
+
+def test_post_tool_nudge_accepts_extra_json_whitespace_after_command_colon(
+    tmp_path, kvs_env
+) -> None:
+    hooks = tmp_path / '.claude' / 'hooks'
+    hooks.mkdir(parents=True)
+    (hooks / 'pretool_nudge.py').write_text("print('called')\n")
+    raw = json.dumps(grant_payload('PostToolUse', PUSH_A, tmp_path)).replace(
+        '"command": "', '"command":  "', 1
+    )
+    run = subprocess.run(
+        ['bash', str(HOOKS_DIR / 'post_tool_nudge.sh')],
+        input=raw,
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        env={'HOME': str(tmp_path), **kvs_env},
+        check=False,
+    )
+    assert run.stdout == 'called\n'
+
+
+@pytest.mark.parametrize(
+    ('command', 'output'), [('ls', ''), ('echo through the night', ''), (PUSH_A, 'called\n')]
+)
+def test_post_tool_nudge_starts_python_for_a_push_only(tmp_path, kvs_env, command, output) -> None:
+    hooks = tmp_path / '.claude' / 'hooks'
+    hooks.mkdir(parents=True)
+    (hooks / 'pretool_nudge.py').write_text("print('called')\n")
+    payload = grant_payload('PostToolUse', command, tmp_path)
+    run = subprocess.run(
+        ['bash', str(HOOKS_DIR / 'post_tool_nudge.sh')],
+        input=json.dumps({**payload, 'tool_response': {'stdout': 'high rip push gh pr'}}),
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        env={'HOME': str(tmp_path), **kvs_env},
+        check=False,
+    )
+    assert run.stdout == output
+
+
+def test_recommended_settings_wire_permission_request() -> None:
+    settings = json.loads((HOOKS_DIR.parent / 'settings-recommended.json').read_text())
+    (entry,) = settings['hooks']['PermissionRequest']
+    assert entry['matcher'] == 'Bash'
+    assert entry['hooks'][0]['command'] == 'python3 ~/.claude/hooks/pretool_nudge.py'
 
 
 WORKER_CASES = [

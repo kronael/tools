@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # PreToolUse hook: block unsafe commands, unlinted GitHub text and an unasked review submit,
 # ask before an approving review or PR merge, and emit per-language file nudges.
-# PostToolUse, fed by post_tool_nudge.sh: reflow a written Markdown file when
-# its repository opted in with a root .rumdl.toml.
+# PermissionRequest: answer a due prompt from an approval that still holds.
+# PostToolUse, fed by post_tool_nudge.sh: record an approval, and reflow a written
+# Markdown file when its repository opted in with a root .rumdl.toml.
 # Production: silent-fail on any error, except an unsafe command is blocked and the GitHub text gate refuses on its own error.
 from __future__ import annotations
 
@@ -15,14 +16,19 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
+from dataclasses import dataclass
+from enum import Enum
 
 from gh_text_lint import HEREDOC
 from gh_text_lint import MARKED
 from gh_text_lint import Action
 from gh_text_lint import command_action
 from gh_text_lint import command_reason
+from gh_text_lint import github_action
 from gh_text_lint import mark_heredocs
 from gh_text_lint import shell_substitutions
+from lib import kvs
 from lib.state import hook_event
 from lib.state import session_state
 
@@ -52,6 +58,7 @@ UNSAFE_COMMAND_PATTERNS = (
     (r'(?<!\S)killall\b', 'killall'),
     # -r, -R and --recursive, with or without -f: the deny rules ban all three.
     (r'(?<!\S)rm\s+(?:-[a-zA-Z]*[rR]|--recursive)', 'recursive rm'),
+    (r'(?<!\S)kvs\b[^\n;|&]*\b(?:set|incr)\b[^\n;|&]*\bgrant-', 'grant write'),
 )
 
 EXT_SKILLS = {
@@ -449,6 +456,151 @@ def settings_decision(command: str) -> tuple[str, str] | None:
     return None
 
 
+class Grant(str, Enum):
+    PR = 'pr'
+    LAND = 'land'
+
+
+GRANT_TTL_S = {Grant.PR: 86400, Grant.LAND: 600}
+GRANT_TEXT = {
+    Grant.PR: 'PR work for 1 day',
+    Grant.LAND: 'writes to the default head for 10 minutes',
+}
+ASKED_TTL_S = 86400
+READ_TIMEOUT_S = 3
+DEFAULT_HEADS = frozenset({'master', 'main'})
+WORD = r"""(?:[\w@%+=:,./-]|'[^']*'|"[^"$`\\]*")+"""
+REPO = r'(?P<repo>[\w.-]+/[\w.-]+)'
+CALL = re.compile(
+    r'(?:cd (?P<dir>~?[\w./][\w./-]*) && )?(?P<call>.+?)(?: 2>&1)?(?: \| tail -\d+)?', re.DOTALL
+)
+PUSH = re.compile(r'rip -g \w[\w./-]*:refs/heads/(?P<head>[\w./-]+)')
+PR_CREATE = re.compile(
+    rf'gh pr create(?: (?:-R|--repo) {REPO}| --draft'
+    rf'| --(?:base|head|title|body|body-file|label) {WORD})+'
+)
+PR_CALL = re.compile(
+    rf'gh api(?: -X PUT)? (?P<pull>repos/{REPO}/pulls/\d+)/(?:merge|reviews)'
+    rf'(?: --method POST| (?:-f|-F|--input|--jq) {WORD})*'
+)
+
+
+def run_process(args: list[str], cwd: str) -> str | None:
+    """Side-effecting: the output of a command that only reads; None when it fails or
+    takes longer than READ_TIMEOUT_S."""
+    try:
+        done = subprocess.run(
+            args,
+            cwd=cwd,
+            capture_output=True,
+            encoding='utf-8',
+            errors='replace',
+            timeout=READ_TIMEOUT_S,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout.strip() if done.returncode == 0 else None
+
+
+def is_origin(repo: str | None, directory: str) -> bool:
+    if repo is None:
+        return True
+    url = run_process(['git', 'remote', 'get-url', 'origin'], directory) or ''
+    return url.removesuffix('.git').endswith((f'/{repo}', f':{repo}'))
+
+
+def call_grant(call: str, directory: str) -> Grant | None:
+    """The grant that covers a call. The whole text must match one of the forms above, so an
+    expansion, an unknown flag or a second command gets None. Raises what `github_action`
+    raises."""
+    push = PUSH.fullmatch(call)
+    if push:
+        return Grant.LAND if push['head'] in DEFAULT_HEADS else Grant.PR
+    create = PR_CREATE.fullmatch(call)
+    found = create or PR_CALL.fullmatch(call)
+    if not found or not is_origin(found['repo'], directory):
+        return None
+    if create:
+        return Grant.PR
+    action = github_action(call, [], directory)
+    if action is Action.MERGE:
+        base = run_process(['gh', 'api', found['pull'], '--jq', '.base.ref'], directory)
+        if not base:
+            return None
+        return Grant.LAND if base in DEFAULT_HEADS else Grant.PR
+    return Grant.PR if action is Action.SUBMIT else None
+
+
+@dataclass(frozen=True)
+class ShellCall:
+    text: str
+    directory: str
+    asked_key: str
+    store: kvs.Store
+
+
+def read_call(data: dict) -> ShellCall | None:
+    """The shell call without its `cd` and output filter, where it works, the key that marks
+    it as asked, and the store of its session and repository."""
+    session = data.get('session_id')
+    cwd = data.get('cwd')
+    command = extract_command(data).strip()
+    found = CALL.fullmatch(command)
+    if data.get('tool_name') != 'Bash' or not session or not cwd or not found:
+        return None
+    directory = os.path.normpath(os.path.join(cwd, os.path.expanduser(found['dir'] or '')))
+    digest = hashlib.sha256(command.encode()).hexdigest()[:16]
+    store = kvs.Store(directory, session)
+    return ShellCall(found['call'], directory, f'grant-asked-{digest}', store)
+
+
+def answer_request(data: dict) -> dict | None:
+    """Side-effecting, PermissionRequest: allow a call a live grant covers; else mark it
+    asked, so that add_grant can tell a yes from a call nobody was asked about."""
+    call = read_call(data)
+    if call is None:
+        return None
+    grant = call_grant(call.text, call.directory)
+    if grant is None:
+        return None
+    until = call.store.get(f'grant-{grant.value}')
+    if until:
+        return {
+            'systemMessage': f'allowed by the approval of {GRANT_TEXT[grant]}, {until}',
+            'hookSpecificOutput': {
+                'hookEventName': 'PermissionRequest',
+                'decision': {'behavior': 'allow'},
+            },
+        }
+    if not call.store.set(call.asked_key, grant.value, ASKED_TTL_S):
+        return None
+    text = f'a yes here also approves {GRANT_TEXT[grant]} in this session and repository'
+    return {'systemMessage': text}
+
+
+def add_grant(data: dict) -> dict | None:
+    """Side-effecting, PostToolUse: the call was marked asked and it ran, so its prompt
+    got a yes. Write the grant of the mark's class, once per mark."""
+    call = read_call(data)
+    if call is None:
+        return None
+    try:
+        grant = Grant(call.store.get(call.asked_key))
+    except ValueError:
+        return None
+    if not call.store.set(call.asked_key, 'used', 1, if_old=grant.value):
+        return None
+    ttl = GRANT_TTL_S[grant]
+    until = time.strftime('until %Y-%m-%d %H:%M', time.localtime(time.time() + ttl))
+    if not call.store.set(f'grant-{grant.value}', until, ttl):
+        return None
+    end = shlex.join(
+        ['kvs', '-p', call.directory, '-s', data['session_id'], 'del', f'grant-{grant.value}']
+    )
+    return {'systemMessage': f'approved: {GRANT_TEXT[grant]}, {until}. End it early: {end}'}
+
+
 HEADLESS = {'codex': {'exec'}, 'agy': {'-p', '--print'}, 'claude': {'-p', '--print'}}
 
 
@@ -805,8 +957,12 @@ def main() -> None:
         data = json.load(sys.stdin)
     except (json.JSONDecodeError, EOFError, ValueError):
         return
-    if isinstance(data, dict) and hook_event(data) == 'PostToolUse':
-        result = format_markdown(data)
+    event = hook_event(data) if isinstance(data, dict) else ''
+    if event in ('PermissionRequest', 'PostToolUse'):
+        if event == 'PermissionRequest':
+            result = answer_request(data)
+        else:
+            result = add_grant(data) or format_markdown(data)
         if result:
             with contextlib.suppress(OSError, ValueError):
                 print(json.dumps(result))

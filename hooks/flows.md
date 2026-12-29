@@ -90,6 +90,45 @@ state dir falls back to silence, never a per-prompt nudge.
 **Routes:** `SKILL_KEYWORDS` dict in the source.
 Codex sees matched Kronael routes as `@skill` instead of `/skill`.
 
+## Grant flow (PermissionRequest + PostToolUse)
+
+`answer_request` handles `PermissionRequest` and `add_grant` handles
+`PostToolUse` in `pretool_nudge.py`:
+
+1. A prompt is due for a Bash call: a settings `ask` rule or this hook's own ask raised it.
+2. `call_grant` names the class of the call. The whole text must match one of these forms, each
+   after at most `cd <dir> &&` and before at most `2>&1` and `| tail -<n>`. The values are
+   literal: no `$` or backtick outside single quotes.
+
+   | Form | Class |
+   |---|---|
+   | `rip -g <src>:refs/heads/<head>` | `LAND` when the head is `master` or `main`, else `PR` |
+   | `gh api -X PUT repos/<repo>/pulls/<n>/merge` | `LAND` when the base is `master` or `main`, else `PR`; none when the one `gh` read of it fails or takes over `READ_TIMEOUT_S` |
+   | `gh api repos/<repo>/pulls/<n>/reviews` with the event `COMMENT` or `REQUEST_CHANGES` | `PR` |
+   | `gh pr create` with the flags of `PR_CREATE` | `PR` |
+
+   `<repo>` is the slug of `origin` in the call's directory.
+3. No class → silent, the prompt shows. A live `grant-<class>` key → `decision.behavior: allow`
+   and one `systemMessage`. Else the hook writes `grant-asked-<digest of the command>` = class
+   and the prompt shows.
+4. On PostToolUse, a call whose mark exists turns the mark to `used` with compare-and-set and
+   writes `grant-<class>`: `until <local time>`, 86400 s for `pr`, 600 s for `land`.
+
+| Key | Scope | Value and expiry |
+|---|---|---|
+| `grant-pr`, `grant-land` | session, project of the call's directory | `until YYYY-MM-DD HH:MM`; 86400 s and 600 s |
+| `grant-asked-<16 hex>` | the same | the class, one day; `used` for one second once a grant was written |
+
+The settings `ask` rules stay the gate, and a grant only answers a prompt they raise: a command
+no rule asks about, such as a force push to a dated head, runs as before. After a failed hook,
+without kvs, and for every other command, an approving review, `git push`, `rip <branch>` (it
+pushes all tags), `gh pr merge` and GraphQL included, a due prompt shows. The grant is no security
+boundary: hook, store and agent are one Unix user, and the block on `kvs … set|incr … grant-`
+stops the plain spelling only. Only Claude Code sends
+`PermissionRequest`; Codex, agy and pi ask as before. A default head named other than `master` or
+`main` counts as PR work, and no settings rule guards it. A call that fails sends no PostToolUse,
+so it starts no grant; behind `| tail` a refused push does not fail.
+
 ## gh_text_lint.py (library + CLI)
 
 **Input:** a text kind (`pr`, `issue`, `comment`) and the text, or a shell
@@ -189,7 +228,7 @@ Codex's reply budget.
 
 **Input:** original hook payload; env `CLAUDE_CODE_SESSION_ID`; state in
 [kvs](../kvs/), the session's `stop-calls` counter.
-**Output:** `pretool_nudge.py`'s Markdown note when it has one, else
+**Output:** `pretool_nudge.py`'s Markdown note or grant line when it has one, else
 `stop.py`'s advisory `hookSpecificOutput` on the first tool call of each 10
 minutes and on every 100th, otherwise silent. Always exits 0 — never blocks
 a tool call.
