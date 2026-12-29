@@ -800,6 +800,16 @@ async def test_n_null_or_one_means_one_choice(client, fake_claude, n):  # noqa: 
             ['codex/gpt-test'],
             'claude/sonnet',
         ),
+        (
+            'codex/gpt-test',
+            {
+                'events': [],
+                'exit': 1,
+                'stderr': 'Error: Not logged in. Run `codex login` or set CODEX_API_KEY.',
+            },
+            ['codex/gpt-test'],
+            'claude/sonnet',
+        ),
     ],
 )
 async def test_login_failure_returns_503_marks_provider_unready_logs_and_recovers(

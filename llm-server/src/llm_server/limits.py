@@ -35,12 +35,12 @@ class LeakyBucket:
         self.bucket = burst
         self.last_refill = now
 
-    def backoff(self, now: int, budget: float = 1.0) -> float:
+    def backoff(self, now: int) -> float:
         level = min(self.burst, self.bucket + self.rate * (now - self.last_refill))
-        return max(0.0, (budget - level) / self.rate)
+        return max(0.0, (1.0 - level) / self.rate)
 
-    def spend(self, now: int, budget: float = 1.0) -> None:
-        self.bucket = min(self.burst, self.bucket + self.rate * (now - self.last_refill)) - budget
+    def spend(self, now: int) -> None:
+        self.bucket = min(self.burst, self.bucket + self.rate * (now - self.last_refill)) - 1.0
         self.last_refill = now
 
 
@@ -82,7 +82,7 @@ class ChatClient:
         max_tokens: int | None = None,
         reasoning_effort: ReasoningEffort = None,
     ) -> Reply:
-        prepared = prepare_messages(messages, schema)
+        prompt = prepare_messages(messages, schema)
         if max_tokens is not None and isinstance(self.model, Codex):
             raise RequestError('Codex does not support max_tokens')
         self.credential.check(self.plan)
@@ -90,24 +90,22 @@ class ChatClient:
         backoff = self.bucket.backoff(now) / 1e9
         if backoff > 0:
             raise RateLimitError(f'Request budget of {self.name} spent', max(1, ceil(backoff)))
-        self.bucket.spend(now, 1.0)
+        self.bucket.spend(now)
         diagnostics = None
         try:
             async with asyncio.timeout(DEADLINE_SECONDS):
                 if isinstance(self.model, Claude):
                     reply = await self.model.query(
-                        messages,
+                        prompt,
                         schema=schema,
                         max_tokens=max_tokens,
                         reasoning_effort=reasoning_effort,
-                        prepared=prepared,
                     )
                 else:
                     reply = await self.model.query(
-                        messages,
+                        prompt,
                         schema=schema,
                         reasoning_effort=reasoning_effort,
-                        prepared=prepared,
                     )
                 self.credential.auth_failed = False
                 diagnostics = reply.diagnostics

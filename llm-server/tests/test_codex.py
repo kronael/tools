@@ -18,6 +18,7 @@ from llm_server.backend import ProviderError
 from llm_server.backend import RequestError
 from llm_server.backend import Role
 from llm_server.backend import Subtype
+from llm_server.backend import prepare_messages
 from llm_server.claude import Claude
 from llm_server.codex import Codex
 
@@ -43,9 +44,9 @@ def fake_executables(fake_claude, fake_codex):
     pass
 
 
-async def ask(fake_codex, *, reasoning_effort='low', **kwargs):
+async def ask(fake_codex, *, schema=None, reasoning_effort='low'):
     return await Codex('gpt-test', fake_codex.home / 'codex').query(
-        MESSAGES, reasoning_effort=reasoning_effort, **kwargs
+        prepare_messages(MESSAGES, schema), schema=schema, reasoning_effort=reasoning_effort
     )
 
 
@@ -231,7 +232,7 @@ async def test_system_instructions_are_valid_toml_without_shell_interpolation(
 ):
     system = 'quotes " \\ \n\r\t\b\f\x00\x1f\x7f café 😀 $(touch no) `touch no`'
     await Codex('gpt-test', fake_codex.home / 'codex').query(
-        [ChatMessage(Role.SYSTEM, system), ChatMessage(Role.USER, 'hello')],
+        prepare_messages([ChatMessage(Role.SYSTEM, system), ChatMessage(Role.USER, 'hello')], None),
         reasoning_effort='medium',
     )
     (call,) = fake_codex.read_calls()
@@ -269,7 +270,7 @@ async def test_two_rounds_replay_history_in_order_in_fresh_children(
     )
     messages = [ChatMessage(Role.SYSTEM, 'first'), ChatMessage(Role.USER, 'one')]
     first = await model.query(
-        messages,
+        prepare_messages(messages, None),
         reasoning_effort='low',
     )
     messages.extend(
@@ -283,7 +284,7 @@ async def test_two_rounds_replay_history_in_order_in_fresh_children(
         fake.configure(response={'result': 'second reply'})
     else:
         fake.configure(answer='second reply')
-    second = await model.query(messages, reasoning_effort='low')
+    second = await model.query(prepare_messages(messages, None), reasoning_effort='low')
     assert second.text == 'second reply'
     one, two = fake.read_calls()
     assert one['stdin'] == 'one'
@@ -395,6 +396,8 @@ async def test_unsuccessful_events_fail_without_retry_and_hide_details(fake_code
         ('unexpected status 403 Forbidden secret', AuthError),
         ('authentication failed secret', AuthError),
         ('Not logged in secret', AuthError),
+        ('HTTP 403: not logged in, see usage limit secret', AuthError),
+        ('HTTP 400: authentication field is not supported secret', RequestError),
         ('invalid model secret', RequestError),
         ('invalid request secret', RequestError),
         ('rate limit secret', ProviderError),
@@ -509,7 +512,7 @@ async def test_images_are_attached_with_the_image_flag_before_the_prompt_argumen
     messages = [ChatMessage(Role.USER, 'Value [image-1.jpg] and [image-2.png]', images)]
     fake_codex.configure(answer='{"answer": 4}')
     await Codex('gpt-test', fake_codex.home / 'codex', temp_dir=tmp_path).query(
-        messages, schema=SCHEMA
+        prepare_messages(messages, SCHEMA), schema=SCHEMA
     )
     (call,) = fake_codex.read_calls()
     argv = call['argv']

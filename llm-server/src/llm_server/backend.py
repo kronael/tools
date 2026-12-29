@@ -64,6 +64,7 @@ class ChatMessage:
 class Prompt:
     system: str
     user: str
+    images: tuple[Image, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,6 +146,7 @@ def prepare_messages(
     return Prompt(
         '\n\n---\n\n'.join(system),
         json.dumps(history, ensure_ascii=False) if has_non_user else '\n\n---\n\n'.join(user),
+        tuple(image for message in messages for image in message.images),
     )
 
 

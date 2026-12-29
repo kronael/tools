@@ -25,16 +25,12 @@ class _Section(BaseModel):
 
 
 class ModelConfiguration(_Section):
-    name: str
+    name: str = Field(pattern=r'^(claude|codex)/\S+$')
     bucket_burst: float = Field(default=1, ge=1, allow_inf_nan=False)
     bucket_rate_seconds: float = Field(default=5, gt=0, allow_inf_nan=False)
 
     @model_validator(mode='after')
-    def validate_model(self) -> Self:
-        provider, separator, model = self.name.partition('/')
-        if not separator or not model or any(ch.isspace() for ch in model):
-            raise ValueError('Model must use provider/model with a nonempty name')
-        Provider(provider)
+    def validate_bucket(self) -> Self:
         interval = self.bucket_rate_seconds * 1e9
         if not isfinite(interval) or not isfinite(self.bucket_burst / interval):
             raise ValueError('Invalid bucket refill rate')
@@ -109,8 +105,8 @@ def load_config(path: str) -> Configuration:
             loaded = tomllib.loads(prefix_path(secrets_path).read_text())
         except tomllib.TOMLDecodeError:
             raise ValueError('Secrets file is not valid TOML') from None
-        if isinstance(secrets, dict):
-            secrets.update(loaded)
-        else:
+        if secrets is None:
             config['secrets'] = loaded
+        elif isinstance(secrets, dict):
+            secrets.update(loaded)
     return Configuration.model_validate(config)

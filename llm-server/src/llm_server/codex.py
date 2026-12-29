@@ -1,7 +1,6 @@
 import json
 import os
 import re
-from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -13,7 +12,6 @@ from llm_server.backend import AUTH_ERROR_STATUSES
 from llm_server.backend import CLIENT_ERROR_STATUSES
 from llm_server.backend import DEFAULT_SYSTEM_PROMPT
 from llm_server.backend import AuthError
-from llm_server.backend import ChatMessage
 from llm_server.backend import Diagnostics
 from llm_server.backend import OverloadedError
 from llm_server.backend import Prompt
@@ -25,8 +23,8 @@ from llm_server.backend import UsageLimitError
 from llm_server.backend import is_transient_status
 from llm_server.backend import parse_json
 from llm_server.backend import parse_json_model
-from llm_server.backend import prepare_messages
 from llm_server.backend import validate_schema_value
+from llm_server.process import ProcessResult
 from llm_server.process import run_process
 from openai.types.shared import ReasoningEffort
 from pydantic import BaseModel
@@ -69,6 +67,7 @@ _UNSUPPORTED_OPTIONS = (
     b'error: unknown option',
     b'error: unsupported option',
 )
+_NOT_LOGGED_IN = b'Error: Not logged in'
 _HTTP_STATUS_RE = re.compile(r'\b(?:http(?: status)?|status(?: code)?)[: =]+([45]\d{2})\b')
 _OVERLOAD_PHRASES = ('overloaded', 'at capacity')
 _USAGE_LIMIT_PHRASES = ('rate limit', 'usage limit', 'too many requests')
@@ -129,9 +128,16 @@ def _encode_setting(key: str, value: str | int | bool) -> str:
     return f'{key}={encoded}'
 
 
-def _classify_events(
-    events: list[_CodexEvent], elapsed: float, returncode: int | None
-) -> Diagnostics:
+def _classify_process(proc: ProcessResult, elapsed: float) -> Diagnostics:
+    base = Diagnostics(elapsed, proc.returncode)
+    if proc.returncode and proc.stderr.startswith(_UNSUPPORTED_OPTIONS):
+        raise RequestError('Unsupported Codex flag or option', base)
+    if proc.returncode and _NOT_LOGGED_IN in proc.stderr:
+        raise AuthError('Codex authentication failed', base)
+    try:
+        events = [parse_json_model(_CodexEvent, line) for line in proc.stdout.splitlines()]
+    except ValueError, UnicodeError:
+        raise ProviderError('Invalid CLI result', base) from None
     failures = [
         event for event in events if event.type in {_EventType.ERROR, _EventType.TURN_FAILED}
     ]
@@ -147,12 +153,13 @@ def _classify_events(
     ]
     statuses = [int(match) for error in errors for match in _HTTP_STATUS_RE.findall(error)]
     transient_status = next((status for status in statuses if is_transient_status(status)), None)
+    status = transient_status or next(iter(statuses), None)
     diagnostics = Diagnostics(
         elapsed,
-        returncode,
+        proc.returncode,
         subtype,
-        bool(failures) or returncode != 0,
-        api_status=transient_status or next(iter(statuses), None),
+        bool(failures) or proc.returncode != 0,
+        api_status=status,
         turns=len(completed),
         usage=(
             {
@@ -169,20 +176,19 @@ def _classify_events(
     if any(phrase in error for error in errors for phrase in _OVERLOAD_PHRASES):
         raise OverloadedError('Provider overloaded', diagnostics)
     has_usage_limit = any(phrase in error for error in errors for phrase in _USAGE_LIMIT_PHRASES)
-    if transient_status == 429 or (transient_status is None and has_usage_limit):
-        raise UsageLimitError('Usage limit or unavailable provider', diagnostics)
-    if transient_status is not None:
-        raise ProviderError('Usage limit or unavailable provider', diagnostics)
-    if any(status in AUTH_ERROR_STATUSES for status in statuses) or any(
-        phrase in error for error in errors for phrase in _AUTH_PHRASES
-    ):
+    if status == 429 or (status is None and has_usage_limit):
+        raise UsageLimitError('Usage limit', diagnostics)
+    has_auth_phrase = any(phrase in error for error in errors for phrase in _AUTH_PHRASES)
+    if status in AUTH_ERROR_STATUSES or (status is None and has_auth_phrase):
         raise AuthError('Codex authentication failed', diagnostics)
-    if any(status in CLIENT_ERROR_STATUSES for status in statuses) or any(
+    if transient_status is not None or has_usage_limit:
+        raise ProviderError('Usage limit or unavailable provider', diagnostics)
+    if status in CLIENT_ERROR_STATUSES or any(
         phrase in error for error in errors for phrase in _REQUEST_PHRASES
     ):
         raise RequestError('Invalid Codex request', diagnostics)
     if (
-        returncode != 0
+        proc.returncode != 0
         or failures
         or len(completed) != 1
         or events[-1].type is not _EventType.TURN_COMPLETED
@@ -203,14 +209,11 @@ class Codex:
 
     async def query(
         self,
-        messages: Sequence[ChatMessage],
+        prompt: Prompt,
         *,
         schema: dict[str, object] | None = None,
         reasoning_effort: ReasoningEffort = None,
-        prepared: Prompt | None = None,
     ) -> Reply:
-        prompt = prepared or prepare_messages(messages, schema)
-        images = [image for message in messages for image in message.images]
         generic_object = schema == {'type': 'object'}
         system = prompt.system
         if generic_object:
@@ -253,28 +256,17 @@ class Codex:
                 schema_file.write_text(json.dumps(schema, allow_nan=False))
                 args.extend(('--output-schema', str(schema_file)))
             cwd_dir = Path(cwd).resolve()
-            for image in images:
+            for image in prompt.images:
                 image_file = cwd_dir / image.name
                 image_file.write_bytes(image.data)
                 args.extend(('-i', str(image_file)))
             args.extend(('-o', str(answer_file), '-'))
             proc = await run_process(args, cwd=cwd, env=env, stdin=prompt.user.encode())
-            answer_bytes = answer_file.read_bytes() if answer_file.exists() else None
-        elapsed = monotonic() - started
-        base = Diagnostics(elapsed, proc.returncode)
-        if proc.returncode and proc.stderr.startswith(_UNSUPPORTED_OPTIONS):
-            raise RequestError('Unsupported Codex flag or option', base)
-        try:
-            events = [parse_json_model(_CodexEvent, line) for line in proc.stdout.splitlines()]
-        except ValueError, UnicodeError:
-            raise ProviderError('Invalid CLI result', base) from None
-        diagnostics = _classify_events(events, elapsed, proc.returncode)
-        if answer_bytes is None:
-            raise ProviderError('Missing or invalid text result', diagnostics)
-        try:
-            text = answer_bytes.decode('utf-8')
-        except UnicodeError:
-            raise ProviderError('Missing or invalid text result', diagnostics) from None
+            diagnostics = _classify_process(proc, monotonic() - started)
+            try:
+                text = answer_file.read_text(encoding='utf-8')
+            except FileNotFoundError, UnicodeError:
+                raise ProviderError('Missing or invalid text result', diagnostics) from None
         if not text.strip():
             raise ProviderError('Missing text result', diagnostics)
         if schema is not None:

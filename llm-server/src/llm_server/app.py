@@ -27,7 +27,6 @@ from openai.types.chat.chat_completion import Choice
 from openai.types.chat.completion_create_params import CompletionCreateParamsNonStreaming
 from openai.types.shared import ErrorObject
 from openai.types.shared import ReasoningEffort
-from pydantic import BaseModel
 from pydantic import TypeAdapter
 from pydantic_core import from_json
 
@@ -50,10 +49,6 @@ class CompletionRequest:
     schema: dict[str, object] | None
     max_tokens: int | None
     reasoning_effort: ReasoningEffort
-
-
-class ReadyResponse(BaseModel):
-    unready: list[str]
 
 
 def parse_image(url: str, number: int) -> Image:
@@ -191,8 +186,7 @@ async def ready(request: web.Request) -> web.Response:
         for name, client in request.app[CLIENTS_KEY].items()
         if not client.credential.is_ready(now)
     ]
-    out = ReadyResponse(unready=unready)
-    return web.json_response(out.model_dump(), status=200 if not unready else 503)
+    return web.json_response({'unready': unready}, status=200 if not unready else 503)
 
 
 def create_app(clients: dict[str, ChatClient]) -> web.Application:

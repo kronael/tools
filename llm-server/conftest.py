@@ -71,14 +71,6 @@ def fake_codex(fake_claude, pytestconfig):
     return FakeCLI(fake_claude.home, executable, 'codex-reply.json', 'codex-calls.jl')
 
 
-@dataclass
-class Sleep:
-    caller: str
-    seconds: float
-    deadline: int
-    future: asyncio.Future
-
-
 @dataclass(frozen=True)
 class Start:
     caller: int
@@ -88,28 +80,15 @@ class Start:
 class Clock:
     def __init__(self):
         self.now = 0
-        self.sleeps = []
 
     def time_ns(self):
         return self.now
 
     async def sleep(self, seconds):
-        future = asyncio.get_running_loop().create_future()
-        self.sleeps.append(
-            Sleep(
-                asyncio.current_task().get_name(),
-                seconds,
-                self.now + round(seconds * 1e9),
-                future,
-            )
-        )
-        await future
+        pytest.fail(f'A request slept {seconds} s')
 
     def advance(self, seconds):
         self.now = round(seconds * 1e9)
-        for sleep in self.sleeps:
-            if not sleep.future.done() and sleep.deadline <= self.now:
-                sleep.future.set_result(None)
 
     async def settle(self):
         for _ in range(12):
@@ -123,8 +102,8 @@ class Calls:
         self.blocked = False
         self.release = asyncio.Event()
 
-    async def query(self, model, messages, **kwargs):  # noqa: ARG002 -- fixture or callback signature
-        self.starts.append(Start(int(messages[-1].content), self.clock.now / 1e9))
+    async def query(self, prompt):
+        self.starts.append(Start(int(prompt.user), self.clock.now / 1e9))
         if self.blocked:
             await self.release.wait()
         return Reply('ok', Diagnostics(0.0, 0))
@@ -165,8 +144,8 @@ def clock(monkeypatch):
 def calls(clock, monkeypatch):
     calls = Calls(clock)
 
-    async def query(model, messages, **kwargs):
-        return await calls.query(model, messages, **kwargs)
+    async def query(model, prompt, **kwargs):  # noqa: ARG001 -- fixture or callback signature
+        return await calls.query(prompt)
 
     monkeypatch.setattr(Claude, 'query', query)
     monkeypatch.setattr(Codex, 'query', query)

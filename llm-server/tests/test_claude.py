@@ -16,6 +16,7 @@ from llm_server.backend import RefusalError
 from llm_server.backend import RequestError
 from llm_server.backend import Role
 from llm_server.backend import Subtype
+from llm_server.backend import prepare_messages
 from llm_server.claude import Claude
 
 pytestmark = pytest.mark.asyncio
@@ -37,8 +38,13 @@ def fake_executables(fake_claude, fake_codex):
     pass
 
 
-async def ask(fake_claude, *, reasoning_effort='low', **kwargs):  # noqa: ARG001 -- fixture or callback signature
-    return await MODEL.query(MESSAGES, reasoning_effort=reasoning_effort, **kwargs)
+async def ask(fake_claude, *, schema=None, reasoning_effort='low', **kwargs):  # noqa: ARG001 -- fixture or callback signature
+    return await MODEL.query(
+        prepare_messages(MESSAGES, schema),
+        schema=schema,
+        reasoning_effort=reasoning_effort,
+        **kwargs,
+    )
 
 
 async def test_structured_request_preserves_prompts_restrictions_and_environment(
@@ -78,11 +84,14 @@ async def test_structured_request_preserves_prompts_restrictions_and_environment
         },
     )
     reply = await Claude('sonnet', 'test-oauth', temp_dir=tmp_path).query(
-        [
-            *MESSAGES,
-            ChatMessage(Role.SYSTEM, 'context'),
-            ChatMessage(Role.USER, 'extra'),
-        ],
+        prepare_messages(
+            [
+                *MESSAGES,
+                ChatMessage(Role.SYSTEM, 'context'),
+                ChatMessage(Role.USER, 'extra'),
+            ],
+            SCHEMA,
+        ),
         schema=SCHEMA,
         max_tokens=16384,
         reasoning_effort='high',
@@ -175,7 +184,7 @@ async def test_text_request_rejects_a_second_turn(fake_claude):
         ({'subtype': 'error_refusal'}, RefusalError),
         ({'stop_reason': 'refusal', 'api_error_status': 529}, ProviderError),
         ({'stop_reason': 'refusal', 'api_error_status': 401}, AuthError),
-        ({'api_error_status': 401, 'code': 'usage_limit'}, ProviderError),
+        ({'api_error_status': 401, 'code': 'usage_limit'}, AuthError),
         ({'subtype': 'error_max_turns'}, ProviderError),
         ({'subtype': 'error_max_structured_output_retries'}, ProviderError),
         ({'subtype': 'unknown'}, ProviderError),
@@ -351,14 +360,16 @@ async def test_timeout_and_cancellation_reap_process_group_and_remove_cwd(fake_c
 
 
 IMAGES = (Image('image-1.jpg', b'first-bytes'), Image('image-2.png', b'second-bytes'))
-IMAGE_MESSAGES = [ChatMessage(Role.USER, 'Value [image-1.jpg] and [image-2.png]', IMAGES)]
+IMAGE_PROMPT = prepare_messages(
+    [ChatMessage(Role.USER, 'Value [image-1.jpg] and [image-2.png]', IMAGES)], None
+)
 
 
 async def test_images_are_written_to_the_working_directory_and_enable_the_read_tool(
     fake_claude, tmp_path
 ):
     fake_claude.configure(response={'num_turns': 3})
-    reply = await Claude('sonnet', 'test-oauth', temp_dir=tmp_path).query(IMAGE_MESSAGES)
+    reply = await Claude('sonnet', 'test-oauth', temp_dir=tmp_path).query(IMAGE_PROMPT)
     assert reply.text == 'because'
     (call,) = fake_claude.read_calls()
     argv = call['argv']
@@ -376,10 +387,10 @@ async def test_images_are_written_to_the_working_directory_and_enable_the_read_t
 async def test_image_turn_bound_rises_by_the_image_count(fake_claude):
     schema_turns = 2 + len(IMAGES)
     fake_claude.configure(response={'num_turns': schema_turns})
-    await MODEL.query(IMAGE_MESSAGES, schema=SCHEMA)
+    await MODEL.query(IMAGE_PROMPT, schema=SCHEMA)
     fake_claude.configure(response={'num_turns': schema_turns + 1})
     with pytest.raises(ProviderError, match='Unsuccessful CLI result'):
-        await MODEL.query(IMAGE_MESSAGES, schema=SCHEMA)
+        await MODEL.query(IMAGE_PROMPT, schema=SCHEMA)
     argv = fake_claude.read_calls()[0]['argv']
     assert argv[argv.index('--max-turns') + 1] == str(schema_turns)
 

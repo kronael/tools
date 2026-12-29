@@ -1,6 +1,5 @@
 import json
 import os
-from collections.abc import Sequence
 from dataclasses import dataclass
 from dataclasses import field
 from enum import Enum
@@ -15,7 +14,6 @@ from llm_server.backend import AUTH_ERROR_STATUSES
 from llm_server.backend import CLIENT_ERROR_STATUSES
 from llm_server.backend import DEFAULT_SYSTEM_PROMPT
 from llm_server.backend import AuthError
-from llm_server.backend import ChatMessage
 from llm_server.backend import Diagnostics
 from llm_server.backend import OverloadedError
 from llm_server.backend import Prompt
@@ -27,7 +25,6 @@ from llm_server.backend import Subtype
 from llm_server.backend import UsageLimitError
 from llm_server.backend import is_transient_status
 from llm_server.backend import parse_json_model
-from llm_server.backend import prepare_messages
 from llm_server.backend import validate_schema_value
 from llm_server.process import ProcessResult
 from llm_server.process import run_process
@@ -157,6 +154,8 @@ def _classify_result(
         or status == 529
     ):
         raise OverloadedError('Provider overloaded', diagnostics)
+    if status in AUTH_ERROR_STATUSES:
+        raise AuthError(f'API status {status}', diagnostics)
     if status == 429:
         raise UsageLimitError('API status 429', diagnostics)
     if status is not None and is_transient_status(status):
@@ -165,8 +164,6 @@ def _classify_result(
         if status is None:
             raise UsageLimitError('Usage or rate limit', diagnostics)
         raise ProviderError('Usage or rate limit', diagnostics)
-    if status in AUTH_ERROR_STATUSES:
-        raise AuthError(f'API status {status}', diagnostics)
     if status in CLIENT_ERROR_STATUSES:
         raise RequestError(f'API status {status}', diagnostics)
     if result.stop_reason is _StopReason.REFUSAL or result.subtype is Subtype.ERROR_REFUSAL:
@@ -244,15 +241,13 @@ class Claude:
 
     async def query(
         self,
-        messages: Sequence[ChatMessage],
+        prompt: Prompt,
         *,
         schema: dict[str, object] | None = None,
         max_tokens: int | None = None,
         reasoning_effort: ReasoningEffort = None,
-        prepared: Prompt | None = None,
     ) -> Reply:
-        prompt = prepared or prepare_messages(messages, schema)
-        images = [image for message in messages for image in message.images]
+        images = prompt.images
         max_turns = (2 if schema is not None else 1) + len(images)
         user = IMAGES_NOTICE + prompt.user if images else prompt.user
         args = [
