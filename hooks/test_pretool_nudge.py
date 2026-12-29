@@ -265,6 +265,7 @@ PUSH_A = f'rip -g {SHA}:refs/heads/20261229_a'
 PUSH_B = f'rip -g {SHA}:refs/heads/20261229_b'
 PUSH_MASTER = f'rip -g {SHA}:refs/heads/master'
 MERGE = f'gh api -X PUT repos/o/r/pulls/5/merge -f merge_method=squash -f sha={SHA}'
+STACK_MERGE = f'gh api -X PUT repos/o/r/pulls/5/merge-async -f sha={SHA} -f merge_method=merge'
 REVIEW = 'gh api repos/o/r/pulls/5/reviews'
 SUBMIT = (
     f'{REVIEW}/7/events --method POST --input - <<\'EOF\'\n{{"event":"COMMENT","body":""}}\nEOF'
@@ -325,6 +326,7 @@ NO_GRANT_CASES = [
     MERGE.replace('o/r', 'o/other'),
     MERGE.replace('gh', 'GH_HOST=ghe.example gh', 1),
     f'{MERGE} --hostname ghe.example',
+    f'{STACK_MERGE} --unknown',
     f'{REVIEW}/7 --method DELETE',
     SUBMIT.replace('COMMENT', 'APPROVE'),
     f"{REVIEW} -f commit_id={SHA} -f event=APPROVE -f body='all good'",
@@ -426,6 +428,12 @@ def test_any_other_command_has_no_class(command: str) -> None:
 def test_a_merge_takes_its_class_from_the_base(base: str | None, grant: str | None, pull) -> None:
     pull.base = base
     assert grant_of(f"{MERGE} --jq '.sha,.merged'") == grant
+
+
+@pytest.mark.parametrize('base', ['master', '20261229_a'])
+def test_a_stack_merge_is_always_land(base: str, pull) -> None:
+    pull.base = base
+    assert grant_of(STACK_MERGE) == 'land'
 
 
 def grant_payload(event: str, command: str, cwd: Path, session: str = 's1') -> dict:

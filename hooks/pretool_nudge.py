@@ -478,7 +478,8 @@ PR_CREATE = re.compile(
     rf'| --(?:base|head|title|body|body-file|label) {WORD})+'
 )
 PR_CALL = re.compile(
-    rf'gh api(?: -X PUT)? (?P<pull>repos/{REPO}/pulls/\d+)/(?:merge|reviews(?:/\d+/events)?)'
+    rf'gh api(?: -X PUT)? (?P<pull>repos/{REPO}/pulls/\d+)/'
+    r'(?:merge(?P<async>-async)?|reviews(?:/\d+/events)?)'
     rf'(?: --method POST| (?:-f|-F|--input|--jq) {WORD})*'
     r"(?: <<'EOF'\n(?:(?!EOF\n)[^\n]*\n)*EOF)?"
 )
@@ -525,6 +526,8 @@ def call_grant(call: str, directory: str) -> Grant | None:
         return Grant.PR
     action = github_action(*mark_heredocs(call), directory)
     if action is Action.MERGE:
+        if found['async']:
+            return Grant.LAND
         base = run_process(['gh', 'api', found['pull'], '--jq', '.base.ref'], directory)
         if not base:
             return None
