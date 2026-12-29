@@ -4,8 +4,8 @@
   Onepager skeleton. readme/onepager.md owns what each section holds;
   writing/page.md owns how the page reads and looks.
   1. Copy this file to the web root. Keep the stylesheet as it is.
-  2. Fill every {{ slot }} from a row of the brief. Delete a section with
-     nothing true to say, and its nav link.
+  2. Fill every {{ slot }} from a row the three distill passes left. Delete a
+     section with nothing true to say, and its nav link.
   3. Delete every comment, this one included.
   4. Run readme/page_measure.py on the page and read its four screenshots.
 -->
@@ -133,13 +133,13 @@ svg .box { stroke: currentColor; stroke-width: 1.5; fill: none; }
 </section>
 
 <section>
-  <!-- § Sections 5. From the bug queue and the open questions. One plain claim per
-       line. A critique on file that refuted a claim is named here. -->
+  <!-- § Sections 5. Only a limit that changes the reader's decision, one plain
+       claim per line. The bug queue is one link in the sources note, never a
+       count. A critique on file that refuted a claim is named here. -->
   <h2 id="limits">{{ the main limit, as a short claim }}</h2>
   <ul>
-    <li>{{ works today }}</li>
-    <li>{{ does not work }}</li>
-    <li>{{ assumed }}</li>
+    <li>{{ what the reader cannot do today }}</li>
+    <li>{{ what the reader must accept }}</li>
   </ul>
   <p class="sources">Sources: <a href="{{ url }}">[{{ source }}]</a> · <a href="#top">[top]</a></p>
 </section>

@@ -29,6 +29,31 @@ fact list is the one step between them and the page.
   in the repo. A second page for a second reader takes the same rows in a
   different order, NEVER a second set of facts.
 
+## Distill — three passes from the fact list to the page
+
+The fact list holds every true row. A page that states them all is an
+inventory: the reader cannot tell which row decides.
+
+ALWAYS run three passes over the fact list before the skeleton, each against
+a wider context. In each pass read the named sources, write the page's point
+in one sentence, then take off the page each row the test names.
+
+1. The project. Read the README, the spec and plan titles and the changelog.
+   The sentence says what the project exists for. Test: a row about a part
+   the sentence does not name.
+2. The owner. Read the request, the conversation, the diary and the owner's
+   earlier feedback. The sentence says the point in the owner's words. Test:
+   a problem or a difference the owner never states.
+3. The reader. Read what the reader uses today: each alternative section 4
+   names. The sentence says what changes for the reader. Test: a row that
+   leaves the reader's decision the same.
+
+- ALWAYS state the third sentence in section 2 and write the page from the
+  rows left. A row taken off stays in the fact list.
+- NEVER take off the status line, the cost figure (`sync.md` § Rules), a
+  § Money offers fact or the last limit. NEVER let a pass add a section, a
+  number or a limit.
+
 ## Skeleton and measurement
 
 - ALWAYS start from `onepager.html` in this directory: copy it, keep its
@@ -56,7 +81,8 @@ fact list is the one step between them and the page.
 
 1. **Name + one sentence.** What it does, plain words, no metaphor. A reader
    who stops here still knows what the thing is. The status line sits
-   directly under it, worded as `sync.md` step 3 requires.
+   directly under it, worded as `sync.md` step 3 requires; NEVER a bug count
+   or a list of defects.
 2. **The problem** — two or three sentences, stated as the reader's problem,
    never as the project's motivation, each one a problem the record shows is
    real. ALWAYS lead with the reader's cost today and the change the project
@@ -67,9 +93,12 @@ fact list is the one step between them and the page.
    § Small explanatory graphics.
 4. **What is different** — comparison against real alternatives, named. A
    comparison against nobody reads as marketing.
-5. **Limits** — what works today, what does not, what is assumed —
-   from the bug queue and open questions, not imagination. A page with no
-   limits is not believed.
+5. **Limits** — what the reader cannot do today, or must accept, that
+   changes their decision; one line each. From the bug queue and open
+   questions, not imagination. NEVER a bug count, a severity tally or a
+   defect of a part the page does not name. A limit left off is not cut
+   (`topology.md` § Keeping it): it stays in `BUGS.md`, one link in this
+   section's sources note. A page with no limits is not believed.
 6. **Numbers** — cost, effort, scale, latency, with cost stated by
    `sync.md` § Rules. Only numbers a run, file, or recorded estimate
    produced; NEVER invent one.
@@ -104,7 +133,8 @@ fact list is the one step between them and the page.
 
 ## Rules
 
-- ALWAYS cap body prose near 500 words — longer material links out.
+- ALWAYS cap body prose near 500 words — longer material links out. NEVER
+  add a sentence to reach the cap.
 - ALWAYS lead each section with its conclusion, then support it.
 - NEVER present planned behavior as shipped — a project with no code says so
   in its first sentence, and "How it works" is labeled as the design.
