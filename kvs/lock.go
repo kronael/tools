@@ -52,9 +52,8 @@ func acquire(path string, count int, wait time.Duration) (*os.File, error) {
 }
 
 // runLocked runs argv while holding one of count slots of the lock at path and
-// returns the command's exit code. SIGTERM, SIGINT and SIGHUP go on to the
-// command, so the slot stays held until the command ends; the kernel drops it
-// when this process dies.
+// returns the command's exit code. SIGTERM goes on to the command, so the slot
+// stays held until the command ends; the kernel drops it when this process dies.
 func runLocked(path string, count int, wait time.Duration, argv []string) (int, error) {
 	file, err := acquire(path, count, wait)
 	if err != nil {
@@ -67,7 +66,7 @@ func runLocked(path string, count int, wait time.Duration, argv []string) (int, 
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	term := make(chan os.Signal, 1)
-	signal.Notify(term, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
+	signal.Notify(term, syscall.SIGTERM)
 	if err := cmd.Start(); err != nil {
 		return 0, err
 	}
