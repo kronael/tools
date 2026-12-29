@@ -122,11 +122,17 @@ PR body with the robot. These win.
 - The permission prompt is the approval gate for a push to `master` or
   `main`, an approving review, a review submit, a PR merge and `gh release create`: settings
   `ask` rules and the `pretool_nudge.py` hook raise it in every mode. A push to
-  a dated head or another branch runs without a prompt. ALWAYS run an authorized
+  a dated head or another branch runs without a prompt. One yes holds for that
+  session and repository: 1 day for PR work, 10 minutes for a push or merge into
+  `master` or `main`. It answers the prompt, NEVER the owner's words for a merge.
+  ALWAYS run such a command alone, at most a `cd` before it. ALWAYS run an authorized
   one through the native tool and report its actual decision. NEVER add a chat
   gate, bypass a refusal or change permission settings to proceed. NEVER claim
   an agent-written review is human-authored. Hook limits:
   `~/.claude/hooks/ARCHITECTURE.md` § pretool_nudge.py.
+- ALWAYS have the owner's own words before a PR merges into `<default head>`: they say merge and
+  name the PR by number or another clear identifier ("merge 684"). NEVER take a yes or a go-ahead
+  for them, not even in reply to a list — ALWAYS ask by number.
 - ALWAYS squash-merge a PR into the default head: `gh api -X PUT
   repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=squash -f sha=<head sha>`
   (`gh pr merge` needs `read:org`). A stack member lands per `software` →

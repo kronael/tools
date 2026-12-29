@@ -103,7 +103,7 @@ NEVER change an existing PR's title — the PATCH sends `body` alone, never
 `title`. Rewrite the title ONLY when the user explicitly asks; otherwise the
 author's title stands even if it doesn't match your body.
 
-A merge goes through the permission prompt (WISDOM § Git).
+A merge needs the owner's words that name the PR, then the permission prompt (WISDOM § Git).
 
 ## Format
 
