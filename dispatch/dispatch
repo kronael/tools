@@ -73,15 +73,23 @@ install_links() {
 
 worker_slots() {
     case "$1" in
-        *haiku*|*luna*|*spark*) echo lightweight 4 ;;
-        *sonnet*|*terra*|*helium*) echo implementation 4 ;;
+        *haiku*|*luna*|*spark*|*helium-low*) echo lightweight 4 ;;
+        *sonnet*)
+            if [[ "${2:-}" = low ]]
+            then
+                echo lightweight 4
+            else
+                echo implementation 4
+            fi
+            ;;
+        *terra*|*helium*) echo implementation 4 ;;
         *) echo judgment 2 ;;
     esac
 }
 
 run_model() {
-    local name=$1 arg model headless='' group slots
-    local -a command options args=()
+    local name=$1 arg model effort='' headless='' group slots
+    local -a command options args
     shift
     find_row "$name" || { echo "dispatch: unknown model: $name" >&2; exit 1; }
     read -r -a command <<< "$row_command"
@@ -92,23 +100,25 @@ run_model() {
         shift
     fi
     model=$row_options
+    args=("$@")
     while [[ $# -gt 0 ]]
     do
         arg=$1
-        args+=("$arg")
         shift
         case "${command[0]} $arg" in
             *' --') break ;;
             *' --model'|'codex -m') options=(); model=${1:-} ;;
             *' --model='*|'codex -m'*) options=(); model=$arg ;;
+            *' --effort') effort=${1:-} ;;
+            *' --effort='*) effort=${arg#--effort=} ;;
             'codex exec'|'codex e'|'codex review'|'claude -p'|'claude --print') headless=1 ;;
             'agy -p'|'agy --print'|'agy --prompt') headless=1 ;;
         esac
     done
-    command+=("${options[@]}" "${args[@]}" "$@")
+    command+=("${options[@]}" "${args[@]}")
     if [[ -n "$headless" && -n "${CLAUDE_CODE_SESSION_ID:-}" ]]
     then
-        read -r group slots <<< "$(worker_slots "$model")"
+        read -r group slots <<< "$(worker_slots "$model" "$effort")"
         command=(kvs -g lock "worker-$CLAUDE_CODE_SESSION_ID-$group" -c "$slots" -n -- "${command[@]}")
     fi
     exec "${command[@]}"
