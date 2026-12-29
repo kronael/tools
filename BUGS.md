@@ -1113,49 +1113,6 @@
   GH-GATE-REGEX-SHELL-PARSE; (b) keep both. **Default if nothing is
   decided:** (b). No test — design.
 
-- **BUGS-CI-SKIPS-BOARD-TEST** (LOW, test, 2026-12-29) — `make test` runs
-  `skills/bugs/test_board.py`, but no CI workflow does: `.github/templates/lint.yml.tmpl:30` runs
-  only `skills/astgrep/test_check.py`. **Expected:** the lint template runs the board tests too,
-  and `make gen-ci` writes the workflow.
-
-- **HOOKS-CI-SKIPS-PI-TEST** (LOW, tests) — found 2026-12-19. CI runs
-  `make -C hooks test`, which runs pytest only, so
-  `hooks/pi-claude-hooks/test/compact.test.ts` runs only by hand
-  (`node --test 'test/**/*.test.ts'`). **Fix:** add the node run to the target
-  once CI has node.
-
-- **HOOKS-CI-COVERAGE-GAPS** (MED, ops) — `.github/workflows/test-hooks.yml`
-  runs the hooks tests on Python 3.12 only, while the hooks claim 3.9 support;
-  a 3.11+ regex reached master before deca986 unseen. Under 3.9 the suite
-  passes: `uvx --python 3.9 --with pyyaml pytest -q` over `TEST_FILES`. Its
-  push triggers omit `skills/caveman/**`, `output-styles/**` and
-  `codex/AGENTS.md`, which the hooks tests read, so a change there runs
-  nothing, and name `kronael/sync/**`, which no hooks test reads. No workflow runs
-  `skills/caveman/test_check.py`. The token lacks `workflow` scope, so the
-  workflow file cannot be pushed; no test — ops. **Fix:** add a 3.9 matrix
-  entry, the three trigger paths, and a `uvx pytest -q
-  skills/caveman/test_check.py` step, and drop `kronael/sync/**` from
-  `Makefile`'s `test-hooks` line. Status: open (record only).
-
-- **LINT-CI-DISPATCH-EMPTY-REFS** (LOW, config) — CONFIRMED 2026-10-07.
-  `.github/templates/lint.yml.tmpl` passes
-  `--from-ref ${{ github.event.pull_request.base.sha || github.event.before }}`
-  and the matching `--to-ref` to pre-commit; on `workflow_dispatch` both are
-  empty, and `pre-commit run --from-ref --to-ref HEAD` exits 2 with "expected
-  one argument", so a manual run fails before any hook. **Fix:** drop
-  `extra_args` so every trigger runs `--all-files` (`pre-commit run
-  --all-files` passes at HEAD 2026-10-10), or drop the trigger.
-
-- **CI-SKIPS-RECALL-AND-SKILL-DRIVEN-HOOK-TESTS** (LOW, config) —
-  CONFIRMED 2026-10-12, no test — config. Root `make test` runs
-  `skills/recall-memories/test_recall.py` (`Makefile:66`), but no workflow
-  runs root `make test` (`grep -rn recall .github` is empty);
-  `test-hooks.yml` triggers on `hooks/**` only while
-  `hooks/test_prompt_nudge.py:40,48` reads `skills/*/SKILL.md`, so a push
-  touching only `skills/` skips it. **Fix:** add
-  `test_recall.py` to `lint.yml.tmpl` and `skills/**` to
-  the hooks path filter.
-
 ## kvs
 
 - **KVS-VALUE-WITH-A-LEADING-DASH-IS-AN-OPTION** (LOW, correctness) — found
@@ -1762,22 +1719,6 @@
   path; (b) keep. **Default if
   nothing is decided:** (b). Waits for the owner. Regression test: none
   until decided.
-
-- **SHIP-TESTS-NOT-IN-CI** (LOW, ops) — owner decision. `ship/` has no
-  `.github/workflows/test-ship.yml`: `.github/templates/test-uv.yml.tmpl`
-  runs speclint's targets (`prepare check right test integration build`),
-  and `ship/Makefile` has `test` alone. `make test` runs the ship tests on
-  the developer's machine. **Options:** (a) give the template a placeholder
-  for the target list and generate `test-ship.yml`; (b) keep. **Default if
-  nothing is decided:** (b). No test — ops.
-
-## Root Makefile
-
-- **ROOT-MAKE-FORCED-CI-TREATS-TEMPLATE-AS-PROJECT** (LOW, config) — open,
-  no test — config. `make -B gen-ci` selects the root `test-%` pattern
-  while remaking `.github/templates/test-go.yml.tmpl`. The recipe runs
-  `make -C .github/templates/go.yml.tmpl test` and fails before generating CI.
-  **Fix:** constrain project test targets so template names cannot match them.
 
 ## Ruled not a defect
 

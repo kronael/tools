@@ -2,56 +2,9 @@
 PROJECTS := bhctl diskclean dispatch gloww hooks kvs llm-server qemubox rig seccheck ship socksium speclint udfix
 # <<< projects <<<
 
-T := .github/templates
-PYTEST := $(shell command -v uvx >/dev/null 2>&1 && echo uvx pytest || echo python3 -m pytest)
-W := .github/workflows
-COMMA := ,
+PYTEST := $(shell command -v uvx >/dev/null 2>&1 && echo uvx --with pyyaml --with ast-grep-cli pytest || echo python3 -m pytest)
 
-# gen-ci: output, template, component, paths, timeout
-# Generates $(W)/<output>.yml from $(T)/<template>.yml.tmpl, substituting the
-# %%COMPONENT%% / %%PATHS%% / %%TIMEOUT%% placeholders. Templates already carry
-# the yamlfmt canonical form (leading ---, unquoted bracket lists) so the sed
-# output is byte-identical to what pre-commit's yamlfmt would produce — no drift.
-define gen-ci
-$(W)/$(1).yml: $(T)/$(2).yml.tmpl
-	sed -e 's|%%COMPONENT%%|$(3)|g' \
-	    -e 's|%%PATHS%%|$(4)|g' \
-	    -e 's|%%TIMEOUT%%|$(5)|g' \
-	    $$< > $$@
-endef
-
-$(eval $(call gen-ci,test-udfix,test-go,udfix,[udfix/**],10))
-$(eval $(call gen-ci,test-kvs,test-go,kvs,[kvs/**],10))
-$(eval $(call gen-ci,test-hooks,test-py,hooks,[hooks/**$(COMMA) kronael/sync/**],5))
-$(eval $(call gen-ci,test-speclint,test-uv,speclint,[speclint/**$(COMMA) ruff.toml],5))
-$(eval $(call gen-ci,test-llm-server,test-uv,llm-server,[llm-server/**$(COMMA) ruff.toml],5))
-$(eval $(call gen-ci,test-qemubox,test-bash,qemubox,[qemubox/**],5))
-$(eval $(call gen-ci,test-bhctl,test-bash,bhctl,[bhctl/**],5))
-$(eval $(call gen-ci,test-diskclean,test-bash,diskclean,[diskclean/**],5))
-$(eval $(call gen-ci,test-rig,test-bash,rig,[rig/**],5))
-
-# lint.yml.tmpl has no placeholders — pure copy keeps it regenerable too.
-$(W)/lint.yml: $(T)/lint.yml.tmpl
-	cp $< $@
-
-CI_WORKFLOWS := \
-	$(W)/test-udfix.yml \
-	$(W)/test-kvs.yml \
-	$(W)/test-hooks.yml \
-	$(W)/test-speclint.yml \
-	$(W)/test-llm-server.yml \
-	$(W)/test-qemubox.yml \
-	$(W)/test-rig.yml \
-	$(W)/test-bhctl.yml \
-	$(W)/test-diskclean.yml \
-	$(W)/lint.yml
-
-# NEVER list the `test-%`/`clean-%` expansions here: naming them as .PHONY
-# prerequisites registers explicit commandless rules for those exact targets,
-# and an explicit rule beats a pattern rule, so `make test-hooks` silently ran
-# nothing. The pattern rule is phony-in-effect anyway — the target file never
-# exists.
-.PHONY: help test clean workflows gen-ci skills-frontmatter skills-frontmatter-fix lints
+.PHONY: help test clean workflows skills-frontmatter skills-frontmatter-fix lints $(addprefix test-,$(PROJECTS)) $(addprefix clean-,$(PROJECTS))
 
 help:
 	@echo "make test        - run tests in all projects ($(PROJECTS))"
@@ -59,7 +12,6 @@ help:
 	@echo "make clean       - clean all projects + __pycache__ sweep"
 	@echo "make clean-<dir> - clean one project"
 	@echo "make workflows   - regenerate PROJECTS from */Makefile"
-	@echo "make gen-ci      - regenerate .github/workflows/ from templates"
 	@echo "make skills-frontmatter     - lint every SKILL.md; scan every .md for leaked paths and secrets"
 	@echo "make skills-frontmatter-fix - auto-fix loose SKILL.md YAML"
 	@echo "make lints       - prove co-located ast-grep lint rules against fixtures"
@@ -79,10 +31,10 @@ clean: $(addprefix clean-,$(PROJECTS))
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +
 	@echo "clean done"
 
-test-%:
+$(addprefix test-,$(PROJECTS)): test-%:
 	$(MAKE) -C $* test
 
-clean-%:
+$(addprefix clean-,$(PROJECTS)): clean-%:
 	$(MAKE) -C $* clean
 
 workflows:
@@ -91,8 +43,6 @@ workflows:
 	done | paste -sd' '); \
 	sed -i "s|^PROJECTS := .*|PROJECTS := $$dirs|" Makefile; \
 	echo "PROJECTS := $$dirs"
-
-gen-ci: $(CI_WORKFLOWS)
 
 skills-frontmatter:
 	python3 hooks/skill_frontmatter_lint.py .

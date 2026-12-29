@@ -23,7 +23,7 @@ BUGS.md                     open issues
 NOTICE                      upstream attribution
 docs/                       research notes behind individual skills
 skills/astgrep/check.py      lint runner and fixture harness (make lints)
-.github/                    CI workflows, generated from .github/templates/
+.github/                    CI workflows: test, lint, security; Dependabot updates
 sgconfig.yml                ast-grep config listing the skill lint rule dirs
 udfix/, kvs/, rig/, ...   standalone CLI tools (each independent; inventory in README.md)
 ```

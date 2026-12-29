@@ -29,7 +29,6 @@ after a sync, not here.
 make test          # PROJECTS plus the skill script tests in Makefile's test target
 make test-<dir>    # one project, e.g. make test-udfix
 make workflows     # regenerate PROJECTS from */Makefile (test+clean targets)
-make gen-ci        # regenerate .github/workflows/ from .github/templates/
 make clean         # project cleans + __pycache__ sweep; uninstalls bhctl dispatch gloww qemubox rig seccheck socksium
 make lints         # prove co-located ast-grep lint rules against fixtures
 make skills-frontmatter-fix  # auto-fix loose SKILL.md YAML
@@ -43,8 +42,11 @@ make skills-frontmatter-fix  # auto-fix loose SKILL.md YAML
   (installs to `~/.local/bin`). `qemubox` also has `make image`.
 - **Python scripts** (`tw-fetch`, `tg-fetch`, `dc-fetch`): `uv run main.py`
   (PEP 723 inline deps, no separate install).
+- **CI** (`.github/workflows/`): `test.yml` runs `make test`, `lint.yml` the
+  lints, `security.yml` [seccheck](seccheck/). ALWAYS pin an action to a commit
+  SHA with its version in a comment; `actionlint` and `zizmor` check the files.
 - **Lint**: pre-commit runs the skill lint, ast-grep `py-no-module-path`,
-  ruff + ruff-format and json/yaml/toml checks.
+  ruff + ruff-format, actionlint and json/yaml/toml checks.
   `ruff.toml` is the config. Pre-commit reformats on first run — retry the
   commit if it does.
 

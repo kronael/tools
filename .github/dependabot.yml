@@ -1,0 +1,33 @@
+---
+version: 2
+updates:
+    - package-ecosystem: github-actions
+      directory: /
+      schedule:
+          interval: weekly
+      cooldown:
+          default-days: 7
+      groups:
+          actions:
+              patterns: ['*']
+    - package-ecosystem: pre-commit
+      directory: /
+      schedule:
+          interval: weekly
+      cooldown:
+          default-days: 7
+      groups:
+          hooks:
+              patterns: ['*']
+    - package-ecosystem: gomod
+      directory: /kvs
+      schedule:
+          interval: weekly
+      cooldown:
+          default-days: 7
+    - package-ecosystem: uv
+      directories: [/ship, /speclint]
+      schedule:
+          interval: weekly
+      cooldown:
+          default-days: 7

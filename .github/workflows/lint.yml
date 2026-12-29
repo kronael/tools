@@ -5,28 +5,27 @@ on:
     push:
         branches: [master]
     pull_request:
-        branches: [master]
     workflow_dispatch:
 
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+permissions:
+    contents: read
+
 jobs:
-    pre-commit:
+    lint:
+        name: pre-commit and skill lints
         runs-on: ubuntu-latest
-        timeout-minutes: 5
+        timeout-minutes: 15
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
               with:
-                  fetch-depth: 0
-            - uses: actions/setup-python@v5
+                  persist-credentials: false
+            - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
               with:
-                  python-version: '3.12'
-            - uses: pre-commit/action@v3.0.0
-              with:
-                  extra_args: >-
-                      --from-ref ${{ github.event.pull_request.base.sha || github.event.before }}
-                      --to-ref ${{ github.event.pull_request.head.sha || github.sha }}
-            - run: pip install PyYAML ast-grep-cli pytest
-            - run: make skills-frontmatter
-            - run: make lints
-            - run: python -m pytest -q skills/astgrep/test_check.py
-            - name: Scan the whole tree for secrets
-              run: pre-commit run gitleaks-tree --hook-stage manual --all-files
+                  version: 0.13.14
+            - run: uvx pre-commit@4.7.0 run --all-files
+            - run: uv run --no-project --with PyYAML==6.0.3 make skills-frontmatter
+            - run: uv run --no-project --with PyYAML==6.0.3 --with ast-grep-cli==0.51.0 make lints
