@@ -18,6 +18,7 @@ from llm_server.backend import ProviderError
 from llm_server.backend import RequestError
 from llm_server.backend import Role
 from llm_server.backend import Subtype
+from llm_server.backend import UsageLimitError
 from llm_server.backend import prepare_messages
 from llm_server.claude import Claude
 from llm_server.codex import Codex
@@ -400,13 +401,16 @@ async def test_unsuccessful_events_fail_without_retry_and_hide_details(fake_code
         ('HTTP 400: authentication field is not supported secret', RequestError),
         ('invalid model secret', RequestError),
         ('invalid request secret', RequestError),
-        ('rate limit secret', ProviderError),
-        ('usage limit secret', ProviderError),
-        ('unexpected status 429 Too Many Requests secret', ProviderError),
+        ('rate limit secret', UsageLimitError),
+        ('usage limit secret', UsageLimitError),
+        ('unexpected status 429 Too Many Requests secret', UsageLimitError),
         ('unexpected status 503 secret', ProviderError),
         ('unexpected status 408 secret', ProviderError),
         ('unexpected status 401; unexpected status 529 secret', ProviderError),
-        ('authentication failed; usage limit secret', ProviderError),
+        ('authentication failed; usage limit secret', UsageLimitError),
+        ('HTTP 404: see usage limit secret', ProviderError),
+        ('HTTP 418; HTTP 400 secret', RequestError),
+        ('HTTP 418; HTTP 401 secret', AuthError),
         ('model-test-401500 failed secret', ProviderError),
     ],
 )
@@ -414,9 +418,11 @@ async def test_provider_errors_are_classified_without_raw_messages(fake_codex, m
     fake_codex.configure(
         events=[{'type': 'turn.failed', 'error': {'message': message}}],
         exit=1,
+        stderr='Error: Not logged in',
     )
     with pytest.raises(error) as raised:
         await ask(fake_codex)
+    assert raised.type is error
     assert raised.value.diagnostics.exit_code == 1
     assert raised.value.diagnostics.is_error is True
     assert raised.value.diagnostics.subtype is Subtype.ERROR_DURING_EXECUTION
@@ -440,10 +446,13 @@ async def test_codex_errors_preserve_http_status_in_diagnostics(fake_codex, stat
         if status in {401, 403}
         else RequestError
         if status in {400, 402, 404, 422}
+        else UsageLimitError
+        if status == 429
         else ProviderError
     )
     with pytest.raises(error) as raised:
         await ask(fake_codex)
+    assert raised.type is error
     assert raised.value.diagnostics is not None
     assert raised.value.diagnostics.api_status == status
     assert 'secret' not in repr(raised.value.diagnostics)

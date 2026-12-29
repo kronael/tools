@@ -11,11 +11,13 @@ from conftest import is_running
 from llm_server.backend import AuthError
 from llm_server.backend import ChatMessage
 from llm_server.backend import Image
+from llm_server.backend import OverloadedError
 from llm_server.backend import ProviderError
 from llm_server.backend import RefusalError
 from llm_server.backend import RequestError
 from llm_server.backend import Role
 from llm_server.backend import Subtype
+from llm_server.backend import UsageLimitError
 from llm_server.backend import prepare_messages
 from llm_server.claude import Claude
 
@@ -177,12 +179,14 @@ async def test_text_request_rejects_a_second_turn(fake_claude):
         ({'is_error': True}, ProviderError),
         *[({'api_error_status': status}, RequestError) for status in (400, 402, 404, 422)],
         *[({'api_error_status': status}, AuthError) for status in (401, 403)],
-        *[({'api_error_status': status}, ProviderError) for status in (408, 429, 500, 529)],
-        ({'code': 'usage_limit_reached'}, ProviderError),
-        ({'error': 'rate_limit_error'}, ProviderError),
+        *[({'api_error_status': status}, ProviderError) for status in (408, 500)],
+        ({'api_error_status': 429}, UsageLimitError),
+        ({'api_error_status': 529}, OverloadedError),
+        ({'code': 'usage_limit_reached'}, UsageLimitError),
+        ({'error': 'rate_limit_error'}, UsageLimitError),
         ({'stop_reason': 'refusal'}, RefusalError),
         ({'subtype': 'error_refusal'}, RefusalError),
-        ({'stop_reason': 'refusal', 'api_error_status': 529}, ProviderError),
+        ({'stop_reason': 'refusal', 'api_error_status': 529}, OverloadedError),
         ({'stop_reason': 'refusal', 'api_error_status': 401}, AuthError),
         ({'api_error_status': 401, 'code': 'usage_limit'}, AuthError),
         ({'subtype': 'error_max_turns'}, ProviderError),
@@ -205,6 +209,7 @@ async def test_failed_responses_raise_classified_errors_without_retry(fake_claud
     fake_claude.configure(response=response)
     with pytest.raises(error) as raised:
         await ask(fake_claude, schema=SCHEMA)
+    assert raised.type is error
     assert raised.value.diagnostics is not None
     assert len(fake_claude.read_calls()) == 1
     assert all(not Path(call['cwd']).exists() for call in fake_claude.read_calls())

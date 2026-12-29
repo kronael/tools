@@ -67,7 +67,7 @@ _UNSUPPORTED_OPTIONS = (
     b'error: unknown option',
     b'error: unsupported option',
 )
-_NOT_LOGGED_IN = b'Error: Not logged in'
+_NOT_LOGGED_IN_RE = re.compile(rb'^Error: Not logged in', re.MULTILINE)
 _HTTP_STATUS_RE = re.compile(r'\b(?:http(?: status)?|status(?: code)?)[: =]+([45]\d{2})\b')
 _OVERLOAD_PHRASES = ('overloaded', 'at capacity')
 _USAGE_LIMIT_PHRASES = ('rate limit', 'usage limit', 'too many requests')
@@ -132,8 +132,6 @@ def _classify_process(proc: ProcessResult, elapsed: float) -> Diagnostics:
     base = Diagnostics(elapsed, proc.returncode)
     if proc.returncode and proc.stderr.startswith(_UNSUPPORTED_OPTIONS):
         raise RequestError('Unsupported Codex flag or option', base)
-    if proc.returncode and _NOT_LOGGED_IN in proc.stderr:
-        raise AuthError('Codex authentication failed', base)
     try:
         events = [parse_json_model(_CodexEvent, line) for line in proc.stdout.splitlines()]
     except ValueError, UnicodeError:
@@ -141,6 +139,8 @@ def _classify_process(proc: ProcessResult, elapsed: float) -> Diagnostics:
     failures = [
         event for event in events if event.type in {_EventType.ERROR, _EventType.TURN_FAILED}
     ]
+    if proc.returncode and not failures and _NOT_LOGGED_IN_RE.search(proc.stderr):
+        raise AuthError('Codex authentication failed', base)
     completed = [event for event in events if event.type is _EventType.TURN_COMPLETED]
     subtype = (
         Subtype.ERROR_DURING_EXECUTION
@@ -178,12 +178,14 @@ def _classify_process(proc: ProcessResult, elapsed: float) -> Diagnostics:
     has_usage_limit = any(phrase in error for error in errors for phrase in _USAGE_LIMIT_PHRASES)
     if status == 429 or (status is None and has_usage_limit):
         raise UsageLimitError('Usage limit', diagnostics)
+    if transient_status is not None:
+        raise ProviderError('Unavailable provider', diagnostics)
     has_auth_phrase = any(phrase in error for error in errors for phrase in _AUTH_PHRASES)
-    if status in AUTH_ERROR_STATUSES or (status is None and has_auth_phrase):
+    if not AUTH_ERROR_STATUSES.isdisjoint(statuses) or (status is None and has_auth_phrase):
         raise AuthError('Codex authentication failed', diagnostics)
-    if transient_status is not None or has_usage_limit:
-        raise ProviderError('Usage limit or unavailable provider', diagnostics)
-    if status in CLIENT_ERROR_STATUSES or any(
+    if has_usage_limit:
+        raise ProviderError('Usage limit', diagnostics)
+    if not CLIENT_ERROR_STATUSES.isdisjoint(statuses) or any(
         phrase in error for error in errors for phrase in _REQUEST_PHRASES
     ):
         raise RequestError('Invalid Codex request', diagnostics)

@@ -84,8 +84,9 @@ metadata after validation and never executes client tools. It ignores other fiel
 - `max_tokens` sets Claude's output limit. Codex rejects it. A partial Claude text answer has
   `finish_reason: "length"`. Other successful answers have `"stop"`.
 - `response_format` defaults to text. Use `{"type":"json_object"}` for any object or supply a
-  schema as below. The server checks the answer against JSON Schema Draft 2020-12 and returns
-  JSON as message text. Keep references local and follow the provider's schema restrictions.
+  schema as below. The server checks the answer against the schema, by default in Draft 2020-12,
+  and returns JSON as message text. Keep references local and follow the provider's schema
+  restrictions.
 
 ```json
 {"type":"json_schema","json_schema":{"name":"answer","schema":{"type":"object",
