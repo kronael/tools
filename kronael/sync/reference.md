@@ -452,6 +452,7 @@ loosen-only rule and the diff-and-ask of `SKILL.md` step 5.
 | `crossSessionInbound`, `isolatePeerMachines` | `"accept"`, `true` | v2.1.224+; `accept` delivers each message from another session without a review stop, and `isolatePeerMachines` asks before a message leaves the machine; unset, delivery follows the sessions' permission class |
 | `env` privacy | `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`, `CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL=1` | no telemetry, error reports, `/feedback` or survey transcript uploads, auto-update or marketplace calls to Anthropic beyond the model API; it also turns off Remote Control and auto-update — `claude update` stays manual |
 | `env` autonomy | `CLAUDE_CODE_DISABLE_CRON=1`, `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=false`, `CLAUDE_CODE_ENABLE_AWAY_SUMMARY=0`, `CLAUDE_CODE_GOAL_CHECKIN_MINUTES=0` | no `/loop`, cron or wakeup tasks, no prompt suggestions, away recaps or goal check-ins; `idleCompaction` above still summarizes an idle session's own transcript |
+| `env` workers | `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=10` | caps concurrent subagents in a session |
 | `skipWebFetchPreflight`, `remoteControlAtStartup`, `disableArtifact` | `true`, `false`, `true` | WebFetch sends no hostname check to Anthropic, no session syncs its transcript at start, and no page publishes to Anthropic hosting |
 | `permissions.defaultMode`, `permissions.disableAutoMode` | `"bypassPermissions"`, `"disable"` | new sessions start in bypass mode; a resumed session restores its last mode, so one session that entered auto mode keeps every later `claude -c` in auto, prompting and refusing through the classifier — with auto mode off it starts in bypass again; a resumed session that ended in plan mode still resumes in plan mode (Claude's sessions docs), so the key covers new sessions and resumed ones except that case |
 | `permissions.deny` | `Bash(rm -r*)`, `Bash(rm -R*)`, `Bash(rm -fr*)`, `Bash(rm --recursive*)` added | the recursive-removal guard; NEVER put the glob outside the parens — `Bash(rm -rf /)*` matches nothing |
@@ -481,7 +482,7 @@ jq -s '(.[0].permissions.deny // []) as $d
   | .[0].autoCompactWindow = .[1].autoCompactWindow
   | .[0].crossSessionInbound = .[1].crossSessionInbound
   | .[0].isolatePeerMachines = .[1].isolatePeerMachines
-  | .[0].env = ((.[0].env // {}) + (.[1].env | with_entries(select(.key | test("^CLAUDE_CODE_(DISABLE_(NONESSENTIAL_TRAFFIC|OFFICIAL_MARKETPLACE_AUTOINSTALL|CRON)|ENABLE_(PROMPT_SUGGESTION|AWAY_SUMMARY)|GOAL_CHECKIN_MINUTES)$")))))
+  | .[0].env = ((.[0].env // {}) + (.[1].env | with_entries(select(.key | test("^CLAUDE_CODE_(DISABLE_(NONESSENTIAL_TRAFFIC|OFFICIAL_MARKETPLACE_AUTOINSTALL|CRON)|ENABLE_(PROMPT_SUGGESTION|AWAY_SUMMARY)|GOAL_CHECKIN_MINUTES|MAX_CONCURRENT_SUBAGENTS)$")))))
   | .[0].skipWebFetchPreflight = .[1].skipWebFetchPreflight
   | .[0].remoteControlAtStartup = .[1].remoteControlAtStartup
   | .[0].disableArtifact = .[1].disableArtifact
@@ -837,8 +838,9 @@ Once `agy` runs, ALWAYS bridge it:
    target, through a temp file in that directory and an atomic `mv`.
 
 5. ALWAYS check without credentials:
-   `GEMINI_API_KEY=probe agy --settings '{"modelProvider":"gemini"}' -p /skills`
+   `GEMINI_API_KEY=probe dispatch neon --settings '{"modelProvider":"gemini"}' -p /skills`
    lists `solve` and `dispatch`. With `-p /hooks` it prints four `kronael` lines.
+   Before step 8 installs `dispatch`, run `agy` itself here and in 6.
    This does not contradict the sign-in rule: `--settings` lasts one run and
    is never saved, and the dummy key sends no request.
 
@@ -848,7 +850,7 @@ Once `agy` runs, ALWAYS bridge it:
    with one real run from a neutral directory:
 
    ```sh
-   agy -p 'Quote one rule from the Development Wisdom section of your global guidance and name one skill you can see.' \
+   dispatch helium -p 'Quote one rule from the Development Wisdom section of your global guidance and name one skill you can see.' \
      --output-format stream-json </dev/null
    ```
 
@@ -934,9 +936,9 @@ one toolchain is missing — report that tool skipped and continue.
 | Tool | Command | Notes |
 |------|---------|-------|
 | `rig` | `cd rig && make install` | git helpers: rig + rip/rif/rco/rir/rim; `rip -g` and `rif -g` push and fetch over HTTPS with the `gh` token |
-| `dispatch` | `cd dispatch && make install` | model launchers: one symlink per model (`opus`, `gpt`, `neon`, ...) that cds into a directory argument and runs the model; qemubox reads its aliases from `dispatch models` |
-| `udfix` | `cd udfix && make install` | needs a Go toolchain |
 | `kvs` | `cd kvs && make install` | key-value store on one SQLite file for scripts (`kvs/README.md`), and the memory of the `stop.py` hook: skipped, every Stop repeats its nudge (`hooks/flows.md` § stop.py); needs a Go toolchain |
+| `dispatch` | `cd dispatch && make install` | model launchers: one symlink per model (`opus`, `gpt`, `neon`, ...) that cds into a directory argument and runs the model; qemubox reads its aliases from `dispatch models`; a headless worker of a Claude Code session needs `kvs` too |
+| `udfix` | `cd udfix && make install` | needs a Go toolchain |
 | `speclint` | `cd speclint && make install` | the `specs` skill's linter; uv manages Python 3.13+ |
 | `ship` | `cd ship && make install` | the `ship` skill's CLI executor; uv manages Python 3.14+ |
 | `diskclean` | `cd diskclean && make install` | frees disk space in two levels (`-1`, `-2`), removes as it finds, no dry run; bash only |

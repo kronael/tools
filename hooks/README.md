@@ -65,6 +65,9 @@ command. Antigravity requests confirmation with `force_ask` or denies the
 call if the adapter detects a prompt-skipping mode.
 [Command check order](ARCHITECTURE.md#pretool_nudgepy-pretooluse-posttooluse-via-post_tool_nudgesh).
 
+The hook blocks a headless `codex exec`, `agy -p` or `claude -p` that does not go through the
+[`dispatch` launcher](../dispatch/), which holds the worker limits of a session.
+
 On PostToolUse, the hook runs `rumdl fmt` after a Markdown write or edit in a
 repository with a root `.rumdl.toml`. A nested repository needs its own
 config. Codex's `apply_patch` is not a write it formats.

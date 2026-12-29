@@ -71,9 +71,17 @@ install_links() {
     done <<< "$rows"
 }
 
+worker_slots() {
+    case "$1" in
+        *haiku*|*luna*|*spark*|*helium-low*) echo lightweight 4 ;;
+        *sonnet*|*terra*|*helium*) echo implementation 4 ;;
+        *) echo judgment 2 ;;
+    esac
+}
+
 run_model() {
-    local name=$1 arg
-    local -a command options
+    local name=$1 arg model headless='' group slots
+    local -a command options args
     shift
     find_row "$name" || { echo "dispatch: unknown model: $name" >&2; exit 1; }
     read -r -a command <<< "$row_command"
@@ -83,15 +91,26 @@ run_model() {
         CDPATH='' cd -- "$1"
         shift
     fi
-    for arg in "$@"
+    model=$row_options
+    args=("$@")
+    while [[ $# -gt 0 ]]
     do
-        case "$arg" in
-            --) break ;;
-            --model|--model=*) options=() ;;
-            -m*) [[ "${command[0]}" != codex ]] || options=() ;;
+        arg=$1
+        shift
+        case "${command[0]} $arg" in
+            *' --') break ;;
+            *' --model'|'codex -m') options=(); model=${1:-} ;;
+            *' --model='*|'codex -m'*) options=(); model=$arg ;;
+            'codex exec'|'claude -p'|'claude --print'|'agy -p'|'agy --print') headless=1 ;;
         esac
     done
-    exec "${command[@]}" "${options[@]}" "$@"
+    command+=("${options[@]}" "${args[@]}")
+    if [[ -n "$headless" && -n "${CLAUDE_CODE_SESSION_ID:-}" ]]
+    then
+        read -r group slots <<< "$(worker_slots "$model")"
+        command=(kvs -g lock "worker-$CLAUDE_CODE_SESSION_ID-$group" -c "$slots" -n -- "${command[@]}")
+    fi
+    exec "${command[@]}"
 }
 
 main() {

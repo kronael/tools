@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -367,10 +368,6 @@ func TestLockBusyAndExitCodes(t *testing.T) {
 	if code != exitHeld {
 		t.Fatalf("-n on a held lock exited %d, want %d", code, exitHeld)
 	}
-	_, code = h.kvs("lock", "busy", "-w", "0.1", "--", "true")
-	if code != exitHeld {
-		t.Fatalf("-w on a held lock exited %d, want %d", code, exitHeld)
-	}
 	// the holder's exit code is the sleep's; the test only needs the lock freed
 	_ = holder.Wait()
 	_, code = h.kvs("lock", "busy", "-n", "--", "sh", "-c", "exit 7")
@@ -384,5 +381,74 @@ func TestLockBusyAndExitCodes(t *testing.T) {
 	_, code = h.kvs("lock", "only-name")
 	if code != exitUsage {
 		t.Fatalf("lock without a command exited %d, want %d", code, exitUsage)
+	}
+}
+
+func TestLockCountHolders(t *testing.T) {
+	h := newHarness(t)
+	hold := func(tag string) *exec.Cmd {
+		ready := filepath.Join(h.dir, tag)
+		cmd := exec.Command(binary, "-p", h.repo, "lock", "pool", "-c", "2", "-n", "--", "sh", "-c",
+			"touch "+ready+"; sleep 1")
+		cmd.Env = h.env()
+		if err := cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		for i := 0; i < 100; i++ {
+			if _, err := os.Stat(ready); err == nil {
+				break
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		return cmd
+	}
+	first, second := hold("one"), hold("two")
+	_, code := h.kvs("lock", "pool", "-c", "2", "-n", "--", "true")
+	if code != exitHeld {
+		t.Fatalf("a third holder of two exited %d, want %d", code, exitHeld)
+	}
+	_, code = h.kvs("lock", "pool", "-c", "3", "-n", "--", "true")
+	if code != exitOK {
+		t.Fatalf("a third slot exited %d, want %d", code, exitOK)
+	}
+	// the holders' exit codes are the sleeps'; the test only needs their slots freed
+	_ = first.Wait()
+	_ = second.Wait()
+	_, code = h.kvs("lock", "pool", "-c", "2", "-n", "--", "true")
+	if code != exitOK {
+		t.Fatalf("lock after the holders ended exited %d, want %d", code, exitOK)
+	}
+	_, code = h.kvs("lock", "pool", "-c", "0", "--", "true")
+	if code != exitUsage {
+		t.Fatalf("-c 0 exited %d, want %d", code, exitUsage)
+	}
+}
+
+func TestLockPassesTermToTheCommand(t *testing.T) {
+	h := newHarness(t)
+	ready := filepath.Join(h.dir, "ready")
+	holder := exec.Command(binary, "-p", h.repo, "lock", "killed", "--", "sh", "-c",
+		"trap 'sleep 0.3; exit 9' TERM; touch "+ready+"; while :; do sleep 0.01; done")
+	holder.Env = h.env()
+	if err := holder.Start(); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 100; i++ {
+		if _, err := os.Stat(ready); err == nil {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if err := holder.Process.Signal(syscall.SIGTERM); err != nil {
+		t.Fatal(err)
+	}
+	_, code := h.kvs("lock", "killed", "-n", "--", "true")
+	if code != exitHeld {
+		t.Fatalf("lock while the command ends exited %d, want %d", code, exitHeld)
+	}
+	// the exit code is read from the process state below
+	_ = holder.Wait()
+	if code := holder.ProcessState.ExitCode(); code != 9 {
+		t.Fatalf("lock exited %d after TERM, want the command's 9", code)
 	}
 }

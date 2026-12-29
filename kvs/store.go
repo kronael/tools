@@ -51,7 +51,7 @@ type Store struct {
 
 // Open opens or creates dir/kvs.db in WAL mode, serializing initialization.
 func Open(dir string) (*Store, error) {
-	lock, err := acquire(filepath.Join(dir, "kvs.db.lock"), 5*time.Second)
+	lock, err := acquire(filepath.Join(dir, "kvs.db.lock"), 1, 5*time.Second)
 	if err != nil {
 		return nil, err
 	}

@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -302,6 +303,53 @@ def test_process_allows_safe_commands(command: str) -> None:
     assert process({'tool_name': 'Bash', 'tool_input': {'command': command}}) is None
 
 
+WORKER_CASES = [
+    ("codex exec --ephemeral -m gpt-6.2-sol 'b' </dev/null", 'codex'),
+    ("cd /w && agy -p 'b' --model gemini-helium-low </dev/null", 'agy'),
+    ("cd /w && claude --print --model sonnet 'b'", 'claude'),
+    ("timeout 3600 codex exec -m x 'b'", 'codex'),
+    ("cd /w && setsid nohup codex exec -m x 'b' > run.log 2>&1 &", 'codex'),
+    ("dispatch codex exec --ephemeral -m gpt-6.2-sol 'b' </dev/null", None),
+    ("dispatch helium /w -p 'b' --model gemini-helium-low", None),
+    ("opus /w -p 'b'", None),
+    ('codex --version', None),
+    ('codex exec resume --help | head', None),
+    ('claude auth status --json', None),
+    ('rg "codex exec" .', None),
+    ('git status', None),
+]
+
+
+@pytest.mark.parametrize(('command', 'program'), WORKER_CASES)
+def test_direct_worker(command: str, program: str | None) -> None:
+    assert pn.direct_worker(command) == program
+
+
+def test_process_blocks_a_worker_past_the_launcher(monkeypatch) -> None:
+    payload = {'tool_name': 'Bash', 'tool_input': {'command': "codex exec -m gpt-6.2-sol 'b'"}}
+    monkeypatch.setattr(pn.shutil, 'which', lambda _: '/bin/dispatch')
+    assert 'dispatch <model>' in process(payload)['reason']
+    assert process({**payload, 'harness': 'codex'}) is None
+    monkeypatch.setattr(pn.shutil, 'which', lambda _: None)
+    assert process(payload) is None
+
+
+@pytest.mark.parametrize(
+    'path',
+    [
+        'skills/codex/SKILL.md',
+        'skills/agy/SKILL.md',
+        'skills/claude/SKILL.md',
+        'kronael/sync/reference.md',
+    ],
+)
+def test_every_documented_launch_uses_the_launcher(path: str) -> None:
+    text = (HOOKS_DIR.parent / path).read_text()
+    blocks = re.findall(r'```(?:bash|sh)\n(.*?)```', text, re.DOTALL)
+    assert blocks
+    assert [block for block in blocks if pn.direct_worker(block)] == []
+
+
 @pytest.mark.xfail(
     reason='PRETOOL-HTTPS-REMOTE-GUARD-READS-RAW-TEXT: a quoted key or path hides the write',
     strict=True,
@@ -441,9 +489,11 @@ def test_process_lints_a_review_submit_body_before_asking(review_tree) -> None:
         'codex exec resume --last -- --help',
         "printf ';'; codex exec resume --last",
         'codex \\\n exec resume --last',
+        'dispatch codex exec resume --last',
     ],
 )
-def test_process_blocks_recursive_codex_inside_codex(command: str) -> None:
+def test_process_blocks_recursive_codex_inside_codex(command: str, monkeypatch) -> None:
+    monkeypatch.setattr(pn, 'direct_worker', lambda _: None)
     payload = {'tool_name': 'exec_command', 'tool_input': {'cmd': command}}
     result = process(normalize(payload, 'PreToolUse'))
     assert result is not None
@@ -475,6 +525,7 @@ def test_process_blocks_recursive_codex_inside_codex(command: str) -> None:
         'codex -C resume exec --ephemeral task',
         "printf '%s\\n' ';' 'codex' 'exec' 'resume' '--last'",
         "cat <<'EOF'\ncodex exec resume --last\nEOF",
+        'dispatch opus -p resume',
     ],
 )
 def test_process_allows_isolated_codex_and_status(command: str) -> None:

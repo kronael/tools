@@ -86,11 +86,13 @@ ALWAYS start in the worker's designated directory. Keep model, effort and brief
 as separately quoted arguments. For an authorized full-access worker, use:
 
 ```bash
-cd '<worker directory>' && claude --print --no-session-persistence \
+cd '<worker directory>' && dispatch claude --print --no-session-persistence \
   --settings '{"env":{"CLAUDE_CODE_BRIEF":"0"}}' \
   --dangerously-skip-permissions --model '<selected model ID or alias>' \
   --effort '<selected effort>' '<brief per dispatch>' </dev/null
 ```
+
+`dispatch` § Capacity owns the launcher, its slots and exit 75.
 
 ALWAYS keep the `--settings` line: it turns brief mode off for the worker.
 `settings-recommended.json` turns brief mode on, and a brief-mode reply goes
