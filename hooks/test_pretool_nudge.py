@@ -508,6 +508,11 @@ def test_process_lints_a_review_submit_body_before_asking(review_tree) -> None:
         'codex exec resume --last -- --help',
         "printf ';'; codex exec resume --last",
         'codex \\\n exec resume --last',
+        'dispatch codex exec resume --last',
+        'dispatch gpt exec resume --last',
+        'dispatch mini exec resume --last',
+        'dispatch spark exec resume --last',
+        'dispatch codex /tmp exec resume --last',
     ],
 )
 def test_process_blocks_recursive_codex_inside_codex(command: str) -> None:
@@ -542,6 +547,7 @@ def test_process_blocks_recursive_codex_inside_codex(command: str) -> None:
         'codex -C resume exec --ephemeral task',
         "printf '%s\\n' ';' 'codex' 'exec' 'resume' '--last'",
         "cat <<'EOF'\ncodex exec resume --last\nEOF",
+        'dispatch opus -p resume',
     ],
 )
 def test_process_allows_isolated_codex_and_status(command: str) -> None:
