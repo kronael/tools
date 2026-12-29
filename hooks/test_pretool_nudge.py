@@ -543,9 +543,9 @@ def test_grants_expire_by_class(tmp_path, monkeypatch) -> None:
         return real_set(self, key, value, ttl, if_old)
 
     monkeypatch.setattr(kvs.Store, 'set', spy)
-    for command in (PUSH_A, PUSH_MASTER):
+    for command, lasts in ((PUSH_A, 'for 1 day,'), (PUSH_MASTER, 'for 10 minutes,')):
         assert ask(command, tmp_path) is None
-        assert finish(command, tmp_path) is not None
+        assert lasts in finish(command, tmp_path)['systemMessage']
     assert (written['grant-pr'], written['grant-land']) == (86400, 600)
 
 
