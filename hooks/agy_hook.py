@@ -88,9 +88,8 @@ def run(target: str, payload: dict[str, Any], strict: bool = False) -> dict | No
 
 
 def context(output: dict | None) -> str:
-    output = output or {}
-    hook = output.get('hookSpecificOutput') or {}
-    return hook.get('additionalContext') or output.get('systemMessage') or ''
+    hook = (output or {}).get('hookSpecificOutput') or {}
+    return hook.get('additionalContext') or ''
 
 
 def stash(session: str, text: str) -> None:

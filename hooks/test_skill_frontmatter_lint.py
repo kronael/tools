@@ -29,7 +29,7 @@ when_to_use: demo, example, trigger words
 
 def make(tmp_path: Path, text: str, name: str = 'demo') -> Path:
     directory = tmp_path / name
-    directory.mkdir(exist_ok=True)
+    directory.mkdir(parents=True, exist_ok=True)
     path = directory / 'SKILL.md'
     path.write_text(text)
     return path
@@ -130,6 +130,31 @@ def test_hidden_and_ignored_siblings_are_not_orphans(tmp_path: Path) -> None:
         (path.parent / name).mkdir()
         (path.parent / name / 'README.md').write_text('# state\n')
     assert findings(path) == []
+
+
+def test_pointer_to_a_file_of_another_skill(tmp_path: Path) -> None:
+    other = make(tmp_path, VALID.replace('demo', 'other') + '\n- Read `deep/plan.md`.\n', 'other')
+    sibling(other, 'deep/plan.md')
+    path = make(
+        tmp_path, VALID + '\n- `other` → `plan.md` owns it, `other` →\n  `deep/plan.md` too.\n'
+    )
+    assert findings(path) == []
+
+
+@pytest.mark.parametrize('pointer', ['`other` → `gone.md`', '`renamed` → `plan.md`'])
+def test_pointer_to_nothing(tmp_path: Path, pointer: str) -> None:
+    make(tmp_path, VALID.replace('demo', 'other'), 'other')
+    path = make(tmp_path, VALID + f'\n- Read {pointer}.\n')
+    assert rules(findings(path), Severity.ERROR) == {'skill-pointer'}
+
+
+def test_pointer_never_resolves_in_the_checkout_around_a_worktree(tmp_path: Path) -> None:
+    other = make(tmp_path / 'skills', VALID.replace('demo', 'other'), 'other')
+    sibling(other, 'plan.md')
+    worktree = tmp_path / 'worktree'
+    subprocess.run(['git', 'init', '-q', str(worktree)], check=True)
+    path = make(worktree / 'skills', VALID + '\n- Read `other` → `plan.md`.\n')
+    assert rules(findings(path), Severity.ERROR) == {'skill-pointer'}
 
 
 def test_unnamed_sibling_is_an_orphan(tmp_path: Path) -> None:

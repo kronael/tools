@@ -30,6 +30,12 @@
         "hooks": [
           {
             "type": "command",
+            "command": "python3 ~/.claude/hooks/codex_hook.py SessionStart local",
+            "timeout": 5,
+            "statusMessage": "Reloading Kronael local context"
+          },
+          {
+            "type": "command",
             "command": "python3 ~/.claude/hooks/codex_hook.py SessionStart memory_nudge",
             "timeout": 5,
             "statusMessage": "Checking Kronael memory nudge"
@@ -82,24 +88,6 @@
             "command": "python3 ~/.claude/hooks/codex_hook.py Stop stop",
             "timeout": 10,
             "statusMessage": "Checking Kronael stop nudges"
-          }
-        ]
-      }
-    ],
-    "PreCompact": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 ~/.claude/hooks/codex_hook.py PreCompact local",
-            "timeout": 5,
-            "statusMessage": "Reloading Kronael local context"
-          },
-          {
-            "type": "command",
-            "command": "python3 ~/.claude/hooks/codex_hook.py PreCompact reclaude",
-            "timeout": 5,
-            "statusMessage": "Reloading Kronael rules"
           }
         ]
       }

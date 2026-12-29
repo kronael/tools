@@ -57,31 +57,15 @@ def test_normalize_accepts_codex_camel_case() -> None:
     assert payload['hook_event'] == 'PreToolUse'
 
 
-def test_translate_output_promotes_system_message_for_codex_prompt() -> None:
-    output = translate_output(
-        json.dumps({'ok': True, 'systemMessage': 'Use the project rules.'}),
-        'UserPromptSubmit',
-    )
-    parsed = json.loads(output)
-    assert 'ok' not in parsed
-    assert parsed['systemMessage'] == 'Use the project rules.'
-    assert parsed['hookSpecificOutput'] == {
-        'hookEventName': 'UserPromptSubmit',
-        'additionalContext': 'Use the project rules.',
-    }
-
-
 def test_translate_output_rewrites_prompt_nudge_refs_for_codex(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     install_skills(monkeypatch, tmp_path, 'refine')
     output = translate_output(
-        json.dumps({'ok': True, 'systemMessage': 'Invoke /refine, not /nope.'}),
-        'UserPromptSubmit',
+        json.dumps({'hookSpecificOutput': {'additionalContext': 'Invoke /refine, not /nope.'}}),
         'prompt_nudge',
     )
     parsed = json.loads(output)
-    assert parsed['systemMessage'] == 'Invoke @refine, not /nope.'
     assert parsed['hookSpecificOutput']['additionalContext'] == 'Invoke @refine, not /nope.'
 
 
@@ -89,12 +73,10 @@ def test_translate_output_rewrites_prompt_nudge_refs_for_codex(
 def test_translate_output_preserves_selected_workflow(monkeypatch, tmp_path, skill) -> None:
     install_skills(monkeypatch, tmp_path, skill)
     output = translate_output(
-        json.dumps({'ok': True, 'systemMessage': f'Invoke /{skill}.'}),
-        'UserPromptSubmit',
+        json.dumps({'hookSpecificOutput': {'additionalContext': f'Invoke /{skill}.'}}),
         'prompt_nudge',
     )
     parsed = json.loads(output)
-    assert parsed['systemMessage'] == f'Invoke @{skill}.'
     assert parsed['hookSpecificOutput']['additionalContext'] == f'Invoke @{skill}.'
 
 
@@ -102,11 +84,13 @@ def test_translate_output_preserves_selected_workflow(monkeypatch, tmp_path, ski
 def test_unknown_model_reference_is_not_replaced_with_current_session(monkeypatch, tmp_path, name):
     install_skills(monkeypatch, tmp_path, 'dispatch')
     output = translate_output(
-        json.dumps({'systemMessage': f'Unregistered reference /{name}.'}),
-        'UserPromptSubmit',
+        json.dumps(
+            {'hookSpecificOutput': {'additionalContext': f'Unregistered reference /{name}.'}}
+        ),
         'prompt_nudge',
     )
-    assert json.loads(output)['systemMessage'] == f'Unregistered reference /{name}.'
+    context = json.loads(output)['hookSpecificOutput']['additionalContext']
+    assert context == f'Unregistered reference /{name}.'
 
 
 def test_subagent_start_is_wired_to_prompt_nudge_and_keeps_its_event(
@@ -125,7 +109,6 @@ def test_subagent_start_is_wired_to_prompt_nudge_and_keeps_its_event(
                 },
             }
         ),
-        'SubagentStart',
         'prompt_nudge',
     )
     assert json.loads(output)['hookSpecificOutput'] == {
@@ -147,7 +130,6 @@ def test_translate_output_rewrites_pretool_refs_for_codex(
                 },
             }
         ),
-        'PreToolUse',
         'pretool_nudge',
     )
     parsed = json.loads(output)
@@ -166,7 +148,6 @@ def test_translate_output_keeps_loaded_rules_unchanged_for_codex(
         json.dumps(
             {'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'additionalContext': context}}
         ),
-        'PreToolUse',
         'pretool_nudge',
     )
     assert json.loads(output)['hookSpecificOutput']['additionalContext'] == context.replace(
@@ -176,7 +157,7 @@ def test_translate_output_keeps_loaded_rules_unchanged_for_codex(
 
 def test_translate_output_leaves_stop_block_unchanged() -> None:
     original = json.dumps({'decision': 'block', 'reason': 'commit first'})
-    assert translate_output(original, 'Stop') == original
+    assert translate_output(original, 'stop') == original
 
 
 def test_translate_output_rewrites_stop_refs_for_codex(
@@ -185,33 +166,16 @@ def test_translate_output_rewrites_stop_refs_for_codex(
     install_skills(monkeypatch, tmp_path, 'commit', 'diary')
     output = translate_output(
         json.dumps({'decision': 'block', 'reason': 'Run /commit. Run /diary.'}),
-        'Stop',
         'stop',
     )
     assert json.loads(output)['reason'] == 'Run @commit. Run @diary.'
-
-
-def test_translate_output_suppresses_precompact_context_for_codex() -> None:
-    output = translate_output(
-        json.dumps({'ok': True, 'systemMessage': 'Reload context before compact.'}),
-        'PreCompact',
-    )
-    assert output == ''
-
-
-def test_translate_output_keeps_precompact_block_for_codex() -> None:
-    output = translate_output(
-        json.dumps({'ok': True, 'decision': 'block', 'reason': 'finish summary first'}),
-        'PreCompact',
-    )
-    assert json.loads(output) == {'decision': 'block', 'reason': 'finish summary first'}
 
 
 def test_targeted_action_denial_survives_codex_translation():
     command = 'gh pr merge 1'
     payload = normalize({'tool_name': 'Bash', 'tool_input': {'command': command}}, 'PreToolUse')
     output = process(payload)
-    translated = json.loads(translate_output(json.dumps(output), 'PreToolUse'))
+    translated = json.loads(translate_output(json.dumps(output), 'pretool_nudge'))
     decision = translated['hookSpecificOutput']
     assert decision['permissionDecision'] == 'deny'
     assert command in decision['permissionDecisionReason']
@@ -316,7 +280,6 @@ def test_memory_nudge_reaches_codex_on_session_start_compact(
     result = out['hookSpecificOutput']
     assert result['hookEventName'] == 'SessionStart'
     assert '@recall-memories' in result['additionalContext']
-    assert '@learn' in result['additionalContext']
     assert '/recall-memories' not in result['additionalContext']
 
 
@@ -333,9 +296,32 @@ def test_memory_nudge_is_wired_for_prompt_and_compact(pytestconfig) -> None:
     hooks = json.loads((pytestconfig.rootpath / '..' / 'codex-hooks.json').read_text())['hooks']
     prompt = [h['command'] for g in hooks['UserPromptSubmit'] for h in g['hooks']]
     assert 'python3 ~/.claude/hooks/codex_hook.py UserPromptSubmit memory_nudge' in prompt
+    assert 'PreCompact' not in hooks
     (group,) = hooks['SessionStart']
     assert group['matcher'] == '^compact$'
-    assert group['hooks'][0]['command'].endswith('codex_hook.py SessionStart memory_nudge')
+    assert [h['command'] for h in group['hooks']] == [
+        'python3 ~/.claude/hooks/codex_hook.py SessionStart local',
+        'python3 ~/.claude/hooks/codex_hook.py SessionStart memory_nudge',
+    ]
+
+
+def test_local_md_reaches_codex_unchanged_after_a_compaction(
+    monkeypatch, capsys, tmp_path, pytestconfig
+) -> None:
+    (tmp_path / 'skills').mkdir()
+    install_skills(monkeypatch, tmp_path / 'skills', 'learn')
+    monkeypatch.setenv('HOME', str(tmp_path / 'home'))
+    monkeypatch.setenv('KRONAEL_HOOK_STATE', str(tmp_path / 'state'))
+    (tmp_path / 'home' / '.claude').mkdir(parents=True)
+    (tmp_path / 'home' / '.claude' / 'LOCAL.md').write_text('sync to ~/learn, see /learn\n')
+    monkeypatch.setitem(TARGETS, 'local', [sys.executable, str(pytestconfig.rootpath / 'local.py')])
+    monkeypatch.setattr(sys, 'argv', ['codex_hook.py', 'SessionStart', 'local'])
+    payload = {'cwd': str(tmp_path), 'session_id': 'cx', 'source': 'compact'}
+    monkeypatch.setattr(sys, 'stdin', io.StringIO(json.dumps(payload)))
+    main()
+    result = json.loads(capsys.readouterr().out)['hookSpecificOutput']
+    assert result['hookEventName'] == 'SessionStart'
+    assert result['additionalContext'] == 'sync to ~/learn, see /learn'
 
 
 def run_stop(monkeypatch, capsys, pytestconfig, repo, session, event='Stop', **extra):

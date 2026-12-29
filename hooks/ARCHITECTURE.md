@@ -20,12 +20,8 @@ Tool call ──> PreToolUse  ──> pretool_nudge.py   (shell guards / setting
 
 Claude stops ──> Stop ──> stop.py       (diary block; away block)
 
-Compaction ──> PreCompact ──> local.py        (LOCAL.md)
-                          ──> reclaude.py     (RECLAUDE.md + preservation note)
-                              both print a systemMessage, which Claude discards
-                              (BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL)
-
-Compaction complete ──► SessionStart (compact) ──► memory_nudge.py (recall + memory pass request)
+Compaction ──> SessionStart (compact) ──> local.py        (LOCAL.md)
+                                      ──> memory_nudge.py (recall request)
 ```
 
 Claude event/matcher wiring is owned by `../settings-recommended.json`.
@@ -185,13 +181,9 @@ output.
 
 [Input, output and flow](flows.md#post_tool_nudgesh-posttooluse).
 
-### local.py (UserPromptSubmit + PreCompact)
+### local.py (UserPromptSubmit + SessionStart compact)
 
-[Input, output and flow](flows.md#localpy-userpromptsubmit--precompact).
-
-### reclaude.py (PreCompact)
-
-[Input, output and flow](flows.md#reclaudepy-precompact).
+[Input, output and flow](flows.md#localpy-userpromptsubmit--sessionstart-compact).
 
 ### stop.py (Stop)
 

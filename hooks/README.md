@@ -115,7 +115,7 @@ repo it then counts the call in kvs and pipes a session's first call of each
 ### codex_hook.py (Codex adapter)
 
 Translates Codex events and hook replies. The adapter rewrites nudge skill
-names to `@skill` and drops context-only PreCompact output.
+names to `@skill`.
 [Codex adapter flow](flows.md#codex_hookpy-codex-adapter).
 
 ### agy_hook.py (Antigravity adapter)
@@ -125,19 +125,12 @@ shared scripts. File nudges reach the model at the next invocation.
 The adapter wires no compaction event.
 [Antigravity adapter flow](ARCHITECTURE.md#agy_hookpy-antigravity-adapter).
 
-### local.py (UserPromptSubmit + PreCompact)
+### local.py (UserPromptSubmit + SessionStart compact)
 
 Injects `~/.claude/LOCAL.md` (and `$cwd/LOCAL.md` if present) on the
-first prompt of a session; every later prompt is silent. On PreCompact it
-prints the same content as a `systemMessage`, which Claude discards
-(BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL). State: the session-keyed
-stamp `local-{session_id}` in `~/.claude/state` (`lib/state.py`).
-
-### reclaude.py (PreCompact)
-
-Prints `~/.claude/RECLAUDE.md` before compaction, with a note instructing
-the model to preserve the wisdom, as a `systemMessage`, which Claude
-discards (BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL).
+first prompt of a session and after every compaction; every other prompt is
+silent. State: the session-keyed stamp `local-{session_id}` in
+`~/.claude/state` (`lib/state.py`).
 
 ### stop.py (Stop)
 
@@ -178,11 +171,12 @@ prompt time.
 
 ### memory_nudge.py (SessionStart compact + UserPromptSubmit)
 
-Requests `/learn`'s memory pass against the recorded session transcript after
-compaction, and once per session at a prompt: the fourth, or an earlier one at
-least 30 minutes after the session's first. Every `UserPromptSubmit`
+After every compaction, requests `/recall-memories` on the session's own
+transcript, to restore the plan. Once per session at a prompt, requests
+`/learn`'s memory pass against that transcript: the fourth prompt, or an earlier
+one at least 30 minutes after the session's first. Every `UserPromptSubmit`
 event counts as a prompt, a message queued mid-turn and a background
-subagent's report included. The request asks for the pass before that turn's
+subagent's report included. The memory request asks for the pass before that turn's
 work and for the turn to end on the answer to the user. The request covers
 qualifying durable memory only. It does not authorize skill or lint edits or
 prove that learn ran. Codex wires it on `UserPromptSubmit` and on `SessionStart`

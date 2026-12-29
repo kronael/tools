@@ -1,0 +1,28 @@
+---
+name: CI
+
+on:
+    workflow_call:  # other repositories run this file
+    push:
+        branches: [main, master]
+    pull_request:
+    schedule:
+        - cron: 23 5 * * *  # a new advisory needs no commit
+
+permissions:
+    contents: read
+
+jobs:
+    ci:
+        runs-on: ubuntu-latest
+        timeout-minutes: 120
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+              with:
+                  fetch-depth: 0  # seccheck reads the whole history
+                  persist-credentials: false
+            - uses: kronael/tools/seccheck@faceb5fd1054312a223e759faed02d674e2d2dd6  # v0.5.68
+            - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+            - run: make prepare
+            - run: uvx pre-commit@4.7.0 run --all-files
+            - run: make build right test integration

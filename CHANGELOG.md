@@ -1,5 +1,58 @@
 # Changelog
 
+## [v0.5.70] — 20261229
+
+> kronael v0.5.70 — one request after a compaction
+>
+> After a compaction the agent gets one clear request, restore the plan, and the code for the old hook output is gone.
+>
+> • Compaction — the text asks only for `/recall-memories`; the memory request comes once per session at a prompt
+> • Codex and Antigravity — the adapters read `additionalContext` alone; no hook sends the old form
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- hooks: `memory_nudge.py` asks for the recall alone on a compact `SessionStart`.
+- hooks: the Codex and Antigravity adapters never turn `systemMessage` into model context.
+
+### Operator note
+
+From v0.5.68 or older: delete the `PreCompact` event from `~/.claude/settings.json` before the sync,
+or its missing script blocks every compaction.
+
+## [v0.5.69] — 20261229
+
+> kronael v0.5.69 — nothing lost after a compaction
+>
+> After every context compaction the agent gets your local notes back, together with the request to restore its plan.
+>
+> • LOCAL.md — comes back after each compaction, manual or automatic, on Claude Code, Codex and pi
+> • RECLAUDE.md — gone with its hook; CLAUDE.md and the skills already hold the rules worth keeping
+> • CI — one workflow file runs every check, and other repositories can call it
+> • skills — the skill lint fails a pointer that leads to no file
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Added
+
+- ci: other repositories call `.github/workflows/ci.yml`.
+- skill lint: a pointer to a missing file fails.
+
+### Changed
+
+- hooks: `local.py` also runs on `SessionStart` with matcher `compact`, in Claude Code and Codex.
+
+### Removed
+
+- hooks: `reclaude.py` and `RECLAUDE.md`; no hook runs on `PreCompact`.
+
+### Operator note
+
+A `PreCompact` hook whose script is missing blocks every compaction. Before a sync, delete the
+`local.py` and `reclaude.py` commands from `PreCompact` in `~/.claude/settings.json`, and add
+`hooks/reclaude.py` to `~/.claude/.keep` while older sessions run; pi reloads with
+`/claude-hooks-reload`. After it, delete `~/.claude/RECLAUDE.md` and trust the changed hooks in
+Codex with `/hooks`.
+
 ## [v0.5.68] — 20261229
 
 > kronael v0.5.68 — any model from any shell
