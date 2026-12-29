@@ -118,13 +118,8 @@ run_model() {
     command+=("${options[@]}" "${args[@]}")
     if [[ -n "$headless" && -n "${CLAUDE_CODE_SESSION_ID:-}" ]]
     then
-        if command -v kvs > /dev/null
-        then
-            read -r group slots <<< "$(worker_slots "$model" "$effort")"
-            command=(kvs -g lock "worker-$CLAUDE_CODE_SESSION_ID-$group" -c "$slots" -n -- "${command[@]}")
-        else
-            echo "dispatch: kvs is not on PATH, so no worker limit holds" >&2
-        fi
+        read -r group slots <<< "$(worker_slots "$model" "$effort")"
+        command=(kvs -g lock "worker-$CLAUDE_CODE_SESSION_ID-$group" -c "$slots" -n -- "${command[@]}")
     fi
     exec "${command[@]}"
 }
