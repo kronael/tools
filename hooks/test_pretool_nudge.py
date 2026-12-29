@@ -38,34 +38,37 @@ def rule_matches(command: str, pattern: str) -> bool:
     return rule.endswith(' *)') and fnmatchcase(f'Bash({command})', rule[:-3] + ')')
 
 
+ASKED_PUBLISHES = (
+    'git push origin master',
+    'git push origin HEAD:refs/heads/main',
+    'git push origin HEAD:main',
+    'git push origin HEAD:master',
+    'git -C /repo push origin master',
+    'git -C . push origin HEAD:refs/heads/master',
+    'git -C /repo push origin abc:main',
+    'rip master',
+    'rip master -f',
+    'rip main',
+    'rip -f main',
+    'rig p master',
+    'rig push abc123 main',
+    'rip -g HEAD:refs/heads/master',
+    'rig push -g HEAD:refs/heads/main',
+    'gh pr merge 1 --merge',
+    'gh pr review --approve',
+    'gh pr review 1 --approve',
+    'gh release create v1',
+    'gh repo create x',
+    'git pull origin',
+    'rsync src dst',
+)
+
+
 def test_recommended_permissions_ask_before_every_publish() -> None:
     permissions = json.loads((HOOKS_DIR.parent / 'settings-recommended.json').read_text())[
         'permissions'
     ]
-    for command in (
-        'git push origin master',
-        'git push origin HEAD:refs/heads/main',
-        'git push origin HEAD:main',
-        'git push origin HEAD:master',
-        'git -C /repo push origin master',
-        'git -C . push origin HEAD:refs/heads/master',
-        'git -C /repo push origin abc:main',
-        'rip master',
-        'rip master -f',
-        'rip main',
-        'rip -f main',
-        'rig p master',
-        'rig push abc123 main',
-        'rip -g HEAD:refs/heads/master',
-        'rig push -g HEAD:refs/heads/main',
-        'gh pr merge 1 --merge',
-        'gh pr review --approve',
-        'gh pr review 1 --approve',
-        'gh release create v1',
-        'gh repo create x',
-        'git pull origin',
-        'rsync src dst',
-    ):
+    for command in ASKED_PUBLISHES:
         assert any(rule_matches(command, rule) for rule in permissions['ask']), command
         assert not any(rule_matches(command, rule) for rule in permissions['deny']), command
     for command in (
@@ -234,6 +237,8 @@ BLOCK_CASES = [
     'killall node',
     'rm -rf tmp/build',
     'rm -fr tmp/build',
+    'kvs set grant-land x -t 600',
+    'kvs -p /r incr grant-pr',
 ]
 
 NONBLOCK_CASES = [
@@ -251,6 +256,112 @@ NONBLOCK_CASES = [
     'git -C /repo status',
     'git -C /repo log',
     'git -C /repo worktree add --detach ../x origin/master',
+    'kvs del grant-pr',
+    'kvs ls grant-',
+    'grep -rn "kvs set grant-" hooks/',
+]
+
+
+@pytest.fixture
+def gh_reads(monkeypatch):
+    """Every `gh` read the classifier asks for; `gh_reads.base` is the answer."""
+
+    class Reads(list):
+        base = None
+
+    reads = Reads()
+
+    def run_gh(args, _cwd):
+        reads.append(args)
+        return reads.base
+
+    monkeypatch.setattr(pn, 'run_gh', run_gh)
+    return reads
+
+
+GRANT_CASES = [
+    ('git push origin master', 'land'),
+    ('git push origin HEAD:refs/heads/main', 'land'),
+    ('git push origin HEAD:main', 'land'),
+    ('git -C /repo push origin abc:main', 'land'),
+    ('rip master', 'land'),
+    ('rip master:abc', 'land'),
+    ('rig p master', 'land'),
+    ('rig push abc123 main', 'land'),
+    ('rip -g HEAD:refs/heads/master', 'land'),
+    ('rig push -g HEAD:refs/heads/main', 'land'),
+    ('timeout 60 rip -g a:refs/heads/main', 'land'),
+    ('git push -o ci.skip origin abc:refs/heads/master', 'land'),
+    ('rip -g a:refs/heads/x b:refs/heads/main', 'land'),
+    ('cd /r && git push origin abc:refs/heads/master 2>&1', 'land'),
+    ('rip -g a:refs/heads/x; rip -g b:refs/heads/main', 'land'),
+    ('gh pr review 1 --approve', 'land'),
+    ('rip -g abc:refs/heads/20261219_main_page', 'pr'),
+    ('git push origin HEAD:refs/heads/20261201_x', 'pr'),
+    ('git -c x=y -C /r push -u origin a:refs/heads/x', 'pr'),
+    ('rip masterpiece', 'pr'),
+    ('rig push maintenance', 'pr'),
+    ('cd /repo && rip -g abc:refs/heads/20261219_x', 'pr'),
+    ('rip -g abc:refs/heads/x 2>&1', 'pr'),
+    ('gh pr review 1 --comment --body x', 'pr'),
+    ('gh pr create --title t --body-file b.md', 'pr'),
+    ('gh pr comment 5 --body-file c.md', 'pr'),
+    ('gh issue create --title t --body-file b.md', 'pr'),
+    ('rip master -f', None),
+    ('rip -f main', None),
+    ('git push origin +a:refs/heads/x', None),
+    ('git push --force-with-lease=x origin a:refs/heads/x', None),
+    ('git push origin :refs/heads/x', None),
+    ('git push origin --delete x', None),
+    ('rip -g abc:refs/tags/v1', None),
+    ('git push origin --tags', None),
+    ('git push', None),
+    ('git push origin', None),
+    ('git push origin HEAD', None),
+    ('git push origin "HEAD:refs/heads/$b"', None),
+    ('rip -g "$(git rev-parse HEAD):refs/heads/x"', None),
+    ('rip', None),
+    ('rip -g -u', None),
+    ('gh release create v1', None),
+    ('gh repo create x', None),
+    ('git pull origin', None),
+    ('rsync src dst', None),
+    ('gh pr view 5', None),
+    ('gh pr merge --help', None),
+    ('gh release create v1 && gh pr merge 5 --squash', None),
+    ('rip -g abc:refs/heads/x && rsync a b', None),
+    ('git push origin abc:refs/heads/x 2>&1 | tee tmp/out.log', None),
+    ('env X=1 rip -g abc:refs/heads/main', None),
+    ('echo hi', None),
+    ('', None),
+]
+
+MERGE_CASES = [
+    ('gh pr merge 5 --squash', ['pr', 'view', '5']),
+    ('gh pr merge 5 --squash --repo o/r -t "sub ject"', ['pr', 'view', '5', '--repo', 'o/r']),
+    ('gh pr merge -R o/r --auto', ['pr', 'view', '--repo', 'o/r']),
+    ('gh pr merge', ['pr', 'view']),
+    (
+        'gh -R o/r pr merge https://github.com/o/r/pull/7 --rebase',
+        ['pr', 'view', 'https://github.com/o/r/pull/7', '--repo', 'o/r'],
+    ),
+    ('gh pr merge 5 --repo=o/r', ['pr', 'view', '5', '--repo=o/r']),
+]
+API_MERGE_CASES = [
+    (
+        'gh api -X PUT repos/o/r/pulls/5/merge -f merge_method=squash -f sha=abc',
+        'repos/o/r/pulls/5',
+    ),
+    ('gh api --method PUT /repos/o/r/pulls/12/merge', '/repos/o/r/pulls/12'),
+]
+GRAPHQL_MERGE = (
+    'gh api graphql -f query='
+    '\'mutation { mergePullRequest(input:{pullRequestId:"x"}) { clientMutationId } }\''
+)
+UNREAD_MERGES = [
+    GRAPHQL_MERGE,
+    'GH_REPO=o/r gh pr merge 5',
+    'gh api --hostname ghe.example -X PUT repos/o/r/pulls/5/merge',
 ]
 
 
@@ -300,6 +411,41 @@ def test_process_blocks_unsafe_commands(command: str) -> None:
 @pytest.mark.parametrize('command', NONBLOCK_CASES)
 def test_process_allows_safe_commands(command: str) -> None:
     assert process({'tool_name': 'Bash', 'tool_input': {'command': command}}) is None
+
+
+@pytest.mark.parametrize(('command', 'grant'), GRANT_CASES)
+def test_command_grant(command: str, grant: str | None, gh_reads) -> None:
+    found = pn.command_grant(command, '/repo')
+    assert (found.value if found else None) == grant
+    assert gh_reads == []
+
+
+@pytest.mark.parametrize(('command', 'view'), MERGE_CASES)
+def test_a_merge_takes_its_class_from_the_base(command: str, view: list, gh_reads) -> None:
+    for base, grant in ((None, 'land'), ('master', 'land'), ('main', 'land'), ('20261229_a', 'pr')):
+        gh_reads.base = base
+        assert pn.command_grant(command, '/repo').value == grant
+    assert gh_reads[-1] == [*view, '--json', 'baseRefName', '--jq', '.baseRefName']
+
+
+@pytest.mark.parametrize(('command', 'endpoint'), API_MERGE_CASES)
+def test_a_rest_merge_reads_the_pull_request(command: str, endpoint: str, gh_reads) -> None:
+    gh_reads.base = '20261229_a'
+    assert pn.command_grant(command, '/repo') is pn.Grant.PR
+    assert gh_reads == [['api', endpoint, '--jq', '.base.ref']]
+
+
+@pytest.mark.parametrize('command', UNREAD_MERGES)
+def test_a_merge_with_a_base_the_hook_cannot_read_is_land(command: str, gh_reads) -> None:
+    gh_reads.base = '20261229_a'
+    assert pn.command_grant(command, '/repo') is pn.Grant.LAND
+    assert gh_reads == []
+
+
+@pytest.mark.usefixtures('gh_reads')
+@pytest.mark.parametrize('command', ASKED_PUBLISHES)
+def test_no_gated_publish_is_pr_work(command: str) -> None:
+    assert pn.command_grant(command, '/repo') is not pn.Grant.PR
 
 
 @pytest.mark.xfail(
@@ -1246,6 +1392,9 @@ def test_internal_error_exits_non_zero_with_a_stderr_line(monkeypatch, capsys) -
         ('a;b # c', ['a', 'b']),
         ('a\\', ['a\\']),
         ('echo "x\\', ['echo "x\\']),
+        ('a 2>&1', ['a 2>&1']),
+        ('a &> f; b', ['a &> f', 'b']),
+        ('a >& f', ['a >& f']),
     ],
 )
 def test_command_segments_split_outside_quotes(command, segments) -> None:

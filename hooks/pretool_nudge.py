@@ -15,12 +15,15 @@ import shlex
 import shutil
 import subprocess
 import sys
+from enum import Enum
 
 from gh_text_lint import HEREDOC
 from gh_text_lint import MARKED
 from gh_text_lint import Action
 from gh_text_lint import command_action
 from gh_text_lint import command_reason
+from gh_text_lint import find_posts
+from gh_text_lint import github_action
 from gh_text_lint import mark_heredocs
 from gh_text_lint import shell_substitutions
 from lib.state import hook_event
@@ -52,6 +55,7 @@ UNSAFE_COMMAND_PATTERNS = (
     (r'(?<!\S)killall\b', 'killall'),
     # -r, -R and --recursive, with or without -f: the deny rules ban all three.
     (r'(?<!\S)rm\s+(?:-[a-zA-Z]*[rR]|--recursive)', 'recursive rm'),
+    (r'(?<!\S)kvs\b[^\n;|&]*\b(?:set|incr)\b[^\n;|&]*\bgrant-', 'grant write'),
 )
 
 EXT_SKILLS = {
@@ -354,7 +358,7 @@ def command_segments(command: str) -> list[str]:
             current.append(code[i : i + 2])
             i += 2
             continue
-        elif ch in ';|&\n':
+        elif ch in ';|&\n' and not (ch == '&' and '>' in code[max(i - 1, 0) : i + 2]):
             segments.append(''.join(current).strip())
             current = []
             i += 1
@@ -444,6 +448,163 @@ def settings_decision(command: str) -> tuple[str, str] | None:
             if any(rule_matches(rule, seg) for seg in segments):
                 return kind, rule
     return None
+
+
+class Grant(str, Enum):
+    PR = 'pr'
+    LAND = 'land'
+
+
+GRANT_TTL_S = {Grant.PR: 86400, Grant.LAND: 600}
+GRANT_TEXT = {
+    Grant.PR: 'PR work for 1 day',
+    Grant.LAND: 'writes to the default head for 10 minutes',
+}
+ASKED_TTL_S = 86400
+GH_TIMEOUT_S = 3
+DEFAULT_HEADS = frozenset({'master', 'main'})
+PUSH_REFUSED = frozenset(
+    {
+        '-f',
+        '--force',
+        '--force-with-lease',
+        '--force-if-includes',
+        '--tags',
+        '--all',
+        '--mirror',
+        '-d',
+        '--delete',
+    }
+)
+UNREAD_REF = re.compile(r'^[+:]|[$`*?]|refs/tags/|^(?:HEAD|@)$')
+PULL_MERGE = re.compile(r'(.*/pulls/[^/\s]+)/merge(?:-async)?/?(?:\?\S*)?')
+MERGE_VALUE_FLAGS = frozenset(
+    {
+        '-b',
+        '--body',
+        '-F',
+        '--body-file',
+        '-t',
+        '--subject',
+        '-A',
+        '--author-email',
+        '--match-head-commit',
+    }
+)
+
+
+def push_refs(words: list[str]) -> list[str] | None:
+    """Pure: the arguments of a `git push`, `rip` or `rig p|push` without the remote;
+    None when the words are not a push."""
+    name = os.path.basename(words[0])
+    if name == 'rip':
+        return words[1:]
+    if name == 'rig' and words[1:2] in (['p'], ['push'], ['rip']):
+        return words[2:]
+    if name != 'git':
+        return None
+    i = 1
+    while i < len(words) and words[i] in ('-C', '-c'):
+        i += 2
+    if words[i : i + 1] != ['push']:
+        return None
+    rest = words[i + 1 :]
+    remote = next((n for n, word in enumerate(rest) if not word.startswith('-')), len(rest))
+    return rest[:remote] + rest[remote + 1 :]
+
+
+def push_grant(refs: list[str]) -> Grant | None:
+    """Pure: LAND when a ref names master or main on either side of its colon, else PR;
+    None for a force, a delete, a tag or a destination the text does not name."""
+    names: set[str] = set()
+    for ref in refs:
+        if ref.split('=')[0] in PUSH_REFUSED or UNREAD_REF.search(ref):
+            return None
+        if not ref.startswith('-'):
+            names.update(part.removeprefix('refs/heads/') for part in ref.split(':'))
+    if not names:
+        return None
+    return Grant.LAND if names & DEFAULT_HEADS else Grant.PR
+
+
+def run_gh(args: list[str], cwd: str) -> str | None:
+    """Side-effecting: the output of one `gh` read; None when it fails or takes longer
+    than GH_TIMEOUT_S."""
+    try:
+        done = subprocess.run(
+            ['gh', *args],
+            cwd=cwd,
+            capture_output=True,
+            encoding='utf-8',
+            errors='replace',
+            timeout=GH_TIMEOUT_S,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout.strip() if done.returncode == 0 else None
+
+
+def merge_base(words: list[str], directory: str) -> str | None:
+    """Side-effecting: the base branch of the PR that a `gh pr merge` or a REST merge
+    names, from one `gh` read; None for a GraphQL merge and when GitHub does not answer."""
+    found = next((m for m in map(PULL_MERGE.fullmatch, words) if m), None)
+    if found:
+        return run_gh(['api', found.group(1), '--jq', '.base.ref'], directory)
+    if 'merge' not in words:
+        return None
+    selector: list[str] = []
+    repo: list[str] = []
+    rest = iter(words[1:])
+    for word in rest:
+        if word in ('-R', '--repo'):
+            repo = ['--repo', next(rest, '')]
+        elif word.startswith(('--repo=', '-R')):
+            repo = [word]
+        elif word in MERGE_VALUE_FLAGS:
+            next(rest, None)
+        elif not selector and not word.startswith('-') and word not in ('pr', 'merge'):
+            selector = [word]
+    view = ['pr', 'view', *selector, *repo, '--json', 'baseRefName', '--jq', '.baseRefName']
+    return run_gh(view, directory)
+
+
+def segment_grant(segment: str, docs: list[str], directory: str) -> Grant | None:
+    variant = segment_variants(segment)[-1]
+    words = shlex.split(variant)
+    refs = push_refs(words)
+    if refs is not None:
+        return push_grant(refs)
+    if words[0] != 'gh':
+        return None
+    action = github_action(variant, docs, directory)
+    if action is Action.APPROVE:
+        return Grant.LAND
+    if action is Action.MERGE:
+        hidden = ASSIGNMENT.match(segment) or '--hostname' in words
+        base = None if hidden else merge_base(words, directory)
+        return Grant.PR if base and base not in DEFAULT_HEADS else Grant.LAND
+    if action is Action.SUBMIT or find_posts(variant):
+        return Grant.PR
+    return None
+
+
+def command_grant(command: str, directory: str) -> Grant | None:
+    """The grant that covers the whole command; None when one of its simple commands is
+    not a `cd`, a push or a `gh` call a grant covers. Raises what `github_action` and
+    `shlex.split` raise."""
+    _, docs = mark_heredocs(command)
+    grants = set()
+    for segment in command_segments(command):
+        if segment.startswith('cd '):
+            continue
+        grant = segment_grant(segment, docs, directory)
+        if grant is None:
+            return None
+        grants.add(grant)
+    if not grants:
+        return None
+    return Grant.LAND if Grant.LAND in grants else Grant.PR
 
 
 def ask_output(data: dict, label: str, command: str) -> dict:
