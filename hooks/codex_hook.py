@@ -140,7 +140,7 @@ def rewrite_nudge_output(output: dict[str, Any], target: str) -> None:
         hook_output['additionalContext'] = rewrite_skill_refs(context[:cut]) + context[cut:]
 
 
-def translate_output(stdout: str, target: str = '') -> str:
+def translate_output(stdout: str, target: str) -> str:
     try:
         output = json.loads(stdout)
     except (json.JSONDecodeError, TypeError, ValueError):

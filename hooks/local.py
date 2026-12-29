@@ -26,10 +26,6 @@ def main():
     if not isinstance(data, dict):
         sys.exit(0)
 
-    prompt = data.get('prompt') or ''
-    if not isinstance(prompt, str):
-        sys.exit(0)
-
     event = hook_event(data)
     session_id = data.get('session_id') or 'default'
     cwd = data.get('cwd') or '.'

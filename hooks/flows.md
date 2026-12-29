@@ -218,7 +218,7 @@ check.
 
 ## local.py (UserPromptSubmit + SessionStart compact)
 
-**Input:** JSON with `prompt`, `source`, `session_id`, `cwd`, and hook event
+**Input:** JSON with `source`, `session_id`, `cwd`, and hook event
 identity (`hook_event`/`hook_event_name`/`hookEventName`, read via
 `lib/state.py`).
 **Output:** `{"hookSpecificOutput": {"hookEventName": "<event>",

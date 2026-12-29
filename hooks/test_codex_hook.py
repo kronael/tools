@@ -157,7 +157,7 @@ def test_translate_output_keeps_loaded_rules_unchanged_for_codex(
 
 def test_translate_output_leaves_stop_block_unchanged() -> None:
     original = json.dumps({'decision': 'block', 'reason': 'commit first'})
-    assert translate_output(original) == original
+    assert translate_output(original, 'stop') == original
 
 
 def test_translate_output_rewrites_stop_refs_for_codex(
@@ -175,7 +175,7 @@ def test_targeted_action_denial_survives_codex_translation():
     command = 'gh pr merge 1'
     payload = normalize({'tool_name': 'Bash', 'tool_input': {'command': command}}, 'PreToolUse')
     output = process(payload)
-    translated = json.loads(translate_output(json.dumps(output)))
+    translated = json.loads(translate_output(json.dumps(output), 'pretool_nudge'))
     decision = translated['hookSpecificOutput']
     assert decision['permissionDecision'] == 'deny'
     assert command in decision['permissionDecisionReason']
