@@ -538,6 +538,26 @@ def test_post_tool_nudge_hands_an_approved_push_to_the_hook(tmp_path, kvs_env) -
     assert json.loads(run.stdout)['systemMessage'].startswith('approved: PR work for 1 day')
 
 
+@pytest.mark.parametrize(
+    ('command', 'output'), [('ls', ''), ('echo through the night', ''), (PUSH_A, 'called\n')]
+)
+def test_post_tool_nudge_starts_python_for_a_push_only(tmp_path, kvs_env, command, output) -> None:
+    hooks = tmp_path / '.claude' / 'hooks'
+    hooks.mkdir(parents=True)
+    (hooks / 'pretool_nudge.py').write_text("print('called')\n")
+    payload = grant_payload('PostToolUse', command, tmp_path)
+    run = subprocess.run(
+        ['bash', str(HOOKS_DIR / 'post_tool_nudge.sh')],
+        input=json.dumps({**payload, 'tool_response': {'stdout': 'high rip push gh pr'}}),
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        env={'HOME': str(tmp_path), **kvs_env},
+        check=False,
+    )
+    assert run.stdout == output
+
+
 def test_recommended_settings_wire_permission_request() -> None:
     settings = json.loads((HOOKS_DIR.parent / 'settings-recommended.json').read_text())
     (entry,) = settings['hooks']['PermissionRequest']
