@@ -411,6 +411,10 @@ func TestLockCountHolders(t *testing.T) {
 	if code != exitOK {
 		t.Fatalf("a third slot exited %d, want %d", code, exitOK)
 	}
+	_, code = h.kvs("lock", "pool.2", "-n", "--", "true")
+	if code != exitOK {
+		t.Fatalf("lock pool.2 while pool holds two slots exited %d, want %d", code, exitOK)
+	}
 	// the holders' exit codes are the sleeps'; the test only needs their slots freed
 	_ = first.Wait()
 	_ = second.Wait()
