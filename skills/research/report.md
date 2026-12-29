@@ -58,6 +58,18 @@ apart, gives every row its numbers and states the scan counts.
   relative links: the report name to `index.html`, then the sibling pages,
   the current page as plain text. NEVER buttons, boxes, icons, sidebars or
   colour blocks for it.
+- ALWAYS put periodic financial reports under one persistent tag with `ytd/`,
+  `mtd/` and one directory per state listing, each using `YYYY/YYYYMM/YYYYMMDD.html`
+  for the last day covered. The last MTD page of each month is the monthly report.
+  The YTD page through 31 December is the yearly report.
+- ALWAYS write the newest date and every missing date in each series. NEVER
+  change, move or delete older pages, even on a tag refresh or retirement.
+- ALWAYS have the job write `index.html` as the newest YTD page plus the
+  one-line-per-page list above of all dated pages. Apply § Order's history rule to dated pages.
+- ALWAYS scope the opening line's siblings to the same date and add `help.html`.
+  Lead with the net result and one yield (total money returned per 1 unit spent).
+  Write § Order's measure explanations to `help.html` from static text in the
+  code on each run and link each label to its explanation there.
 - NEVER put a secret under the report root: a served root is readable by
   anyone who has its address.
 - Where the host's web server serves the report root, a page is online once
