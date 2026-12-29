@@ -38,8 +38,10 @@ NEVER pass `--effort`: a suffixed ID beside a different `--effort` fails with
 ALWAYS preflight the selection; it makes no model request:
 
 ```bash
-agy -p /effort --model '<model>-<effort>' --output-format json </dev/null
+dispatch '<helium|neon|carbon>' -p /effort --model '<model>-<effort>' --output-format json </dev/null
 ```
+
+The launcher holds a slot of the session's worker limit (`dispatch` § Capacity). Exit 75 means every slot of the group is taken and the worker did not start: ALWAYS wait for a worker to end or tell the user.
 
 Exit 0 with `.status` `SUCCESS` and `.command.data.current` equal to the
 effort means the catalog offers the ID. An unknown ID exits 1 with `.status`
@@ -55,7 +57,7 @@ follow `worktree` for editing isolation and `dispatch` for the brief, capacity
 and launch report.
 
 ```bash
-cd '<worker directory>' && agy -p '<brief per dispatch>' \
+dispatch '<helium|neon|carbon>' '<worker directory>' -p '<brief per dispatch>' \
   --model '<model>-<effort>' \
   --output-format json --print-timeout '<duration>' </dev/null
 ```

@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -305,6 +306,51 @@ def test_process_blocks_unsafe_commands(command: str) -> None:
 @pytest.mark.parametrize('command', NONBLOCK_CASES)
 def test_process_allows_safe_commands(command: str) -> None:
     assert process({'tool_name': 'Bash', 'tool_input': {'command': command}}) is None
+
+
+WORKER_CASES = [
+    ("codex exec --ephemeral -m gpt-6.2-sol 'b' </dev/null", 'codex'),
+    ("cd /w && agy -p 'b' --model gemini-helium-low </dev/null", 'agy'),
+    ("cd /w && claude --print --model sonnet 'b'", 'claude'),
+    ("timeout 3600 codex exec -m x 'b'", 'codex'),
+    ("dispatch codex exec --ephemeral -m gpt-6.2-sol 'b' </dev/null", None),
+    ("dispatch helium /w -p 'b' --model gemini-helium-low", None),
+    ("opus /w -p 'b'", None),
+    ('codex --version', None),
+    ('claude auth status --json', None),
+    ('rg "codex exec" .', None),
+    ('git status', None),
+]
+
+
+@pytest.mark.parametrize(('command', 'program'), WORKER_CASES)
+def test_direct_worker(command: str, program: str | None) -> None:
+    assert pn.direct_worker(command) == program
+
+
+def test_process_blocks_a_worker_past_the_launcher(monkeypatch) -> None:
+    payload = {'tool_name': 'Bash', 'tool_input': {'command': "codex exec -m gpt-6.2-sol 'b'"}}
+    monkeypatch.setattr(pn.shutil, 'which', lambda _: '/bin/dispatch')
+    assert 'dispatch <model>' in process(payload)['reason']
+    assert process({**payload, 'harness': 'codex'}) is None
+    monkeypatch.setattr(pn.shutil, 'which', lambda _: None)
+    assert process(payload) is None
+
+
+@pytest.mark.parametrize(
+    'path',
+    [
+        'skills/codex/SKILL.md',
+        'skills/agy/SKILL.md',
+        'skills/claude/SKILL.md',
+        'kronael/sync/reference.md',
+    ],
+)
+def test_every_documented_launch_uses_the_launcher(path: str) -> None:
+    text = (HOOKS_DIR.parent / path).read_text()
+    blocks = re.findall(r'```(?:bash|sh)\n(.*?)```', text, re.DOTALL)
+    assert blocks
+    assert [block for block in blocks if pn.direct_worker(block)] == []
 
 
 @pytest.mark.xfail(

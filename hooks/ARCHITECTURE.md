@@ -127,6 +127,10 @@ The `proceed-in-sandbox` runtime behavior is unverified.
 1. For shell tools, `unsafe_command_reason` applies the shell guards.
    Codex calls also reject recursive `codex resume` or `codex exec resume`.
    The command checks run in order, outside the file-nudge cache.
+   In a Claude Code session with `dispatch` on `PATH`, `direct_worker` first blocks a headless
+   `codex exec`, `agy -p` or `claude -p`: the launcher takes the worker's `kvs lock` slot
+   ([worker limits](../dispatch/README.md#worker-limits)). A launch hidden in a script, `make`
+   or `bash -c` is not seen.
 
    1. `settings_decision` reads `Bash(<glob>)` entries from
       `permissions.deny` and `permissions.ask` in `~/.claude/settings.json`.

@@ -849,7 +849,7 @@ Once `agy` runs, ALWAYS bridge it:
    with one real run from a neutral directory:
 
    ```sh
-   agy -p 'Quote one rule from the Development Wisdom section of your global guidance and name one skill you can see.' \
+   dispatch helium -p 'Quote one rule from the Development Wisdom section of your global guidance and name one skill you can see.' \
      --output-format stream-json </dev/null
    ```
 

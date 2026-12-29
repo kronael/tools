@@ -446,6 +446,22 @@ def settings_decision(command: str) -> tuple[str, str] | None:
     return None
 
 
+HEADLESS = {'codex': {'exec', 'e'}, 'agy': {'-p', '--print'}, 'claude': {'-p', '--print'}}
+
+
+def direct_worker(command: str) -> str | None:
+    """Pure: the program of a headless codex, agy or claude run that a command starts itself."""
+    for segment in command_segments(command):
+        try:
+            words = shlex.split(segment_variants(segment)[-1])
+        except ValueError:
+            continue
+        name = os.path.basename(words[0]) if words else ''
+        if HEADLESS.get(name, set()) & set(words[1:]):
+            return name
+    return None
+
+
 def ask_output(data: dict, label: str, command: str) -> dict:
     """An ask for the harness; Codex PreToolUse cannot ask, so it gets a deny."""
     if data.get('harness') == 'codex':
@@ -479,6 +495,17 @@ def process(data: object) -> dict | None:
                 'reason': f'block: unsafe command blocked ({reason}).',
             }
         native = data.get('harness') is None and os.environ.get('PI_CLAUDE_HOOKS') != '1'
+        worker = direct_worker(command) if native and shutil.which('dispatch') else None
+        if worker:
+            return {
+                'decision': 'block',
+                'reason': (
+                    f'block: start a {worker} worker through the launcher, which holds the '
+                    "session's worker limits: dispatch <model> [dir] <the same arguments>. "
+                    '`dispatch models` lists the models. Exit 75 means every slot of the group '
+                    'is taken: wait for a worker to end or tell the user.'
+                ),
+            }
         decided = None if native else settings_decision(command)
         if decided and decided[0] == 'deny':
             return {

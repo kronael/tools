@@ -106,11 +106,13 @@ ALWAYS select model and effort explicitly. Substitute the selected values and
 the self-contained brief into this invocation:
 
 ```bash
-codex exec --ephemeral --dangerously-bypass-approvals-and-sandbox \
+dispatch codex exec --ephemeral --dangerously-bypass-approvals-and-sandbox \
   -C '<worker directory>' -m '<selected model ID>' \
   -c 'model_reasoning_effort="<selected effort>"' \
   '<brief per dispatch>' </dev/null
 ```
+
+The launcher holds a slot of the session's worker limit (`dispatch` § Capacity). Exit 75 means every slot of the group is taken and the worker did not start: ALWAYS wait for a worker to end or tell the user.
 
 ALWAYS use an ephemeral context for delegated tasks, fresh plans/reviews,
 second opinions, independent batch items, and every call from a Codex parent.
@@ -124,7 +126,7 @@ otherwise use the fresh invocation. `--last` filters by cwd; NEVER add
 With no prior thread, resume starts a new one.
 
 ```bash
-codex exec -C '<worker directory>' resume --last \
+dispatch codex exec -C '<worker directory>' resume --last \
   --dangerously-bypass-approvals-and-sandbox -m '<selected model ID>' \
   -c 'model_reasoning_effort="<selected effort>"' \
   '<brief per dispatch>' </dev/null
