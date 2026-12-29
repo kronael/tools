@@ -91,7 +91,7 @@ mount_dests=()
 mount_modes=()
 
 host_cfg_files=(.claude.json .gitconfig .claude/CLAUDE.md)
-agy_tokens=.gemini/antigravity-cli/antigravity-oauth-
+agy_dir=.gemini/antigravity-cli
 
 usage() {
     cat <<EOF
@@ -769,12 +769,13 @@ stage_host_cfg() {
             rm -f "$cfg/$rel"
         fi
     done
-    rm -f "$cfg/$agy_tokens"*
-    if compgen -G "$HOME/$agy_tokens*" > /dev/null
-    then
-        mkdir -p "$(dirname -- "$cfg/$agy_tokens")"
-        cp -pL "$HOME/$agy_tokens"* "$(dirname -- "$cfg/$agy_tokens")"
-    fi
+    rm -f "$cfg/$agy_dir"/antigravity-oauth-*
+    for token in "$HOME/$agy_dir"/antigravity-oauth-*
+    do
+        [ -f "$token" ] || continue
+        mkdir -p "$cfg/$agy_dir"
+        cp -pL "$token" "$cfg/$agy_dir"
+    done
     keys="$cfg/.gnupg/pubring.kbx"
     rm -f "$cfg"/.gnupg/pubring.*
     if [ -d "${GNUPGHOME:-$HOME/.gnupg}" ] &&
@@ -1068,7 +1069,7 @@ remove_box() {
     rm -f "$dir/idle" "$dir"/qbx*.sock "$dir/cfg.sock" \
         "$dir/root.sock" "$dir/capture.sock" "$dir"/*.sock.pid
     for rel in "${host_cfg_files[@]}"; do rm -f "$dir/hostcfg/$rel"; done
-    rm -f "$dir/hostcfg/$agy_tokens"* "$dir"/hostcfg/.gnupg/pubring.*
+    rm -f "$dir/hostcfg/$agy_dir"/antigravity-oauth-* "$dir"/hostcfg/.gnupg/pubring.*
     rm -f "$dir/history/history"
     if [ -d "$dir/history" ]
     then
