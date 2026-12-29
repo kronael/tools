@@ -463,7 +463,9 @@ def direct_worker(command: str) -> str | None:
             continue
         names = [os.path.basename(word) for word in words]
         start = 0
-        if names and names[0] in {'env', 'setsid'}:
+        if names and (
+            names[0] in {'env', 'setsid', 'exec', 'sudo'} or words[0].startswith(('<', '>'))
+        ):
             programs = {*HEADLESS, *SHELLS, 'dispatch'}
             start = next((i for i, name in enumerate(names) if name in programs), 0)
         name = names[start] if names else ''

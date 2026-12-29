@@ -329,6 +329,13 @@ WORKER_CASES = [
     ("codex exec -m x -- '--help'", 'codex'),
     ('codex review --base master', 'codex'),
     ("agy --prompt 'b'", 'agy'),
+    ('exec codex exec hi', 'codex'),
+    ('</dev/null claude -p hi', 'claude'),
+    ('bash -c "exec agy -p hi"', 'agy'),
+    ('sudo codex exec hi', 'codex'),
+    ('codex e hi', 'codex'),
+    ('/usr/bin/codex exec hi', 'codex'),
+    ('codex exec -h', None),
 ]
 
 
