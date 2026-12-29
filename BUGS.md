@@ -687,13 +687,6 @@
   field `compact_summary`. No bundle hook reads it. **Fix:** rename the field.
   Test: a `PostCompact` hook that echoes its input.
 
-- **HOOKS-COMPACT-MEMORY-PASS-RARELY-RUNS** (LOW, design) — open (record
-  only), found 2026-12-29. After a compaction `memory_nudge.py` asks for two
-  things "first": the recall digest and `/learn`'s memory pass. In 37
-  compactions that delivered the text, `/learn` ran once. **Options:** drop the
-  memory pass from the compact text, or keep it for the next prompt nudge. No
-  test: the text is delivered, the model skips it.
-
 - **AGY-HOOK-USES-EVENT-CWD** (LOW, correctness) — found 2026-12-13, release
   audit. `hooks/agy_hook.py` `normalize` takes the event's directory, and
   `skills/recall-memories/recall.py` gives every agy call the first workspace
