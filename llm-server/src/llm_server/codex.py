@@ -73,12 +73,11 @@ _OVERLOAD_PHRASES = ('overloaded', 'at capacity')
 _USAGE_LIMIT_PHRASES = ('rate limit', 'usage limit', 'too many requests')
 _AUTH_PHRASES = (
     'unauthorized',
-    'authentication',
+    'authentication failed',
+    'authentication required',
     'not logged in',
-    'please log in',
-    'please run codex login',
-    'refresh token',
-    'token has expired',
+    'sign in again',
+    'codex login',
 )
 _REQUEST_PHRASES = ('invalid model', 'model does not exist', 'not supported', 'invalid request')
 
@@ -86,13 +85,8 @@ _REQUEST_PHRASES = ('invalid model', 'model does not exist', 'not supported', 'i
 class _EventType(Enum):
     UNKNOWN = 'unknown'
     ERROR = 'error'
-    THREAD_STARTED = 'thread.started'
-    TURN_STARTED = 'turn.started'
     TURN_FAILED = 'turn.failed'
     TURN_COMPLETED = 'turn.completed'
-    ITEM_STARTED = 'item.started'
-    ITEM_UPDATED = 'item.updated'
-    ITEM_COMPLETED = 'item.completed'
 
     @classmethod
     def _missing_(cls, value: object) -> _EventType | None:

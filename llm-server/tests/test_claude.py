@@ -270,13 +270,14 @@ async def test_malformed_results_exclude_payloads_from_errors(fake_claude, stdou
     [
         ({}, ProviderError),
         ({'api_error_status': 401}, AuthError),
-        ({'api_error_status': 529}, ProviderError),
+        ({'api_error_status': 529}, OverloadedError),
     ],
 )
 async def test_nonzero_exit_preserves_api_classification(fake_claude, response, error):
     fake_claude.configure(exit=1, response=response)
     with pytest.raises(error) as raised:
         await ask(fake_claude)
+    assert raised.type is error
     assert raised.value.diagnostics.exit_code == 1
 
 

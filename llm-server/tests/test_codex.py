@@ -397,6 +397,8 @@ async def test_unsuccessful_events_fail_without_retry_and_hide_details(fake_code
         ('unexpected status 403 Forbidden secret', AuthError),
         ('authentication failed secret', AuthError),
         ('Not logged in secret', AuthError),
+        ('Your access token could not be refreshed. Please log out and sign in again.', AuthError),
+        ('Invalid request: authentication field is not supported secret', RequestError),
         ('HTTP 403: not logged in, see usage limit secret', AuthError),
         ('HTTP 400: authentication field is not supported secret', RequestError),
         ('invalid model secret', RequestError),
