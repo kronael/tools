@@ -152,8 +152,7 @@ def test_pointer_never_resolves_in_the_checkout_around_a_worktree(tmp_path: Path
     other = make(tmp_path / 'skills', VALID.replace('demo', 'other'), 'other')
     sibling(other, 'plan.md')
     worktree = tmp_path / 'worktree'
-    (worktree / 'skills').mkdir(parents=True)
-    (worktree / '.git').write_text('gitdir: elsewhere\n')
+    subprocess.run(['git', 'init', '-q', str(worktree)], check=True)
     path = make(worktree / 'skills', VALID + '\n- Read `other` → `plan.md`.\n')
     assert rules(findings(path), Severity.ERROR) == {'skill-pointer'}
 
