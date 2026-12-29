@@ -553,6 +553,22 @@ def test_main_answers_a_permission_request_only_with_a_grant(tmp_path, monkeypat
         assert capsys.readouterr().out == ''
 
 
+def test_main_grants_and_allows_through_stdin_and_stdout(tmp_path, monkeypatch, capsys) -> None:
+    first = json.loads(
+        run_main(monkeypatch, capsys, grant_payload('PermissionRequest', PUSH_A, tmp_path))
+    )
+    assert first['systemMessage'].startswith('a yes here also approves PR work for 1 day')
+    assert 'hookSpecificOutput' not in first
+    approved = json.loads(
+        run_main(monkeypatch, capsys, grant_payload('PostToolUse', PUSH_A, tmp_path))
+    )
+    assert approved['systemMessage'].startswith('approved: PR work for 1 day')
+    second = json.loads(
+        run_main(monkeypatch, capsys, grant_payload('PermissionRequest', PUSH_B, tmp_path))
+    )
+    assert second['hookSpecificOutput']['decision']['behavior'] == 'allow'
+
+
 def test_post_tool_nudge_hands_an_approved_push_to_the_hook(tmp_path, kvs_env) -> None:
     assert ask(PUSH_A, tmp_path) is None
     home = tmp_path / 'home'
