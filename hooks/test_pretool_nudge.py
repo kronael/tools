@@ -586,6 +586,27 @@ def test_post_tool_nudge_hands_an_approved_push_to_the_hook(tmp_path, kvs_env) -
     assert json.loads(run.stdout)['systemMessage'].startswith('approved: PR work for 1 day')
 
 
+def test_post_tool_nudge_accepts_extra_json_whitespace_after_command_colon(
+    tmp_path, kvs_env
+) -> None:
+    hooks = tmp_path / '.claude' / 'hooks'
+    hooks.mkdir(parents=True)
+    (hooks / 'pretool_nudge.py').write_text("print('called')\n")
+    raw = json.dumps(grant_payload('PostToolUse', PUSH_A, tmp_path)).replace(
+        '"command": "', '"command":  "', 1
+    )
+    run = subprocess.run(
+        ['bash', str(HOOKS_DIR / 'post_tool_nudge.sh')],
+        input=raw,
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        env={'HOME': str(tmp_path), **kvs_env},
+        check=False,
+    )
+    assert run.stdout == 'called\n'
+
+
 @pytest.mark.parametrize(
     ('command', 'output'), [('ls', ''), ('echo through the night', ''), (PUSH_A, 'called\n')]
 )

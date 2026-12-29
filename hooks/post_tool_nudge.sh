@@ -8,7 +8,7 @@ PAYLOAD=$(cat)
 # opted in, and turns an approved push or gh call into a grant; the two tests
 # spare every other call the Python start-up. Its note is this call's whole
 # output: two JSON documents on stdout parse as none.
-GRANT_CALL='"command": ?"([^"]* )?(rip|rig|gh) '
+GRANT_CALL='"command":[[:space:]]*"([^"]* )?(rip|rig|gh) '
 if [[ "$PAYLOAD" == *.[mM][dD]\"* || "$PAYLOAD" =~ $GRANT_CALL ]]; then
     NOTE=$(printf '%s\n' "$PAYLOAD" | python3 ~/.claude/hooks/pretool_nudge.py 2>/dev/null)
     if [[ -n "$NOTE" ]]; then
