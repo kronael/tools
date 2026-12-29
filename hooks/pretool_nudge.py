@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # PreToolUse hook: block unsafe commands, unlinted GitHub text and an unasked review submit,
 # ask before an approving review or PR merge, and emit per-language file nudges.
-# PostToolUse, fed by post_tool_nudge.sh: reflow a written Markdown file when
-# its repository opted in with a root .rumdl.toml.
+# PermissionRequest: answer a due prompt from an approval that still holds.
+# PostToolUse, fed by post_tool_nudge.sh: record an approval, and reflow a written
+# Markdown file when its repository opted in with a root .rumdl.toml.
 # Production: silent-fail on any error, except an unsafe command is blocked and the GitHub text gate refuses on its own error.
 from __future__ import annotations
 
@@ -23,7 +24,6 @@ from gh_text_lint import MARKED
 from gh_text_lint import Action
 from gh_text_lint import command_action
 from gh_text_lint import command_reason
-from gh_text_lint import find_posts
 from gh_text_lint import github_action
 from gh_text_lint import mark_heredocs
 from gh_text_lint import shell_substitutions
@@ -360,7 +360,7 @@ def command_segments(command: str) -> list[str]:
             current.append(code[i : i + 2])
             i += 2
             continue
-        elif ch in ';|&\n' and not (ch == '&' and '>' in code[max(i - 1, 0) : i + 2]):
+        elif ch in ';|&\n':
             segments.append(''.join(current).strip())
             current = []
             i += 1
@@ -463,90 +463,38 @@ GRANT_TEXT = {
     Grant.LAND: 'writes to the default head for 10 minutes',
 }
 ASKED_TTL_S = 86400
-GH_TIMEOUT_S = 3
+READ_TIMEOUT_S = 3
 DEFAULT_HEADS = frozenset({'master', 'main'})
-PUSH_FLAGS = frozenset(
-    {
-        '-u',
-        '--set-upstream',
-        '-q',
-        '--quiet',
-        '-v',
-        '--verbose',
-        '-n',
-        '--dry-run',
-        '-g',
-        '-o',
-        '--push-option',
-        '--porcelain',
-        '--progress',
-    }
+WORD = r"""(?:[\w@%+=:,./-]|'[^'<]*'|"[^"$`\\<]*")+"""
+REPO = r'(?P<repo>[\w.-]+/[\w.-]+|\{owner\}/\{repo\})'
+CALL = re.compile(
+    r'(?:cd (?P<dir>~?[\w./][\w./-]*) && )?(?:timeout \d+ )?(?P<call>.+?)'
+    r'(?: 2>&1)?(?: \| (?:tail|head) -\d+)?',
+    re.DOTALL,
 )
-UNREAD_REF = re.compile(r'^[+:]|[$`*?]|refs/tags/|^(?:HEAD|@)$')
-PULL_MERGE = re.compile(r'(.*/pulls/[^/\s]+)/merge(?:-async)?/?(?:\?\S*)?')
-MERGE_VALUE_FLAGS = frozenset(
-    {
-        '-b',
-        '--body',
-        '-F',
-        '--body-file',
-        '-t',
-        '--subject',
-        '-A',
-        '--author-email',
-        '--match-head-commit',
-    }
+PUSH = re.compile(r'(?:rip|rig p|rig push) -g(?P<refs>(?: \w[\w./-]*:refs/heads/[\w./-]+)+)')
+PR_CREATE = re.compile(
+    rf'gh pr create(?: (?:-R|--repo) {REPO}| --draft'
+    rf'| --(?:base|head|title|body|body-file|label) {WORD})+'
+)
+PR_CALL = re.compile(
+    rf'gh api(?: -X PUT)? (?P<pull>repos/{REPO}/pulls/\d+)/(?:merge|reviews(?:/\d+/events)?)'
+    rf'(?: --method POST| (?:-f|-F|--input|--jq) {WORD})*'
+    r"(?: <<'EOF'\n(?:(?!EOF\n)[^\n]*\n)*EOF)?"
 )
 
 
-def push_refs(words: list[str]) -> list[str] | None:
-    """Pure: the arguments of a `git push`, `rip` or `rig p|push` without the remote;
-    None when the words are not a push."""
-    name = os.path.basename(words[0])
-    if name == 'rip':
-        return words[1:]
-    if name == 'rig' and words[1:2] in (['p'], ['push'], ['rip']):
-        return words[2:]
-    if name != 'git':
-        return None
-    i = 1
-    while i < len(words) and words[i] in ('-C', '-c'):
-        i += 2
-    if words[i : i + 1] != ['push']:
-        return None
-    rest = words[i + 1 :]
-    remote = next((n for n, word in enumerate(rest) if not word.startswith('-')), len(rest))
-    return rest[:remote] + rest[remote + 1 :]
-
-
-def push_grant(refs: list[str]) -> Grant | None:
-    """Pure: LAND when a ref names master or main on either side of its colon, else PR;
-    None for a flag it does not know, a delete, a tag or a destination the text does not name."""
-    names: set[str] = set()
-    for ref in refs:
-        if ref.startswith('-'):
-            if ref.split('=')[0] not in PUSH_FLAGS:
-                return None
-            continue
-        if UNREAD_REF.search(ref):
-            return None
-        names.update(part.removeprefix('refs/heads/') for part in ref.split(':'))
-    if not names:
-        return None
-    return Grant.LAND if names & DEFAULT_HEADS else Grant.PR
-
-
-def run_gh(args: list[str], cwd: str) -> str | None:
-    """Side-effecting: the output of one `gh` read; None when it fails or takes longer
-    than GH_TIMEOUT_S."""
+def run_process(args: list[str], cwd: str) -> str | None:
+    """Side-effecting: the output of a command that only reads; None when it fails or
+    takes longer than READ_TIMEOUT_S."""
     try:
         done = subprocess.run(
-            ['gh', *args],
+            args,
             cwd=cwd,
             capture_output=True,
             encoding='utf-8',
             errors='replace',
-            timeout=GH_TIMEOUT_S,
+            timeout=READ_TIMEOUT_S,
             check=False,
         )
     except (OSError, subprocess.SubprocessError):
@@ -554,90 +502,58 @@ def run_gh(args: list[str], cwd: str) -> str | None:
     return done.stdout.strip() if done.returncode == 0 else None
 
 
-def merge_base(words: list[str], directory: str) -> str | None:
-    """Side-effecting: the base branch of the PR that a `gh pr merge` or a REST merge
-    names, from one `gh` read; None for a GraphQL merge and when GitHub does not answer."""
-    found = next((m for m in map(PULL_MERGE.fullmatch, words) if m), None)
-    if found:
-        return run_gh(['api', found.group(1), '--jq', '.base.ref'], directory)
-    if 'merge' not in words:
-        return None
-    selector: list[str] = []
-    repo: list[str] = []
-    rest = iter(words[1:])
-    for word in rest:
-        if word in ('-R', '--repo'):
-            repo = ['--repo', next(rest, '')]
-        elif word.startswith(('--repo=', '-R')):
-            repo = [word]
-        elif word in MERGE_VALUE_FLAGS:
-            next(rest, None)
-        elif not selector and not word.startswith('-') and word not in ('pr', 'merge'):
-            selector = [word]
-    view = ['pr', 'view', *selector, *repo, '--json', 'baseRefName', '--jq', '.baseRefName']
-    return run_gh(view, directory)
+def is_origin(repo: str | None, directory: str) -> bool:
+    if repo in (None, '{owner}/{repo}'):
+        return True
+    url = run_process(['git', 'remote', 'get-url', 'origin'], directory) or ''
+    return url.removesuffix('.git').endswith((f'/{repo}', f':{repo}'))
 
 
-def segment_grant(segment: str, docs: list[str], directory: str) -> Grant | None:
-    variant = segment_variants(segment)[-1]
-    words = shlex.split(variant)
-    refs = push_refs(words)
-    if refs is not None:
-        return push_grant(refs)
-    if words[0] != 'gh':
+def call_grant(call: str, directory: str) -> Grant | None:
+    """The grant that covers a call. The whole text must match one of the forms above, so an
+    expansion, an unknown flag or a second command gets None. Raises what `github_action`
+    raises."""
+    push = PUSH.fullmatch(call)
+    if push:
+        heads = {ref.split(':refs/heads/')[1] for ref in push['refs'].split()}
+        return Grant.LAND if heads & DEFAULT_HEADS else Grant.PR
+    create = PR_CREATE.fullmatch(call)
+    found = create or PR_CALL.fullmatch(call)
+    if not found or not is_origin(found['repo'], directory):
         return None
-    action = github_action(variant, docs, directory)
-    if action is Action.APPROVE:
-        return Grant.LAND
-    if action is Action.MERGE:
-        hidden = ASSIGNMENT.match(segment) or '--hostname' in words
-        base = None if hidden else merge_base(words, directory)
-        return Grant.PR if base and base not in DEFAULT_HEADS else Grant.LAND
-    if action is Action.SUBMIT or find_posts(variant):
+    if create:
         return Grant.PR
-    return None
-
-
-def command_grant(command: str, directory: str) -> Grant | None:
-    """The grant that covers the whole command; None when one of its simple commands is
-    not a `cd`, a push or a `gh` call a grant covers. Raises what `github_action` and
-    `shlex.split` raise."""
-    _, docs = mark_heredocs(command)
-    grants = set()
-    for segment in command_segments(command):
-        if segment.startswith('cd '):
-            continue
-        grant = segment_grant(segment, docs, directory)
-        if grant is None:
+    action = github_action(*mark_heredocs(call), directory)
+    if action is Action.MERGE:
+        base = run_process(['gh', 'api', found['pull'], '--jq', '.base.ref'], directory)
+        if not base:
             return None
-        grants.add(grant)
-    if not grants:
-        return None
-    return Grant.LAND if Grant.LAND in grants else Grant.PR
+        return Grant.LAND if base in DEFAULT_HEADS else Grant.PR
+    return Grant.PR if action is Action.SUBMIT else None
 
 
-def grant_place(data: dict) -> tuple[kvs.Store, str, str] | None:
-    """The store of a shell call's session and repository, the key that marks the call
-    as asked, and the directory the call works in; None without a session or a cwd."""
+def read_call(data: dict) -> tuple[kvs.Store, str, str, str] | None:
+    """The store of a shell call's session and repository, the key that marks the call as
+    asked, the call without its `cd` and output filter, and the directory it works in."""
     session = data.get('session_id')
-    dirs = work_dirs(data)
-    if data.get('tool_name') not in COMMAND_TOOLS or not session or not dirs:
+    cwd = data.get('cwd')
+    command = extract_command(data).strip()
+    found = CALL.fullmatch(command)
+    if data.get('tool_name') != 'Bash' or not session or not cwd or not found:
         return None
-    digest = hashlib.sha256(extract_command(data).encode()).hexdigest()[:16]
-    return kvs.Store(dirs[-1], session), f'grant-asked-{digest}', dirs[-1]
+    directory = os.path.normpath(os.path.join(cwd, os.path.expanduser(found['dir'] or '')))
+    digest = hashlib.sha256(command.encode()).hexdigest()[:16]
+    return kvs.Store(directory, session), f'grant-asked-{digest}', found['call'], directory
 
 
 def answer_request(data: dict) -> dict | None:
     """Side-effecting, PermissionRequest: allow a call a live grant covers; else mark it
     asked, so that add_grant can tell a yes from a call nobody was asked about."""
-    place = grant_place(data)
-    if place is None:
+    read = read_call(data)
+    if read is None:
         return None
-    store, asked, directory = place
-    try:
-        grant = command_grant(extract_command(data), directory)
-    except Exception:
-        return None
+    store, asked, call, directory = read
+    grant = call_grant(call, directory)
     if grant is None:
         return None
     until = store.get(f'grant-{grant.value}')
@@ -658,10 +574,10 @@ def answer_request(data: dict) -> dict | None:
 def add_grant(data: dict) -> dict | None:
     """Side-effecting, PostToolUse: the call was marked asked and it ran, so its prompt
     got a yes. Write the grant of the mark's class, once per mark."""
-    place = grant_place(data)
-    if place is None:
+    read = read_call(data)
+    if read is None:
         return None
-    store, asked, directory = place
+    store, asked, _, directory = read
     try:
         grant = Grant(store.get(asked))
     except ValueError:
@@ -671,7 +587,7 @@ def add_grant(data: dict) -> dict | None:
     ttl = GRANT_TTL_S[grant]
     until = time.strftime('until %Y-%m-%d %H:%M', time.localtime(time.time() + ttl))
     store.set(f'grant-{grant.value}', until, ttl)
-    end = f'kvs -p {directory} del grant-{grant.value}'
+    end = f'kvs -p {directory} -s {data["session_id"]} del grant-{grant.value}'
     return {'systemMessage': f'approved: {GRANT_TEXT[grant]}, {until}. End it early: {end}'}
 
 

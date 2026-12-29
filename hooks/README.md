@@ -66,9 +66,8 @@ call if the adapter detects a prompt-skipping mode.
 [Command check order](ARCHITECTURE.md#pretool_nudgepy-pretooluse-posttooluse-via-post_tool_nudgesh).
 
 One yes on a permission prompt holds for the session in that repository: 1 day
-for PR work, 10 minutes for a push or a PR merge into `master` or `main` and
-for an approving review. `kvs ls grant-` lists what holds; the
-`kvs -p <dir> del grant-<class>` line the hook printed ends it.
+for PR work, 10 minutes for a push or a PR merge into `master` or `main`.
+The `kvs … del grant-<class>` line the hook printed ends it.
 [Grant flow](ARCHITECTURE.md#pretool_nudgepy-pretooluse-posttooluse-via-post_tool_nudgesh).
 
 On PostToolUse, the hook runs `rumdl fmt` after a Markdown write or edit in a

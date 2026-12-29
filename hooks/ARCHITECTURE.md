@@ -115,12 +115,18 @@ The `proceed-in-sandbox` runtime behavior is unverified.
 
 **Grant flow** (`answer_request` on PermissionRequest, `add_grant` on PostToolUse):
 1. A prompt is due for a Bash call: a settings `ask` rule or this hook's own ask raised it.
-2. `command_grant` names the class of the command. `LAND`: a push that names `master` or `main`,
-   a PR merge into one of them or into a base the hook cannot read, an approving review. `PR`: a
-   push to another head, a merge into another branch, a review submit, a `gh` post. None: a push
-   flag the hook does not know, a delete, a tag, a destination the text does not name, or any simple
-   command beside the covered one other than `cd <dir>`. For a `gh pr merge` or a REST merge,
-   `merge_base` makes one `gh` read of at most `GH_TIMEOUT_S` seconds.
+2. `call_grant` names the class of the call. The whole text must match one of these forms, each
+   after at most `cd <dir> &&` and `timeout <n>`, and before at most `2>&1` and `| tail -<n>` or
+   `| head -<n>`. The values are literal: no `$`, backtick, brace or `<`.
+
+   | Form | Class |
+   |---|---|
+   | `rip -g`, `rig p -g` or `rig push -g` with `<src>:refs/heads/<head>` refspecs only | `LAND` when one head is `master` or `main`, else `PR` |
+   | `gh api -X PUT repos/<repo>/pulls/<n>/merge` | `LAND` when the base is `master` or `main`, else `PR`; none when the one `gh` read of it fails or takes over `READ_TIMEOUT_S` |
+   | `gh api repos/<repo>/pulls/<n>/reviews[/<id>/events]` with the event `COMMENT` or `REQUEST_CHANGES` | `PR` |
+   | `gh pr create` with the flags of `PR_CREATE` | `PR` |
+
+   `<repo>` is the slug of `origin` in the call's directory, or `{owner}/{repo}`.
 3. No class → silent, the prompt shows. A live `grant-<class>` key → `decision.behavior: allow`
    and one `systemMessage`. Else the hook writes `grant-asked-<digest of the command>` = class
    and the prompt shows.
@@ -129,15 +135,16 @@ The `proceed-in-sandbox` runtime behavior is unverified.
 
 | Key | Scope | Value and expiry |
 |---|---|---|
-| `grant-pr`, `grant-land` | session, project of the command's directory | `until YYYY-MM-DD HH:MM`; 86400 s and 600 s |
+| `grant-pr`, `grant-land` | session, project of the call's directory | `until YYYY-MM-DD HH:MM`; 86400 s and 600 s |
 | `grant-asked-<16 hex>` | the same | the class, one day; `used` for one second once a grant was written |
 
-The settings `ask` rules stay the gate: a failed hook, a missing kvs or a class the hook does
-not know ends in the prompt. The grant is no security boundary: hook, store and agent are one
-Unix user, and the block on `kvs … set|incr … grant-` stops the plain spelling only. Only Claude
-Code sends `PermissionRequest`; Codex, agy and pi ask as before. A default head named other than
-`master` or `main` counts as PR work, and no settings rule guards it. A call that fails sends no
-PostToolUse, so it starts no grant.
+The settings `ask` rules stay the gate: a failed hook, a missing kvs and every other command,
+an approving review, `git push`, `rip <branch>` (it pushes all tags), `gh pr merge` and GraphQL
+included, end in the prompt. The grant is no security boundary: hook, store and agent are one Unix user, and the block
+on `kvs … set|incr … grant-` stops the plain spelling only. Only Claude Code sends
+`PermissionRequest`; Codex, agy and pi ask as before. A default head named other than `master` or
+`main` counts as PR work, and no settings rule guards it. A call that fails sends no PostToolUse,
+so it starts no grant; behind `| tail` a refused push does not fail.
 
 **PreToolUse flow:**
 0. `load_repo_rules` runs after the guards pass and adds to the output. The
