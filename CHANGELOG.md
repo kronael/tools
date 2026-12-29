@@ -1,5 +1,24 @@
 # Changelog
 
+## [v0.5.70] — 20261229
+
+> kronael v0.5.70 — one request after a compaction
+>
+> After a compaction the agent gets one clear request, restore the plan, and the code for the old hook output is gone.
+>
+> • Compaction — the text asks only for `/recall-memories`; the memory request comes once per session at a prompt
+> • Codex and Antigravity — the adapters read `additionalContext` alone; no hook sends the old form
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- hooks: `memory_nudge.py` asks for the recall alone on a compact `SessionStart`.
+- hooks: the Codex and Antigravity adapters never turn `systemMessage` into model context.
+
+### Operator note
+
+From v0.5.68 or older: delete the `PreCompact` event from `~/.claude/settings.json` before the sync,
+or its missing script blocks every compaction.
+
 ## [v0.5.69] — 20261229
 
 > kronael v0.5.69 — nothing lost after a compaction
