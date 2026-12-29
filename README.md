@@ -15,7 +15,7 @@ Command-line utilities and Claude Code configuration.
 - [dc-fetch](dc-fetch/) — Discord channel archiver (discum, `DISCORD_TOKEN` env)
 - [gloww](gloww/) — read markdown with glow at the terminal's real width
 - [speclint](speclint/) — check spec numbering, status, index agreement and code pointers; run through uvx
-- [llm-server](llm-server/) — HTTP chat service for Claude Code and Codex
+- [llm-server](llm-server/README.md) — local OpenAI chat completions for Claude Code and Codex
 - [ship](ship/) — unattended harness for coding agents: planner-worker-judge on the command line
 - [socksium](socksium/) — chromium on a throwaway profile through a SOCKS5 proxy (default port 1080)
 
