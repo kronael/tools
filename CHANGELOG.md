@@ -11,13 +11,23 @@
 > • solve — every skill stands in one index of nine categories
 > • bugs — shows the open list as a local page; only gh-issue files anything online
 > • refine — four audits you can ask for one by one: feature, structure, minimality, reviewability
+> • qemubox — a new box takes over the host's agy sign-in, so agy needs no login of its own there
 >
 > Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
 
+### Changed
+
 - solve: the frontmatter lint fails when a skill is missing from the index.
-- hooks: a prompt about an interface leads to `ui`; a UI audit or review leads to `eval`.
+- hooks: an interface prompt leads to `ui`, a UI audit to `eval`, a UI code review to `review`.
 - bugs: works on `BUGS.md` files only; accepted debt stays off the page.
 - software: one piece of work stays in one PR, with five named exceptions.
+- software: CLI exit codes are 0 success, 1 failure or findings, 2 wrong arguments or config.
+- software: a CLI gets `--yes`, `--json`, `--quiet` or `--dry-run` only when its use needs it.
+- ops: a service's settings stay in one plain file per unit, and its secrets in files they name.
+
+### Fixed
+
+- qemubox: a box missed the sign-in that agy 1.6.0 stores; run `make install`, then start a new box.
 
 ## [v0.5.66] — 20261226
 
