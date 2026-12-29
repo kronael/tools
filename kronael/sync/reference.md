@@ -452,6 +452,7 @@ loosen-only rule and the diff-and-ask of `SKILL.md` step 5.
 | `crossSessionInbound`, `isolatePeerMachines` | `"accept"`, `true` | v2.1.224+; `accept` delivers each message from another session without a review stop, and `isolatePeerMachines` asks before a message leaves the machine; unset, delivery follows the sessions' permission class |
 | `env` privacy | `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`, `CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL=1` | no telemetry, error reports, `/feedback` or survey transcript uploads, auto-update or marketplace calls to Anthropic beyond the model API; it also turns off Remote Control and auto-update — `claude update` stays manual |
 | `env` autonomy | `CLAUDE_CODE_DISABLE_CRON=1`, `CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION=false`, `CLAUDE_CODE_ENABLE_AWAY_SUMMARY=0`, `CLAUDE_CODE_GOAL_CHECKIN_MINUTES=0` | no `/loop`, cron or wakeup tasks, no prompt suggestions, away recaps or goal check-ins; `idleCompaction` above still summarizes an idle session's own transcript |
+| `env` workers | `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS=10` | caps concurrent subagents in a session |
 | `skipWebFetchPreflight`, `remoteControlAtStartup`, `disableArtifact` | `true`, `false`, `true` | WebFetch sends no hostname check to Anthropic, no session syncs its transcript at start, and no page publishes to Anthropic hosting |
 | `permissions.defaultMode`, `permissions.disableAutoMode` | `"bypassPermissions"`, `"disable"` | new sessions start in bypass mode; a resumed session restores its last mode, so one session that entered auto mode keeps every later `claude -c` in auto, prompting and refusing through the classifier — with auto mode off it starts in bypass again; a resumed session that ended in plan mode still resumes in plan mode (Claude's sessions docs), so the key covers new sessions and resumed ones except that case |
 | `permissions.deny` | `Bash(rm -r*)`, `Bash(rm -R*)`, `Bash(rm -fr*)`, `Bash(rm --recursive*)` added | the recursive-removal guard; NEVER put the glob outside the parens — `Bash(rm -rf /)*` matches nothing |
@@ -481,7 +482,7 @@ jq -s '(.[0].permissions.deny // []) as $d
   | .[0].autoCompactWindow = .[1].autoCompactWindow
   | .[0].crossSessionInbound = .[1].crossSessionInbound
   | .[0].isolatePeerMachines = .[1].isolatePeerMachines
-  | .[0].env = ((.[0].env // {}) + (.[1].env | with_entries(select(.key | test("^CLAUDE_CODE_(DISABLE_(NONESSENTIAL_TRAFFIC|OFFICIAL_MARKETPLACE_AUTOINSTALL|CRON)|ENABLE_(PROMPT_SUGGESTION|AWAY_SUMMARY)|GOAL_CHECKIN_MINUTES)$")))))
+  | .[0].env = ((.[0].env // {}) + (.[1].env | with_entries(select(.key | test("^CLAUDE_CODE_(DISABLE_(NONESSENTIAL_TRAFFIC|OFFICIAL_MARKETPLACE_AUTOINSTALL|CRON)|ENABLE_(PROMPT_SUGGESTION|AWAY_SUMMARY)|GOAL_CHECKIN_MINUTES|MAX_CONCURRENT_SUBAGENTS)$")))))
   | .[0].skipWebFetchPreflight = .[1].skipWebFetchPreflight
   | .[0].remoteControlAtStartup = .[1].remoteControlAtStartup
   | .[0].disableArtifact = .[1].disableArtifact
