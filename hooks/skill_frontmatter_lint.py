@@ -423,7 +423,7 @@ def check_pointers(path: Path) -> list[Finding]:
     nothing there. The skill stands beside this one or, for a skill outside the
     bundle such as `kronael/sync`, in the bundle's `skills/` above it.
     """
-    above = path.absolute().parents[1:]
+    above = list(path.absolute().parents)[1:]
     homes = [above[0], *(ancestor / 'skills' for ancestor in above)]
     findings: list[Finding] = []
     for doc in sorted([path, *(path.parent / rel for rel in sibling_docs(path.parent))]):
