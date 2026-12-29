@@ -7,7 +7,8 @@ test: check
 	bash test.sh
 
 check:
-	bash -n $(name) test.sh
+	bash -n $(name)
+	bash -n test.sh
 
 install:
 	mkdir -p $(PREFIX)

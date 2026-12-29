@@ -55,6 +55,15 @@ def _make_config(tmp_path):
     )
 
 
+@pytest.fixture(autouse=True)
+def codex_on_path(tmp_path_factory, monkeypatch):
+    """Clients look codex up when they are built; the tests replace every call to it."""
+    codex = tmp_path_factory.mktemp("bin") / "codex"
+    codex.write_text("#!/bin/sh\necho 'a test ran codex' >&2\nexit 1\n")
+    codex.chmod(0o755)
+    monkeypatch.setenv("PATH", str(codex.parent), prepend=":")
+
+
 @pytest.fixture
 def config(tmp_path):
     return _make_config(tmp_path)
