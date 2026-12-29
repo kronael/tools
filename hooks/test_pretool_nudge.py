@@ -320,6 +320,14 @@ WORKER_CASES = [
     ('claude auth status --json', None),
     ('rg "codex exec" .', None),
     ('git status', None),
+    ("cd /w && setsid nohup codex exec -m x 'b' > run.log 2>&1 &", 'codex'),
+    ("timeout 60 env -u CLAUDECODE claude -p 'b'", 'claude'),
+    ('setsid nohup sh -c "GOMAXPROCS=3 codex exec -m x - < brief.md" &', 'codex'),
+    ("bash -lc 'cd /w && agy -p b'", 'agy'),
+    ("setsid nohup dispatch codex exec -m x 'b'", None),
+    ("bash -c 'dispatch codex exec b'", None),
+    ("env MODE=worker opus -p 'b'", None),
+    ('bash test.sh "codex exec"', None),
 ]
 
 

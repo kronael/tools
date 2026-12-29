@@ -129,8 +129,8 @@ The `proceed-in-sandbox` runtime behavior is unverified.
    The command checks run in order, outside the file-nudge cache.
    In a Claude Code session with `dispatch` on `PATH`, `direct_worker` first blocks a headless
    `codex exec`, `agy -p` or `claude -p`: the launcher takes the worker's `kvs lock` slot
-   ([worker limits](../dispatch/README.md#worker-limits)). A launch hidden in a script, `make`
-   or `bash -c` is not seen.
+   ([worker limits](../dispatch/README.md#worker-limits)). It looks through `env`, `setsid` and
+   `bash -c`; a launch in a script or `make` is not seen.
 
    1. `settings_decision` reads `Bash(<glob>)` entries from
       `permissions.deny` and `permissions.ask` in `~/.claude/settings.json`.

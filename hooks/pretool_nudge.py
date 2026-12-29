@@ -15,6 +15,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+from itertools import pairwise
 
 from gh_text_lint import HEREDOC
 from gh_text_lint import MARKED
@@ -447,6 +448,7 @@ def settings_decision(command: str) -> tuple[str, str] | None:
 
 
 HEADLESS = {'codex': {'exec', 'e'}, 'agy': {'-p', '--print'}, 'claude': {'-p', '--print'}}
+SHELLS = {'sh', 'bash', 'zsh'}
 
 
 def direct_worker(command: str) -> str | None:
@@ -456,8 +458,19 @@ def direct_worker(command: str) -> str | None:
             words = shlex.split(segment_variants(segment)[-1])
         except ValueError:
             continue
-        name = os.path.basename(words[0]) if words else ''
-        if HEADLESS.get(name, set()) & set(words[1:]):
+        names = [os.path.basename(word) for word in words]
+        start = 0
+        if names and names[0] in {'env', 'setsid'}:
+            programs = {*HEADLESS, *SHELLS, 'dispatch'}
+            start = next((i for i, name in enumerate(names) if name in programs), 0)
+        name = names[start] if names else ''
+        args = words[start + 1 :]
+        if name in SHELLS:
+            for option, script in pairwise(args):
+                worker = direct_worker(script) if re.fullmatch(r'-\w*c', option) else None
+                if worker:
+                    return worker
+        if HEADLESS.get(name, set()) & set(args):
             return name
     return None
 
