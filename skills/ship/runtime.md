@@ -15,9 +15,9 @@ ALWAYS classify the last action as progress, a verified wait, or no progress:
 - **No progress:** restated status, an unexecuted plan, or a repeated failed
   approach with no new evidence.
 
-A review or acceptance check that times out is inconclusive: NEVER count it as
-a pass or as a used review round. ALWAYS run it again, at most three times,
-then report the item as unverified.
+A review or acceptance check that times out is inconclusive, NEVER a pass.
+ALWAYS retry it as a transient failure (§ Bound recovery and review), then
+report the item as unverified.
 
 An observation timeout is not worker failure. Re-poll the same handle or
 inspect its state. A stale lock, file or remembered dispatch does not prove

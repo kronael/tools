@@ -74,11 +74,10 @@ or cuts them before promotion. NEVER infer implementation completion from lint.
    measured before the first edit, and the exact edit each gate performs.
 
 ALWAYS write each requirement so that one command or one observation decides
-it, with the case that must fail beside the case that must pass: "`--where
-"age>30"` prints the matching rows; a column the file lacks exits 1 and names
-it". NEVER "handles errors" or "has tests": a builder and a reviewer each
-read a different check into it. ALWAYS put it in the section of the flow it
-belongs to.
+it, and name the case that must fail where one matters: "`--where "age>30"`
+prints the matching rows; a column the file lacks exits 1 and names it".
+NEVER "handles errors" or "has tests": a builder and a reviewer each read a
+different check into it.
 
 ALWAYS keep the sections in this order. ALWAYS let the figure carry the
 explanation. The prose beside it says WHY,
@@ -258,9 +257,8 @@ syntax, formatting and supported links/anchors to rumdl; lint cannot verify the
 meaning of a link or decide that implementation meets a requirement.
 
 The lint checks the items above that name a `lint:` rule, and only the
-mechanical part of each. Everything else is a judgement — ALWAYS review it,
-and ALWAYS report every gap in one pass, because each partial list costs the
-author one more round:
+mechanical part of each. Everything else is a judgement — ALWAYS review it, and
+report every gap you find in one pass:
 
 - the spec opens with a definition, the sections run in § Body's order, and
   every section that alters a flow opens with its figure after the change,
@@ -268,8 +266,7 @@ author one more round:
 - the module map lists each new or changed file once with its job, the public
   names that carry the design and its `never`; no body, private name or
   parameter list the design does not turn on
-- each requirement has one command or observation that decides it, and its
-  failing case
+- one command or observation decides each requirement (§ Body)
 - every table adds a value per row the figure cannot show; none restates a
   figure or lists readers, files or steps with `path:line` cells
 - the code at each place it changes is quoted current and proposed; untouched

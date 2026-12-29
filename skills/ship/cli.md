@@ -63,13 +63,9 @@ spec. ALWAYS launch it with `DATA_DIR=<record dir>/cli/<plan name>`
 (`SKILL.md` § Work record names the record dir): the default lands in the
 tree, one shared dir lets a wipe for one change erase another, and the
 record dir itself must never be `DATA_DIR`. Ensure the file
-carries concrete deliverables, owned paths, acceptance checks, gates,
-exclusions and worker boundaries.
-
-The validator rejects a file that leaves out the language and runtime, the
-inputs and outputs, the scope, the constraints or how each deliverable is
-accepted, and each rejection costs a run. ALWAYS close all of these before
-the launch.
+carries concrete deliverables, language and runtime, inputs and outputs,
+constraints, owned paths, acceptance checks, gates, exclusions and worker
+boundaries: the validator asks for them, and a rejection costs a run.
 
 Pass the owner boundaries, including that public actions stay with the main
 agent, through the supported instruction override.
