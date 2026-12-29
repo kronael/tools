@@ -6,17 +6,20 @@ when_to_use: "build or change an app's UI/UX, web app, dashboard, terminal UI, u
 
 # UI — the least interface that finishes the task
 
-Journeys, screens and their checks for every kind of app follow below. ALWAYS
-also read each file that matches the work. Paths are relative to this
-directory.
+Journeys, screens and their checks for every kind of app follow below. Read on
+demand, in this directory — ALWAYS before the first edit its item names:
 
-| If you need | Read |
-|---|---|
-| to choose, add, restyle or remove anything a user sees: the order of decisions, the closed set of elements, colour, icons, type, motion, the removal pass | `visuals.md` |
-| to write or change the manual and the help beside labels | `manual.md` |
-| an app in a browser: semantics, URLs and Back, phone widths, light and dark themes, the search that rejects a literal style | `web.md` |
-| finished screens with the common elements, to copy from when the app has no stylesheet of its own | `specimen.html` |
-| the review lens, which `refine` step 4 reads — NEVER before an edit | `refine.md` |
+- `visuals.md` — to choose, add, restyle or remove anything a user sees: the
+  order of decisions, the closed set of elements, colour, icons, type, motion,
+  the removal pass.
+- `manual.md` — to write or change the manual and the help beside labels.
+- `web.md` — an app in a browser: semantics, URLs and Back, phone widths, light
+  and dark themes, the search that rejects a literal style.
+- `specimen.html` — finished screens with the common elements, to copy from when
+  the app has no stylesheet of its own.
+
+NEVER read `refine.md` before an edit — ALWAYS leave it to `refine` step 4,
+whose review lens it is.
 
 A new app takes its files and wiring from the stack's own skill: `htmx` →
 `setup.md` for server-rendered pages, `tsx` → `setup.md` for React with Tailwind.

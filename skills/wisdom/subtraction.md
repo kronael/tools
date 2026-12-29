@@ -73,6 +73,19 @@ loads in every session, so only the date counts for its rules.
   a verdict: a regex hit inside a test string or a quoted brief is no evidence.
 - ALWAYS record the transcript path and line behind each verdict.
 
+## The behaviour case
+
+When an agent runs with the instructions under test, a case replaces the
+transcript search: a prompt, and a check of what the agent did.
+
+- ALWAYS check a tool call, a written file or a fact the agent had to look up.
+  NEVER offer the answers in the prompt ("reply ASK or ADDED"): the model picks
+  the right one from the question alone, with or without the rule.
+- ALWAYS run each new case once on the old instructions. A case that passes on
+  both proves nothing about the change.
+- ALWAYS record how the agent got there, such as a reminder it needed: an answer
+  can be right while the rule under test is broken.
+
 ## Order — highest cost per rule first
 
 1. `skills/global/SKILL.md` — loaded in every session.

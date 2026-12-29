@@ -69,8 +69,9 @@ file holds for both. The `ui` skill owns what the pages show.
   radii and shadows, so `bg-red-500` or `rounded-lg` gives no style.
 - ALWAYS write `bg-page text-ink border-line`. `ui` → `web.md` holds the theme rules,
   the switch between themes and the search that rejects a literal value.
-- On Tailwind 3, ALWAYS map the same variables in `theme.extend` of
-  `tailwind.config.ts`.
+- On Tailwind 3, ALWAYS put those scales directly under `theme` in
+  `tailwind.config.ts`, NEVER under `theme.extend`, so they replace Tailwind's
+  defaults.
 - The device setting picks the theme. An app with a theme switch sets `data-theme` on
   the root from the saved choice, in a small script file in `head`. A file lets the
   security policy forbid inline scripts. Without a switch, leave out both rules.

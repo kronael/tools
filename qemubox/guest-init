@@ -330,12 +330,11 @@ agy_rules="$home_dir/.gemini/config/rules"
 runuser -u "$username" -- install -d -m 700 "$agy_dir"
 if [[ "$mode" = trusted ]]
 then
-    for f in antigravity-oauth-token antigravity-oauth-token-unified-session
+    for f in /mnt/qemubox-home/.gemini/antigravity-cli/antigravity-oauth-*
     do
-        if [[ -f "/mnt/qemubox-home/.gemini/antigravity-cli/$f" ]]
+        if [[ -f "$f" ]]
         then
-            install -m 600 -o "$user_uid" -g "$user_gid" \
-                "/mnt/qemubox-home/.gemini/antigravity-cli/$f" "$agy_dir/$f"
+            install -m 600 -o "$user_uid" -g "$user_gid" "$f" "$agy_dir"
         fi
     done
 fi

@@ -199,7 +199,7 @@ files, commit = manifest.get('files', {}), manifest.get('release', {}).get('gitC
 keepset = set(keep.expand(live))
 
 paths, links = [], []
-for r in ('CLAUDE.md', 'RECLAUDE.md', *keep.DIRS):
+for r in ('CLAUDE.md', *keep.DIRS):
     top = os.path.join(live, r)
     if os.path.islink(top):
         links.append(r)
@@ -320,7 +320,7 @@ aside() {
 trap aside EXIT
 tar -C "$SRC" --exclude=__pycache__ --exclude=.pytest_cache --exclude=.ruff_cache \
   --exclude=.claude --exclude=skills/global \
-  -cf - skills agents hooks output-styles RECLAUDE.md \
+  -cf - skills agents hooks output-styles \
   | tar -C "$L/.kronael-sync-new" -xf -
 awk 'n>=2 && (p || NF) {p=1; print} /^---$/{n++}' "$SRC/skills/global/SKILL.md" \
   > "$L/.kronael-sync-new/CLAUDE.md"
@@ -331,7 +331,7 @@ sys.path.insert(0, os.environ['RUN'])  # ahead of the CWD entry `python3 -` adds
 import keep
 src, live = os.environ['SRC'], os.path.expanduser('~/.claude')
 new, old = os.path.join(live, '.kronael-sync-new'), os.path.join(live, '.kronael-sync-old')
-PATHS = (*keep.DIRS, 'CLAUDE.md', 'RECLAUDE.md', 'kronael-install-manifest.json')
+PATHS = (*keep.DIRS, 'CLAUDE.md', 'kronael-install-manifest.json')
 links = [p for p in PATHS if os.path.islink(os.path.join(live, p))]
 if links:
     raise SystemExit(f'live {links} are symlinks (Classify: SYMLINK); nothing moved')
@@ -673,9 +673,8 @@ project `.codex/` config and enabled plugins — Kronael writes
 - Copy `codex-hooks.json` → `~/.codex/hooks.json`, after the Claude hook
   scripts are in place. It wires Codex's lifecycle events into
   `~/.claude/hooks/codex_hook.py`, which normalizes Codex payloads before
-  delegating to the Kronael hooks, rewrites their `/skill` nudges to
-  `@skill`, and drops context-only output for Codex `PreCompact`, which only
-  accepts block decisions. NEVER point Codex at the Claude hook scripts
+  delegating to the Kronael hooks and rewrites their `/skill` nudges to
+  `@skill`. NEVER point Codex at the Claude hook scripts
   directly.
 - Tell the user to open `/hooks` in the next Codex TUI session and trust the
   changed hooks. One-shot verify only: `--dangerously-bypass-hook-trust`.
@@ -935,11 +934,13 @@ one toolchain is missing — report that tool skipped and continue.
 | Tool | Command | Notes |
 |------|---------|-------|
 | `rig` | `cd rig && make install` | git helpers: rig + rip/rif/rco/rir/rim; `rip -g` and `rif -g` push and fetch over HTTPS with the `gh` token |
+| `dispatch` | `cd dispatch && make install` | model launchers: one symlink per model (`opus`, `gpt`, `neon`, ...) that cds into a directory argument and runs the model; qemubox reads its aliases from `dispatch models` |
 | `udfix` | `cd udfix && make install` | needs a Go toolchain |
-| `kvs` | `cd kvs && make install` | key-value store on one SQLite file for scripts (`kvs/README.md`); needs a Go toolchain |
+| `kvs` | `cd kvs && make install` | key-value store on one SQLite file for scripts (`kvs/README.md`), and the memory of the `stop.py` hook: skipped, every Stop repeats its nudge (`hooks/flows.md` § stop.py); needs a Go toolchain |
 | `speclint` | `cd speclint && make install` | the `specs` skill's linter; uv manages Python 3.13+ |
 | `ship` | `cd ship && make install` | the `ship` skill's CLI executor; uv manages Python 3.14+ |
 | `diskclean` | `cd diskclean && make install` | frees disk space in two levels (`-1`, `-2`), removes as it finds, no dry run; bash only |
+| `seccheck` | `cd seccheck && make install` | pinned gitleaks, zizmor and osv-scanner on the current git repo; Linux x86-64; downloads them on the first run |
 | shell block | the block below, in `~/.bashrc` | `cd <project>` from `~/app`, `~/wk`, `~/sandbox`; `PI_OFFLINE=1` and `AGY_CLI_DISABLE_AUTO_UPDATE=true`; always |
 | `qemubox` | `cd qemubox && make install` | builds and exports a VM image — needs Docker and the host dependencies in `qemubox/README.md`; refresh every sync |
 

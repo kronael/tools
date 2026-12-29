@@ -19,12 +19,8 @@ Tool call ──> PreToolUse  ──> pretool_nudge.py   (shell guards / setting
 
 Claude stops ──> Stop ──> stop.py       (diary block; away block)
 
-Compaction ──> PreCompact ──> local.py        (LOCAL.md)
-                          ──> reclaude.py     (RECLAUDE.md + preservation note)
-                              both print a systemMessage, which Claude discards
-                              (BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL)
-
-Compaction complete ──► SessionStart (compact) ──► memory_nudge.py (recall + memory pass request)
+Compaction ──> SessionStart (compact) ──> local.py        (LOCAL.md)
+                                      ──> memory_nudge.py (recall request)
 ```
 
 Claude event/matcher wiring is owned by `../settings-recommended.json`.
@@ -58,10 +54,10 @@ Tool context   ─► pending text by conversation ─► next PreInvocation ─
 Stop           ─► stop.py on NO_TOOL_CALL ─────────────────────► continue on block
 ```
 
-On invocation zero, if `rootConversationId` is present and differs from
-`conversationId`, the adapter calls only `prompt_nudge.py` as `SubagentStart`.
-The fixture covers this branch. A top-level invocation zero runs `local.py`,
-`prompt_nudge.py` and `memory_nudge.py` in that order. An invocation zero whose
+A conversation whose `rootConversationId` is another one is a subagent: its
+payloads carry `agent_id`, so `stop.py` is silent for it, and its invocation zero
+runs only `prompt_nudge.py`, as `SubagentStart`. A top-level invocation zero runs
+`local.py`, `prompt_nudge.py` and `memory_nudge.py` in that order. An invocation zero whose
 `lastUserInput` equals the conversation's previous one is a subagent reply waking
 the parent, not a prompt: the adapter skips it, remembering the last prompt in
 `agy-prompt-<conversationId>` under the state directory.
@@ -182,13 +178,9 @@ output.
 
 [Input, output and flow](flows.md#post_tool_nudgesh-posttooluse).
 
-### local.py (UserPromptSubmit + PreCompact)
+### local.py (UserPromptSubmit + SessionStart compact)
 
-[Input, output and flow](flows.md#localpy-userpromptsubmit--precompact).
-
-### reclaude.py (PreCompact)
-
-[Input, output and flow](flows.md#reclaudepy-precompact).
+[Input, output and flow](flows.md#localpy-userpromptsubmit--sessionstart-compact).
 
 ### stop.py (Stop)
 

@@ -20,7 +20,7 @@ NEVER Sonnet or Haiku: merge-back resolves each conflict by the edit's intent.
   below, else `CLAUDE_PLUGIN_ROOT`. Merge-back writes here, so a live edit
   survives only in the owner's clone — NEVER a plugin or marketplace snapshot.
 - **live** — `~/.claude/`. **bundle** — the live paths sync owns and replaces:
-  `skills/ agents/ hooks/ output-styles/ commands/ CLAUDE.md RECLAUDE.md
+  `skills/ agents/ hooks/ output-styles/ commands/ CLAUDE.md
   kronael-install-manifest.json`. NOTHING else in `~/.claude/` moves:
   credentials, `settings*.json`, `LOCAL.md`, `CLAUDE.local.md`, `projects/`,
   `plugins/`, history and hook `state/` stay put.
@@ -62,7 +62,7 @@ Later syncs skip the questionnaire and apply step 5's always-apply set. ALWAYS c
 
 0. **Preflight.** Verify at `SRC`: `skills/ agents/ hooks/ hooks/lib/
    output-styles/ codex-hooks.json settings-recommended.json
-   RECLAUDE.md codex/AGENTS.md` — missing means the wrong directory: stop and
+   codex/AGENTS.md` — missing means the wrong directory: stop and
    ask. No `kronael@*` in `~/.claude/plugins/installed_plugins.json` → note
    `/kronael:sync` won't resolve; the user says "sync" in this repo. A leftover
    `~/.claude/.kronael-sync-new` or `.kronael-sync-old` is a killed swap or a
@@ -174,7 +174,7 @@ Later syncs skip the questionnaire and apply step 5's always-apply set. ALWAYS c
    blocker; `pi list` names the bundle's `pi-claude-hooks` path, no npm source; `agy hooks wired` or skipped; a signed-in agy reports `permission_mode` `always-proceed`, else `agy not signed in`.
 
 8. **CLI tools.** (Re)install per `reference.md` § CLI tools — rig, udfix, kvs,
-   speclint, ship, diskclean and qemubox always, from their dirs at `SRC` (else point to
+   speclint, ship, diskclean, dispatch, seccheck and qemubox always, from their dirs at `SRC` (else point to
    `cd <tool> && make install` from a clone) — and write its shell block into
    `~/.bashrc`. One missing toolchain skips that tool, never the sync.
    Completion criterion: each tool installed or skipped with the reason.

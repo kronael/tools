@@ -27,6 +27,8 @@ ALWAYS apply `../software/code.md` § System changes to runtime/deployment edits
 
 - Three-level: base TOML -> env.toml (`${PREFIX:-/srv}/key/env.toml`) -> env vars
 - Secrets in /srv/key/env.toml (NOT committed), chmod 600 for keypairs
+- A service that a play deploys takes the one settings file and the secret files
+  of § Ansible in place of both
 
 ## Storage
 
@@ -53,12 +55,19 @@ ALWAYS apply `../software/code.md` § System changes to runtime/deployment edits
   NEVER add a one-time task for what an older version left behind (purge a
   retired package, delete an old config file, move data) — ALWAYS hand that
   cleanup to the owner as a one-off command in the reply.
+- ALWAYS keep a service's settings word for word in one file per unit,
+  `cfg/<server>/<unit>.<ext>`, built into its image or copied by the
+  `docker-service` role when the image comes from another repository. A secret
+  is a file in `/srv/key/<unit>/` that the settings name. NEVER template the
+  settings, and NEVER write play tasks for one service before `docker-service`
+  was extended for all of them.
 - ALWAYS check how the owner runs a play before removing its entry point
   (an on-host `provision`/`ansible-local`, a local inventory): a disabled flag
   in the defaults does not prove the path is unused.
 
 ## CI/CD
 
+- A project calls the one CI workflow of the tools repository: `../software/ci.md` § The workflow file
 - `make` for build/lint/test/clean: `../software/code.md` § House conventions; the build/temp-dir rule: WISDOM § Environment — explicit targets: `make prepare`, `make image`, `make test`
 - ALWAYS debug builds locally (faster, better errors); NEVER run release builds locally, NEVER mix debug/release artifacts
 
@@ -69,7 +78,7 @@ Deep patterns live in `../software/`; read the one file you need:
 | Need | File |
 |---|---|
 | Python+uv two-layer Dockerfile, m4 monorepo Dockerfiles | `../software/docker.md` |
-| Makefile pattern for Python+uv (prepare/test/right/image) | `../software/ci.md` |
+| Makefile pattern for Python+uv (prepare/build/right/test/integration/image), the one GitHub Actions workflow and how a project calls it | `../software/ci.md` |
 | Ansible docker-service role, per-deployable subdir layout | `../software/deploy.md` |
 | Logging format, monitoring, SLO/burn-rate alerts, error handling | `../software/observe.md` |
 | Distributing Python tools: PEP 723 single-file, uvx, packages | `../software/uvx-tools.md` |

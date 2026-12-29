@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# Runs pinned security scanners on the git repository of the current directory.
+set -Eeuo pipefail
+
+# check|version|sha256|url
+scanners='secrets|8.30.1|551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb|https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+workflows|1.33.1|3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43|https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz
+deps|2.7.1|fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8|https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64'
+
+usage() {
+    cat <<'USAGE'
+Usage: seccheck [check...]      run the checks, all without arguments
+
+  secrets     gitleaks on every commit of HEAD's history
+  workflows   zizmor on .github: action pins, token permissions, injection
+  deps        osv-scanner on every manifest and lock file
+
+Exit: 0 clean, 1 findings, 2 usage or a scanner that could not run.
+USAGE
+}
+
+fail() {
+    echo "seccheck: $1" >&2
+    exit 2
+}
+
+# Print the path of the check's scanner, downloaded once and verified by sha256.
+fetch() {
+    local name version sha256 url dir
+    IFS='|' read -r name version sha256 url < <(grep "^$1|" <<< "$scanners")
+    dir=${XDG_CACHE_HOME:-$HOME/.cache}/seccheck
+    if [[ ! -x $dir/$name-$version ]]
+    then
+        mkdir -p "$dir"
+        tmp=$(mktemp -d "$dir/tmp.XXXXXX")
+        trap 'rm -rf -- "$tmp"' EXIT
+        curl -fsSL --retry 3 -o "$tmp/asset" "$url" || fail "$name: cannot download $url"
+        sha256sum --status -c <<< "$sha256  $tmp/asset" || fail "$name: sha256 differs for $url"
+        case $url in
+            *.tar.gz)
+                mkdir "$tmp/out"
+                tar xzf "$tmp/asset" -C "$tmp/out"
+                find "$tmp/out" -type f -perm -u+x -exec mv {} "$tmp/scanner" \;
+                ;;
+            *) mv "$tmp/asset" "$tmp/scanner" ;;
+        esac
+        chmod 755 "$tmp/scanner"
+        mv "$tmp/scanner" "$dir/$name-$version"
+    fi
+    echo "$dir/$name-$version"
+}
+
+run_secrets() {
+    [[ $(git rev-parse --is-shallow-repository) = false ]] \
+        || fail "secrets: the clone is shallow, fetch the full history first"
+    "$1" git --no-banner --redact --exit-code 1 --log-opts=HEAD .
+}
+
+run_workflows() {
+    if [[ ! -d .github ]]
+    then
+        echo "seccheck: workflows: no .github"
+        return 0
+    fi
+    local rc=0
+    "$1" --no-progress --persona pedantic --min-severity medium .github || rc=$?
+    case $rc in
+        1[1-4]) return 1 ;;  # by the highest severity found
+        1) return 2 ;;       # an audit could not run
+        *) return "$rc" ;;
+    esac
+}
+
+run_deps() {
+    local config=() rc=0
+    [[ ! -f osv-scanner.toml ]] || config=(--config osv-scanner.toml)
+    "$1" scan source --recursive --verbosity=error "${config[@]}" . || rc=$?
+    if [[ $rc -eq 128 ]]  # no package found
+    then
+        [[ -z $(git ls-files -- '*go.mod' '*.lock' '*-lock.json' '*-lock.yaml' '*requirements*.txt') ]] || return 2
+        rc=0
+    fi
+    return "$rc"
+}
+
+checks=("$@")
+[[ $# -gt 0 ]] || checks=(secrets workflows deps)
+for check in "${checks[@]}"
+do
+    case $check in
+        secrets|workflows|deps) ;;
+        -h|--help) usage; exit 0 ;;
+        *) echo "seccheck: unknown check: $check" >&2; usage >&2; exit 2 ;;
+    esac
+done
+root=$(git rev-parse --show-toplevel) || exit 2
+cd "$root"
+
+result=0
+for check in "${checks[@]}"
+do
+    echo "== $check"
+    scanner=$(fetch "$check") || { result=2; continue; }
+    rc=0
+    "run_$check" "$scanner" || rc=$?
+    case $rc in
+        0) ;;
+        1) [[ $result -eq 2 ]] || result=1 ;;
+        *) echo "seccheck: $check: the scanner failed with exit $rc" >&2; result=2 ;;
+    esac
+done
+exit "$result"

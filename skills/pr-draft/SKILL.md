@@ -23,7 +23,8 @@ ALWAYS settle this before drafting: run `gh pr list` and apply `software` →
 `code.md` § One PR per piece of work. When the work joins an open PR, put the
 commits on that PR's head and rewrite its body (§ Setting the description on
 an EXISTING PR). Completion criterion: the reply names the open PR the
-commits join, or the case of that section that makes this a new PR.
+commits join, the case of that section that allows a second PR, or says that no
+PR carries this work yet.
 
 ## Workflow
 

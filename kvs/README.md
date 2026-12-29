@@ -22,10 +22,14 @@ A key lives under a **project** and a **session**.
   list`), or the directory itself outside git, slugged the way Claude Code slugs it: every
   character that is not a letter or digit becomes `-`. `-p DIR` picks another directory; `-g`
   selects the global scope shared by every project.
-- **session** — `-s ID`, else `$CLAUDE_SESSION_ID`, else none: the key is project-wide.
+- **session** — `-s ID`, else `$CLAUDE_CODE_SESSION_ID`, else none: the key is project-wide.
+  Claude Code sets that variable in its shell and hook processes, so a command run inside a
+  session lands in that session; `-s ''` selects the project-wide keys there.
 
-A hook passes the `session_id` from its input as `-s`. A human runs `kvs ls` in the project and
-sees its project-wide keys.
+A hook passes the `session_id` from its input as `-s`. Codex, agy and pi do not set the
+variable; the bundle's hook adapters set it for the hooks they run, and a shell command in
+those harnesses names the session with `-s`. A human runs `kvs ls` in the project and sees its
+project-wide keys.
 
 ## Commands
 

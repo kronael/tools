@@ -17,20 +17,20 @@ The config file and API-keys positions: `code.md` § House conventions.
 
 ## Exit Codes
 
-- 0: success, 1: config error, 2: runtime error (retryable), 3: fatal, 130: interrupted
+- 0: success, 1: failure or findings, 2: wrong arguments or config
 
 ## Output
 
 - stdout: results, stderr: errors
-- --json for machine parsing, --quiet for scripts
+- NEVER add `--json` or `--quiet` before a script reads the output
 - Error messages MUST be actionable (show got + fix)
 - ALWAYS show a human, while parallel or minutes-long work runs, how much is done and what each
   worker does now: silence until the end cannot tell slow from stuck. NEVER in `--json` or `--quiet`.
 
 ## Modes
 
-- ALWAYS support --yes for non-interactive (CI/automation)
-- ALWAYS provide --dry-run for destructive operations
+- ALWAYS give a tool that prompts a `--yes`
+- ALWAYS give a tool that sends, trades, deploys or deletes in bulk a `--dry-run`
 
 ## Installation
 
@@ -43,7 +43,4 @@ Two methods: `make link` (dev, symlink debug binary) and `make install` (system,
 ## Pitfalls
 
 - NEVER write secrets to logs
-- NEVER hardcode paths (use ${PREFIX}); a user program's state, settings, cache and
-  data live under the XDG dirs (`code.md` § House conventions), `/srv/data` is for services
 - ALWAYS document env vars in --help
-- Fixture data in cfg/test/, NEVER use production configs in tests

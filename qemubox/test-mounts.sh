@@ -47,10 +47,14 @@ cp "$fixture/wisdom.md" "$HOME/.claude/CLAUDE.md"
 printf '{"modelProvider":"gemini"}\n' > "$HOME/.gemini/antigravity-cli/settings.json"
 printf 'secret\n' > "$HOME/.gemini/antigravity-cli/oauth.json"
 printf 'token\n' > "$HOME/.gemini/antigravity-cli/antigravity-oauth-token"
+mkdir "$HOME/.gemini/antigravity-cli/antigravity-oauth-cache"
+printf 'unified\n' > "$HOME/.gemini/antigravity-cli/antigravity-oauth-token-unified"
 printf '{"fixture":true}\n' > "$HOME/.claude.json"
 stage_host_cfg "$ROOT/testbox/hostcfg"
 true_ "agy sign-in staged" \
     'cmp "$HOME/.gemini/antigravity-cli/antigravity-oauth-token" "$ROOT/testbox/hostcfg/.gemini/antigravity-cli/antigravity-oauth-token"'
+true_ "agy unified sign-in staged" \
+    'cmp "$HOME/.gemini/antigravity-cli/antigravity-oauth-token-unified" "$ROOT/testbox/hostcfg/.gemini/antigravity-cli/antigravity-oauth-token-unified"'
 true_ "staging copies a regular wisdom file" \
     'cmp "$fixture/wisdom.md" "$ROOT/testbox/hostcfg/.claude/CLAUDE.md"'
 rm "$HOME/.claude/CLAUDE.md"

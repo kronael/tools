@@ -6,19 +6,11 @@ repos:
 
     - repo: local
       hooks:
-          - id: gitleaks-tree
-            name: gitleaks (whole working tree)
-            entry: gitleaks dir --no-banner --redact
-            language: golang
-            additional_dependencies: [github.com/zricethezav/gitleaks/v8@v8.30.1]
-            pass_filenames: false
-            always_run: true
-            stages: [manual]
           - id: skill-frontmatter
             name: lint skills (frontmatter, body rules, sibling reach) + leak scan
             entry: python hooks/skill_frontmatter_lint.py --write --fail-on-write
             language: python
-            additional_dependencies: [PyYAML]
+            additional_dependencies: [PyYAML==6.0.3]
             files: \.md$
             pass_filenames: true
           - id: py-no-module-path
@@ -30,7 +22,7 @@ repos:
             exclude: ^skills/py/lints/fixtures/
 
     - repo: https://github.com/pre-commit/pre-commit-hooks
-      rev: v4.6.0
+      rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
       hooks:
           - id: check-json
           - id: check-yaml
@@ -44,18 +36,23 @@ repos:
             exclude: ^skills/create/
 
     - repo: https://github.com/charliermarsh/ruff-pre-commit
-      rev: v0.12.1
+      rev: 7445ed19e95ffaa6aad0d9bd4123025f7039511a  # frozen: v0.12.1
       hooks:
           - id: ruff
             args: [--fix, --exit-non-zero-on-fix]
           - id: ruff-format
 
     - repo: https://github.com/jumanjihouse/pre-commit-hook-yamlfmt
-      rev: 0.2.3
+      rev: 8d1b9cadaf854cb25bb0b0f5870e1cc66a083d6b  # frozen: 0.2.3
       hooks:
           - id: yamlfmt
 
     - repo: https://github.com/gitleaks/gitleaks
-      rev: v8.30.1
+      rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e  # frozen: v8.30.1
       hooks:
           - id: gitleaks
+
+    - repo: https://github.com/rhysd/actionlint
+      rev: 914e7df21a07ef503a81201c76d2b11c789d3fca  # frozen: v1.7.12
+      hooks:
+          - id: actionlint

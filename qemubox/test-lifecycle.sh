@@ -24,7 +24,8 @@ exits 2 'remove_boxes --bad' "rm rejects unknown options"
 (
     set -e
     ROOT="$fixture/removal-hostcfg"
-    mkdir -p "$ROOT/staged/hostcfg/.gnupg"
+    mkdir -p "$ROOT/staged/hostcfg/.gnupg" "$ROOT/staged/hostcfg/.gemini/antigravity-cli"
+    touch "$ROOT/staged/hostcfg/.gemini/antigravity-cli/antigravity-oauth-token-unified"
     echo disk > "$ROOT/staged/upper.raw"
     touch "$ROOT/staged/hostcfg/.claude.json" "$ROOT/staged/hostcfg/.gitconfig" \
         "$ROOT/staged/hostcfg/.gnupg/pubring.kbx" "$ROOT/staged/hostcfg/.gnupg/pubring.gpg"

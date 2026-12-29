@@ -29,21 +29,14 @@ def base(tmp_path, event, **extra):
     }
 
 
-def test_compact_emits_and_marks_done(tmp_path, monkeypatch, capsys, state_root):
+def test_compact_asks_for_the_recovery_alone(tmp_path, monkeypatch, capsys):
     out = run(monkeypatch, capsys, base(tmp_path, 'SessionStart', source='compact'))
 
     text = out['hookSpecificOutput']['additionalContext']
     assert out['hookSpecificOutput']['hookEventName'] == 'SessionStart'
     assert text.startswith('Compaction recovery: invoke /recall-memories')
     assert 'recall.py digest sess' in text
-    assert text.endswith(memory_nudge.NUDGE_TEXT)
-    assert (state_root / 'memory-nudge-done-sess').exists()
-
-
-def test_compact_suppresses_later_prompts(tmp_path, monkeypatch, capsys):
-    run(monkeypatch, capsys, base(tmp_path, 'SessionStart', source='compact'))
-    for _ in range(memory_nudge.PROMPT_COUNT_THRESHOLD):
-        assert run(monkeypatch, capsys, base(tmp_path, 'UserPromptSubmit')) is None
+    assert '/learn' not in text
 
 
 def prompts_until_nudge(tmp_path, monkeypatch, capsys):
@@ -59,8 +52,8 @@ def test_other_session_starts_leave_prompt_path(tmp_path, monkeypatch, capsys, s
     assert out['hookSpecificOutput']['additionalContext'] == memory_nudge.NUDGE_TEXT
 
 
-def test_precompact_leaves_prompt_path(tmp_path, monkeypatch, capsys):
-    assert run(monkeypatch, capsys, base(tmp_path, 'PreCompact')) is None
+def test_compact_leaves_prompt_path(tmp_path, monkeypatch, capsys):
+    run(monkeypatch, capsys, base(tmp_path, 'SessionStart', source='compact'))
     out = prompts_until_nudge(tmp_path, monkeypatch, capsys)
     assert out['hookSpecificOutput']['additionalContext'] == memory_nudge.NUDGE_TEXT
 

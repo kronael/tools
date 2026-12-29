@@ -15,7 +15,8 @@ test: check
 	bash test.sh
 
 check:
-	bash -n rig test.sh
+	bash -n rig
+	bash -n test.sh
 
 tmp/demo.cast: demo/run.ts
 	mkdir -p tmp

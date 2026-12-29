@@ -18,10 +18,8 @@ TARGETS = {
     'memory_nudge': ['python3', str(HOOKS_DIR / 'memory_nudge.py')],
     'pretool_nudge': ['python3', str(HOOKS_DIR / 'pretool_nudge.py')],
     'post_tool_nudge': ['bash', str(HOOKS_DIR / 'post_tool_nudge.sh')],
-    'reclaude': ['python3', str(HOOKS_DIR / 'reclaude.py')],
     'stop': ['python3', str(HOOKS_DIR / 'stop.py')],
 }
-CONTEXT_EVENTS = {'UserPromptSubmit', 'PreToolUse', 'PostToolUse'}
 NUDGE_TARGETS = {'prompt_nudge', 'memory_nudge', 'pretool_nudge', 'post_tool_nudge', 'stop'}
 SKILLS_DIR = Path.home() / '.claude' / 'skills'
 RULES_INTRO = 'This session works in '
@@ -102,12 +100,12 @@ def run_target(target: str, payload: dict[str, Any]) -> int:
         text=True,
         capture_output=True,
         cwd=cwd,
+        env={**os.environ, 'CLAUDE_CODE_SESSION_ID': payload['session_id']},
         timeout=30,
         check=False,
     )
     if result.stdout:
-        event = str(payload.get('hook_event') or '')
-        print(translate_output(result.stdout, event, target), end='')
+        print(translate_output(result.stdout, target), end='')
     if result.stderr and os.environ.get('KRONAEL_CODEX_HOOK_DEBUG'):
         print(result.stderr, end='', file=sys.stderr)
     return result.returncode
@@ -128,10 +126,9 @@ def rewrite_skill_refs(text: str) -> str:
 def rewrite_nudge_output(output: dict[str, Any], target: str) -> None:
     if target not in NUDGE_TARGETS:
         return
-    for key in 'systemMessage', 'reason':
-        value = output.get(key)
-        if isinstance(value, str):
-            output[key] = rewrite_skill_refs(value)
+    reason = output.get('reason')
+    if isinstance(reason, str):
+        output['reason'] = rewrite_skill_refs(reason)
     hook_output = output.get('hookSpecificOutput')
     if not isinstance(hook_output, dict):
         return
@@ -143,37 +140,14 @@ def rewrite_nudge_output(output: dict[str, Any], target: str) -> None:
         hook_output['additionalContext'] = rewrite_skill_refs(context[:cut]) + context[cut:]
 
 
-def translate_output(stdout: str, event: str, target: str = '') -> str:
+def translate_output(stdout: str, target: str) -> str:
     try:
         output = json.loads(stdout)
     except (json.JSONDecodeError, TypeError, ValueError):
         return stdout
     if not isinstance(output, dict):
         return stdout
-    output.pop('ok', None)
     rewrite_nudge_output(output, target)
-
-    if event == 'PreCompact':
-        if output.get('decision') == 'block':
-            translated: dict[str, Any] = {'decision': 'block'}
-            reason = output.get('reason')
-            if isinstance(reason, str) and reason:
-                translated['reason'] = reason
-            return json.dumps(translated)
-        return ''
-
-    system_message = output.get('systemMessage')
-    if not isinstance(system_message, str) or not system_message:
-        return json.dumps(output)
-    if event not in CONTEXT_EVENTS:
-        return json.dumps(output)
-
-    hook_output = output.get('hookSpecificOutput')
-    if not isinstance(hook_output, dict):
-        hook_output = {'hookEventName': event}
-        output['hookSpecificOutput'] = hook_output
-    hook_output.setdefault('hookEventName', event)
-    hook_output.setdefault('additionalContext', system_message)
     return json.dumps(output)
 
 

@@ -123,7 +123,7 @@ Default host access includes:
    reads the box note plus the Kronael guidance from `/etc/qemubox/AGENTS.md`.
    `~/.gemini` is never mounted: Antigravity keeps its history on the guest
    disk, so `qemubox agy --continue` resumes in the same box only. Each trusted boot
-   copies the host's Antigravity sign-in, `~/.gemini/antigravity-cli/antigravity-oauth-token*`,
+   copies the host's Antigravity sign-in, `~/.gemini/antigravity-cli/antigravity-oauth-*`,
    into the guest, so a box uses the host's Google sign-in. A host that keeps the sign-in
    in a desktop keyring has no such file, and the box asks for its own sign-in. Boot writes the box note
    and the Kronael guidance as two Antigravity rules, `~/.gemini/config/rules/qemubox.md`
@@ -244,7 +244,7 @@ Claude opens its session selector when the project has JSONL history
 (`-N` skips it);
 the project slug maps every non-alphanumeric character to `-`.
 Codex defaults to `gpt-6.2-sol`/`high`. A `--model` or Codex `-m` after
-the tool name replaces the alias's model and effort. SSH allocates a tty only
+the tool name replaces the alias's model and effort. The alias table is `dispatch/dispatch`; `dispatch models` gives qemubox each model's command words and default options. SSH allocates a tty only
 if stdin and stdout are terminals.
 
 `-e NAME=value` passes the literal value, including empty values and newlines.

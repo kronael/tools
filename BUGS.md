@@ -157,7 +157,7 @@
   command `run_<command>`; `:10-13` names a predicate `is_`/`has_`/`can_`/
   `should_`. A bool-returning wrapper (one around `git diff --quiet`) is
   claimed by both and neither states precedence. The bundle's own wrappers
-  follow neither: `hooks/stop.py:20` `git_run()`, `hooks/pretool_nudge.py:202`
+  follow neither: `hooks/stop.py:46` `git_run()`, `hooks/pretool_nudge.py:202`
   `format_markdown()`, `skills/astgrep/check.py` `matches()`,
   `skills/recall-memories/recall.py:899` `git()`. **Options:** (a) the
   predicate prefix wins and the body says which command runs; (b)
@@ -450,8 +450,11 @@
   style and its hooks stay as refined here; the merge commit names every path.
   The redesign lives at `origin/master` 3f4c9be77383943d79eaea51c3bff4858a431807.
   This line has no reply-budget hook for a plain reply
-  (CAVEMAN-BUDGET-HAS-NO-HOOK).
-  **Options:** (a) adopt the rest of the redesign (`kvs`,
+  (CAVEMAN-BUDGET-HAS-NO-HOOK). Of the redesign, this line has kvs for
+  `stop.py` alone, through its own `hooks/lib/kvs.py`; every other hook keeps
+  its `lib/state.py` stamps in `~/.claude/state`, so the hooks hold state in
+  two places.
+  **Options:** (a) adopt the rest of the redesign (kvs for the other hooks,
   `lib/reminder.py`, the escalation levels); (b) stay on the v0.4.41 hooks.
   **Default if nothing is decided:** (b). No test — design.
 
@@ -553,7 +556,7 @@
   sign-off. `skills/compact-memories/SKILL.md:6` requires a first argument
   whose only value here is `diary` (`:16-17`). Dropping it changes a
   contract: the Stop hook emits `/compact-memories diary <level> <period>`
-  (`hooks/stop.py:192`, pinned by `hooks/test_stop.py:218,247`,
+  (`hooks/stop.py:218`, pinned by `hooks/test_stop.py:508,537`,
   `hooks/ARCHITECTURE.md` § stop.py), and the arizuko build adds an
   `episodes` lens. **Options:** (a) drop `diary` from the hint, the sentence,
   the hook message, its tests and docs together; (b) keep. **Default if
@@ -654,6 +657,15 @@
 
 ## Hooks
 
+- **HOOKS-KVS-MISSING-OR-STUCK-COSTS-EVERY-CALL** (LOW, design) — owner
+  decision, found 2026-12-29, release audit. Without a `kvs` binary a due diary
+  nudge blocks every Stop, not one per 10 minutes, and says how to install kvs
+  (`hooks/stop.py` `claim`). A `kvs` that hangs costs each tool call 1 s
+  (`timeout 1` in `hooks/post_tool_nudge.sh`). `kronael/sync` installs kvs on
+  every sync and skips it without Go. **Options:** (a) stay silent when kvs does
+  not answer; (b) keep. **Default if nothing is decided:** (b). Reproduce: run
+  `hooks/stop.py` twice with a `PATH` and a `HOME` that hold no kvs.
+
 - **HOOK-TEST-MATCHER-DIFFERS-FROM-HOOK** (MEDIUM, tests) — proposal, found
   2026-12-20, release audit. `hooks/test_pretool_nudge.py` `rule_matches` models
   Claude Code's permission matcher, where a trailing ` *` also matches the bare
@@ -669,11 +681,11 @@
   compaction retries inside the running turn, so that retry runs without the
   text and the next prompt gets it. **Fix:** deliver the text on the retry.
 
-- **HOOKS-CI-SKIPS-PI-TEST** (LOW, tests) — found 2026-12-19. CI runs
-  `make -C hooks test`, which runs pytest only, so
-  `hooks/pi-claude-hooks/test/compact.test.ts` runs only by hand
-  (`node --test 'test/**/*.test.ts'`). **Fix:** add the node run to the target
-  once CI has node.
+- **PI-POSTCOMPACT-FIELD-NAME** (LOW, correctness) — open (record only), found
+  2026-12-29. `hooks/pi-claude-hooks/extensions/claude-hooks.ts` sends
+  `compaction_summary` to a `PostCompact` hook; the hooks reference names the
+  field `compact_summary`. No bundle hook reads it. **Fix:** rename the field.
+  Test: a `PostCompact` hook that echoes its input.
 
 - **AGY-HOOK-USES-EVENT-CWD** (LOW, correctness) — found 2026-12-13, release
   audit. `hooks/agy_hook.py` `normalize` takes the event's directory, and
@@ -686,7 +698,7 @@
   design. The Antigravity CLI 1.5.25 hook event list has no compaction
   event. `hooks/agy_hook.py:143-155` calls `local.py` on the prompt path,
   where the session stamp allows one injection. The bridge cannot refresh
-  `LOCAL.md` or inject `RECLAUDE.md` at compaction. **Fix:** wire a compaction
+  `LOCAL.md` at compaction. **Fix:** wire a compaction
   event if Antigravity exposes one.
 
 - **AGY-STARTUP-AGENTS-DUPLICATION** (LOW, duplication) — open (record only),
@@ -774,19 +786,6 @@
   wrote and passes too. **Fix:** take the stamp with an atomic rename before
   reading it. No test yet.
 
-- **HOOKS-CI-COVERAGE-GAPS** (MED, ops) — `.github/workflows/test-hooks.yml`
-  runs the hooks tests on Python 3.12 only, while the hooks claim 3.9 support;
-  a 3.11+ regex reached master before deca986 unseen. Under 3.9 the suite
-  passes: `uvx --python 3.9 --with pyyaml pytest -q` over `TEST_FILES`. Its
-  push triggers omit `skills/caveman/**`, `output-styles/**` and
-  `codex/AGENTS.md`, which the hooks tests read, so a change there runs
-  nothing, and name `kronael/sync/**`, which no hooks test reads. No workflow runs
-  `skills/caveman/test_check.py`. The token lacks `workflow` scope, so the
-  workflow file cannot be pushed; no test — ops. **Fix:** add a 3.9 matrix
-  entry, the three trigger paths, and a `uvx pytest -q
-  skills/caveman/test_check.py` step, and drop `kronael/sync/**` from
-  `Makefile`'s `test-hooks` line. Status: open (record only).
-
 - **HOOKS-MUTATION-RUN-HAS-NO-PYPROJECT** (LOW, config) — CONFIRMED 2026-11-13.
   `skills/software/mut_changed.py` exits 2 with `no pyproject.toml` when run
   from `hooks/`: the hooks tests take their root from `hooks/pytest.ini`, and
@@ -814,6 +813,22 @@
   the agent writes. **Options:** (a) the hook reads the body file into the
   prompt reason; (b) keep. **Default if nothing is decided:** (b). No test —
   design.
+
+- **GOAL-EVALUATOR-REPEATS-AN-UNMET-VERDICT** (MED, config) — owner decision.
+  Claude Code's `/goal` is a prompt Stop hook outside this repo
+  (`hooks/flows.md` § stop.py, Not this hook). While its condition reads as
+  unmet and the model can only wait for the user, it blocks every Stop until
+  Claude Code's cap of 8 consecutive blocks ends the turn: nine verdicts in
+  about 30 seconds, each restating the last. Measured in one 34-hour session
+  with three goals: 65 of its 79 `Stop hook feedback` messages were goal
+  verdicts and 14 `stop.py`'s; 56 of the 65 came in runs of nine or more
+  inside a minute, and the evaluator never returned `impossible` for a target
+  the transcript showed out of reach. The repo's one lever is
+  `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` in `settings-recommended.json` `env`,
+  which caps every Stop hook's consecutive blocks; `stop.py` blocks once per
+  chain and does not need more. **Options:** (a) set it to `2`, three
+  verdicts per run; (b) keep Claude Code's 8. **Default if nothing is
+  decided:** (b). No test — config.
 
 - **STOP-DIARY-BLOCK-REPEATS-THE-ANSWER** (LOW, design) — needs sign-off.
   `hooks/stop.py` blocks a Stop while the diary is due, after the answer is on
@@ -858,7 +873,7 @@
   decided:** (b); no test — config.
 
 - **DIARY-SLUG-EDGES** (LOW, design) — proposed, no fix without the owner.
-  The diary slug (`hooks/stop.py:50-52`, `skills/diary/SKILL.md` § Where it
+  The diary slug (`hooks/stop.py:66-73`, `skills/diary/SKILL.md` § Where it
   lives) and the ship record slug (`skills/ship/SKILL.md` § Work record)
   differ from Claude Code's project dir in three cases: a submodule or
   `--separate-git-dir` repo keys on its git dir, not the checkout; a path
@@ -889,15 +904,6 @@
   sits in a hidden dir. **Proposal:** one scope for both — the script drops
   hidden paths it is handed, or the pre-commit pattern excludes them.
   Changes the scan's input contract — needs sign-off; no test — design.
-
-- **LINT-CI-DISPATCH-EMPTY-REFS** (LOW, config) — CONFIRMED 2026-10-07.
-  `.github/templates/lint.yml.tmpl` passes
-  `--from-ref ${{ github.event.pull_request.base.sha || github.event.before }}`
-  and the matching `--to-ref` to pre-commit; on `workflow_dispatch` both are
-  empty, and `pre-commit run --from-ref --to-ref HEAD` exits 2 with "expected
-  one argument", so a manual run fails before any hook. **Fix:** drop
-  `extra_args` so every trigger runs `--all-files` (`pre-commit run
-  --all-files` passes at HEAD 2026-10-10), or drop the trigger.
 
 - **GH-GATE-READS-DIRECT-GH-ONLY** (LOW, hooks) — CONFIRMED at HEAD
   2026-10-08. `hooks/gh_text_lint.py` `GH` matches a `gh` word at the head of
@@ -1007,16 +1013,6 @@
   tokenizing the text.
 
 
-- **CI-SKIPS-RECALL-AND-SKILL-DRIVEN-HOOK-TESTS** (LOW, config) —
-  CONFIRMED 2026-10-12, no test — config. Root `make test` runs
-  `skills/recall-memories/test_recall.py` (`Makefile:66`), but no workflow
-  runs root `make test` (`grep -rn recall .github` is empty);
-  `test-hooks.yml` triggers on `hooks/**` only while
-  `hooks/test_prompt_nudge.py:40,48` reads `skills/*/SKILL.md`, so a push
-  touching only `skills/` skips it. **Fix:** add
-  `test_recall.py` to `lint.yml.tmpl` and `skills/**` to
-  the hooks path filter.
-
 - **AGENTS-TASK-IS-A-LEGACY-ALIAS** (LOW, config) — owner decision, no test
   — config. `settings-recommended.json:4` allows `Task(*)`; Claude Code
   renamed it to `Agent` in 2.1.63 and keeps `Task` as an alias. **Default if
@@ -1065,19 +1061,6 @@
   or adopt the dialog with the redesign. Measured by hand with
   `iter_lines_reversed` stubbed to one Codex record; the test is still to write.
 
-- **HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL** (HIGH, correctness) — needs
-  sign-off. `local.py` and `reclaude.py` answer PreCompact with `{"ok": true,
-  "systemMessage": ...}`; the hooks reference says "Claude Code discards a
-  PreCompact hook's `systemMessage` and `continue` fields", so `LOCAL.md` (the
-  leak scan's private-name source) and `RECLAUDE.md` never reach the model
-  after a compaction. `codex_hook.py` suppresses both Codex PreCompact entries
-  (`codex-hooks.json`). Five of the thirteen RECLAUDE rules are in WISDOM,
-  which survives compaction; the other eight reach no model today.
-  **Options:** (a) rewire both under `SessionStart` matcher `compact` with
-  `additionalContext`, as `memory_nudge.py` does; (b) delete `RECLAUDE.md`,
-  `reclaude.py` and their sync bundle entries. Test: compact a session and look
-  for `LOCAL.md` text in the next context.
-
 - **HOOKS-PRETOOL-BLOCK-USES-TOP-LEVEL-DECISION** (MED, correctness) — open
   (record only). `pretool_nudge.py:152,157,277` block an unsafe command or a
   failing GitHub text with top-level `{"decision": "block", "reason"}`; the
@@ -1123,6 +1106,31 @@
   GH-GATE-REGEX-SHELL-PARSE; (b) keep both. **Default if nothing is
   decided:** (b). No test — design.
 
+## kvs
+
+- **KVS-VALUE-WITH-A-LEADING-DASH-IS-AN-OPTION** (LOW, correctness) — found
+  2026-12-20. `kvs/main.go` `parse` reads every argument that starts with `-`
+  as an option wherever it stands, except a number after `incr`, so
+  `kvs set k -5` exits 2 with `unknown option -5`. A `--` ends the options,
+  so `kvs set k -- -5` and `kvs -- set k -5` both write, and
+  `hooks/lib/kvs.py` puts `--` before the command on every call;
+  `kvs/README.md` names `--` for `lock` only. **Fix:** document `--` for
+  `set`, or treat the argument after `set KEY` as the value. Reproduce:
+  `kvs set k -5; echo $?`.
+
+- **KVS-GOLANGCI-LINT-REPORTS-NINE** (LOW, config) — found 2026-12-20.
+  `golangci-lint run ./...` in `kvs/` reports 8 `errcheck` on unchecked
+  `fmt.Fprint*` writes in `main.go` and one `ST1005` capitalised error string;
+  `kvs/Makefile` `test` runs `go vet` and the race tests only. **Fix:** check
+  or mark the writes, lowercase the string, and add the lint to `test`.
+
+- **KVS-LIST-OMITS-KEYS-AT-UPPER-BOUND** (LOW, correctness) — proposal, found
+  2026-12-20, release audit. `kvs ls` with prefix `p` queries
+  `key >= p AND key < p||U+10FFFF` (`kvs/store.go` `List`). The upper bound is
+  exclusive, so keys equal to or beginning with `p` + U+10FFFF are omitted.
+  **Fix:** a `substr(key, 1, length(p)) = p` check, which gives up the index
+  bound; not chosen. Test: a key `p` + U+10FFFF listed under prefix `p`.
+
 ## rig
 
 - **RIG-DEMO-GIF-STALE** (LOW, docs) — CONFIRMED 2026-10-01. `rig/demo/demo.gif`
@@ -1130,14 +1138,6 @@
   `rig/demo/run.ts` has neither. `make -C rig demo` needs `asciinema` and
   `agg`, which this host lacks. **Fix:** re-record with `make -C rig demo` on
   a host that has both.
-
-- **RIG-MAKEFILE-STALE-NAME-CLEANUP** (LOW, dead code) — owner decision.
-  `rig/Makefile:7-12` removes retired `gt*`/`gb`/`gpo` symlinks under
-  `~/.local/bin` and `~/bin`; `cmd_install` (`rig/rig:268-287`, proven by
-  `rig/test.sh:296-312`) already removes every stray symlink to `rig` in the
-  install dir, so only the `~/bin` line and non-symlink entries do anything.
-  **Default if nothing is decided:** keep until a host without the old names
-  is confirmed.
 
 - **RIG-PUSH-G-USER-RULE-TIES-ON-FULL-URL** (LOW, correctness) — open
   (record only). `rip -g` passes `-c url.<url>.insteadOf=<url> -c
@@ -1466,10 +1466,10 @@
 - **QEMUBOX-IMAGE-LACKS-RIG** (MED, correctness) — CONFIRMED 2026-12-13.
   WISDOM § Git (`skills/global/SKILL.md`) tells an agent to push with `rip -g`,
   and a trusted box runs agents under that wisdom file, but
-  `qemubox/Dockerfile` copies only `udfix/` and `ship/` from the repo:
+  `qemubox/Dockerfile` copies only `udfix/`, `kvs/` and `ship/` from the repo:
   `command -v rip rig` prints nothing in a box. The agent has to run `make -C
-  rig install` once per box disk, or push with a hand-built `git push`. `kvs`
-  and `speclint` are absent the same way. **Fix:** `COPY rig/rig
+  rig install` once per box disk, or push with a hand-built `git push`.
+  `speclint` is absent the same way. **Fix:** `COPY rig/rig
   /usr/local/bin/rig` and `RUN /usr/local/bin/rig install` before the `COPY
   codex/AGENTS.md` line, `!rig/rig` in `.dockerignore`, and a `test-image.sh`
   check that the Dockerfile holds both lines. No test yet.
@@ -1492,6 +1492,14 @@
   is decided:** (b).
 
 ## llm-server
+
+- **LLM-SERVER-ERROR-WORDS-BEAT-THE-STATUS** (LOW, correctness) — found
+  2026-12-29, release audit; simulated answers, none seen from the CLI.
+  `llm-server/src/llm_server/codex.py` `_classify_process` reads the overload
+  words before the HTTP status, so a 403 that says "at capacity" answers
+  `overloaded` and `/ready` stays 200; a 400 that names a rate limit answers
+  502. **Fix:** let a stated status decide and use the words only without one.
+  Test: both messages through the fake CLI.
 
 - **LLM-SERVER-CANCEL-DURING-SPAWN-LEAVES-A-CHILD** (LOW, correctness) — found
   2026-12-29, review of the flat package; read in the source, not reproduced.
@@ -1516,23 +1524,6 @@
   though the body limit is 32 MiB. **Fix:** reject an oversized schema with
   400 before the spawn, or lower the documented schema size; not chosen.
   Test: a 200 KiB schema request.
-
-## kvs
-
-- **KVS-LIST-OMITS-KEYS-AT-UPPER-BOUND** (LOW, correctness) — proposal, found
-  2026-12-20, release audit. `kvs ls` with prefix `p` queries
-  `key >= p AND key < p||U+10FFFF` (`kvs/store.go` `List`). The upper bound is
-  exclusive, so keys equal to or beginning with `p` + U+10FFFF are omitted.
-  **Fix:** a `substr(key, 1, length(p)) = p` check, which gives up the index
-  bound; not chosen. Test: a key `p` + U+10FFFF listed under prefix `p`.
-
-## Root Makefile
-
-- **ROOT-MAKE-FORCED-CI-TREATS-TEMPLATE-AS-PROJECT** (LOW, config) — open,
-  no test — config. `make -B gen-ci` selects the root `test-%` pattern
-  while remaking `.github/templates/test-go.yml.tmpl`. The recipe runs
-  `make -C .github/templates/go.yml.tmpl test` and fails before generating CI.
-  **Fix:** constrain project test targets so template names cannot match them.
 
 ## Fetchers (dc-fetch, tg-fetch, tw-fetch)
 
@@ -1620,14 +1611,6 @@
   `asyncio_default_fixture_loop_scope` is unset; with that option set, the 96
   tests pass. **Fix:** set the option in `ship/pyproject.toml`, then add the
   flags to the target.
-
-- **SHIP-TESTS-NOT-IN-CI** (LOW, ops) — owner decision. `ship/` has no
-  `.github/workflows/test-ship.yml`: `.github/templates/test-uv.yml.tmpl`
-  runs speclint's targets (`prepare check right test integration build`),
-  and `ship/Makefile` has `test` alone. `make test` runs the ship tests on
-  the developer's machine. **Options:** (a) give the template a placeholder
-  for the target list and generate `test-ship.yml`; (b) keep. **Default if
-  nothing is decided:** (b). No test — ops.
 
 - **SHIP-SPEC-CHANGE-KEEP-PLANS-NOTHING** (MED, design) — CONFIRMED
   2026-11-29 by reading. On a changed spec the "keep" answer only resumes

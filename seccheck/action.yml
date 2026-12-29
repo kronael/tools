@@ -1,0 +1,18 @@
+---
+name: seccheck
+description: Scan the checked-out repository for secrets, unsafe workflows and vulnerable dependencies
+inputs:
+    checks:
+        description: Checks to run, separated by spaces; empty runs all
+        default: ''
+runs:
+    using: composite
+    steps:
+        - shell: bash
+          env:
+              CHECKS: ${{ inputs.checks }}
+              # zizmor's online audits read the GitHub API
+              GH_TOKEN: ${{ github.token }}
+          run: |
+              read -r -a checks <<< "$CHECKS"
+              "$GITHUB_ACTION_PATH/seccheck" "${checks[@]}"

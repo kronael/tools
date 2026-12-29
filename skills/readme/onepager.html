@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<!--
+  Onepager skeleton. readme/onepager.md owns what each section holds;
+  writing/page.md owns how the page reads and looks.
+  1. Copy this file to the web root. Keep the stylesheet as it is.
+  2. Fill every {{ slot }} from a row of the brief. Delete a section with
+     nothing true to say, and its nav link.
+  3. Delete every comment, this one included.
+  4. Run readme/page_measure.py on the page and read its four screenshots.
+-->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ name }}: {{ what it does, six words at most }}</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff; --ink: #1b1b1b; --muted: #5a5a5a; --line: #d4d4d4; --accent: #0a58ca;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #121212; --ink: #e6e6e6; --muted: #a6a6a6; --line: #3a3a3a; --accent: #8ab4f8; }
+}
+* { box-sizing: border-box; }
+html { font-size: 100%; }
+body {
+  margin: 0 auto; padding: 1.25rem; max-width: 72rem;
+  background: var(--bg); color: var(--ink);
+  font: 1.0625rem/1.55 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+h1 { font-size: 2rem; line-height: 1.15; margin: 0 0 .5rem; }
+h2 { font-size: 1.25rem; line-height: 1.25; margin: 0 0 .5rem; }
+p, ul, ol, table, figure { margin: 0 0 .75rem; }
+a { color: var(--accent); }
+code { font-family: ui-monospace, monospace, monospace; font-size: 1em; }
+header { max-width: 70ch; padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
+.status, .sources, nav, th, figcaption { font-size: .875rem; }
+.status, .sources { color: var(--muted); }
+nav { margin: 1rem 0 1.5rem; }
+nav a { margin-right: .75rem; white-space: nowrap; }
+main { display: grid; gap: 1.75rem 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+section { max-width: 70ch; }
+@media (min-width: 48rem) { section.wide { grid-column: span 2; max-width: none; } }
+.steps { display: grid; gap: .75rem 2rem; padding-left: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+ul { padding-left: 1.25rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: .35rem .75rem .35rem 0; border-bottom: 1px solid var(--line); }
+td.num, th.num { text-align: right; white-space: nowrap; padding-right: 0; }
+figure { max-width: 34rem; }
+svg { display: block; width: 100%; height: auto; }
+svg text { font: 13px system-ui, sans-serif; fill: currentColor; }
+svg .edge { stroke: currentColor; stroke-width: 1.5; fill: none; }
+svg .box { stroke: currentColor; stroke-width: 1.5; fill: none; }
+</style>
+</head>
+<body id="top">
+
+<header>
+  <!-- § Sections 1. A reader who stops after the first sentence knows what the thing is.
+       A project with no code says so here. A page that asks for money puts what the
+       reader pays and can lose in this block (§ Money offers). -->
+  <h1>{{ name }}</h1>
+  <p>{{ one sentence: what it does, plain words, no metaphor }}</p>
+  <p class="status">{{ status line, worded as readme/sync.md step 3 requires }}</p>
+</header>
+
+<!-- One inline block. Each link is one or two words taken from its heading. -->
+<nav>
+  <a href="#problem">[{{ problem }}]</a>
+  <a href="#how">[{{ how }}]</a>
+  <a href="#different">[{{ different }}]</a>
+  <a href="#limits">[{{ limits }}]</a>
+  <a href="#numbers">[{{ numbers }}]</a>
+  <a href="#next">[{{ next }}]</a>
+</nav>
+
+<main>
+
+<section>
+  <!-- § Sections 2. The reader's cost today, then the change the project makes.
+       Two or three sentences. The heading states the claim. -->
+  <h2 id="problem">{{ the reader's cost today, as a short claim }}</h2>
+  <p>{{ the cost today, each sentence a problem the record shows is real }}</p>
+  <p>{{ the change the project makes }}</p>
+  <p class="sources">Sources: <a href="{{ url }}">[{{ source }}]</a> · <a href="#top">[top]</a></p>
+</section>
+
+<section class="wide">
+  <!-- § Sections 3. Three to five steps OR one figure; delete the one the page does
+       not need. The only section that may use a domain term, defined inline.
+       No shipped code: label the section as the design. -->
+  <h2 id="how">{{ how it works, as a short claim }}</h2>
+  <ol class="steps">
+    <li>{{ step: who acts, what moves }}</li>
+    <li>{{ step }}</li>
+    <li>{{ step }}</li>
+  </ol>
+  <!-- A money flow or a pass/fail test: writing/page.md § Small explanatory graphics.
+       One start, one reading direction, each outcome at its destination. The title
+       holds the full information of the flow. -->
+  <figure>
+    <svg viewBox="0 0 340 170" role="img" aria-labelledby="flow-title">
+      <title id="flow-title">{{ the whole flow in one sentence, both outcomes included }}</title>
+      <rect class="box" x="1" y="65" width="78" height="40" rx="4"/>
+      <text x="40" y="90" text-anchor="middle">{{ start }}</text>
+      <path class="edge" d="M79 85 H109"/>
+      <rect class="box" x="109" y="65" width="78" height="40" rx="4"/>
+      <text x="148" y="90" text-anchor="middle">{{ test }}</text>
+      <path class="edge" d="M187 75 L261 35"/>
+      <path class="edge" d="M187 95 L261 135"/>
+      <text x="254" y="22" text-anchor="end">{{ if }}</text>
+      <text x="254" y="160" text-anchor="end">{{ if not }}</text>
+      <rect class="box" x="261" y="15" width="78" height="40" rx="4"/>
+      <text x="300" y="40" text-anchor="middle">{{ outcome }}</text>
+      <rect class="box" x="261" y="115" width="78" height="40" rx="4"/>
+      <text x="300" y="140" text-anchor="middle">{{ outcome }}</text>
+    </svg>
+    <figcaption>{{ one short caption, or delete }}</figcaption>
+  </figure>
+  <p class="sources">Sources: <a href="{{ url }}">[{{ source }}]</a> · <a href="#top">[top]</a></p>
+</section>
+
+<section>
+  <!-- § Sections 4. Real alternatives, named. One row each. -->
+  <h2 id="different">{{ what is different, as a short claim }}</h2>
+  <table>
+    <tr><th>{{ alternative }}</th><th>{{ what the reader gets there }}</th><th>{{ here }}</th></tr>
+    <tr><td>{{ named alternative }}</td><td>{{ fact }}</td><td>{{ fact }}</td></tr>
+    <tr><td>{{ named alternative }}</td><td>{{ fact }}</td><td>{{ fact }}</td></tr>
+  </table>
+  <p class="sources">Sources: <a href="{{ url }}">[{{ source }}]</a> · <a href="#top">[top]</a></p>
+</section>
+
+<section>
+  <!-- § Sections 5. From the bug queue and the open questions. One plain claim per
+       line. A critique on file that refuted a claim is named here. -->
+  <h2 id="limits">{{ the main limit, as a short claim }}</h2>
+  <ul>
+    <li>{{ works today }}</li>
+    <li>{{ does not work }}</li>
+    <li>{{ assumed }}</li>
+  </ul>
+  <p class="sources">Sources: <a href="{{ url }}">[{{ source }}]</a> · <a href="#top">[top]</a></p>
+</section>
+
+<section>
+  <!-- § Sections 6. Only numbers a run, a file or a recorded estimate produced.
+       One number per cell. Cost follows readme/sync.md § Rules. -->
+  <h2 id="numbers">{{ the number that decides, as a short claim }}</h2>
+  <table>
+    <tr><th>{{ measure }}</th><th class="num">{{ unit }}</th></tr>
+    <tr><td>{{ what was measured, on what, when }}</td><td class="num">{{ value }}</td></tr>
+    <tr><td>{{ what was measured, on what, when }}</td><td class="num">{{ value }}</td></tr>
+  </table>
+  <p class="sources">Sources: <a href="{{ url }}">[{{ source }}]</a> · <a href="#top">[top]</a></p>
+</section>
+
+<section>
+  <!-- § Sections 7. One action, one link. -->
+  <h2 id="next">{{ the one action a convinced reader takes }}</h2>
+  <p><a href="{{ url }}">[{{ action }}]</a> {{ what happens after the click }}</p>
+  <p class="sources"><a href="#top">[top]</a></p>
+</section>
+
+</main>
+</body>
+</html>

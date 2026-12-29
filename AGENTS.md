@@ -14,7 +14,7 @@ The **kronael toolkit** — three things in one repo:
    them. The tool inventory lives in `README.md` — when adding a tool, add
    its row there.
 2. **A Claude Code bundle** (`skills/`, `agents/`, `hooks/`, `output-styles/`,
-   `settings-recommended.json`, `RECLAUDE.md`) distributed as a
+   `settings-recommended.json`) distributed as a
    plugin and deployed into a user's `~/.claude/` by a sync step.
 3. **A thin Codex sync bridge** (`plugins/kronael/` plus
    `.agents/plugins/`) exposing one Codex skill that runs the same sync
@@ -26,11 +26,10 @@ after a sync, not here.
 ## Commands
 
 ```sh
-make test          # PROJECTS plus the skill script tests in Makefile's test target
+make test          # the skill lints, PROJECTS and the skill script tests in Makefile's test target
+make integration   # also prepare, build, right: that target in each project that has it
 make test-<dir>    # one project, e.g. make test-udfix
-make workflows     # regenerate PROJECTS from */Makefile (test+clean targets)
-make gen-ci        # regenerate .github/workflows/ from .github/templates/
-make clean         # project cleans + __pycache__ sweep; uninstalls bhctl gloww qemubox rig socksium
+make clean         # project cleans + __pycache__ sweep; uninstalls bhctl dispatch gloww qemubox rig seccheck socksium
 make lints         # prove co-located ast-grep lint rules against fixtures
 make skills-frontmatter-fix  # auto-fix loose SKILL.md YAML
 ```
@@ -38,13 +37,17 @@ make skills-frontmatter-fix  # auto-fix loose SKILL.md YAML
 - **Hooks** (`hooks/`): `make -C hooks test` runs pytest over the explicit
   `TEST_FILES` list in `hooks/Makefile`, never the directory. A new
   `test_*.py` does not run until it is added to that list — the suite passes
-  while silently skipping it. `reclaude.py` carries no tests.
+  while silently skipping it.
 - **CLI tools**: each has its own Makefile — `cd <tool> && make install`
   (installs to `~/.local/bin`). `qemubox` also has `make image`.
 - **Python scripts** (`tw-fetch`, `tg-fetch`, `dc-fetch`): `uv run main.py`
   (PEP 723 inline deps, no separate install).
+- **CI**: other repositories call `.github/workflows/ci.yml`
+  (`skills/software/ci.md` § The workflow file). ALWAYS keep it free of anything
+  only this repo needs: a check goes behind a make target. ALWAYS pin an action to a commit SHA with its
+  version in a comment; `actionlint` and `zizmor` check the files.
 - **Lint**: pre-commit runs the skill lint, ast-grep `py-no-module-path`,
-  ruff + ruff-format and json/yaml/toml checks.
+  ruff + ruff-format, actionlint and json/yaml/toml checks.
   `ruff.toml` is the config. Pre-commit reformats on first run — retry the
   commit if it does.
 

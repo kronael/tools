@@ -136,10 +136,11 @@ for many projects in one repository:
 3. **One set of checks** — one pre-commit, one Ruff and one uv configuration in
    the root. An agent meets the same rules in every directory.
 4. **The same targets everywhere** — `make prepare right test integration
-   image` in each project. One template writes one workflow per project, as
-   `make gen-ci` does here from [.github/templates/](.github/templates/).
+   image` in each project. One workflow file runs all but `image` for
+   the whole repository: call [ci.yml](.github/workflows/ci.yml).
 5. **A security check** — one script for secrets, loose pins, young packages
    and the built image. CI and the host that runs the images call the same one.
+   [seccheck](seccheck/) covers secrets, workflows and advisories.
 
 Core is what every other part builds on: deployment and host setup, the
 runtime, stored data and its migrations, shared libraries. Write it as a

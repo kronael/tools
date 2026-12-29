@@ -108,10 +108,17 @@ MODEL_PATTERNS = [
     (r'(?<![\w/.-])(?:astra|luna|terra|haiku|sonnet|opus|fable)(?![\w/.-])', '/dispatch'),
 ]
 
+CODE_REVIEW = re.compile(
+    r'\b(?:code|pr|diff|commit|branch)\s+review\b'
+    r'|\breview\s+(?:\w+\s+){0,6}(?:code|pr|diff|commit|branch)\b'
+)
+
 # `eval` owns a judgement of an interface, `ui` its design.
 JUDGED_INTERFACE = re.compile(
-    r'\bu[ix]\s+(?:\w+\s+)?(?:audit|review|walkthrough|evaluation)\b'
-    r'|\b(?:audit|review|evaluate)\s+(?:\w+\s+){0,2}u[ix]\b'
+    r'\bu[ix]\s+(?:\w+\s+)?'
+    r'(?:audit|eval|evaluation|pentest|review|usability|walkthrough)\b'
+    r'|\b(?:audit|eval|evaluate|evaluation|pentest|review|usability|walkthrough)'
+    r'\s+(?:\w+\s+){0,2}u[ix]\b'
 )
 
 
@@ -160,13 +167,12 @@ def route_with_trigger(prompt):
         name = provider.group(1)
         return ('/agy' if name == 'antigravity' else f'/{name}'), provider.group(0)
     judged = JUDGED_INTERFACE.search(lower)
-    if judged:
-        return '/eval', judged.group(0)
-    words = re.findall(r'\b[a-zA-Z]{2,}\b', prompt)
-    for word in words:
-        matched = exact_match(word, SKILL_KEYWORDS)
+    for word in re.finditer(r'\b[a-zA-Z]{2,}\b', prompt):
+        if judged and word.start() >= judged.start():
+            return '/review' if CODE_REVIEW.search(lower) else '/eval', judged.group(0)
+        matched = exact_match(word.group(0), SKILL_KEYWORDS)
         if matched:
-            return matched, word
+            return matched, word.group(0)
     return None, None
 
 

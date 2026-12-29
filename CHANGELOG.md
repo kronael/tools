@@ -1,5 +1,88 @@
 # Changelog
 
+## [v0.5.70] — 20261229
+
+> kronael v0.5.70 — one request after a compaction
+>
+> After a compaction the agent gets one clear request, restore the plan, and the code for the old hook output is gone.
+>
+> • Compaction — the text asks only for `/recall-memories`; the memory request comes once per session at a prompt
+> • Codex and Antigravity — the adapters read `additionalContext` alone; no hook sends the old form
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- hooks: `memory_nudge.py` asks for the recall alone on a compact `SessionStart`.
+- hooks: the Codex and Antigravity adapters never turn `systemMessage` into model context.
+
+### Operator note
+
+From v0.5.68 or older: delete the `PreCompact` event from `~/.claude/settings.json` before the sync,
+or its missing script blocks every compaction.
+
+## [v0.5.69] — 20261229
+
+> kronael v0.5.69 — nothing lost after a compaction
+>
+> After every context compaction the agent gets your local notes back, together with the request to restore its plan.
+>
+> • LOCAL.md — comes back after each compaction, manual or automatic, on Claude Code, Codex and pi
+> • RECLAUDE.md — gone with its hook; CLAUDE.md and the skills already hold the rules worth keeping
+> • CI — one workflow file runs every check, and other repositories can call it
+> • skills — the skill lint fails a pointer that leads to no file
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Added
+
+- ci: other repositories call `.github/workflows/ci.yml`.
+- skill lint: a pointer to a missing file fails.
+
+### Changed
+
+- hooks: `local.py` also runs on `SessionStart` with matcher `compact`, in Claude Code and Codex.
+
+### Removed
+
+- hooks: `reclaude.py` and `RECLAUDE.md`; no hook runs on `PreCompact`.
+
+### Operator note
+
+A `PreCompact` hook whose script is missing blocks every compaction. Before a sync, delete the
+`local.py` and `reclaude.py` commands from `PreCompact` in `~/.claude/settings.json`, and add
+`hooks/reclaude.py` to `~/.claude/.keep` while older sessions run; pi reloads with
+`/claude-hooks-reload`. After it, delete `~/.claude/RECLAUDE.md` and trust the changed hooks in
+Codex with `/hooks`.
+
+## [v0.5.68] — 20261229
+
+> kronael v0.5.68 — any model from any shell
+>
+> Two new tools: `dispatch` starts any model from any shell, and `seccheck` finds leaked secrets and vulnerable packages.
+>
+> • dispatch — `opus ~/dir` goes to that directory and starts the model; one short command per model
+> • seccheck — finds secrets, unsafe workflows and known vulnerabilities in a git repo or in CI
+> • hooks — a diary reminder comes back only when something changed, counted per session
+> • llm-server — an expired login of the server answers 503, so clients try again and lose nothing
+> • readme — a ready page skeleton and a tool that measures a public page on phone and desktop
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Added
+
+- dispatch: run `make -C dispatch install`; `dispatch models` prints the model table.
+- seccheck: run `make -C seccheck install`; Linux x86-64 only; also a GitHub action.
+- readme: `page_measure.py` needs `agent-browser`.
+
+### Changed
+
+- hooks: `stop.py` keeps its state in kvs; run `make -C kvs install`, or each Stop repeats its nudge.
+- qemubox: reads model names from dispatch; run `make install`, then `qemubox build-base -f`.
+- llm-server: a 400 names its cause; the log line has no `queue_wait`.
+
+### Fixed
+
+- speclint: filelock is past 30 known advisories.
+
 ## [v0.5.67] — 20261229
 
 > kronael v0.5.67 — a skill for app screens
@@ -7,17 +90,27 @@
 > Agents now get one set of rules for app screens, and one index that helps them pick the right skill.
 >
 > • ui — how to design a screen with the fewest elements, plus themes, stories and an in-app manual
-> • htmx, tsx — a tested setup for new apps: filters, the Back button and a failed refresh
+> • htmx, tsx — a setup for new apps: filters, the Back button and a failed refresh
 > • solve — every skill stands in one index of nine categories
-> • bugs — shows the open list as a local page; only gh-issue files anything online
+> • bugs — shows the queue as a local page; only gh-issue files anything online
 > • refine — four audits you can ask for one by one: feature, structure, minimality, reviewability
+> • qemubox — a new box copies the agy sign-in files of the host, so agy starts signed in
 >
 > Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
 
+### Changed
+
 - solve: the frontmatter lint fails when a skill is missing from the index.
-- hooks: a prompt about an interface leads to `ui`; a UI audit or review leads to `eval`.
+- hooks: an interface prompt leads to `ui`, a UI audit to `eval`, a UI code review to `review`.
 - bugs: works on `BUGS.md` files only; accepted debt stays off the page.
 - software: one piece of work stays in one PR, with five named exceptions.
+- software: CLI exit codes are 0 success, 1 failure or findings, 2 wrong arguments or config.
+- software: a CLI gets `--yes`, `--json`, `--quiet` or `--dry-run` only when its use needs it.
+- ops: a service's settings stay in one plain file per unit, and its secrets in files they name.
+
+### Fixed
+
+- qemubox: copy the sign-in of agy 1.6.0; run `make -C qemubox install` and start a new box.
 
 ## [v0.5.66] — 20261226
 
@@ -74,6 +167,39 @@
 - statusline: single-word agy model labels are shorter.
 - statusline: Codex and agy weekly usage refreshes in the background, shared across sessions.
 - writing: a standalone document is tested on a reader without context.
+
+## [v0.5.63] — 20261224
+
+> kronael v0.5.63 — dispatch, and nudges per session
+>
+> A new `dispatch` tool runs any model from any shell, and the Stop hook repeats a nudge only when what it reports changed.
+>
+> • dispatch — `opus ~/dir` or `dispatch opus ~/dir` cds there and runs that model
+> • dispatch — `dispatch models` prints the model table, one tab-separated row per model
+> • qemubox — tool aliases come from dispatch; the image ships every kronael CLI tool
+> • hooks — commit and diary nudges are kept per session in kvs and repeat only on a change
+> • hooks — an unattended session keeps working on its open tasks, at most twice per prompt
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- dispatch: new tool. `make -C dispatch install` adds `dispatch` and one symlink per model
+  (`opus`, `sonnet`, `gpt`, `neon`, ...); it refuses to replace another program.
+- dispatch: `dispatch models [model...]` prints name, command and options; unknown model exits 1.
+- qemubox: aliases read `dispatch models`; `make install` in qemubox installs dispatch first.
+- qemubox: the image installs every tool with an install target, qemubox aside, and `glow`;
+  rebuild the base image (`qemubox build-base -f`) to get them in boxes.
+- hooks: Stop nudge state lives in kvs (`make -C kvs install`); without kvs every Stop repeats it.
+- hooks: a subagent's tool calls no longer spend the parent's periodic check.
+- hooks: 15 min after the last typed prompt, Stop blocks up to twice to continue open tasks;
+  `CLAUDE_CODE_TASK_LIST_ID` selects the task list.
+- kvs: takes the session from `CLAUDE_CODE_SESSION_ID`.
+- qemubox: `-A` also copies `~/.ssh` config, `config.d`, `known_hosts` and `*.pub`, never a key.
+- statusline: single-word agy models show as short labels (`Nh`, `He`).
+- rig: `make install PREFIX=<dir>` picks the install directory.
+- research: a spool tag holding a file no command makes is never deleted; studies stay on one
+  pushed project branch; the in-use check no longer matches its own shell.
+- writing: test a standalone document on a reader without context, and say when the test was
+  not isolated.
 
 ## [v0.5.62] — 20261222
 
