@@ -24,14 +24,14 @@ const usage = `kvs — key-value store on one SQLite file, scoped by project and
   kvs del KEY...                    remove keys
   kvs ls [PREFIX]                   key<TAB>value lines of the scope
   kvs sessions                      session<TAB>keys<TAB>last write
-  kvs lock NAME [-w S] [-n] -- CMD ARGS...   run CMD holding the lock NAME
+  kvs lock NAME [-c N] [-n] -- CMD ARGS...   run CMD holding one of N slots of NAME
 
   -p DIR   project directory (default: the current directory's main git tree)
   -s ID    session (default: $CLAUDE_CODE_SESSION_ID; "" or unset = project-wide)
   -g       global scope, shared by every project
   -t S     --ttl: the key expires after S seconds
   -i OLD   --if: write only when the current value is OLD ("" = absent)
-  -w S     lock: wait up to S seconds (default: forever); -n: do not wait
+  -c N     lock: up to N holders (default 1); -n: do not wait for a free slot
 
 Database: $KVS_DIR/kvs.db, KVS_DIR defaults to $XDG_STATE_HOME/kvs (~/.local/state/kvs).
 Exit: 0 ok, 1 absent or condition failed, 2 usage, 3 database or lock error,
@@ -53,6 +53,7 @@ type options struct {
 	global  bool
 	ttl     int64
 	ifOld   *string
+	count   int
 	wait    time.Duration
 	args    []string
 }
@@ -210,7 +211,7 @@ func lockCommand(dir string, scope Scope, opts options, args []string, stderr io
 		project = "_global"
 	}
 	path := filepath.Join(dir, "locks", project, name)
-	code, err := runLocked(path, opts.wait, args[1:])
+	code, err := runLocked(path, opts.count, opts.wait, args[1:])
 	if errors.Is(err, errHeld) {
 		return exitHeld
 	}
@@ -224,7 +225,7 @@ func lockCommand(dir string, scope Scope, opts options, args []string, stderr io
 // parse splits argv into options and the command with its arguments; the
 // first "--" ends option parsing so lock's command keeps its own flags.
 func parse(argv []string) (options, error) {
-	opts := options{wait: -1}
+	opts := options{count: 1, wait: -1}
 	var err error
 	for i := 0; i < len(argv); i++ {
 		arg := argv[i]
@@ -268,15 +269,13 @@ func parse(argv []string) (options, error) {
 				return opts, err
 			}
 			opts.ifOld = &value
-		case "-w", "--wait":
+		case "-c", "--count":
 			if value, err = next(); err != nil {
 				return opts, err
 			}
-			seconds, err := strconv.ParseFloat(value, 64)
-			if err != nil || seconds < 0 {
-				return opts, fmt.Errorf("--wait needs a number of seconds, got %q", value)
+			if opts.count, err = strconv.Atoi(value); err != nil || opts.count <= 0 {
+				return opts, fmt.Errorf("--count needs a positive number of holders, got %q", value)
 			}
-			opts.wait = time.Duration(seconds * float64(time.Second))
 		case "-n", "--nowait":
 			opts.wait = 0
 		case "-h", "--help":

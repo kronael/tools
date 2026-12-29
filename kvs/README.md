@@ -40,7 +40,7 @@ kvs incr KEY [N] [-t S]          add N (default 1) to an integer, print the resu
 kvs del KEY...                   remove keys
 kvs ls [PREFIX]                  "key<TAB>value" lines of the scope
 kvs sessions                     sessions of the project: "session<TAB>keys<TAB>last write"
-kvs lock NAME [-w S] [-n] -- CMD ARGS...   run CMD while holding the lock NAME
+kvs lock NAME [-c N] [-n] -- CMD ARGS...   run CMD while holding one of N slots of the lock NAME
 ```
 
 - `-t`, `--ttl S` — expiry is the current Unix second plus S. The lifetime can be almost
@@ -49,11 +49,14 @@ kvs lock NAME [-w S] [-n] -- CMD ARGS...   run CMD while holding the lock NAME
 - `-i`, `--if OLD` — compare-and-set: write only when the current value equals OLD; an empty OLD
   means "only when absent". Exit 1 when the condition fails.
 - `incr` on an absent or expired key starts at 0. A value that is not an integer is an error.
-- `lock` takes an OS file lock (`flock(2)`) on `<dir>/locks/<project>/NAME`, runs CMD, and
-  releases the lock when CMD exits, also when either process dies. It exits with CMD's exit
-  code; `-w S` waits up to S seconds for the lock, `-n` does not wait. A lock that is held
-  exits 75. `flock(1)` does the same for a path you name; `kvs lock` names the lock and scopes
-  it to the project.
+- `lock` takes an OS file lock (`flock(2)`) on the first free of `<dir>/locks/<project>/NAME`,
+  `NAME.2` to `NAME.N`, runs CMD, and releases the slot when CMD exits, also when either process dies.
+  `-c N` gives the lock up to N holders (default 1); callers that name different N share the
+  lower slots. It exits with CMD's exit code. Without `-n` it waits for a free slot; with `-n`
+  a lock whose slots are all held exits 75. `flock(1)` does the same for one path you name;
+  `kvs lock` names the lock, counts its holders and scopes it to the project. If the `kvs`
+  process alone is killed, its slot is free while CMD still runs. The slot files stay; they
+  are empty.
 
 Options: `-p DIR` (project directory), `-s ID` (session), `-g` (global scope), `-h` (help).
 
@@ -76,7 +79,7 @@ needs structure stores JSON.
 - 1 — key absent, or the `--if` condition failed
 - 2 — usage error
 - 3 — database or lock error
-- 75 — `lock`: the lock is held (after `-w` or with `-n`)
+- 75 — `lock`: every slot is held (with `-n`)
 - otherwise — the exit code of the command `lock` ran
 
 ## Test
