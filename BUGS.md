@@ -1503,7 +1503,7 @@
 
 - **LLM-SERVER-OVERFLOW-NUMBER-ACCEPTED** (LOW, correctness) — found
   2026-12-26, release audit. A number past the float range, such as
-  `temperature: 1e999`, parses to `inf` (`handlers/completions.py`; `from_json`
+  `temperature: 1e999`, parses to `inf` (`llm_server/app.py`; `from_json`
   with `allow_inf_nan=False` refuses only the literals), so the request answers
   200 and spends budget; the backend never sees the temperature. **Fix:** a
   finite-number constraint on the request's float fields. Test:
