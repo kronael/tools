@@ -15,6 +15,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
 from enum import Enum
 
 from gh_text_lint import HEREDOC
@@ -26,6 +27,7 @@ from gh_text_lint import find_posts
 from gh_text_lint import github_action
 from gh_text_lint import mark_heredocs
 from gh_text_lint import shell_substitutions
+from lib import kvs
 from lib.state import hook_event
 from lib.state import session_state
 
@@ -614,6 +616,65 @@ def command_grant(command: str, directory: str) -> Grant | None:
     return Grant.LAND if Grant.LAND in grants else Grant.PR
 
 
+def grant_place(data: dict) -> tuple[kvs.Store, str, str] | None:
+    """The store of a shell call's session and repository, the key that marks the call
+    as asked, and the directory the call works in; None without a session or a cwd."""
+    session = data.get('session_id')
+    dirs = work_dirs(data)
+    if data.get('tool_name') not in COMMAND_TOOLS or not session or not dirs:
+        return None
+    digest = hashlib.sha256(extract_command(data).encode()).hexdigest()[:16]
+    return kvs.Store(dirs[-1], session), f'grant-asked-{digest}', dirs[-1]
+
+
+def answer_request(data: dict) -> dict | None:
+    """Side-effecting, PermissionRequest: allow a call a live grant covers; else mark it
+    asked, so that add_grant can tell a yes from a call nobody was asked about."""
+    place = grant_place(data)
+    if place is None:
+        return None
+    store, asked, directory = place
+    try:
+        grant = command_grant(extract_command(data), directory)
+    except Exception:
+        return None
+    if grant is None:
+        return None
+    until = store.get(f'grant-{grant.value}')
+    if until:
+        return {
+            'systemMessage': f'allowed by the approval of {GRANT_TEXT[grant]}, {until}',
+            'hookSpecificOutput': {
+                'hookEventName': 'PermissionRequest',
+                'decision': {'behavior': 'allow'},
+            },
+        }
+    if not store.set(asked, grant.value, ASKED_TTL_S):
+        return None
+    text = f'a yes here also approves {GRANT_TEXT[grant]} in this session and repository'
+    return {'systemMessage': text}
+
+
+def add_grant(data: dict) -> dict | None:
+    """Side-effecting, PostToolUse: the call was marked asked and it ran, so its prompt
+    got a yes. Write the grant of the mark's class, once per mark."""
+    place = grant_place(data)
+    if place is None:
+        return None
+    store, asked, directory = place
+    try:
+        grant = Grant(store.get(asked))
+    except ValueError:
+        return None
+    if not store.set(asked, 'used', 1, if_old=grant.value):
+        return None
+    ttl = GRANT_TTL_S[grant]
+    until = time.strftime('until %Y-%m-%d %H:%M', time.localtime(time.time() + ttl))
+    store.set(f'grant-{grant.value}', until, ttl)
+    end = f'kvs -p {directory} del grant-{grant.value}'
+    return {'systemMessage': f'approved: {GRANT_TEXT[grant]}, {until}. End it early: {end}'}
+
+
 def ask_output(data: dict, label: str, command: str) -> dict:
     """An ask for the harness; Codex PreToolUse cannot ask, so it gets a deny."""
     if data.get('harness') == 'codex':
@@ -942,8 +1003,12 @@ def main() -> None:
         data = json.load(sys.stdin)
     except (json.JSONDecodeError, EOFError, ValueError):
         return
-    if isinstance(data, dict) and hook_event(data) == 'PostToolUse':
-        result = format_markdown(data)
+    event = hook_event(data) if isinstance(data, dict) else ''
+    if event in ('PermissionRequest', 'PostToolUse'):
+        if event == 'PermissionRequest':
+            result = answer_request(data)
+        else:
+            result = add_grant(data) or format_markdown(data)
         if result:
             with contextlib.suppress(OSError, ValueError):
                 print(json.dumps(result))

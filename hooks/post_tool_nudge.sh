@@ -5,9 +5,11 @@
 PAYLOAD=$(cat)
 
 # pretool_nudge.py reflows the .md a write tool touched when its repository
-# opted in; the glob spares every other call the Python start-up. Its note is
-# this call's whole output: two JSON documents on stdout parse as none.
-if [[ "$PAYLOAD" == *.[mM][dD]\"* ]]; then
+# opted in, and turns an approved push or gh call into a grant; the two tests
+# spare every other call the Python start-up. Its note is this call's whole
+# output: two JSON documents on stdout parse as none.
+GRANT_WORDS='(push|rip|rig|gh) '
+if [[ "$PAYLOAD" == *.[mM][dD]\"* || "$PAYLOAD" =~ $GRANT_WORDS ]]; then
     NOTE=$(printf '%s\n' "$PAYLOAD" | python3 ~/.claude/hooks/pretool_nudge.py 2>/dev/null)
     if [[ -n "$NOTE" ]]; then
         printf '%s\n' "$NOTE"

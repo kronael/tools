@@ -12,6 +12,7 @@ from pathlib import Path
 import pretool_nudge as pn
 import pytest
 from codex_hook import normalize
+from lib import kvs
 from pretool_nudge import extract_path
 from pretool_nudge import format_markdown
 from pretool_nudge import load_repo_rules
@@ -453,6 +454,130 @@ def test_a_merge_with_a_base_the_hook_cannot_read_is_land(command: str, gh_reads
 @pytest.mark.parametrize('command', ASKED_PUBLISHES)
 def test_no_gated_publish_is_pr_work(command: str) -> None:
     assert pn.command_grant(command, '/repo') is not pn.Grant.PR
+
+
+PUSH_A = 'rip -g aaa:refs/heads/20261229_a'
+PUSH_B = 'rip -g bbb:refs/heads/20261229_b'
+PUSH_MASTER = 'rip -g aaa:refs/heads/master'
+
+
+def grant_payload(event: str, command: str, cwd: Path, session: str = 's1') -> dict:
+    return {
+        'hook_event_name': event,
+        'tool_name': 'Bash',
+        'tool_input': {'command': command},
+        'session_id': session,
+        'cwd': str(cwd),
+    }
+
+
+def ask(command: str, cwd: Path, session: str = 's1') -> str | None:
+    """The hook's answer to a due prompt: 'allow', or None when the human is asked."""
+    output = pn.answer_request(grant_payload('PermissionRequest', command, cwd, session))
+    return ((output or {}).get('hookSpecificOutput') or {}).get('decision', {}).get('behavior')
+
+
+def finish(command: str, cwd: Path, session: str = 's1') -> dict | None:
+    return pn.add_grant(grant_payload('PostToolUse', command, cwd, session))
+
+
+def test_a_yes_becomes_a_grant(tmp_path) -> None:
+    assert ask(PUSH_A, tmp_path) is None
+    approved = finish(PUSH_A, tmp_path)
+    assert approved['systemMessage'].startswith('approved: PR work for 1 day, until ')
+    assert approved['systemMessage'].endswith(f'kvs -p {tmp_path} del grant-pr')
+    assert ask(PUSH_B, tmp_path) == 'allow'
+
+
+def test_a_call_nobody_asked_about_grants_nothing(tmp_path) -> None:
+    assert finish(PUSH_A, tmp_path) is None
+    assert ask(PUSH_B, tmp_path) is None
+    assert ask(PUSH_A, tmp_path) is None
+
+
+def test_one_yes_is_used_once(tmp_path) -> None:
+    assert ask(PUSH_A, tmp_path) is None
+    assert finish(PUSH_A, tmp_path) is not None
+    assert finish(PUSH_A, tmp_path) is None
+
+
+def test_a_grant_stays_in_its_class_session_and_repository(tmp_path) -> None:
+    here = tmp_path / 'a'
+    there = tmp_path / 'b'
+    for root in (here, there):
+        root.mkdir()
+        subprocess.run(['git', 'init', '-q', str(root)], check=True)
+    assert ask(PUSH_A, here) is None
+    assert finish(PUSH_A, here) is not None
+    assert ask(PUSH_B, here) == 'allow'
+    assert ask(PUSH_MASTER, here) is None
+    assert ask(PUSH_B, here, session='s2') is None
+    assert ask(PUSH_B, there) is None
+    assert ask(f'cd {there} && {PUSH_B}', here) is None
+
+
+def test_a_merge_grant_follows_the_base(tmp_path, gh_reads) -> None:
+    gh_reads.base = '20261229_a'
+    assert ask('gh pr merge 5 --squash', tmp_path) is None
+    assert finish('gh pr merge 5 --squash', tmp_path)['systemMessage'].startswith('approved: PR')
+    assert len(gh_reads) == 1
+    gh_reads.base = 'master'
+    assert ask('gh pr merge 6 --squash', tmp_path) is None
+    gh_reads.base = '20261229_a'
+    assert ask('gh pr merge 7 --squash', tmp_path) == 'allow'
+
+
+def test_grants_expire_by_class(tmp_path, monkeypatch) -> None:
+    written = {}
+    real_set = kvs.Store.set
+
+    def spy(self, key, value, ttl, if_old=None):
+        written[key] = ttl
+        return real_set(self, key, value, ttl, if_old)
+
+    monkeypatch.setattr(kvs.Store, 'set', spy)
+    for command in (PUSH_A, PUSH_MASTER):
+        assert ask(command, tmp_path) is None
+        assert finish(command, tmp_path) is not None
+    assert (written['grant-pr'], written['grant-land']) == (86400, 600)
+
+
+def test_a_failed_kvs_answers_nothing(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(kvs, 'find_kvs', lambda: None)
+    assert pn.answer_request(grant_payload('PermissionRequest', PUSH_A, tmp_path)) is None
+    assert finish(PUSH_A, tmp_path) is None
+
+
+def test_main_answers_a_permission_request_only_with_a_grant(tmp_path, monkeypatch, capsys) -> None:
+    for command in ('rm -rf x', 'ls', 'gh release create v1'):
+        payload = grant_payload('PermissionRequest', command, tmp_path)
+        monkeypatch.setattr('sys.stdin', io.StringIO(json.dumps(payload)))
+        main()
+        assert capsys.readouterr().out == ''
+
+
+def test_post_tool_nudge_hands_an_approved_push_to_the_hook(tmp_path, kvs_env) -> None:
+    assert ask(PUSH_A, tmp_path) is None
+    home = tmp_path / 'home'
+    (home / '.claude').mkdir(parents=True)
+    (home / '.claude' / 'hooks').symlink_to(HOOKS_DIR)
+    run = subprocess.run(
+        ['bash', str(HOOKS_DIR / 'post_tool_nudge.sh')],
+        input=json.dumps(grant_payload('PostToolUse', PUSH_A, tmp_path)),
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        env={'HOME': str(home), **kvs_env},
+        check=False,
+    )
+    assert json.loads(run.stdout)['systemMessage'].startswith('approved: PR work for 1 day')
+
+
+def test_recommended_settings_wire_permission_request() -> None:
+    settings = json.loads((HOOKS_DIR.parent / 'settings-recommended.json').read_text())
+    (entry,) = settings['hooks']['PermissionRequest']
+    assert entry['matcher'] == 'Bash'
+    assert entry['hooks'][0]['command'] == 'python3 ~/.claude/hooks/pretool_nudge.py'
 
 
 @pytest.mark.xfail(
