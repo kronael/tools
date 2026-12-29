@@ -27,6 +27,8 @@ ALWAYS apply `../software/code.md` § System changes to runtime/deployment edits
 
 - Three-level: base TOML -> env.toml (`${PREFIX:-/srv}/key/env.toml`) -> env vars
 - Secrets in /srv/key/env.toml (NOT committed), chmod 600 for keypairs
+- A service that a play deploys takes the one settings file and the secret files
+  of § Ansible in place of both
 
 ## Storage
 

@@ -93,7 +93,8 @@ code, deployment, specs or data; documents also carry claims to verify.
    names a lens ("audit this for minimality"), ALWAYS run that lens alone;
    when it asks for four audits or a comprehensive audit, all four. Each is
    its own fresh worker: a `dispatch` Review task, launched at step 6 with
-   one lens file, the range and the ask, NEVER another lens's findings.
+   one lens file, the range, the ask and its step-3.2 rows, NEVER another
+   lens's findings.
    → every lens the ask names has its own worker's evidenced findings.
 
 5. **Threads** — find the open PR for this work: the one whose head is an
