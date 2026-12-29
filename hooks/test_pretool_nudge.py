@@ -464,6 +464,17 @@ def test_a_yes_becomes_a_grant(tmp_path) -> None:
     assert ask(PUSH_B, tmp_path) == 'allow'
 
 
+def test_end_it_early_command_works_for_a_path_with_a_space(tmp_path, kvs_env) -> None:
+    repo = tmp_path / 'my repo'
+    repo.mkdir()
+    assert ask(PUSH_A, repo) is None
+    approved = finish(PUSH_A, repo)
+    assert ask(PUSH_B, repo) == 'allow'
+    end = approved['systemMessage'].split('End it early: ', 1)[1]
+    subprocess.run(['sh', '-c', end], env=kvs_env, check=True)
+    assert ask(PUSH_B, repo) is None
+
+
 def test_a_call_nobody_asked_about_grants_nothing(tmp_path) -> None:
     assert finish(PUSH_A, tmp_path) is None
     assert ask(PUSH_B, tmp_path) is None
