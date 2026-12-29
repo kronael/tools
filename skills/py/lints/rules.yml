@@ -220,6 +220,46 @@ rule:
 message: Use a frozen dataclass with slots for a record; NEVER declare a NamedTuple. See skill:py.
 note: 'source: skills/py/SKILL.md — Named Data Structures'
 ---
+id: py-no-tuple-record
+language: python
+severity: warning
+ignores:
+    - '**/test_*.py'
+    - '**/*_test.py'
+    - '**/conftest.py'
+    - '**/tests/**'
+rule:
+    any:
+        - kind: generic_type
+          all:
+              - has:
+                    kind: identifier
+                    regex: ^tuple$
+              - has:
+                    kind: type_parameter
+                    has:
+                        kind: type
+                        nthChild: 3
+        - kind: subscript
+          all:
+              - has:
+                    field: value
+                    regex: ^tuple$
+              - has:
+                    field: subscript
+                    nthChild: 4
+              - inside:
+                    kind: assignment
+                    stopBy:
+                        not:
+                            any:
+                                - kind: subscript
+                                - kind: binary_operator
+message: 'NEVER annotate a tuple of three or more values — write a frozen dataclass that names each position, hashable where it is a dict or set key. A
+    sort or heap key and the positional row of a wire or stored format take # ast-grep-ignore: py-no-tuple-record. Exempt: tuple[T, ...], test files and
+    tests/ dirs. See skill:py.'
+note: 'source: skills/py/SKILL.md — Named Data Structures'
+---
 id: py-log-name
 language: python
 severity: warning
