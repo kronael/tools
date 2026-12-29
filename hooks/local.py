@@ -37,7 +37,9 @@ def main():
     state_file = session_state('local', session_id)
 
     parts = []
-    first_prompt = state_file is None or not os.path.isfile(state_file)
+    first_prompt = event == 'UserPromptSubmit' and (
+        state_file is None or not os.path.isfile(state_file)
+    )
     after_compaction = event == 'SessionStart' and data.get('source') == 'compact'
 
     if first_prompt or after_compaction:
@@ -59,7 +61,6 @@ def main():
                 open(state_file, 'w').close()
 
     if parts:
-        event = 'SessionStart' if after_compaction else 'UserPromptSubmit'
         print(json.dumps(output(event, '\n\n'.join(parts))))
 
     sys.exit(0)

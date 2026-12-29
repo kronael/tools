@@ -317,6 +317,7 @@ def test_memory_nudge_is_wired_for_prompt_and_compact(pytestconfig) -> None:
     hooks = json.loads((pytestconfig.rootpath / '..' / 'codex-hooks.json').read_text())['hooks']
     prompt = [h['command'] for g in hooks['UserPromptSubmit'] for h in g['hooks']]
     assert 'python3 ~/.claude/hooks/codex_hook.py UserPromptSubmit memory_nudge' in prompt
+    assert 'PreCompact' not in hooks
     (group,) = hooks['SessionStart']
     assert group['matcher'] == '^compact$'
     assert [h['command'] for h in group['hooks']] == [

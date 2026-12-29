@@ -70,10 +70,7 @@ def test_every_compaction_gives_the_model_local_md_again(monkeypatch, capsys, tm
         ('PreCompact', {'trigger': 'auto'}),
     ],
 )
-def test_other_events_are_silent_after_the_first_prompt(
-    monkeypatch, capsys, tmp_path, event, extra
-) -> None:
-    run(monkeypatch, capsys, payload('UserPromptSubmit', 'start', tmp_path))
+def test_other_events_are_silent(monkeypatch, capsys, tmp_path, event, extra) -> None:
     assert run(monkeypatch, capsys, payload(event, '', tmp_path, **extra)) == (0, '')
 
 
