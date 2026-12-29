@@ -50,7 +50,7 @@ kvs lock NAME [-c N] [-n] -- CMD ARGS...   run CMD while holding one of N slots 
   means "only when absent". Exit 1 when the condition fails.
 - `incr` on an absent or expired key starts at 0. A value that is not an integer is an error.
 - `lock` takes an OS file lock (`flock(2)`) on the first free of `<dir>/locks/<project>/NAME`,
-  `NAME\2` to `NAME\N`, runs CMD, and releases the slot when CMD exits, also when either process dies.
+  `NAME.2` to `NAME.N`, runs CMD, and releases the slot when CMD exits, also when either process dies.
   `-c N` gives the lock up to N holders (default 1); callers that name different N share the
   lower slots. It exits with CMD's exit code. Without `-n` it waits for a free slot; with `-n`
   a lock whose slots are all held exits 75. `flock(1)` does the same for one path you name;

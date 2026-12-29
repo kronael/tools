@@ -16,10 +16,9 @@ const exitHeld = 75
 var errHeld = errors.New("lock is held")
 
 // acquire takes an exclusive flock on the first free of count slot files, so a
-// lock has up to count holders: path itself, then path\2 to path\count. A lock
-// name cannot hold a backslash, so a slot file never collides with another lock.
-// It waits up to wait for a free slot (0 = do not wait, negative = forever); the
-// slot is held as long as the returned file.
+// lock has up to count holders: path itself, then path.2 to path.count. It waits
+// up to wait for a free slot (0 = do not wait, negative = forever); the slot is
+// held as long as the returned file.
 func acquire(path string, count int, wait time.Duration) (*os.File, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, err
@@ -29,7 +28,7 @@ func acquire(path string, count int, wait time.Duration) (*os.File, error) {
 		for slot := 1; slot <= count; slot++ {
 			name := path
 			if slot > 1 {
-				name = fmt.Sprintf(`%s\%d`, path, slot)
+				name = fmt.Sprintf("%s.%d", path, slot)
 			}
 			file, err := os.OpenFile(name, os.O_CREATE|os.O_RDWR, 0o644)
 			if err != nil {
