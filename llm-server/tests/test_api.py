@@ -8,12 +8,10 @@ import pytest
 from aiohttp.test_utils import TestClient
 from aiohttp.test_utils import TestServer
 from llm_server import limits
-from llm_server.app import create_app
-from llm_server.config_ import Configuration
-from llm_server.config_ import codex_home
-from llm_server.config_ import load_config
-from llm_server.main import app_main_task
-from llm_server.request_utils import CLIENTS_KEY
+from llm_server.app import CLIENTS_KEY
+from llm_server.config import Configuration
+from llm_server.config import load_config
+from llm_server.main import build_app
 from openai import AsyncOpenAI
 
 
@@ -39,9 +37,7 @@ def cfg(tmp_path, monkeypatch):
 
 @pytest.fixture
 async def client(cfg, fake_claude, fake_codex):  # noqa: ARG001 -- fixture or callback signature
-    app = create_app()
-    app.cleanup_ctx.append(app_main_task(cfg))
-    async with TestClient(TestServer(app)) as client:
+    async with TestClient(TestServer(build_app(cfg))) as client:
         yield client
 
 
@@ -110,8 +106,7 @@ async def test_completions_maps_text_history_and_usage(
     (record,) = [record for record in caplog.records if record.name == 'llm_server.limits']
     assert record.args[:2] == (model, None)
     assert 0 <= record.args[2] < 1
-    assert 0 <= record.args[3] < 1
-    assert record.args[4:9] == (0, 'success', False, None, 1)
+    assert record.args[3:8] == (0, 'success', False, None, 1)
     expected_usage = (
         {
             'input_tokens': 12,
@@ -128,7 +123,7 @@ async def test_completions_maps_text_history_and_usage(
             'reasoning_output_tokens': 5,
         }
     )
-    assert record.args[9:] == (expected_usage, [])
+    assert record.args[8:] == (expected_usage, [])
     assert 'Use my prompt.' not in record.getMessage()
     assert 'synthetic-oauth' not in record.getMessage()
 
@@ -199,6 +194,16 @@ async def test_structured_formats_pass_the_output_contract_to_the_cli(
                 'type': 'json_schema',
                 'json_schema': {'name': 'answer', 'schema': None},
             }
+        },
+        {
+            'messages': [
+                {
+                    'role': 'user',
+                    'content': [
+                        {'type': 'input_audio', 'input_audio': {'data': 'AAAA', 'format': 'wav'}}
+                    ],
+                }
+            ]
         },
         {
             'response_format': {
@@ -342,8 +347,7 @@ async def test_empty_bucket_returns_429_without_cli_or_cooldown_and_recovers(
     for config in cfg.model:
         config.bucket_burst = 1
         config.bucket_rate_seconds = 60.25
-    app = create_app()
-    app.cleanup_ctx.append(app_main_task(cfg))
+    app = build_app(cfg)
     async with TestClient(TestServer(app)) as client:
         response = await client.post('/v1/chat/completions', json=body(model))
         assert response.status == 200
@@ -403,6 +407,8 @@ async def test_provider_failures_use_openai_server_errors(
     assert response.status == expected
     out = await response.json()
     assert out['error']['type'] == 'server_error'
+    if failure == 'missing':
+        assert out['error']['code'] == 'unavailable'
     assert 'hello' not in out['error']['message']
     assert len(fake_claude.read_calls()) == (0 if failure == 'missing' else 1)
 
@@ -421,15 +427,6 @@ async def test_models_and_ready_do_not_probe_clis(client, fake_claude, fake_code
     assert response.status == 200
     assert await response.json() == {'unready': []}
     assert fake_claude.read_calls() == fake_codex.read_calls() == []
-
-
-async def test_uninitialized_server_is_unavailable():
-    async with TestClient(TestServer(create_app())) as client:
-        response = await client.get('/ready')
-        assert response.status == 503
-        response = await client.post('/v1/chat/completions', json=body())
-        assert response.status == 503
-        assert (await response.json())['error']['code'] == 'unavailable'
 
 
 async def test_official_openai_python_client_calls_the_server(client):
@@ -489,9 +486,7 @@ async def test_startup_loads_key_dir_secrets(cfg, tmp_path, fake_claude):  # noq
     )
     (tmp_path / 'secrets.toml').write_text('claude_code_oauth_token="from-key-dir"\n')
     config = load_config(str(path))
-    app = create_app()
-    app.cleanup_ctx.append(app_main_task(config))
-    async with TestClient(TestServer(app)) as client:
+    async with TestClient(TestServer(build_app(config))) as client:
         response = await client.post('/v1/chat/completions', json=body())
         assert response.status == 200
     expected = 'from-key-dir'
@@ -508,9 +503,7 @@ async def test_example_config_loads_secrets_and_derives_codex_login_home(
     config = load_config(str(pytestconfig.rootpath / 'config.example.toml'))
     assert 'from-key-dir' not in repr(config)
     assert 'from-key-dir' not in config.model_dump_json()
-    app = create_app()
-    app.cleanup_ctx.append(app_main_task(config))
-    async with TestClient(TestServer(app)) as client:
+    async with TestClient(TestServer(build_app(config))) as client:
         response = await client.post('/v1/chat/completions', json=body())
         assert response.status == 200
         response = await client.post('/v1/chat/completions', json=body('codex/gpt-6.2-sol'))
@@ -524,18 +517,11 @@ async def test_example_config_loads_secrets_and_derives_codex_login_home(
         assert fake.read_calls()[0]['cwd'].startswith(str(tmp_path / 'spool/llm_server'))
 
 
-def test_codex_home_lives_under_the_prefixed_spool_dir(tmp_path, monkeypatch):
-    monkeypatch.setenv('PREFIX', str(tmp_path))
-    assert codex_home() == str(tmp_path / 'spool/llm_server/codex')
-
-
-async def test_duplicate_model_names_fail_startup(cfg):
-    cfg.model.append(cfg.model[0])
-    app = create_app()
-    app.cleanup_ctx.append(app_main_task(cfg))
+def test_duplicate_model_names_fail_startup(cfg):
+    data = cfg.model_dump()
+    data['model'].append(data['model'][0])
     with pytest.raises(ValueError, match='Duplicate model name'):
-        async with TestClient(TestServer(app)):
-            pass
+        Configuration.model_validate(data)
 
 
 def image_url(media_type='image/png', data=b'synthetic-image'):
@@ -549,7 +535,8 @@ def image_body(*urls, model='claude/sonnet', **kwargs):
 
 
 async def test_image_parts_become_named_files_and_bracketed_names(client, fake_claude):
-    first, second = b'first-bytes', b'second-bytes'
+    first = b'first-bytes'
+    second = b'second-bytes'
     response = await client.post(
         '/v1/chat/completions',
         json=body(
@@ -635,16 +622,6 @@ async def test_invalid_image_urls_return_400_without_starting_a_cli(
     out = await response.json()
     assert out['error']['message'].startswith('Images must be base64 data URLs of image/jpeg')
     assert fake_claude.read_calls() == fake_codex.read_calls() == []
-
-
-async def test_other_part_types_return_400(client, fake_claude):
-    parts = [{'type': 'input_audio', 'input_audio': {'data': 'AAAA', 'format': 'wav'}}]
-    response = await client.post(
-        '/v1/chat/completions',
-        json=body(messages=[{'role': 'user', 'content': parts}]),
-    )
-    assert response.status == 400
-    assert fake_claude.read_calls() == []
 
 
 async def test_a_body_over_one_mib_with_an_image_is_accepted(client, fake_claude):

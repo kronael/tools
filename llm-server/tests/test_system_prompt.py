@@ -1,9 +1,9 @@
 # pyright: basic
 import pytest
-from llm_server.backends.claude import Claude
-from llm_server.backends.codex import Codex
-from llm_server.backends.model_types import ChatMessage
-from llm_server.backends.model_types import Role
+from llm_server.backend import ChatMessage
+from llm_server.backend import Role
+from llm_server.claude import Claude
+from llm_server.codex import Codex
 
 
 @pytest.mark.parametrize('provider', ['claude', 'codex'])
@@ -11,7 +11,7 @@ from llm_server.backends.model_types import Role
 async def test_system_message_replaces_the_cli_default(fake_claude, fake_codex, provider, system):
     fake = fake_claude if provider == 'claude' else fake_codex
     model = (
-        Claude('sonnet', 'test-oauth', 4096)
+        Claude('sonnet', 'test-oauth')
         if provider == 'claude'
         else Codex('gpt-test', fake.home / 'codex')
     )

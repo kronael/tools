@@ -1,5 +1,4 @@
 # pyright: basic
-# ruff: noqa: ASYNC110 — subprocess polling and local artifact checks.
 import asyncio
 import json
 import os
@@ -11,15 +10,15 @@ from time import monotonic
 
 import pytest
 from conftest import is_running
-from llm_server.backends.claude import Claude
-from llm_server.backends.codex import Codex
-from llm_server.backends.model_types import ChatMessage
-from llm_server.backends.model_types import Image
-from llm_server.backends.model_types import Provider
-from llm_server.backends.model_types import ProviderError
-from llm_server.backends.model_types import RequestError
-from llm_server.backends.model_types import Role
-from llm_server.backends.model_types import Subtype
+from llm_server.backend import ChatMessage
+from llm_server.backend import Image
+from llm_server.backend import Provider
+from llm_server.backend import ProviderError
+from llm_server.backend import RequestError
+from llm_server.backend import Role
+from llm_server.backend import Subtype
+from llm_server.claude import Claude
+from llm_server.codex import Codex
 
 pytestmark = pytest.mark.asyncio
 MESSAGES = [
@@ -203,6 +202,8 @@ async def test_text_uses_the_answer_file_and_never_progress_events(fake_codex):
     assert reply.text == 'because'
     (call,) = fake_codex.read_calls()
     assert '--output-schema' not in call['argv']
+    assert '-i' not in call['argv']
+    assert call['files'] == []
     assert call['schema'] is None
     assert_clean(fake_codex)
 
@@ -261,7 +262,7 @@ async def test_two_rounds_replay_history_in_order_in_fresh_children(
 ):
     fake = fake_claude if provider is Provider.CLAUDE else fake_codex
     model = (
-        Claude('sonnet', 'test-oauth', 4096)
+        Claude('sonnet', 'test-oauth')
         if provider is Provider.CLAUDE
         else Codex('gpt-test', fake.home / 'codex')
     )
@@ -473,7 +474,7 @@ async def test_codex_cancel_and_timeout_kill_the_group_and_remove_artifacts(fake
     task = asyncio.create_task(ask(fake_codex, schema=SCHEMA))
     descendant = fake_codex.home / 'codex-descendant'
     async with asyncio.timeout(3):
-        while not descendant.exists():
+        while not descendant.exists():  # noqa: ASYNC110 -- polling child process
             await asyncio.sleep(0.005)
     started = monotonic()
     if cancel:
@@ -484,7 +485,7 @@ async def test_codex_cancel_and_timeout_kill_the_group_and_remove_artifacts(fake
     assert 4.8 <= monotonic() - started < 7
     (call,) = fake_codex.read_calls()
     async with asyncio.timeout(5):
-        while is_running(call['pid']) or is_running(int(descendant.read_text())):
+        while is_running(call['pid']) or is_running(int(descendant.read_text())):  # noqa: ASYNC110 -- polling child process
             await asyncio.sleep(0.005)
     assert len(fake_codex.read_calls()) == 1
     assert_clean(fake_codex)
@@ -519,10 +520,3 @@ async def test_images_are_attached_with_the_image_flag_before_the_prompt_argumen
     }
     assert call['stdin'] == 'Value [image-1.jpg] and [image-2.png]'
     assert_clean(fake_codex)
-
-
-async def test_requests_without_images_have_no_image_flag(fake_codex):
-    await ask(fake_codex)
-    (call,) = fake_codex.read_calls()
-    assert '-i' not in call['argv']
-    assert call['files'] == []

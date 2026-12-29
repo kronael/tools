@@ -6,24 +6,41 @@ from math import ceil
 from time import monotonic
 from time import monotonic_ns
 
-from llm_server.backends.model_types import ChatMessage
-from llm_server.backends.model_types import Model
-from llm_server.backends.model_types import ModelName
-from llm_server.backends.model_types import OverloadedError
-from llm_server.backends.model_types import Provider
-from llm_server.backends.model_types import ProviderError
-from llm_server.backends.model_types import RefusalError
-from llm_server.backends.model_types import Reply
-from llm_server.backends.model_types import RequestError
-from llm_server.bucket import LeakyBucket
-from llm_server.cli_utils import prepare_messages
-from llm_server.config_ import ModelConfiguration
+from llm_server.backend import ChatMessage
+from llm_server.backend import Provider
+from llm_server.backend import ProviderError
+from llm_server.backend import RefusalError
+from llm_server.backend import Reply
+from llm_server.backend import RequestError
+from llm_server.backend import UsageLimitError
+from llm_server.backend import prepare_messages
+from llm_server.claude import Claude
+from llm_server.codex import Codex
+from llm_server.config import ModelConfiguration
 from openai.types.shared import ReasoningEffort
+
+type Backend = Claude | Codex
 
 log = logging.getLogger(__name__)
 COOLDOWN_SECONDS = 60
 DEADLINE_SECONDS = 90
 PLANS = {Provider.CLAUDE: 'Claude', Provider.CODEX: 'ChatGPT'}
+
+
+class LeakyBucket:
+    def __init__(self, now: int, burst: float, interval: float) -> None:
+        self.burst = burst
+        self.rate = burst / interval
+        self.bucket = burst
+        self.last_refill = now
+
+    def backoff(self, now: int, budget: float = 1.0) -> float:
+        level = min(self.burst, self.bucket + self.rate * (now - self.last_refill))
+        return max(0.0, (budget - level) / self.rate)
+
+    def spend(self, now: int, budget: float = 1.0) -> None:
+        self.bucket = min(self.burst, self.bucket + self.rate * (now - self.last_refill)) - budget
+        self.last_refill = now
 
 
 class RateLimitError(Exception):
@@ -36,6 +53,9 @@ class RateLimitError(Exception):
 class Credential:
     until: float = 0
 
+    def is_ready(self, now: float) -> bool:
+        return self.until <= now
+
     def check(self, plan: str) -> None:
         remaining = self.until - monotonic()
         if remaining > 0:
@@ -43,9 +63,10 @@ class Credential:
 
 
 class ChatClient:
-    def __init__(self, config: ModelConfiguration, model: Model, credential: Credential) -> None:
+    def __init__(self, config: ModelConfiguration, model: Backend, credential: Credential) -> None:
+        provider, _ = config.split_name()
         self.name = config.name
-        self.plan = PLANS[ModelName.parse(config.name).provider]
+        self.plan = PLANS[provider]
         self.model = model
         self.credential = credential
         self.bucket = LeakyBucket(
@@ -60,53 +81,51 @@ class ChatClient:
         reasoning_effort: ReasoningEffort = None,
     ) -> Reply:
         prepared = prepare_messages(messages, schema)
-        model = self.model.with_options(max_tokens)
-        queued = monotonic()
+        if max_tokens is not None and isinstance(self.model, Codex):
+            raise RequestError('Codex does not support max_tokens')
         self.credential.check(self.plan)
         now = monotonic_ns()
-        backoff = self.bucket.get_backoff(now, 1.0) / 1e9
+        backoff = self.bucket.backoff(now) / 1e9
         if backoff > 0:
             raise RateLimitError(f'Request budget of {self.name} spent', max(1, ceil(backoff)))
         self.bucket.spend(now, 1.0)
-        queue_wait = monotonic() - queued
         diagnostics = None
         try:
             async with asyncio.timeout(DEADLINE_SECONDS):
-                reply = await model.query(
-                    messages,
-                    schema=schema,
-                    reasoning_effort=reasoning_effort,
-                    prepared=prepared,
-                )
+                if isinstance(self.model, Claude):
+                    reply = await self.model.query(
+                        messages,
+                        schema=schema,
+                        max_tokens=max_tokens,
+                        reasoning_effort=reasoning_effort,
+                        prepared=prepared,
+                    )
+                else:
+                    reply = await self.model.query(
+                        messages,
+                        schema=schema,
+                        reasoning_effort=reasoning_effort,
+                        prepared=prepared,
+                    )
                 diagnostics = reply.diagnostics
                 return reply
-        except OverloadedError as exc:
+        except UsageLimitError as exc:
             diagnostics = exc.diagnostics
-            raise
-        except ProviderError as exc:
-            diagnostics = exc.diagnostics
-            status = diagnostics.api_status if diagnostics is not None else None
-            if status == 429 or (
-                status is None
-                and str(exc) in {'Usage or rate limit', 'Usage limit or unavailable provider'}
-            ):
-                self.credential.until = max(self.credential.until, monotonic() + COOLDOWN_SECONDS)
-                raise RateLimitError(
-                    f'{self.plan} usage or rate limit reached', COOLDOWN_SECONDS
-                ) from None
-            raise
-        except (RequestError, RefusalError) as exc:
+            self.credential.until = max(self.credential.until, monotonic() + COOLDOWN_SECONDS)
+            raise RateLimitError(
+                f'{self.plan} usage or rate limit reached', COOLDOWN_SECONDS
+            ) from None
+        except (ProviderError, RequestError, RefusalError) as exc:
             diagnostics = exc.diagnostics
             raise
         finally:
             if diagnostics is not None:
                 log.info(
-                    'model=%s effort=%s elapsed=%.3f queue_wait=%.3f exit=%s subtype=%s '
+                    'model=%s effort=%s elapsed=%.3f exit=%s subtype=%s '
                     'is_error=%s api_status=%s turns=%s usage=%s models=%s',
                     self.name,
                     reasoning_effort,
                     diagnostics.elapsed,
-                    queue_wait,
                     diagnostics.exit_code,
                     diagnostics.subtype.value,
                     diagnostics.is_error,

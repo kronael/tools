@@ -10,13 +10,13 @@ from pathlib import Path
 import pytest
 import pytest_asyncio
 from llm_server import limits
-from llm_server.backends.claude import Claude
-from llm_server.backends.codex import Codex
-from llm_server.backends.model_types import ChatMessage
-from llm_server.backends.model_types import Diagnostics
-from llm_server.backends.model_types import Reply
-from llm_server.backends.model_types import Role
-from llm_server.config_ import ModelConfiguration
+from llm_server.backend import ChatMessage
+from llm_server.backend import Diagnostics
+from llm_server.backend import Reply
+from llm_server.backend import Role
+from llm_server.claude import Claude
+from llm_server.codex import Codex
+from llm_server.config import ModelConfiguration
 from llm_server.limits import Credential
 
 REAL_SLEEP = asyncio.sleep
@@ -145,7 +145,7 @@ def make_chat(tmp_path):
             }
         )
         if provider == 'claude':
-            model = Claude('sonnet', 'synthetic-oauth', 4096, temp_dir=tmp_path)
+            model = Claude('sonnet', 'synthetic-oauth', temp_dir=tmp_path)
         else:
             model = Codex('sonnet', tmp_path / 'codex', temp_dir=tmp_path)
         return limits.ChatClient(config, model, Credential())

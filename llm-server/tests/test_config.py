@@ -1,5 +1,5 @@
 import pytest
-from llm_server.config_ import ModelConfiguration
+from llm_server.config import ModelConfiguration
 from pydantic import ValidationError
 
 
