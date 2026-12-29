@@ -86,7 +86,7 @@ The ceiling is the hard ceiling of `../skills/caveman/SKILL.md` § Budget for th
 lines. A qemubox session gets the variable through `-e CAVEMAN_SCREEN`, from the command line or
 `~/.qemuboxrc`. The words get
 20% slack on the words for the agent's own miscount, and 80 columns for a table. A longer message is
-denied with one line, `Too long: 61 words, limit 60. Cut it, or resend with this first line:
+denied with one line, `61 words, limit 60. Cut 20 %, keep every fact; or add first line:
 override with <key>`, and Claude Code does not deliver a denied message, so the user reads one copy.
 
 Each denial names a random one-time key. A resend whose first line is
