@@ -2,6 +2,13 @@
 
 ## Bundle
 
+- **PY-TUPLE-RECORDS-IN-THE-TOOLS** (LOW, design, 2026-12-29) — Twelve annotations use a tuple of
+  three or more values as a record, which `py-no-tuple-record` flags: `ship/worker.py:247`,
+  `ship/planner.py:53` and `:83`, `ship/judge.py:151`, `ship/display.py:41`, `:52`, `:66` and
+  `:101`, `hooks/gh_text_lint.py:573`, `skills/recall-memories/recall.py:644`, `:669` and `:702`.
+  **Expected:** a frozen dataclass that names each position. **Fix:** `ship/judge.py` and three of
+  the `ship/display.py` places share one record. No test — design.
+
 - **COOKBOOK-OVER-200-LINES** (LOW, docs) — found 2026-12-26, release audit.
   `COOKBOOK.md` holds 240 lines; `AGENTS.md` § Repo-specific conventions caps it
   at 200. **Fix:** move § Set up a repository for agents to a linked sibling
