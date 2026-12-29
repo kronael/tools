@@ -463,17 +463,21 @@ GRANT_TEXT = {
 ASKED_TTL_S = 86400
 GH_TIMEOUT_S = 3
 DEFAULT_HEADS = frozenset({'master', 'main'})
-PUSH_REFUSED = frozenset(
+PUSH_FLAGS = frozenset(
     {
-        '-f',
-        '--force',
-        '--force-with-lease',
-        '--force-if-includes',
-        '--tags',
-        '--all',
-        '--mirror',
-        '-d',
-        '--delete',
+        '-u',
+        '--set-upstream',
+        '-q',
+        '--quiet',
+        '-v',
+        '--verbose',
+        '-n',
+        '--dry-run',
+        '-g',
+        '-o',
+        '--push-option',
+        '--porcelain',
+        '--progress',
     }
 )
 UNREAD_REF = re.compile(r'^[+:]|[$`*?]|refs/tags/|^(?:HEAD|@)$')
@@ -515,13 +519,16 @@ def push_refs(words: list[str]) -> list[str] | None:
 
 def push_grant(refs: list[str]) -> Grant | None:
     """Pure: LAND when a ref names master or main on either side of its colon, else PR;
-    None for a force, a delete, a tag or a destination the text does not name."""
+    None for a flag it does not know, a delete, a tag or a destination the text does not name."""
     names: set[str] = set()
     for ref in refs:
-        if ref.split('=')[0] in PUSH_REFUSED or UNREAD_REF.search(ref):
+        if ref.startswith('-'):
+            if ref.split('=')[0] not in PUSH_FLAGS:
+                return None
+            continue
+        if UNREAD_REF.search(ref):
             return None
-        if not ref.startswith('-'):
-            names.update(part.removeprefix('refs/heads/') for part in ref.split(':'))
+        names.update(part.removeprefix('refs/heads/') for part in ref.split(':'))
     if not names:
         return None
     return Grant.LAND if names & DEFAULT_HEADS else Grant.PR
