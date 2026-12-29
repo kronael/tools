@@ -20,7 +20,7 @@ only-include = ["speclint.py"]
 only-include = ["speclint.py", "pyproject.toml", "README.md", "Makefile", "test_speclint.py", "test_integration.py", "uv.lock"]
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff==0.12.1", "basedpyright>=1.31", "pre-commit>=4"]
+dev = ["pytest>=8", "ruff==0.17.8", "basedpyright>=1.31", "pre-commit>=4"]
 
 [tool.basedpyright]
 typeCheckingMode = "strict"
