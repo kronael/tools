@@ -4,7 +4,6 @@ import os
 import re
 import secrets
 import sys
-from math import ceil
 
 from lib.state import session_state
 
@@ -13,7 +12,6 @@ SCREENS = {'mobile': (50, 6), 'terminal': (120, 16)}
 DEFAULT_SCREEN = 'terminal'
 SLACK = 1.2
 COLUMNS = 80
-MIN_CUT = 20
 LIFT = 3
 OVERRIDE = 'override with'
 FENCE = re.compile(r'^[ \t]*((`|~)\2{2,})(?!\2)[\s\S]*?^[ \t]*\1\2*[ \t]*$', re.MULTILINE)
@@ -67,24 +65,18 @@ def table_widths(message):
     return tables
 
 
-def over(size, unit, cap):
-    """The size, the limit and a cut in steps of 5 % that lands safely under it."""
-    cut = max(MIN_CUT, 5 * ceil((1 - cap / size) * 20) + 5)
-    return f'{size} {unit}, limit {cap}. Cut {cut} %'
-
-
 def fault(message, lift=1, cap=SCREENS[DEFAULT_SCREEN]):
     cap_words, cap_lines = cap
     words = measure(message)
     word_cap = round(cap_words * SLACK * lift)
     if words > word_cap:
-        return over(words, 'words', word_cap)
+        return f'{words} words, limit {word_cap}'
     lines = count_lines(message)
     if lines > cap_lines * lift:
-        return over(lines, 'lines', cap_lines * lift)
+        return f'{lines} lines, limit {cap_lines * lift}'
     wide = max(table_widths(message), default=0) if lift == 1 else 0
     if wide > COLUMNS:
-        return over(wide, 'table columns', COLUMNS)
+        return f'table {wide} columns wide, limit {COLUMNS}'
     return None
 
 
@@ -144,9 +136,7 @@ def check(data, home):
         'hookSpecificOutput': {
             'hookEventName': 'PreToolUse',
             'permissionDecision': 'deny',
-            'permissionDecisionReason': (
-                f'{found}, keep every fact; or add first line: {OVERRIDE} {key}'
-            ),
+            'permissionDecisionReason': (f'{found}. Cut it, or start with: {OVERRIDE} {key}'),
         }
     }
 

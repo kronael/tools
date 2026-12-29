@@ -10,7 +10,6 @@ from caveman import SCREENS
 from caveman import check
 from caveman import count_lines
 from caveman import measure
-from caveman import over
 from caveman import table_widths
 
 
@@ -113,15 +112,7 @@ def test_a_message_over_the_word_ceiling_is_denied_with_the_count(home) -> None:
 
     assert decision(out) == 'deny'
     assert out['hookSpecificOutput']['hookEventName'] == 'PreToolUse'
-    assert reason_text(out).startswith(
-        '61 words, limit 60. Cut 20 %, keep every fact; or add first line: override with '
-    )
-
-
-@pytest.mark.parametrize(('size', 'cut'), [(145, 20), (163, 20), (178, 25), (288, 55), (1000, 95)])
-def test_the_cut_lands_under_the_ceiling(size, cut) -> None:
-    assert over(size, 'words', 144) == f'{size} words, limit 144. Cut {cut} %'
-    assert size * (100 - cut) / 100 <= 144
+    assert reason_text(out).startswith('61 words, limit 60. Cut it, or start with: override with ')
 
 
 def test_a_message_over_the_line_ceiling_is_denied_with_the_count(home) -> None:
@@ -129,7 +120,7 @@ def test_a_message_over_the_line_ceiling_is_denied_with_the_count(home) -> None:
 
     out = check(payload('\n'.join(['line'] * 7)), home)
 
-    assert reason_text(out).startswith('7 lines, limit 6. Cut ')
+    assert reason_text(out).startswith('7 lines, limit 6. Cut it')
 
 
 @pytest.mark.parametrize('name', ['terminal', 'tablet', None])
@@ -143,9 +134,9 @@ def test_the_terminal_screen_and_the_default_lift_the_ceiling(home, monkeypatch,
 
     out = check(payload(words(145)), home)
 
-    assert reason_text(out).startswith('145 words, limit 144. Cut ')
+    assert reason_text(out).startswith('145 words, limit 144. Cut it')
     assert reason_text(check(payload('\n'.join(['line'] * 17)), home)).startswith(
-        '17 lines, limit 16. Cut '
+        '17 lines, limit 16. Cut it'
     )
 
 
@@ -187,7 +178,7 @@ def test_a_table_wider_than_the_terminal_is_denied(home) -> None:
     out = check(payload(wide), home)
 
     assert decision(out) == 'deny'
-    assert reason_text(out).startswith('81 table columns, limit 80.')
+    assert reason_text(out).startswith('table 81 columns wide, limit 80.')
 
 
 def test_the_denial_names_the_word_count_before_the_table(home) -> None:
@@ -195,7 +186,7 @@ def test_the_denial_names_the_word_count_before_the_table(home) -> None:
 
     out = check(payload(f'{words(70)}\n\n{wide}'), home)
 
-    assert reason_text(out).startswith('81 words, limit 60. Cut ')
+    assert reason_text(out).startswith('81 words, limit 60. Cut it')
 
 
 def test_the_denial_names_a_key_that_passes_the_next_message_once(home) -> None:
