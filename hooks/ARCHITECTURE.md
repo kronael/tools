@@ -119,8 +119,8 @@ The `proceed-in-sandbox` runtime behavior is unverified.
    a PR merge into one of them or into a base the hook cannot read, an approving review. `PR`: a
    push to another head, a merge into another branch, a review submit, a `gh` post. None: a push
    flag the hook does not know, a delete, a tag, a destination the text does not name, or any simple
-   command beside the covered one other than `cd`. For a merge, `merge_base` makes one `gh` read of
-   at most `GH_TIMEOUT_S` seconds.
+   command beside the covered one other than `cd <dir>`. For a `gh pr merge` or a REST merge,
+   `merge_base` makes one `gh` read of at most `GH_TIMEOUT_S` seconds.
 3. No class → silent, the prompt shows. A live `grant-<class>` key → `decision.behavior: allow`
    and one `systemMessage`. Else the hook writes `grant-asked-<digest of the command>` = class
    and the prompt shows.
@@ -136,7 +136,8 @@ The settings `ask` rules stay the gate: a failed hook, a missing kvs or a class 
 not know ends in the prompt. The grant is no security boundary: hook, store and agent are one
 Unix user, and the block on `kvs … set|incr … grant-` stops the plain spelling only. Only Claude
 Code sends `PermissionRequest`; Codex, agy and pi ask as before. A default head named other than
-`master` or `main` has no class. A grant starts after a call that exits 0.
+`master` or `main` counts as PR work, and no settings rule guards it. A call that fails sends no
+PostToolUse, so it starts no grant.
 
 **PreToolUse flow:**
 0. `load_repo_rules` runs after the guards pass and adds to the output. The
