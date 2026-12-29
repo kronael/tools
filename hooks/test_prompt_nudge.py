@@ -229,6 +229,7 @@ def test_interface_words_route_to_ui() -> None:
     assert explicit_route('review the ui PR') == '/review'
     assert explicit_route('code review of the ui') == '/review'
     assert explicit_route('ui code review') == '/review'
+    assert explicit_route('refine the pr review comments') == '/refine'
     assert explicit_route('ui eval') == '/eval'
     assert explicit_route('ui usability') == '/eval'
     assert explicit_route('ui pentest') == '/eval'

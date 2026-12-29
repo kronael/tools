@@ -166,12 +166,9 @@ def route_with_trigger(prompt):
     if provider:
         name = provider.group(1)
         return ('/agy' if name == 'antigravity' else f'/{name}'), provider.group(0)
-    code_review = CODE_REVIEW.search(lower)
-    if code_review:
-        return '/review', code_review.group(0)
     judged = JUDGED_INTERFACE.search(lower)
     if judged:
-        return '/eval', judged.group(0)
+        return '/review' if CODE_REVIEW.search(lower) else '/eval', judged.group(0)
     words = re.findall(r'\b[a-zA-Z]{2,}\b', prompt)
     for word in words:
         matched = exact_match(word, SKILL_KEYWORDS)
