@@ -7,11 +7,11 @@
 > Agents now get one set of rules for app screens, and one index that helps them pick the right skill.
 >
 > • ui — how to design a screen with the fewest elements, plus themes, stories and an in-app manual
-> • htmx, tsx — a tested setup for new apps: filters, the Back button and a failed refresh
+> • htmx, tsx — a setup for new apps: filters, the Back button and a failed refresh
 > • solve — every skill stands in one index of nine categories
-> • bugs — shows the open list as a local page; only gh-issue files anything online
+> • bugs — shows the queue as a local page; only gh-issue files anything online
 > • refine — four audits you can ask for one by one: feature, structure, minimality, reviewability
-> • qemubox — a new box takes over the host's agy sign-in, so agy needs no login of its own there
+> • qemubox — a new box copies the agy sign-in files of the host, so agy starts signed in
 >
 > Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
 
@@ -27,7 +27,7 @@
 
 ### Fixed
 
-- qemubox: a box missed the sign-in that agy 1.6.0 stores; run `make install`, then start a new box.
+- qemubox: copy the sign-in of agy 1.6.0; run `make -C qemubox install` and start a new box.
 
 ## [v0.5.66] — 20261226
 
