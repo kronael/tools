@@ -1,5 +1,24 @@
 # Changelog
 
+## [v0.5.67] — 20261229
+
+> kronael v0.5.67 — a skill for app screens
+>
+> Agents now get one set of rules for app screens, and one index that helps them pick the right skill.
+>
+> • ui — how to design a screen with the fewest elements, plus themes, stories and an in-app manual
+> • htmx, tsx — a tested setup for new apps: filters, the Back button and a failed refresh
+> • solve — every skill stands in one index of nine categories
+> • bugs — shows the open list as a local page; only gh-issue files anything online
+> • refine — four audits you can ask for one by one: feature, structure, minimality, reviewability
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- solve: the frontmatter lint fails when a skill is missing from the index.
+- hooks: a prompt about an interface leads to `ui`; a UI audit or review leads to `eval`.
+- bugs: works on `BUGS.md` files only; accepted debt stays off the page.
+- software: one piece of work stays in one PR, with five named exceptions.
+
 ## [v0.5.66] — 20261226
 
 > kronael v0.5.66 — a smaller box signing service
