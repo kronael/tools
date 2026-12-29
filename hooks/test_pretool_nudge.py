@@ -532,6 +532,19 @@ def test_a_failed_kvs_answers_nothing(tmp_path, monkeypatch) -> None:
     assert finish(PUSH_A, tmp_path) is None
 
 
+def test_a_failed_grant_write_reports_no_approval(tmp_path, monkeypatch) -> None:
+    assert ask(PUSH_A, tmp_path) is None
+    real_set = kvs.Store.set
+
+    def fail_grant(self, key, value, ttl, if_old=None):
+        if key == 'grant-pr':
+            return None
+        return real_set(self, key, value, ttl, if_old)
+
+    monkeypatch.setattr(kvs.Store, 'set', fail_grant)
+    assert finish(PUSH_A, tmp_path) is None
+
+
 def test_main_answers_a_permission_request_only_with_a_grant(tmp_path, monkeypatch, capsys) -> None:
     for command in ('rm -rf x', 'ls', 'gh release create v1'):
         payload = grant_payload('PermissionRequest', command, tmp_path)

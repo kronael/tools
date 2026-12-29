@@ -589,7 +589,8 @@ def add_grant(data: dict) -> dict | None:
         return None
     ttl = GRANT_TTL_S[grant]
     until = time.strftime('until %Y-%m-%d %H:%M', time.localtime(time.time() + ttl))
-    store.set(f'grant-{grant.value}', until, ttl)
+    if not store.set(f'grant-{grant.value}', until, ttl):
+        return None
     end = shlex.join(
         ['kvs', '-p', directory, '-s', data['session_id'], 'del', f'grant-{grant.value}']
     )
