@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import time
+from dataclasses import dataclass
 from enum import Enum
 
 from gh_text_lint import HEREDOC
@@ -214,7 +215,10 @@ def unsafe_command_reason(command: str, harness: str | None = None) -> str | Non
             break
         else:
             continue
-        if os.path.basename(token) != 'codex':
+        base = os.path.basename(token)
+        if base == 'dispatch':
+            base = next(words, '')
+        if base != 'codex':
             continue
         args = list(words)
         options = args[: args.index('--')] if '--' in args else args
@@ -528,9 +532,17 @@ def call_grant(call: str, directory: str) -> Grant | None:
     return Grant.PR if action is Action.SUBMIT else None
 
 
-def read_call(data: dict) -> tuple[kvs.Store, str, str, str] | None:
-    """The store of a shell call's session and repository, the key that marks the call as
-    asked, the call without its `cd` and output filter, and the directory it works in."""
+@dataclass(frozen=True)
+class ShellCall:
+    text: str
+    directory: str
+    asked_key: str
+    store: kvs.Store
+
+
+def read_call(data: dict) -> ShellCall | None:
+    """The shell call without its `cd` and output filter, where it works, the key that marks
+    it as asked, and the store of its session and repository."""
     session = data.get('session_id')
     cwd = data.get('cwd')
     command = extract_command(data).strip()
@@ -539,20 +551,20 @@ def read_call(data: dict) -> tuple[kvs.Store, str, str, str] | None:
         return None
     directory = os.path.normpath(os.path.join(cwd, os.path.expanduser(found['dir'] or '')))
     digest = hashlib.sha256(command.encode()).hexdigest()[:16]
-    return kvs.Store(directory, session), f'grant-asked-{digest}', found['call'], directory
+    store = kvs.Store(directory, session)
+    return ShellCall(found['call'], directory, f'grant-asked-{digest}', store)
 
 
 def answer_request(data: dict) -> dict | None:
     """Side-effecting, PermissionRequest: allow a call a live grant covers; else mark it
     asked, so that add_grant can tell a yes from a call nobody was asked about."""
-    read = read_call(data)
-    if read is None:
+    call = read_call(data)
+    if call is None:
         return None
-    store, asked, call, directory = read
-    grant = call_grant(call, directory)
+    grant = call_grant(call.text, call.directory)
     if grant is None:
         return None
-    until = store.get(f'grant-{grant.value}')
+    until = call.store.get(f'grant-{grant.value}')
     if until:
         return {
             'systemMessage': f'allowed by the approval of {GRANT_TEXT[grant]}, {until}',
@@ -561,7 +573,7 @@ def answer_request(data: dict) -> dict | None:
                 'decision': {'behavior': 'allow'},
             },
         }
-    if not store.set(asked, grant.value, ASKED_TTL_S):
+    if not call.store.set(call.asked_key, grant.value, ASKED_TTL_S):
         return None
     text = f'a yes here also approves {GRANT_TEXT[grant]} in this session and repository'
     return {'systemMessage': text}
@@ -570,24 +582,40 @@ def answer_request(data: dict) -> dict | None:
 def add_grant(data: dict) -> dict | None:
     """Side-effecting, PostToolUse: the call was marked asked and it ran, so its prompt
     got a yes. Write the grant of the mark's class, once per mark."""
-    read = read_call(data)
-    if read is None:
+    call = read_call(data)
+    if call is None:
         return None
-    store, asked, _, directory = read
     try:
-        grant = Grant(store.get(asked))
+        grant = Grant(call.store.get(call.asked_key))
     except ValueError:
         return None
-    if not store.set(asked, 'used', 1, if_old=grant.value):
+    if not call.store.set(call.asked_key, 'used', 1, if_old=grant.value):
         return None
     ttl = GRANT_TTL_S[grant]
     until = time.strftime('until %Y-%m-%d %H:%M', time.localtime(time.time() + ttl))
-    if not store.set(f'grant-{grant.value}', until, ttl):
+    if not call.store.set(f'grant-{grant.value}', until, ttl):
         return None
     end = shlex.join(
-        ['kvs', '-p', directory, '-s', data['session_id'], 'del', f'grant-{grant.value}']
+        ['kvs', '-p', call.directory, '-s', data['session_id'], 'del', f'grant-{grant.value}']
     )
     return {'systemMessage': f'approved: {GRANT_TEXT[grant]}, {until}. End it early: {end}'}
+
+
+HEADLESS = {'codex': {'exec'}, 'agy': {'-p', '--print'}, 'claude': {'-p', '--print'}}
+
+
+def direct_worker(command: str) -> str | None:
+    """Pure: the program of a headless codex, agy or claude run that a command starts itself."""
+    for segment in command_segments(command):
+        variant = segment_variants(segment.removeprefix('setsid '))[-1]
+        try:
+            words = shlex.split(variant)
+        except ValueError:
+            continue
+        name = os.path.basename(words[0]) if words else ''
+        if HEADLESS.get(name, set()) & set(words[1:]) and '--help' not in words:
+            return name
+    return None
 
 
 def ask_output(data: dict, label: str, command: str) -> dict:
@@ -623,6 +651,17 @@ def process(data: object) -> dict | None:
                 'reason': f'block: unsafe command blocked ({reason}).',
             }
         native = data.get('harness') is None and os.environ.get('PI_CLAUDE_HOOKS') != '1'
+        worker = direct_worker(command) if native and shutil.which('dispatch') else None
+        if worker:
+            return {
+                'decision': 'block',
+                'reason': (
+                    f'block: start a {worker} worker through the launcher, which holds the '
+                    "session's worker limits: dispatch <model> [dir] <the same arguments>. "
+                    '`dispatch models` lists the models. Exit 75 means every slot of the group '
+                    'is taken: wait for a worker to end or tell the user.'
+                ),
+            }
         decided = None if native else settings_decision(command)
         if decided and decided[0] == 'deny':
             return {

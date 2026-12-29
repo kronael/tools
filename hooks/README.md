@@ -68,6 +68,9 @@ call if the adapter detects a prompt-skipping mode.
 One yes holds per session and repo: 1 day for PR work, 10 min for `master` or
 `main`. The printed `kvs … del grant-<class>` ends it. [Grant flow](flows.md#grant-flow-permissionrequest--posttooluse).
 
+The hook blocks a headless `codex exec`, `agy -p` or `claude -p` that does not go through the
+[`dispatch` launcher](../dispatch/), which holds the worker limits of a session.
+
 On PostToolUse, the hook runs `rumdl fmt` after a Markdown write or edit in a
 repository with a root `.rumdl.toml`. A nested repository needs its own
 config. Codex's `apply_patch` is not a write it formats.

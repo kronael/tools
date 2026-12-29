@@ -123,9 +123,8 @@ The `proceed-in-sandbox` runtime behavior is unverified.
    worktree of an injected repository). A file over `RULES_MAX_BYTES` becomes
    a one-line pointer. Any error → no output. Injected rules remain verbatim
    (`codex_hook` skips the `/skill` rewrite for them).
-1. For shell tools, `unsafe_command_reason` applies the shell guards.
-   Codex calls also reject recursive `codex resume` or `codex exec resume`.
-   The command checks run in order, outside the file-nudge cache.
+1. For shell tools, `unsafe_command_reason` applies the shell guards (and recursive `codex` resume inside Codex); checks run in order outside the file-nudge cache.
+   When `harness` is absent, `PI_CLAUDE_HOOKS != 1` and `dispatch` is on `PATH`, `direct_worker` blocks headless `codex`, `agy` and `claude` runs ([worker limits](../dispatch/README.md#worker-limits)).
 
    1. `settings_decision` reads `Bash(<glob>)` entries from
       `permissions.deny` and `permissions.ask` in `~/.claude/settings.json`.

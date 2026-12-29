@@ -95,18 +95,29 @@ NEVER run a spec, implementation and review on one inherited model setting.
 
 ## Capacity
 
-ALWAYS count active workers by task group across providers and launch methods:
-at most 2 Lightweight, 2 Implementation and 1 Judgment worker. Algorithm,
-planning, review, audit, spec and documentation share the Judgment slot. Native workers,
-CLI processes and built-in agents all count; a stricter runtime limit also
-applies. A Haiku relay and the Fable subagent it launches count as one
-Judgment worker.
+The caps hold per session. ALWAYS count the active workers of your session by
+task group across providers and launch methods: at most 2 Lightweight, 2
+Implementation and 1 Judgment worker. Algorithm, planning, review, audit, spec
+and documentation share the Judgment slot. Native workers, CLI processes and
+built-in agents all count; a stricter runtime limit also applies. A Haiku relay
+counts as one Lightweight worker, the Fable subagent it launches as one Judgment
+worker.
 
-Only the owner lifts a cap, explicitly for a named task after seeing the
-proposed launches. ALWAYS end that lift with its task. NEVER change the task
-label, lower effort, substitute a model or split work to avoid a full slot.
-ALWAYS say which task waits behind which worker, then start it when the slot
-is free. NEVER treat a provider switch as extra capacity.
+ALWAYS go above a cap only when the user asked for more workers, and only for
+the task they named. NEVER change the task label, lower effort, substitute a
+model or split work to avoid a full slot. ALWAYS say which task waits behind
+which worker, then start it when the slot is free. NEVER treat a provider
+switch as extra capacity.
+
+Twice the caps is the hard limit, and tools hold it for subagents and CLI
+workers apart. Claude Code refuses the eleventh subagent of a session, whatever
+its group. The `dispatch` launcher starts a CLI worker in a slot of its model's
+group (4, 4 and 2), and `pretool_nudge.py` blocks a `codex exec`, `agy -p` or
+`claude -p` started past it. Exit 75 means every slot of the group is taken and
+the worker did not start: ALWAYS wait for a worker to end or tell the user.
+NEVER hide a launch in a script; the workers of the `ship` CLI take no slot, so
+ALWAYS count them yourself. Without `dispatch` on `PATH`, ALWAYS start
+`codex`, `agy` or `claude` itself with the same arguments.
 
 ## Execution flow
 
