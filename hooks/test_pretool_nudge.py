@@ -104,6 +104,11 @@ def test_recommended_permissions_have_no_redundant_rule() -> None:
             assert not any(rule_matches(body, other) for other in others), rule
 
 
+def test_recommended_settings_cap_the_subagents_of_a_session() -> None:
+    settings = json.loads((HOOKS_DIR.parent / 'settings-recommended.json').read_text())
+    assert settings['env']['CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS'] == '10'
+
+
 SKILL_CASES = [
     ('foo.go', '/go'),
     ('foo.rs', '/rs'),
