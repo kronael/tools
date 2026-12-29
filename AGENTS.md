@@ -146,7 +146,7 @@ shape.
 
 **Bridges work, proven by running them**
 
-- Codex: `codex exec --ephemeral "name one rule from the Kronael block in your
+- Codex: `dispatch codex exec --ephemeral "name one rule from the Kronael block in your
   global guidance, and one skill you can see"`. A correct bridge quotes the
   block and names a skill from `~/.agents/skills`.
 - pi, two separate claims. That it RUNS: `pi --version`, which exits before

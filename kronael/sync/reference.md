@@ -838,8 +838,9 @@ Once `agy` runs, ALWAYS bridge it:
    target, through a temp file in that directory and an atomic `mv`.
 
 5. ALWAYS check without credentials:
-   `GEMINI_API_KEY=probe agy --settings '{"modelProvider":"gemini"}' -p /skills`
+   `GEMINI_API_KEY=probe dispatch neon --settings '{"modelProvider":"gemini"}' -p /skills`
    lists `solve` and `dispatch`. With `-p /hooks` it prints four `kronael` lines.
+   Before step 8 installs `dispatch`, run `agy` itself here and in 6.
    This does not contradict the sign-in rule: `--settings` lasts one run and
    is never saved, and the dummy key sends no request.
 
@@ -935,7 +936,7 @@ one toolchain is missing — report that tool skipped and continue.
 | Tool | Command | Notes |
 |------|---------|-------|
 | `rig` | `cd rig && make install` | git helpers: rig + rip/rif/rco/rir/rim; `rip -g` and `rif -g` push and fetch over HTTPS with the `gh` token |
-| `dispatch` | `cd dispatch && make install` | model launchers: one symlink per model (`opus`, `gpt`, `neon`, ...) that cds into a directory argument and runs the model; qemubox reads its aliases from `dispatch models` |
+| `dispatch` | `cd dispatch && make install` | model launchers: one symlink per model (`opus`, `gpt`, `neon`, ...) that cds into a directory argument and runs the model; qemubox reads its aliases from `dispatch models`; a headless worker of a Claude Code session needs `kvs` too |
 | `udfix` | `cd udfix && make install` | needs a Go toolchain |
 | `kvs` | `cd kvs && make install` | key-value store on one SQLite file for scripts (`kvs/README.md`), and the memory of the `stop.py` hook: skipped, every Stop repeats its nudge (`hooks/flows.md` § stop.py); needs a Go toolchain |
 | `speclint` | `cd speclint && make install` | the `specs` skill's linter; uv manages Python 3.13+ |

@@ -109,11 +109,15 @@ model or split work to avoid a full slot. ALWAYS say which task waits behind
 which worker, then start it when the slot is free. NEVER treat a provider
 switch as extra capacity.
 
-Twice the caps is the hard limit, and tools hold it. Claude Code refuses the
-eleventh subagent of a session. The `dispatch` launcher starts every CLI worker
-in a slot of its model's group (4, 4 and 2), and `pretool_nudge.py` blocks a
-`codex exec`, `agy -p` or `claude -p` started past it. Exit 75 means every slot
-of the group is taken. NEVER hide a launch in a script; ALWAYS tell the user.
+Twice the caps is the hard limit, and tools hold it for subagents and CLI
+workers apart. Claude Code refuses the eleventh subagent of a session, whatever
+its group. The `dispatch` launcher starts a CLI worker in a slot of its model's
+group (4, 4 and 2), and `pretool_nudge.py` blocks a `codex exec`, `agy -p` or
+`claude -p` started past it. Exit 75 means every slot of the group is taken and
+the worker did not start: ALWAYS wait for a worker to end or tell the user.
+NEVER hide a launch in a script; the workers of the `ship` CLI take no slot, so
+ALWAYS count them yourself. Without `dispatch` on `PATH`, ALWAYS start
+`codex`, `agy` or `claude` itself with the same arguments.
 
 ## Execution flow
 

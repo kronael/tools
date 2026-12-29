@@ -112,7 +112,7 @@ dispatch codex exec --ephemeral --dangerously-bypass-approvals-and-sandbox \
   '<brief per dispatch>' </dev/null
 ```
 
-The launcher holds a slot of the session's worker limit (`dispatch` § Capacity). Exit 75 means every slot of the group is taken and the worker did not start: ALWAYS wait for a worker to end or tell the user.
+`dispatch` § Capacity owns the launcher, its slots and exit 75.
 
 ALWAYS use an ephemeral context for delegated tasks, fresh plans/reviews,
 second opinions, independent batch items, and every call from a Codex parent.
