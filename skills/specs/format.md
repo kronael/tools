@@ -73,6 +73,12 @@ or cuts them before promotion. NEVER infer implementation completion from lint.
 7. **Contract** — a refactor or removal spec only: the baseline numbers
    measured before the first edit, and the exact edit each gate performs.
 
+ALWAYS write each requirement so that one command or one observation decides
+it, and name the case that must fail where one matters: "`--where "age>30"`
+prints the matching rows; a column the file lacks exits 1 and names it".
+NEVER "handles errors" or "has tests": a builder and a reviewer each read a
+different check into it.
+
 ALWAYS keep the sections in this order. ALWAYS let the figure carry the
 explanation. The prose beside it says WHY,
 the decision and its caveat; NEVER what the figure already shows. NEVER an
@@ -251,7 +257,8 @@ syntax, formatting and supported links/anchors to rumdl; lint cannot verify the
 meaning of a link or decide that implementation meets a requirement.
 
 The lint checks the items above that name a `lint:` rule, and only the
-mechanical part of each. Everything else is a judgement — ALWAYS review:
+mechanical part of each. Everything else is a judgement — ALWAYS review it, and
+report every gap you find in one pass:
 
 - the spec opens with a definition, the sections run in § Body's order, and
   every section that alters a flow opens with its figure after the change,
@@ -259,6 +266,7 @@ mechanical part of each. Everything else is a judgement — ALWAYS review:
 - the module map lists each new or changed file once with its job, the public
   names that carry the design and its `never`; no body, private name or
   parameter list the design does not turn on
+- one command or observation decides each requirement (§ Body)
 - every table adds a value per row the figure cannot show; none restates a
   figure or lists readers, files or steps with `path:line` cells
 - the code at each place it changes is quoted current and proposed; untouched

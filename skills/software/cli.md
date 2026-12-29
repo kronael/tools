@@ -24,6 +24,8 @@ The config file and API-keys positions: `code.md` § House conventions.
 - stdout: results, stderr: errors
 - NEVER add `--json` or `--quiet` before a script reads the output
 - Error messages MUST be actionable (show got + fix)
+- ALWAYS show a human, while parallel or minutes-long work runs, how much is done and what each
+  worker does now: silence until the end cannot tell slow from stuck. NEVER in `--json` or `--quiet`.
 
 ## Modes
 
