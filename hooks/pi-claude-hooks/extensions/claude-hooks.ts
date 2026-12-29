@@ -59,6 +59,7 @@ export default function claudeHooks(pi: ExtensionAPI) {
 	function buildEnv(ctx: ExtensionContext): NodeJS.ProcessEnv {
 		const env: NodeJS.ProcessEnv = { ...process.env, CLAUDE_PROJECT_DIR: projectDir, PI_CLAUDE_HOOKS: "1" };
 		env.PI_SESSION_ID = ctx.sessionManager.getSessionId();
+		env.CLAUDE_CODE_SESSION_ID = env.PI_SESSION_ID;
 		const sessionFile = ctx.sessionManager.getSessionFile();
 		if (sessionFile) env.PI_SESSION_FILE = sessionFile;
 		if (ctx.model) {

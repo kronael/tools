@@ -105,10 +105,9 @@ not wire it.
 ### post_tool_nudge.sh (PostToolUse)
 
 Pipes a payload that names a `.md` file through `pretool_nudge.py` first (the
-Markdown reflow above); a note from it is the call's only output. Then counts
-tool calls in the current repo's git dir; every 100 calls or 10 minutes
-re-runs `stop.py`'s diary check mid-session using the original hook
-payload. Non-blocking, always exits 0.
+Markdown reflow above); a note from it is the call's only output. Inside a git
+repo it then counts the call in kvs and pipes a session's first call of each
+10 minutes and every 100th to `stop.py`. Non-blocking, always exits 0.
 
 ### codex_hook.py (Codex adapter)
 
@@ -140,11 +139,12 @@ discards (BUGS.md HOOKS-PRECOMPACT-HAS-NO-CONTEXT-CHANNEL).
 ### stop.py (Stop)
 
 Real `Stop` emits top-level `decision: "block"` if today's diary entry is
-missing or >1h stale ("Run /diary"; Codex sees `@diary`). The nudge repeats at
-most every 10 minutes (`NUDGE_INTERVAL`), on a stamp in the git dir, until
-today's entry exists and is under an hour old. When called from
-periodic `PostToolUse`, the same check emits advisory
-`hookSpecificOutput.additionalContext` and never block a tool call.
+missing or >1h stale ("Run /diary"; Codex sees `@diary`). A session hears a
+nudge again only when what it reports changed — for the diary, the entry's
+write time — and then at most every 10 minutes (`NUDGE_INTERVAL`). The state
+lives in [kvs](../kvs/), keyed by the harness's session id
+([state](flows.md#stoppy-stop)). From `PostToolUse` the same check emits
+advisory `hookSpecificOutput.additionalContext` and never blocks a tool call.
 
 Today's entry is `~/.claude/projects/<slug>/diary/YYYYMMDD.md` (UTC date),
 keyed on the repo's main worktree — the first entry of `git worktree list`,
@@ -152,21 +152,22 @@ so every linked worktree reads the same file (rule: `../skills/diary/SKILL.md`
 § Where it lives; detail: `flows.md` § stop.py). A diary inside the repo does not
 count.
 
-Under the [`ship` CLI](../ship/), each
-`claude` process it starts carries its role in `SHIP_ROLE`. A worker
-(`worker-<id>`) also gets a commit nudge while `git status --porcelain -uno`
-shows changes ("Run /commit"), on its own stamp: it is what makes a worker
-commit. A `git status` that fails there blocks with its stderr.
-Any other non-empty role (validator, spec-check, planner, replanner,
-reviewer, verifier) judges rather than builds, and the hook exits silently
-for it, on Stop and PostToolUse alike.
+A subagent gets no nudge.
 
-The hook reports a missing or stale diary entry and never writes a header —
-run `/diary` deliberately when a session is worth recording. Pure script, no
-LLM call, NEVER pushes.
+Under the [`ship` CLI](../ship/), each `claude` process carries its role in
+`SHIP_ROLE`. A worker (`worker-<id>`) also gets a commit nudge while
+`git status --porcelain -uno` shows changes ("Run /commit"): it is what makes
+a worker commit. A `git status` that fails there blocks with its stderr, and a
+Stop while a background agent of the worker runs gets no commit nudge. Any
+other non-empty role (validator, spec-check, planner, replanner, reviewer,
+verifier) judges rather than builds, and the hook exits silently for it, on
+Stop and PostToolUse alike.
 
-A real `Stop` more than 15 minutes after the user's last typed prompt, with a
-pending or in-progress task in `~/.claude/tasks/<session_id>/`, also blocks:
+The hook never writes a diary header. Pure script, no LLM call, NEVER pushes.
+
+A Claude Code `Stop` more than 15 minutes after the user's last typed prompt, with a
+pending or in-progress task in `~/.claude/tasks/<session_id>/` (or the
+`CLAUDE_CODE_TASK_LIST_ID` list), also blocks:
 the reason names the away time and the open tasks and asks to continue them per
 `/fin`, or say once what only the user can provide. It fires once per
 typed prompt, with `stop_hook_active` set too. `prompt_nudge.py` records the
@@ -189,14 +190,7 @@ Delivery, timing and state: [memory nudge flow](flows.md#memory_nudgepy-sessions
 
 ## Tests
 
-```bash
-make test        # from hooks/; make test-all is the verbose run
-```
-
-Runs the Makefile's `TEST_FILES` through `uvx --with pyyaml pytest` when
-`uvx` is on PATH, since the frontmatter-lint test imports `yaml`; otherwise
-through the first `pytest` on PATH (else `~/.local/bin/pytest`), which needs
-PyYAML for that file.
-
-See [hook architecture](ARCHITECTURE.md) for the wiring and the command checks, and
-[hook flows](flows.md) for each hook's input, output and state.
+`make test` (from hooks/; `make test-all` is verbose) runs the Makefile's `TEST_FILES` through
+`uvx --with pyyaml pytest`, else the first `pytest` on PATH, which then needs PyYAML. The tests
+build `../kvs` first, so they need Go. Wiring and command checks: [hook architecture](ARCHITECTURE.md);
+each hook's input, output and state: [hook flows](flows.md).
