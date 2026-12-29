@@ -61,6 +61,7 @@ For self-contained tests: three kinds, each proving one thing; a test that fits 
 - A fixture file is its own record: NEVER a provenance file, header or
   manifest beside it. The test that reads it fails when the data changes, and
   the commit that added it says where it came from.
+- NEVER load a production config in a test — ALWAYS a fixture config.
 
 ## Which tests to run
 
