@@ -669,6 +669,11 @@
   compaction retries inside the running turn, so that retry runs without the
   text and the next prompt gets it. **Fix:** deliver the text on the retry.
 
+- **BUGS-CI-SKIPS-BOARD-TEST** (LOW, test, 2026-12-29) — `make test` runs
+  `skills/bugs/test_board.py`, but no CI workflow does: `.github/templates/lint.yml.tmpl:30` runs
+  only `skills/astgrep/test_check.py`. **Expected:** the lint template runs the board tests too,
+  and `make gen-ci` writes the workflow.
+
 - **HOOKS-CI-SKIPS-PI-TEST** (LOW, tests) — found 2026-12-19. CI runs
   `make -C hooks test`, which runs pytest only, so
   `hooks/pi-claude-hooks/test/compact.test.ts` runs only by hand
