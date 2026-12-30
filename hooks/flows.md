@@ -275,23 +275,20 @@ model, and an exit code of 2 blocks the compaction.
 
 ## stop.py (Stop)
 
-**Input:** JSON with `cwd`, `session_id`, `stop_hook_active`, `agent_id`,
-`background_tasks` and hook event identity
+**Input:** JSON with `cwd`, `session_id`, `stop_hook_active`, `agent_id` and
+hook event identity
 (`hook_event`/`hook_event_name`/`hookEventName`, read via `lib/state.py`);
-env `SHIP_ROLE`, `CLAUDE_EVAL`.
+env `CLAUDE_EVAL`.
 **Output:** `{"decision": "block", "reason": "..."}` on real Stop,
 advisory `hookSpecificOutput.additionalContext` on PostToolUse, or silent.
 
 **Flow:**
-1. With `CLAUDE_EVAL` set, or `SHIP_ROLE` set and not starting with
-   `worker`, exit silently before any git call and before the event split,
-   so PostToolUse is silent too. The `ship` CLI sets `SHIP_ROLE` per
-   `claude` child (`validator`, `spec-check`, `planner`, `replanner`,
-   `reviewer`, `verifier`, `worker-<id>`); only workers build and commit.
+1. With `CLAUDE_EVAL` set, exit silently before any git call and before the
+   event split, so PostToolUse is silent too.
 2. With `stop_hook_active` set, skip the nudges — this prevents recursion.
    The away block (step 8) still applies. With
    `agent_id` set the hook runs inside a subagent and exits silently: its
-   parent session owns the commit and the diary. Claude Code sets `agent_id`
+   parent session owns the diary. Claude Code sets `agent_id`
    on a subagent's tool events, and `agy_hook.py` sets it for a conversation
    whose `rootConversationId` is another one. Codex's tool events of a
    subagent carry the parent's `session_id` and the subagent's `agent_id`.
@@ -300,19 +297,6 @@ advisory `hookSpecificOutput.additionalContext` on PostToolUse, or silent.
    subagent never spends its parent's periodic check.
 4. Outside a repo, stop. Each nudge below carries a state, the fact it
    reports (**State**, below).
-   For a `worker` role only, check `git status --porcelain -uno`; if dirty, the commit nudge shows the
-   stat of `git diff --stat HEAD`, staged changes included, and its state is
-   the checkout's top directory, the status, the staged patch and the
-   unstaged patch, so any other edit, a restaged file or the same edit in
-   another worktree is a new state. Git output that is not UTF-8, `color.ui`,
-   `diff.relative`, an external diff driver and a textconv filter change
-   nothing; a failed `git diff` is the nudge instead, like a failed status. A failed `git status` inside a repo is the
-   nudge instead, its stderr the state — an unreadable tree is reported,
-   never read as clean. The tree is not checked while the payload's
-   `background_tasks` lists a `subagent`, `workflow` or `teammate`: Claude
-   Code's Stop names the session's work still in flight there, the dirt is
-   that agent's, and its result starts a new turn whose Stop checks the tree.
-   A background `shell` defers nothing.
 5. Resolve the diary file (`main_tree`, `diary_file`, below) and check for
    today's `YYYYMMDD.md` (UTC). Missing or >1h stale → a diary nudge whose
    state is the missing file's path or the entry's write time. The directory
@@ -350,14 +334,13 @@ diary; it never writes a diary header.
 
 | Key | Scope | Value and expiry |
 |---|---|---|
-| `stop-commit`, `stop-diary`, `stop-rollup` | session | `1` while the nudge fired within `NUDGE_INTERVAL` |
+| `stop-diary`, `stop-rollup` | session | `1` while the nudge fired within `NUDGE_INTERVAL` |
 | `<key>-seen` | session | SHA-256 of the state last reported; one day (`RECORD_TTL`) |
 | `stop-calls` | session | `post_tool_nudge.sh`'s tool-call count; 600 s from its first count |
 
 Only a Stop claims. A claim (`claim`) succeeds when the state differs from
 `<key>-seen` and `kvs set <key> 1 -t 600 -i ''` writes. So a nudge whose facts did not change
-is not repeated — a tree the session cannot commit, an entry it chose not to
-write — until the day's memory of it expires; a changed one waits out the
+is not repeated — an entry the session chose not to write — until the day's memory of it expires; a changed one waits out the
 interval; and of several hooks running at once exactly one gets the nudge,
 since the write lands only on an absent key.
 
@@ -379,14 +362,6 @@ periodic check passes `-s` from `CLAUDE_CODE_SESSION_ID` itself, so a kvs
 older than that variable still counts per session, and it runs nothing when
 kvs answers anything but a count or outlives its one second plus a one-second
 kill grace.
-
-**Limits:** the hook cannot tell whose edits dirty a tree that several
-sessions share (BUGS.md STOP-COMMIT-NUDGE-BLAMES-OTHER-WRITERS), and it does
-not know that a commit fails, for a broken signing key say: it reports that
-tree once and again when it changes. A `PostToolUse` payload has no
-`background_tasks`, so the periodic context can name a tree a background
-agent is still editing; it is context only, and the Stop after that agent's
-result still carries the block.
 
 **Not this hook:** Claude Code's `/goal` is a Stop hook of its own, a prompt a
 small model judges against the transcript after every turn. Its feedback also

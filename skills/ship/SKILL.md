@@ -27,7 +27,6 @@ Read the ONE file matching the current stage, then return here.
 | owner questions on outcome, what to hammer, limits and destination, defaults for open preferences, decision points after intake | `intake.md` |
 | planner and worker brief templates, the `plan-NN-name.md` fields | `prompt.md` |
 | resume after compaction, stalled workers, repair and review counters, cancellation, Workflow, /goal, /loop, ScheduleWakeup | `runtime.md` |
-| owner asked for the `ship` CLI as executor | `cli.md` |
 
 ## Work record
 
@@ -123,8 +122,7 @@ module-map entry; a change to a mapped name returns to planning
 `runtime.md` covers unavailable launch capabilities.
 Follow `worktree` for isolation and reconciliation. Parallel work needs
 independent owned paths and dependencies. Read-only investigations may
-share the tree. If the owner explicitly chose the CLI, read `cli.md` at
-this same stage.
+share the tree.
 
 ALWAYS inspect the returned diff and run the step's gate yourself before
 accepting it. A worker's commit or success report is not gate evidence.

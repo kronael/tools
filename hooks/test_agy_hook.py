@@ -236,11 +236,9 @@ def test_stop_in_a_continuation_stays_silent_while_a_nudge_is_due(
 
 
 def test_stop_nudge_is_kept_per_conversation(monkeypatch, capsys, tmp_path) -> None:
-    """Two agy conversations stop in one dirty repo -> each continues once on the commit nudge."""
-    monkeypatch.setenv('SHIP_ROLE', 'worker-w0')
+    """Two agy conversations stop in one repo with no diary -> each continues once on the
+    diary nudge."""
     subprocess.run(['git', 'init', '-q', str(tmp_path)], check=True)
-    (tmp_path / 'dirty.txt').write_text('x')
-    subprocess.run(['git', '-C', str(tmp_path), 'add', 'dirty.txt'], check=True)
 
     def stop(conversation):
         fields = {'conversationId': conversation, 'rootConversationId': conversation}
@@ -248,9 +246,9 @@ def test_stop_nudge_is_kept_per_conversation(monkeypatch, capsys, tmp_path) -> N
             monkeypatch, capsys, tmp_path, 'Stop', terminationReason='NO_TOOL_CALL', **fields
         )
 
-    assert 'Uncommitted changes' in stop('c1')['reason']
+    assert 'No diary entry' in stop('c1')['reason']
     assert stop('c1') == {}
-    assert 'Uncommitted changes' in stop('c2')['reason']
+    assert 'No diary entry' in stop('c2')['reason']
 
 
 def test_a_hook_runs_under_the_conversations_id(monkeypatch, tmp_path) -> None:

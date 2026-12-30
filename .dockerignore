@@ -6,9 +6,6 @@
 !llm-server/
 !rig/
 !seccheck/
-!ship/*.py
-!ship/Makefile
-!ship/pyproject.toml
 !socksium/
 !speclint/
 !udfix/

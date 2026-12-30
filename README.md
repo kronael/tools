@@ -18,10 +18,9 @@ Command-line utilities and Claude Code configuration.
 - [gloww](gloww/) — read markdown with glow at the terminal's real width
 - [speclint](speclint/) — check spec numbering, status, index agreement and code pointers; run through uvx
 - [llm-server](llm-server/README.md) — local OpenAI chat completions for Claude Code and Codex
-- [ship](ship/) — unattended harness for coding agents: planner-worker-judge on the command line
 - [socksium](socksium/) — chromium on a throwaway profile through a SOCKS5 proxy (default port 1080)
 
-Makefile tools (`llm-server`, `udfix`, `kvs`, `rig`, `dispatch`, `seccheck`, `bhctl`, `diskclean`, `qemubox`, `gloww`, `speclint`, `ship`, `socksium`):
+Makefile tools (`llm-server`, `udfix`, `kvs`, `rig`, `dispatch`, `seccheck`, `bhctl`, `diskclean`, `qemubox`, `gloww`, `speclint`, `socksium`):
 `cd <tool> && make install`. PEP 723 scripts (`tw-fetch`, `tg-fetch`,
 `dc-fetch`): `uv run main.py`.
 

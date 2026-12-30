@@ -182,7 +182,6 @@ COPY kvs/ /tmp/tools/kvs/
 COPY llm-server/ /tmp/tools/llm-server/
 COPY rig/ /tmp/tools/rig/
 COPY seccheck/ /tmp/tools/seccheck/
-COPY ship/ /tmp/tools/ship/
 COPY socksium/ /tmp/tools/socksium/
 COPY speclint/ /tmp/tools/speclint/
 COPY udfix/ /tmp/tools/udfix/

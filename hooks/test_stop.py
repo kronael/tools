@@ -26,14 +26,12 @@ from stop import rollups_due
 HOOK = Path.cwd() / 'stop.py'
 UNSET = (
     'CLAUDE_EVAL',
-    'SHIP_ROLE',
     'KRONAEL_HOOK_STATE',
     'CLAUDE_CODE_SESSION_ID',
     'CLAUDE_CODE_TASK_LIST_ID',
     'PI_CLAUDE_HOOKS',
 )
 ENV = {k: v for k, v in os.environ.items() if k not in UNSET}
-WORKER = {'SHIP_ROLE': 'worker-w0'}
 ENV.update(
     GIT_CONFIG_GLOBAL='/dev/null',
     GIT_AUTHOR_NAME='t',
@@ -51,12 +49,6 @@ def home(tmp_path_factory, monkeypatch, kvs_env) -> Path:
     for name, value in kvs_env.items():
         monkeypatch.setitem(ENV, name, value)
     return path
-
-
-@pytest.fixture
-def worker(monkeypatch) -> None:
-    """The ship role that gets the commit nudge."""
-    monkeypatch.setitem(ENV, 'SHIP_ROLE', WORKER['SHIP_ROLE'])
 
 
 def kvs_cli(repo, *args):
@@ -160,6 +152,14 @@ def make_repo(tmp_path, home):
     return tmp_path
 
 
+def make_due_repo(tmp_path, home):
+    """A repo whose diary entry is two hours old: the diary nudge is due."""
+    repo = make_repo(tmp_path, home)
+    written = datetime.now(tz=timezone.utc).timestamp() - 7200
+    os.utime(diary_path(home, repo), (written, written))
+    return repo
+
+
 def run_hook(repo, env=None, **payload):
     payload = {'cwd': str(repo), 'hook_event_name': 'Stop', 'session_id': 's1', **payload}
     r = subprocess.run(
@@ -204,102 +204,31 @@ def test_emit_post_tool_nudge_is_context(capsys) -> None:
     }
 
 
-@pytest.mark.usefixtures('worker')
 def test_periodic_post_tool_nudge_is_context(tmp_path, home) -> None:
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
+    repo = make_due_repo(tmp_path, home)
 
     output = post_tool(repo)
 
     assert 'decision' not in output
     assert output['hookSpecificOutput']['hookEventName'] == 'PostToolUse'
-    assert 'Uncommitted changes' in output['hookSpecificOutput']['additionalContext']
+    assert 'Diary not updated' in output['hookSpecificOutput']['additionalContext']
 
 
-def test_dirty_tree_is_silent_outside_a_ship_worker(tmp_path, home) -> None:
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
+def test_sessions_keep_their_own_diary_nudge(tmp_path, home) -> None:
+    """Two sessions stop in one repo with a stale diary -> each is blocked once, neither
+    silences the other."""
+    repo = make_due_repo(tmp_path, home)
 
-    assert run_hook(repo) is None
-
-
-def test_dirty_tree_blocks_a_ship_worker(tmp_path, home) -> None:
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
-
-    out = run_hook(repo, env=WORKER)
-
-    assert out['decision'] == 'block'
-    assert out['reason'].startswith('Uncommitted changes detected.\na.txt | 1 +')
-    assert 'Run /commit.' in out['reason']
-    assert 'systemMessage' not in out
-
-
-@pytest.mark.usefixtures('worker')
-def test_sessions_keep_their_own_commit_nudge(tmp_path, home) -> None:
-    """Two sessions stop in one dirty repo -> each is blocked once, neither silences the other."""
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
-
-    assert 'Run /commit.' in run_hook(repo, session_id='a')['reason']
-    assert 'Run /commit.' in run_hook(repo, session_id='b')['reason']
+    assert 'Run /diary' in run_hook(repo, session_id='a')['reason']
+    assert 'Run /diary' in run_hook(repo, session_id='b')['reason']
     assert run_hook(repo, session_id='a') is None
     assert run_hook(repo, session_id='b') is None
 
 
-@pytest.mark.usefixtures('worker')
-def test_commit_nudge_repeats_only_when_the_tree_changed(tmp_path, home) -> None:
-    """A dirty tree is reported once -> silent while it stays as it is, also after the
-    interval; a further edit is reported once the interval has passed, a staged one too."""
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
-
-    assert 'Run /commit.' in run_hook(repo)['reason']
-    let_interval_pass(repo, 'stop-commit')
-    assert run_hook(repo) is None
-
-    (repo / 'a.txt').write_text('one\ntwo\nthree\n')
-    assert run_hook(repo)['reason'].startswith('Uncommitted changes detected.\na.txt | 2 ++')
-    (repo / 'a.txt').write_text('one\ntwo\nthree\nfour\n')
-    assert run_hook(repo) is None
-    let_interval_pass(repo, 'stop-commit')
-    git(repo, 'add', 'a.txt')
-    assert run_hook(repo)['reason'].startswith('Uncommitted changes detected.\na.txt | 3 +++')
-
-
-@pytest.mark.usefixtures('worker')
-def test_a_different_edit_with_the_same_stat_is_a_new_state(tmp_path, home) -> None:
-    """A line is replaced and reported, then replaced with other text: same files, same
-    diff stat -> reported again once the interval has passed."""
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('edit\n')
-    assert 'Run /commit.' in run_hook(repo)['reason']
-    let_interval_pass(repo, 'stop-commit')
-
-    (repo / 'a.txt').write_text('next\n')
-
-    assert run_hook(repo)['reason'].startswith('Uncommitted changes detected.\na.txt | 2 +-')
-
-
-@pytest.mark.usefixtures('worker')
-def test_the_same_edit_after_a_commit_is_a_new_state(tmp_path, home) -> None:
-    """One line added and reported, committed, then one line added again -> reported again."""
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
-    assert 'Run /commit.' in run_hook(repo)['reason']
-    commit(repo, 'a.txt', 'one\ntwo\n', 'feat: second')
-    let_interval_pass(repo, 'stop-commit')
-
-    (repo / 'a.txt').write_text('one\ntwo\nthree\n')
-
-    assert 'Run /commit.' in run_hook(repo)['reason']
-
-
-@pytest.mark.usefixtures('worker')
 def test_parallel_stops_of_one_session_block_once(tmp_path, home) -> None:
-    """Eight stops of one session at once in a dirty repo -> exactly one carries the block."""
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
+    """Eight stops of one session at once with a stale diary -> exactly one carries the
+    block."""
+    repo = make_due_repo(tmp_path, home)
     payload = json.dumps({'cwd': str(repo), 'hook_event_name': 'Stop', 'session_id': 's1'})
 
     outputs = run_at_once([sys.executable, str(HOOK)], payload, repo, ENV)
@@ -307,12 +236,10 @@ def test_parallel_stops_of_one_session_block_once(tmp_path, home) -> None:
     assert [bool(out) for out in outputs].count(True) == 1
 
 
-@pytest.mark.usefixtures('worker')
 def test_parallel_first_tool_calls_of_one_session_get_one_context(tmp_path, home) -> None:
-    """Eight tool calls of one session at once, the first of its window, in a dirty repo ->
-    exactly one carries the commit context."""
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
+    """Eight tool calls of one session at once, the first of its window, with a stale diary
+    -> exactly one carries the diary context."""
+    repo = make_due_repo(tmp_path, home)
     argv, payload, env = tool_call(repo)
 
     outputs = run_at_once(argv, payload, repo, env)
@@ -320,13 +247,11 @@ def test_parallel_first_tool_calls_of_one_session_get_one_context(tmp_path, home
     assert [bool(out) for out in outputs].count(True) == 1
 
 
-@pytest.mark.usefixtures('worker')
 def test_periodic_check_takes_the_first_and_every_hundredth_call(tmp_path, home) -> None:
-    """One session makes 100 tool calls in a dirty repo inside ten minutes -> calls 1 and 100
-    carry the commit context; so do another session's first call and the session's first
+    """One session makes 100 tool calls with a stale diary inside ten minutes -> calls 1 and
+    100 carry the diary context; so do another session's first call and the session's first
     call once its ten minutes are over."""
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
+    repo = make_due_repo(tmp_path, home)
 
     assert [n for n in range(1, 101) if post_tool(repo, 'a')] == [1, 100]
     assert post_tool(repo, 'b') is not None
@@ -335,66 +260,41 @@ def test_periodic_check_takes_the_first_and_every_hundredth_call(tmp_path, home)
     assert post_tool(repo, 'a') is not None
 
 
-@pytest.mark.usefixtures('worker')
 def test_tool_call_inside_a_subagent_gets_no_nudge(tmp_path, home) -> None:
-    """The periodic check is due and the repo is dirty: a subagent's tool call (agent_id set)
+    """The periodic check is due and the diary is stale: a subagent's tool call (agent_id set)
     -> silent, the parent session's next tool call -> the nudge."""
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
+    repo = make_due_repo(tmp_path, home)
 
     assert run_hook(repo, hook_event_name='PostToolUse', agent_id='a1', agent_type='w') is None
     out = run_hook(repo, hook_event_name='PostToolUse')
-    assert 'Uncommitted changes' in out['hookSpecificOutput']['additionalContext']
+    assert 'Diary not updated' in out['hookSpecificOutput']['additionalContext']
 
 
-@pytest.mark.usefixtures('worker')
-def test_stop_defers_the_commit_nudge_while_a_background_agent_runs(tmp_path, home) -> None:
-    """The session stops with a dirty tree and a stale diary while its background subagent
-    runs -> the diary nudge alone; a periodic check of the session meanwhile -> the commit
-    context; the stop after the agent finished -> the commit nudge."""
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
-    stale = datetime.now(tz=timezone.utc).timestamp() - 7200
-    os.utime(diary_path(home, repo), (stale, stale))
+def test_a_background_agent_does_not_defer_the_diary_nudge(tmp_path, home) -> None:
+    repo = make_due_repo(tmp_path, home)
     agent = {'id': 't1', 'type': 'subagent', 'status': 'running', 'agent_type': 'w'}
 
-    waiting = run_hook(repo, background_tasks=[agent])['reason']
-    assert waiting.startswith('Diary not updated in over an hour')
-    assert 'Uncommitted changes' not in waiting
-    meanwhile = run_hook(repo, hook_event_name='PostToolUse')
-    assert meanwhile['hookSpecificOutput']['additionalContext'].startswith('Uncommitted changes')
-    assert 'Run /commit.' in run_hook(repo, background_tasks=[])['reason']
+    reason = run_hook(repo, background_tasks=[agent])['reason']
+
+    assert reason.startswith('Diary not updated in over an hour')
 
 
-@pytest.mark.usefixtures('worker')
 def test_periodic_context_leaves_the_stop_block_and_skips_what_a_stop_reported(
     tmp_path, home
 ) -> None:
-    """A periodic check reports a dirty tree as context -> the next stop still blocks on it,
+    """A periodic check reports a stale diary as context -> the next stop still blocks on it,
     and the periodic check after that block is silent."""
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
+    repo = make_due_repo(tmp_path, home)
 
     assert run_hook(repo, hook_event_name='PostToolUse') is not None
     assert run_hook(repo)['decision'] == 'block'
     assert run_hook(repo, hook_event_name='PostToolUse') is None
 
 
-@pytest.mark.usefixtures('worker')
-def test_a_background_shell_does_not_defer_the_commit_nudge(tmp_path, home) -> None:
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
-    shell = {'id': 't1', 'type': 'shell', 'status': 'running', 'command': 'make test'}
-
-    assert 'Run /commit.' in run_hook(repo, background_tasks=[shell])['reason']
-
-
-@pytest.mark.usefixtures('worker')
 def test_without_kvs_every_stop_nudges_and_says_why(tmp_path, home, monkeypatch) -> None:
-    """kvs neither on PATH nor installed -> each stop in a dirty repo blocks and names kvs,
-    and the periodic check stays silent."""
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
+    """kvs neither on PATH nor installed -> each stop with a stale diary blocks and names
+    kvs, and the periodic check stays silent."""
+    repo = make_due_repo(tmp_path, home)
     bare = tmp_path / 'bin'
     bare.mkdir()
     for tool in 'git', 'cat', 'timeout':
@@ -403,33 +303,34 @@ def test_without_kvs_every_stop_nudges_and_says_why(tmp_path, home, monkeypatch)
 
     for _ in range(2):
         reason = run_hook(repo)['reason']
-        assert reason.startswith('Uncommitted changes detected.')
+        assert reason.startswith('Diary not updated')
         assert 'kvs is missing or failing' in reason.splitlines()[-1]
     assert post_tool(repo) is None
 
 
-@pytest.mark.usefixtures('worker')
 def test_with_a_failing_kvs_every_stop_nudges_and_says_why(tmp_path, home, monkeypatch) -> None:
-    """kvs cannot create its database -> each stop in a dirty repo blocks and names kvs."""
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
+    """kvs cannot create its database -> each stop with a stale diary blocks and names
+    kvs."""
+    repo = make_due_repo(tmp_path, home)
     (tmp_path / 'file').write_text('')
     monkeypatch.setitem(ENV, 'KVS_DIR', str(tmp_path / 'file' / 'kvs'))
 
     for _ in range(2):
         reason = run_hook(repo)['reason']
-        assert reason.startswith('Uncommitted changes detected.')
+        assert reason.startswith('Diary not updated')
         assert 'kvs is missing or failing' in reason.splitlines()[-1]
 
 
-@pytest.mark.usefixtures('worker')
-def test_a_stuck_kvs_costs_one_timeout_and_is_named(tmp_path) -> None:
-    """Another process holds kvs's database lock while a session stops in a dirty repo with
-    no diary entry -> both nudges and the kvs line arrive within one kvs timeout, not one
-    per kvs call."""
+def test_a_stuck_kvs_costs_one_timeout_and_is_named(tmp_path, home) -> None:
+    """Another process holds kvs's database lock while a session stops with no diary entry
+    for today and no rollup for last week -> both nudges and the kvs line arrive within one
+    kvs timeout, not one per kvs call."""
     git(tmp_path, 'init', '-q')
     commit(tmp_path, 'a.txt', 'one\n', 'feat: first')
-    (tmp_path / 'a.txt').write_text('one\ntwo\n')
+    days, week = last_week_days()
+    diary = diary_path(home, tmp_path).parent
+    diary.mkdir(parents=True)
+    (diary / f'{days[2]}.md').write_text('---\nsummary: wed\n---\n')
     kvs_cli(tmp_path, 'set', 'made', '1')
 
     with open(Path(ENV['KVS_DIR']) / 'kvs.db.lock', 'a') as lock:
@@ -438,18 +339,16 @@ def test_a_stuck_kvs_costs_one_timeout_and_is_named(tmp_path) -> None:
         reason = run_hook(tmp_path)['reason']
         waited = time.monotonic() - start
 
-    assert 'Run /commit.' in reason
     assert 'Run /diary.' in reason
+    assert f'/compact-memories diary week {week}' in reason
     assert 'kvs is missing or failing' in reason.splitlines()[-1]
     assert waited < 3
 
 
-@pytest.mark.usefixtures('worker')
 def test_a_failed_seen_write_is_named(tmp_path, home) -> None:
     """kvs answers reads and the throttle write but fails the write of the reported state ->
     the nudge carries the kvs line."""
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
+    repo = make_due_repo(tmp_path, home)
     kvs_cli(repo, 'set', 'made', '1')
     with sqlite3.connect(Path(ENV['KVS_DIR']) / 'kvs.db') as db:
         db.execute(
@@ -459,43 +358,18 @@ def test_a_failed_seen_write_is_named(tmp_path, home) -> None:
 
     reason = run_hook(repo)['reason']
 
-    assert reason.startswith('Uncommitted changes detected.')
+    assert reason.startswith('Diary not updated')
     assert 'kvs is missing or failing' in reason.splitlines()[-1]
 
 
-@pytest.mark.usefixtures('worker')
 def test_a_payload_without_a_session_uses_the_environments(tmp_path, home) -> None:
-    """Two sessions whose payloads carry no session_id stop in one dirty repo, each with
-    its CLAUDE_CODE_SESSION_ID -> each is blocked."""
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
+    """Two sessions whose payloads carry no session_id stop in one repo with a stale diary,
+    each with its CLAUDE_CODE_SESSION_ID -> each is blocked."""
+    repo = make_due_repo(tmp_path, home)
 
     for session in 'a', 'b':
         out = run_hook(repo, env={'CLAUDE_CODE_SESSION_ID': session}, session_id=None)
-        assert 'Run /commit.' in out['reason']
-
-
-def test_broken_git_status_blocks_instead_of_reading_clean(tmp_path, home) -> None:
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
-    (repo / '.git' / 'index').write_text('corrupt')
-
-    out = run_hook(repo, env=WORKER)
-
-    assert out['decision'] == 'block'
-    assert out['reason'].startswith('git status failed')
-    assert 'fatal:' in out['reason']
-    assert 'systemMessage' not in out
-
-
-def test_ship_judging_role_is_silent(tmp_path, home) -> None:
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
-    diary = diary_path(home, repo)
-    stale = (datetime.now(tz=timezone.utc) - timedelta(hours=2)).timestamp()
-    os.utime(diary, (stale, stale))
-
-    assert run_hook(repo, env={'SHIP_ROLE': 'planner'}) is None
+        assert 'Run /diary' in out['reason']
 
 
 def test_outside_a_git_repo_is_silent(tmp_path) -> None:
@@ -879,16 +753,15 @@ def test_unwritable_stamp_never_blocks(tmp_path, home) -> None:
     assert run_hook(tmp_path) is None
 
 
-def test_away_block_joins_the_commit_nudge(tmp_path, home) -> None:
-    repo = make_repo(tmp_path, home)
+def test_away_block_joins_the_diary_nudge(tmp_path, home) -> None:
+    repo = make_due_repo(tmp_path, home)
     write_tasks(home, 'pending')
     send_prompt(repo)
     age_prompt(home, AWAY_AFTER)
-    (repo / 'a.txt').write_text('one\ntwo\n')
 
-    out = run_hook(repo, env=WORKER)
+    out = run_hook(repo)
 
-    assert out['reason'].startswith('Uncommitted changes detected.')
+    assert out['reason'].startswith('Diary not updated')
     assert '\nThe user is away 15 min. Open tasks:\n- task 1\n' in out['reason']
 
 
@@ -941,78 +814,6 @@ def kvs_shim(tmp_path, body):
     return f'{shim}{os.pathsep}{ENV["PATH"]}'
 
 
-@pytest.mark.usefixtures('worker')
-def test_a_diff_that_is_not_utf8_still_blocks(tmp_path, home) -> None:
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_bytes(b'caf\xe9\n')
-
-    assert 'Run /commit.' in run_hook(repo)['reason']
-
-
-@pytest.mark.usefixtures('worker')
-def test_forced_git_color_keeps_the_patch_out_of_the_nudge(tmp_path, home) -> None:
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
-    color = {
-        'GIT_CONFIG_COUNT': '1',
-        'GIT_CONFIG_KEY_0': 'color.ui',
-        'GIT_CONFIG_VALUE_0': 'always',
-    }
-
-    reason = run_hook(repo, env=color)['reason']
-
-    assert 'a.txt' in reason
-    assert '@@' not in reason
-    assert '\x1b' not in reason
-
-
-@pytest.mark.usefixtures('worker')
-def test_a_restaged_file_before_the_first_commit_is_a_new_state(tmp_path, home) -> None:
-    """No commit yet, new.txt staged, blocked once; new.txt restaged with other contents ->
-    blocked again."""
-    git(tmp_path, 'init', '-q')
-    write_today_diary(home, tmp_path)
-    (tmp_path / 'new.txt').write_text('v1\n')
-    git(tmp_path, 'add', 'new.txt')
-    assert 'Run /commit.' in run_hook(tmp_path)['reason']
-    let_interval_pass(tmp_path, 'stop-commit')
-
-    (tmp_path / 'new.txt').write_text('v2\n')
-    git(tmp_path, 'add', 'new.txt')
-
-    assert 'Run /commit.' in run_hook(tmp_path)['reason']
-
-
-@pytest.mark.usefixtures('worker')
-def test_a_staged_change_under_an_unchanged_file_is_a_new_state(tmp_path, home) -> None:
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('v1\n')
-    git(repo, 'add', 'a.txt')
-    (repo / 'a.txt').write_text('v0\n')
-    assert 'Run /commit.' in run_hook(repo)['reason']
-    let_interval_pass(repo, 'stop-commit')
-
-    (repo / 'a.txt').write_text('v2\n')
-    git(repo, 'add', 'a.txt')
-    (repo / 'a.txt').write_text('v0\n')
-
-    assert 'Run /commit.' in run_hook(repo)['reason']
-
-
-@pytest.mark.usefixtures('worker')
-def test_worktrees_with_the_same_edit_each_get_the_commit_nudge(tmp_path, home) -> None:
-    (tmp_path / 'main').mkdir()
-    repo = make_repo(tmp_path / 'main', home)
-    worktree = tmp_path / 'wt'
-    git(repo, 'worktree', 'add', '-q', '--detach', str(worktree))
-    for tree in repo, worktree:
-        (tree / 'a.txt').write_text('one\ntwo\n')
-    assert 'Run /commit.' in run_hook(repo)['reason']
-    let_interval_pass(repo, 'stop-commit')
-
-    assert 'Run /commit.' in run_hook(worktree)['reason']
-
-
 def test_tool_call_names_its_session_to_kvs(tmp_path, home) -> None:
     """An older kvs does not read CLAUDE_CODE_SESSION_ID -> the hook passes -s itself."""
     (tmp_path / 'repo').mkdir()
@@ -1027,33 +828,28 @@ def test_tool_call_names_its_session_to_kvs(tmp_path, home) -> None:
 
 def test_a_count_kvs_garbles_runs_no_check(tmp_path, home) -> None:
     (tmp_path / 'repo').mkdir()
-    repo = make_repo(tmp_path / 'repo', home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
+    repo = make_due_repo(tmp_path / 'repo', home)
     path = kvs_shim(tmp_path, 'echo garbage')
 
     assert [post_tool(repo, path=path) for _ in range(3)] == [None, None, None]
 
 
-@pytest.mark.usefixtures('worker')
 def test_kvs_output_that_is_not_utf8_still_blocks(tmp_path, home) -> None:
     (tmp_path / 'repo').mkdir()
-    repo = make_repo(tmp_path / 'repo', home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
+    repo = make_due_repo(tmp_path / 'repo', home)
     path = kvs_shim(tmp_path, "printf '\\377'")
 
-    assert 'Run /commit.' in run_hook(repo, env={'PATH': path})['reason']
+    assert 'Run /diary' in run_hook(repo, env={'PATH': path})['reason']
 
 
-@pytest.mark.usefixtures('worker')
 def test_a_subagent_tool_call_leaves_the_parents_first_check(tmp_path, home) -> None:
     """The subagent's call shares the parent's session -> not counted; the parent's first
-    call carries the commit context."""
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
+    call carries the diary context."""
+    repo = make_due_repo(tmp_path, home)
 
     assert post_tool(repo, agent_id='a1', agent_type='w') is None
     out = post_tool(repo)
-    assert 'Uncommitted changes' in out['hookSpecificOutput']['additionalContext']
+    assert 'Diary not updated' in out['hookSpecificOutput']['additionalContext']
 
 
 def test_a_kvs_that_ignores_sigterm_holds_the_tool_call_two_seconds_at_most(tmp_path, home) -> None:
@@ -1066,18 +862,16 @@ def test_a_kvs_that_ignores_sigterm_holds_the_tool_call_two_seconds_at_most(tmp_
     assert time.monotonic() - started < 4
 
 
-@pytest.mark.usefixtures('worker')
-def test_a_task_file_holding_null_keeps_the_commit_nudge(tmp_path, home) -> None:
-    repo = make_repo(tmp_path, home)
+def test_a_task_file_holding_null_keeps_the_diary_nudge(tmp_path, home) -> None:
+    repo = make_due_repo(tmp_path, home)
     write_tasks(home, 'pending')
     (home / '.claude' / 'tasks' / 's1' / '2.json').write_text('null')
     send_prompt(repo)
     age_prompt(home, AWAY_AFTER)
-    (repo / 'a.txt').write_text('one\ntwo\n')
 
     out = run_hook(repo)
 
-    assert out['reason'].startswith('Uncommitted changes detected.')
+    assert out['reason'].startswith('Diary not updated')
     assert '- task 1\n' in out['reason']
 
 
@@ -1113,34 +907,16 @@ def test_another_harness_never_continues_a_claude_task_list(tmp_path, home, payl
     assert is_away_block(run_hook(tmp_path, env={'CLAUDE_CODE_TASK_LIST_ID': 'shared'}))
 
 
-@pytest.mark.usefixtures('worker')
-def test_diff_relative_from_a_subdirectory_keeps_a_sibling_edit_a_new_state(tmp_path, home) -> None:
-    repo = make_repo(tmp_path, home)
-    git(repo, 'config', 'diff.relative', 'true')
-    (repo / 'sub').mkdir()
-    (repo / 'a.txt').write_text('one\ntwo\n')
-    assert 'Run /commit.' in run_hook(repo, cwd=str(repo / 'sub'))['reason']
-    let_interval_pass(repo, 'stop-commit')
-
-    (repo / 'a.txt').write_text('one\nthree\n')
-
-    assert 'Run /commit.' in run_hook(repo, cwd=str(repo / 'sub'))['reason']
-
-
-@pytest.mark.usefixtures('worker')
 def test_agent_id_only_inside_the_tool_input_still_counts(tmp_path, home) -> None:
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
+    repo = make_due_repo(tmp_path, home)
 
     out = post_tool(repo, tool_input={'agent_id': 'x'})
 
-    assert 'Uncommitted changes' in out['hookSpecificOutput']['additionalContext']
+    assert 'Diary not updated' in out['hookSpecificOutput']['additionalContext']
 
 
-@pytest.mark.usefixtures('worker')
 def test_a_spaced_agent_id_key_is_still_a_subagent(tmp_path, home) -> None:
-    repo = make_repo(tmp_path, home)
-    (repo / 'a.txt').write_text('one\ntwo\n')
+    repo = make_due_repo(tmp_path, home)
     argv, _, env = tool_call(repo)
     payload = f'{{"cwd": "{repo}", "hook_event_name": "PostToolUse", "agent_id" : "c1"}}'
     child = subprocess.run(
@@ -1149,32 +925,4 @@ def test_a_spaced_agent_id_key_is_still_a_subagent(tmp_path, home) -> None:
 
     assert child.stdout == ''
     out = post_tool(repo)
-    assert 'Uncommitted changes' in out['hookSpecificOutput']['additionalContext']
-
-
-@pytest.mark.usefixtures('worker')
-def test_an_external_diff_driver_leaves_a_second_edit_a_new_state(tmp_path, home) -> None:
-    repo = make_repo(tmp_path, home)
-    git(repo, 'config', 'diff.external', 'false')
-    (repo / 'a.txt').write_text('one\ntwo\n')
-    assert 'Run /commit.' in run_hook(repo)['reason']
-    let_interval_pass(repo, 'stop-commit')
-
-    (repo / 'a.txt').write_text('one\nthree\n')
-
-    assert 'Run /commit.' in run_hook(repo)['reason']
-
-
-@pytest.mark.usefixtures('worker')
-@pytest.mark.parametrize('textconv', ['false', 'true'])
-def test_a_textconv_driver_leaves_a_second_edit_a_new_state(tmp_path, home, textconv) -> None:
-    repo = make_repo(tmp_path, home)
-    (repo / '.git' / 'info' / 'attributes').write_text('a.txt diff=demo\n')
-    git(repo, 'config', 'diff.demo.textconv', textconv)
-    (repo / 'a.txt').write_text('one\ntwo\n')
-    assert 'Run /commit.' in run_hook(repo)['reason']
-    let_interval_pass(repo, 'stop-commit')
-
-    (repo / 'a.txt').write_text('one\nthree\n')
-
-    assert 'Run /commit.' in run_hook(repo)['reason']
+    assert 'Diary not updated' in out['hookSpecificOutput']['additionalContext']

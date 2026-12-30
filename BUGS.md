@@ -2,12 +2,10 @@
 
 ## Bundle
 
-- **PY-TUPLE-RECORDS-IN-THE-TOOLS** (LOW, design, 2026-12-29) — Twelve annotations use a tuple of
-  three or more values as a record, which `py-no-tuple-record` flags: `ship/worker.py:247`,
-  `ship/planner.py:53` and `:83`, `ship/judge.py:151`, `ship/display.py:41`, `:52`, `:66` and
-  `:101`, `hooks/gh_text_lint.py:573`, `skills/recall-memories/recall.py:644`, `:669` and `:702`.
-  **Expected:** a frozen dataclass that names each position. **Fix:** `ship/judge.py` and three of
-  the `ship/display.py` places share one record. No test — design.
+- **PY-TUPLE-RECORDS-IN-THE-TOOLS** (LOW, design, 2026-12-29) — Four annotations use a tuple of
+  three or more values as a record, which `py-no-tuple-record` flags:
+  `hooks/gh_text_lint.py:573`, `skills/recall-memories/recall.py:644`, `:669` and `:702`.
+  **Expected:** a frozen dataclass that names each position. No test — design.
 
 - **COOKBOOK-OVER-200-LINES** (LOW, docs) — found 2026-12-26, release audit.
   `COOKBOOK.md` holds 240 lines; `AGENTS.md` § Repo-specific conventions caps it
@@ -762,12 +760,10 @@
   empty string.
   `--settings '{"env":{"CLAUDE_CODE_BRIEF":"0"}}'` removes the tool for one
   run (measured the same way), and `skills/claude/SKILL.md` § 3 passes it.
-  `ship` reads `result` from `claude -p` and does not pass it. **Check:**
-  with the variable in `~/.claude/settings.json`, run `claude -p 'Reply ok.'
+  **Check:** with the variable in `~/.claude/settings.json`, run `claude -p 'Reply ok.'
   --output-format json` from a logged-in shell and read `result`.
-  **Options:** (a) `ship` passes the same `--settings` argument; (b) remove
-  the variable from `settings-recommended.json` and start brief sessions with
-  `CLAUDE_CODE_BRIEF=1 claude`. **Default if nothing is decided:** the
+  **Option:** remove the variable from `settings-recommended.json` and start
+  brief sessions with `CLAUDE_CODE_BRIEF=1 claude`. **Default if nothing is decided:** the
   variable stays.
 
 - **CAVEMAN-CHECK-SKIPS-BRIEF-REPLIES** (LOW, skills) — CONFIRMED 2026-11-23.
@@ -1162,12 +1158,6 @@
   unrewritten HTTPS URL in the same setup, so the push side needs
   `git remote get-url --push` against a remote set to the URL.
 
-- **CLAUDE-SKILL-VS-SHIP-CLI-TOKEN-SCRAPE** (LOW, design) — owner decision.
-  `skills/claude/SKILL.md` says NEVER scrape a parent process's environment
-  for tokens; `skills/ship/cli.md` allows reading `/proc/$CLAUDE_PID/environ`
-  with the owner's OK to launch `claude -p` workers. The two order opposite
-  actions for one step. **Options:** (a) drop the ship exception; (b) name
-  it in the claude skill.
 - **GH-COMMENT-CLEAR-PENDING-DELETES-HUMAN-DRAFT** (LOW, design, not reproduced
   live) — owner decision. `skills/gh-comment/SKILL.md` deletes any pending
   review before posting; GitHub keeps one pending review per user per PR and
@@ -1249,7 +1239,7 @@
   kept the old text, and `uv tool install --reinstall .` installed the new
   text. A sync can therefore leave a stale `speclint`, the failure that
   `kronael/sync/reference.md` § CLI tools names. **Fix:** `--reinstall` in
-  place of `--force`, as in `ship/Makefile`. No test — ops.
+  place of `--force`. No test — ops.
 
 ## qemubox
 
@@ -1471,17 +1461,6 @@
   **Fix:** move each to the file of its subject and delete both files; `bash
   test.sh` keeps its count. No test — the suite.
 
-- **QEMUBOX-IMAGE-LACKS-RIG** (MED, correctness) — CONFIRMED 2026-12-13.
-  WISDOM § Git (`skills/global/SKILL.md`) tells an agent to push with `rip -g`,
-  and a trusted box runs agents under that wisdom file, but
-  `qemubox/Dockerfile` copies only `udfix/`, `kvs/` and `ship/` from the repo:
-  `command -v rip rig` prints nothing in a box. The agent has to run `make -C
-  rig install` once per box disk, or push with a hand-built `git push`.
-  `speclint` is absent the same way. **Fix:** `COPY rig/rig
-  /usr/local/bin/rig` and `RUN /usr/local/bin/rig install` before the `COPY
-  codex/AGENTS.md` line, `!rig/rig` in `.dockerignore`, and a `test-image.sh`
-  check that the Dockerfile holds both lines. No test yet.
-
 - **QEMUBOX-DOCKERFILE-KEEPS-CONTAINER-PARTS** (LOW, design) — owner decision,
   no test — design. `build_base` builds only `--target vm` and exports the
   filesystem, and the guest starts through `initrd-init`, so these parts of
@@ -1551,175 +1530,6 @@
   `tg-fetch/main.py:118-139` and `tg-fetch/users.py:63-84` (`run`, `main`,
   the `__main__` guard) differ only in two strings. **Fix:** one entrypoint
   in `main.py`, imported by `users.py`.
-
-## ship
-
-- **SHIP-INTO-TOOLS-AS-STEP-RUNNER** (MED, design, proposed) — make `ship/`
-  a runner of steps: each step has a role, a shell gate and a review mode
-  (pause or auto), and the spec planner becomes one producer of steps beside
-  the ship skill's plan file. Ship's pipeline (validate, plan, run, judge,
-  replan, verify) is the owner's workflow model; Claude Code's Workflow tool
-  is a script per job inside one session and does not replace it. Ship runs
-  outside a session, with state on disk across usage-limit outages. Done: a
-  usage limit or a lost login exits 75 with the state kept
-  (`ship/judge.py:94-101`, `ship/__main__.py:247-250`), and `-1` stops after
-  each task (`ship/judge.py:103-110`). Open, in order: a per-step shell gate
-  decides COMPLETED (the reviewer's verdict is only logged,
-  `ship/judge.py:144-147`); a plan-file producer; one worker by default
-  outside `-1` and `depends_on` enforced, since workers share one cwd; then
-  cost in the trace and the `--help` text, which promises a `SPEC.md`
-  discovery (`ship/__main__.py:206`) that `ship/__main__.py:498` refuses.
-  Waits for the owner's sign-off. Recorded 2026-10-06.
-
-- **SHIP-CLI-FIXED-ROLE-EFFORTS** (LOW, design) — CONFIRMED 2026-11-29.
-  `--model`, `--plan-model` and `--review-model` set one model per tier
-  (`ship/__main__.py:151-164`), but effort and permission mode are fixed per
-  role (`ship/config.py:55-67`): workers `high`, every other role `xhigh`.
-  `dispatch` runs Coding at `medium` and Judgment at `high`, and plans on
-  Opus where `--plan-model` defaults to `fable` (`ship/config.py:10`).
-  **Fix:** an effort flag per tier. Until then `skills/ship/cli.md` passes
-  the models `dispatch` selects and reports the fixed efforts. No test —
-  design.
-
-- **SHIP-ROLE-TABLE-DEAD-ROWS** (LOW, design) — CONFIRMED 2026-11-29. No
-  module builds a client from the `INCORPORATE` or `DETAIL_PLANNER` rows
-  (`ship/config.py:57-60`), yet `ship -h` names both roles
-  (`ship/__main__.py:152`, `ship/__main__.py:156`). The verifier builds its
-  client from the `REVIEWER` row (`ship/judge.py:216`) and takes only the
-  timeout of the `VERIFIER` row (`ship/judge.py:230`), whose codex backend,
-  `gpt-6.3-astra` model, `high` effort and `read-only` sandbox nothing reads
-  (`ship/config.py:66`). **Fix:** delete the two unused rows, and either run
-  the verifier from its own row or cut that row to its timeout. No test —
-  design.
-
-- **SHIP-CLI-TRACE-LOG-IN-TREE** (LOW, ship) — RECORDED 2026-10-10. The
-  `ship` CLI writes its trace log under the working
-  directory's `.ship/`: `ship/claude_code.py:333` hard-codes
-  `.ship/log/trace.jl` apart from `DATA_DIR` and `LOG_DIR`
-  (`ship.log` and the lock follow `DATA_DIR`, `ship/config.py:165-166`). With
-  `DATA_DIR` moved out of the tree (`skills/ship/cli.md`), that log is the
-  one `.ship/` a repository still acquires, and `make -C ship test` writes
-  one into `ship/`. **Fix:** write the trace log under `DATA_DIR`; then drop
-  `.ship/` from this repository's `.gitignore`. Waits for the owner.
-
-- **SHIP-CODE-OUTSIDE-RUFF** (LOW, design) — owner decision. `ruff.toml`
-  excludes `ship/*.py`: the modules are byte-identical to the ship repository
-  at f6b4859614e8cc33af347ec687994f17e28a96d7, and the pinned ruff 0.12.1
-  reports 231 findings on them, 212 after `--fix` (SLF001 69, LOG015 47,
-  T201 33, ARG001 15, 19 other rules). No type check runs on them either.
-  **Options:** (a) keep the exclude while the modules stay as they came from
-  the ship repository; (b) remove it, run `ruff format` and
-  `ruff check --fix`, then fix or ignore each remaining rule by name.
-  **Default if nothing is decided:** (a). No test — design.
-
-- **SHIP-TESTS-OUTSIDE-DEV-MODE** (LOW, hardening) — CONFIRMED 2026-11-29.
-  `ship/Makefile` runs the tests without the `-X dev -W error` that
-  `skills/software/dynamic-analysis.md` sets for a `test` target. With the
-  flags, pytest-asyncio 1.5.0 stops on its warning that
-  `asyncio_default_fixture_loop_scope` is unset; with that option set, the 96
-  tests pass. **Fix:** set the option in `ship/pyproject.toml`, then add the
-  flags to the target.
-
-- **SHIP-SPEC-CHANGE-KEEP-PLANS-NOTHING** (MED, design) — CONFIRMED
-  2026-11-29 by reading. On a changed spec the "keep" answer only resumes
-  the old tasks (`ship/__main__.py:440-442`): nothing plans the new spec, and
-  `work.json` keeps the old `spec_hash` and goal text. Each later run asks
-  again, and the replanner compares against the old goal
-  (`ship/replanner.py:64`). **Fix:** on keep, plan the new spec with the
-  completed tasks as context, then store the new hash and goal. No test —
-  design.
-
-- **SHIP-SPEC-CHECK-ERROR-WIPES-STATE** (MED, design) — needs sign-off.
-  `ship/__main__.py:299-301` answers "replan" when the spec-change check
-  times out or fails for a reason other than a usage limit or a lost login,
-  and `ship/__main__.py:445` then deletes the data dir with every completed
-  task. **Options:** (a) an inconclusive check exits non-zero with state
-  kept, as a limit does; (b) keep. **Default if nothing is decided:** (b).
-  No test — design.
-
-- **SHIP-FAILED-CHALLENGE-RESTARTS-VERIFICATION** (MED, ops) — CONFIRMED
-  2026-11-29 by reading, not by a run. A failed verifier challenge clears
-  its batch and every round counter (`ship/judge.py:343-350`). The judge
-  then retries the failed task up to 10 times with no backoff
-  (`ship/judge.py:313-337`), and verification starts again from round 0.
-  **Fix:** cap the retries of a challenge task, or report the task and exit.
-  No test — ops.
-
-- **SHIP-RUN-NEEDS-CODEX-WITHOUT-X** (LOW, correctness) — CONFIRMED
-  2026-11-29. `Judge.__init__` builds the refiner for every run
-  (`ship/judge.py:70`), and the refiner's `CodexClient` raises "codex CLI not
-  found" when no `codex` binary is on `PATH` or in `~/.bun/bin`
-  (`ship/codex_cli.py:32-44`). A run without `-x` therefore stops after
-  planning on a host without `codex`. Reproduce: build a `Judge` with
-  `use_codex=False` under a `PATH` and a `HOME` that hold no `codex`.
-  **Fix:** build the refiner only when `use_codex` is set.
-
-- **SHIP-PLANNER-SWALLOWS-UNAVAILABLE** (MED, ops) — CONFIRMED 2026-11-29 by
-  reading. `ship/planner.py:71-73` catches `RuntimeError`, which
-  `ClaudeUnavailable` is (`ship/claude_code.py:17-24`), so a usage limit or a
-  lost login during planning ends the run with "no tasks generated from
-  design" (`ship/__main__.py:590`) and exit 1 instead of exit 75. Nothing is
-  lost: `tasks.json` is never written, so the next launch wipes the data dir
-  and starts fresh, validation included. **Fix:** re-raise
-  `ClaudeUnavailable` ahead of the `RuntimeError` handler, as
-  `ship/judge.py:137-138` does. Measured 2026-10-06 in the ship repository:
-  exit 1, calls `validator, planner`.
-
-- **SHIP-VALIDATOR-RETRIES-UNAVAILABLE** (LOW, ops) — CONFIRMED 2026-11-29 by
-  reading. `ship/validator.py:53-58` retries every `ClaudeError`, so with the
-  default `max_retries=2` (`ship/validator.py:30`) a limit costs two more
-  calls before the re-raised `ClaudeUnavailable` exits 75. **Fix:** re-raise
-  `ClaudeUnavailable` without a retry. Measured 2026-10-06 in the ship
-  repository: three validator calls, exit 75.
-
-- **SHIP-SAFETY-NET-SEES-OTHER-WORKERS** (MED, design) — needs sign-off.
-  The plan-mode worktree check (`ship/claude_code.py:249-266`) cannot tell
-  who changed the tree. Outside `-1` the reviewer runs on a finished task
-  (`ship/judge.py:306-308`) while the workers keep editing, since a worker
-  takes the next task at once, even with `-n 1` (`ship/worker.py:57-67`);
-  the reviewer call then fails with "reviewer changed the worktree in plan
-  mode" and logs `judge skip` (`ship/judge.py:139-142`). Validator,
-  planner, spec-change check, replanner and verifier run when no worker is
-  active. **Options:** (a) review inside the worker's step loop and, with
-  parallel workers, scope the check to the step's paths or pause the other
-  workers during a review; (b) keep. **Default if nothing is decided:** (b).
-  No test — design.
-
-- **SHIP-PLAN-MODE-PLAN-FILE** (LOW, ops) — RECORDED 2026-10-06 in the ship
-  repository, inferred, not run. Plan mode lets the model write its plan
-  file ("with the exception of the plan file", in the plan-mode system
-  prompt of claude 2.1.291). A target repo whose `plansDirectory` is inside
-  the tree and not gitignored then fails the worktree check of a read-only
-  role: the check hashes `git status` and `git diff`
-  (`ship/claude_code.py:44-58`) and skips only `DATA_DIR`, `LOG_DIR` and
-  `.ship` (`ship/claude_code.py:103`). **Fix:** add the resolved
-  `plansDirectory` to `ignore_dirs`. No test — ops.
-
-- **SHIP-PLANNER-WORKER-PIN-IGNORED** (LOW, correctness) — `ship/prompts.py`
-  § Rules for Worker Assignment tells the planner that `worker="w0"` pins a
-  task to one worker "for ordered sequences". `ship/planner.py` parses the
-  attribute into `Task.worker` and nothing reads it: `grep -n '\.worker\b'
-  ship/*.py` prints the `to_dict` line of `ship/types_.py` alone, so a pinned
-  task runs on any worker. The same record carries `files`, `[]` at every
-  construction, and `session_id`, written and never read;
-  `ship/__main__.py:491-492` cannot run, because `discover_spec` returns files
-  for one argument only. The modules mirror the ship repository
-  (SHIP-CODE-OUTSIDE-RUFF). **Fix:** there, drop the attribute and its prompt
-  section, or have the scheduler honour it. No test yet.
-
-- **SHIP-PROMPT-ARGV-LIMIT** (LOW, design) — PROPOSAL, CONFIRMED 2026-12-19
-  by a run with a fake `claude`. `ship/claude_code.py:130-133` passes the whole
-  prompt as one argv string, and Linux caps one argument at 128 KiB
-  (`MAX_ARG_STRLEN`). The validator and worker prompts embed the full spec
-  text (`ship/validator.py:39-42`, `ship/worker.py:103`), so `ship <dir>` over
-  about 128 KiB of spec text dies with `OSError: [Errno 7] Argument list too
-  long: 'claude'` and a traceback, and a worker hitting it burns its 10
-  retries. Reproduce: eight `.md` files of about 18 KiB in one directory,
-  `ship -k <dir>`. **Options:** (a) send the prompt on stdin, as
-  `ship/codex_cli.py:89-100` does, which changes every call on the daily
-  path; (b) keep. **Default if
-  nothing is decided:** (b). Waits for the owner. Regression test: none
-  until decided.
 
 ## Ruled not a defect
 

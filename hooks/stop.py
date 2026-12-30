@@ -2,10 +2,7 @@
 """Stop hook: nudge the diary when it is due, and keep an unattended session
 on its open tasks.
 
-SHIP_ROLE names the role of a ship child. A worker also gets the commit nudge,
-which is what makes it commit; every other role judges, and the hook is silent.
-Silent inside a subagent, whose commits and diary belong to its parent, and
-about the tree while a background agent of the worker still writes to it.
+Silent inside a subagent, whose diary belongs to its parent.
 """
 
 import glob
@@ -27,7 +24,6 @@ from lib.state import write_start
 
 NUDGE_INTERVAL = 600
 RECORD_TTL = 86400
-AGENT_TASKS = ('subagent', 'workflow', 'teammate')
 AWAY_AFTER = 900
 AWAY_BLOCKS = 1
 
@@ -40,10 +36,6 @@ AWAY_NUDGE = (
     'Continue them per /fin. When only the user can unblock one, say once what '
     'you need and end the turn.'
 )
-
-
-def ship_role():
-    return os.environ.get('SHIP_ROLE', '')
 
 
 def git_run(cwd, *args, timeout=5):
@@ -163,42 +155,6 @@ def emit(parts, data):
     print(json.dumps({'decision': 'block', 'reason': reason}))
 
 
-def commit_nudge(cwd):
-    r = git_run(cwd, 'git', 'status', '--porcelain', '-uno')
-    if r.returncode != 0:
-        failure = 'git status failed — cannot tell whether the tree is dirty:\n' + (
-            r.stderr.strip() or f'exit {r.returncode}'
-        )
-        return Nudge('stop-commit', failure, failure)
-    if not r.stdout.strip():
-        return None
-    diff = ['git', 'diff', '--no-color', '--no-relative', '--no-ext-diff', '--no-textconv']
-    stat = git_run(cwd, *diff, '--stat', 'HEAD').stdout.strip()
-    staged = git_run(cwd, *diff, '--cached')
-    unstaged = git_run(cwd, *diff)
-    for patch in staged, unstaged:
-        if patch.returncode != 0:
-            failure = 'git diff failed — cannot tell what changed:\n' + (
-                patch.stderr.strip() or f'exit {patch.returncode}'
-            )
-            return Nudge('stop-commit', failure, failure + r.stdout)
-    top = git_run(cwd, 'git', 'rev-parse', '--show-toplevel')
-    msg = 'Uncommitted changes detected.'
-    if stat:
-        msg += '\n' + stat
-    msg += (
-        '\nCommit your work — but split it into coherent chunks: one '
-        'commit per logical change, related files together, '
-        'unrelated work in separate commits. Not one mega-commit, not '
-        'premature fragments. Run /commit.\n'
-        'Rules: "type(scope): Message" (scope optional), subject <= 72 chars '
-        '(overflow -> second '
-        '-m body); NEVER add -A, -a, --amend, Co-Authored-By, '
-        '--no-verify; rework history (squash, rebase) only via /squash.'
-    )
-    return Nudge('stop-commit', msg, top.stdout + r.stdout + staged.stdout + unstaged.stdout)
-
-
 def diary_nudge(path, now):
     hhmm = now.strftime('%H:%M %Y-%m-%d')
     if not os.path.exists(path):
@@ -226,21 +182,12 @@ def rollup_nudge(diary, now):
     return Nudge('stop-rollup', '\n'.join(lines), '\n'.join(lines))
 
 
-def has_agents_in_flight(data):
-    """True when the Stop payload lists a background task of the session that edits files."""
-    tasks = data.get('background_tasks') or []
-    return any(task.get('type') in AGENT_TASKS for task in tasks)
-
-
-def nudges(cwd, now, agents_in_flight):
+def nudges(cwd, now):
     main = main_tree(cwd)
     if main is None:
         return []
     path = diary_file(main, now)
-    commit = None
-    if ship_role().startswith('worker') and not agents_in_flight:
-        commit = commit_nudge(cwd)
-    found = [commit, diary_nudge(path, now), rollup_nudge(os.path.dirname(path), now)]
+    found = [diary_nudge(path, now), rollup_nudge(os.path.dirname(path), now)]
     return [nudge for nudge in found if nudge is not None]
 
 
@@ -291,8 +238,6 @@ def main():
 
     if not isinstance(data, dict) or os.environ.get('CLAUDE_EVAL'):
         sys.exit(0)
-    if ship_role() and not ship_role().startswith('worker'):
-        sys.exit(0)
 
     if data.get('agent_id'):
         sys.exit(0)
@@ -301,7 +246,7 @@ def main():
     now = datetime.now(tz=timezone.utc)
     parts = []
     if not data.get('stop_hook_active'):
-        found = nudges(cwd, now, has_agents_in_flight(data))
+        found = nudges(cwd, now)
         if hook_event(data) == 'PostToolUse':
             parts = [nudge.text for nudge in found if not is_seen(store, nudge)]
         else:

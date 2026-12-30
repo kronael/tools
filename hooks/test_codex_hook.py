@@ -335,17 +335,14 @@ def run_stop(monkeypatch, capsys, pytestconfig, repo, session, event='Stop', **e
 
 
 def test_stop_nudge_is_kept_per_codex_session(monkeypatch, capsys, tmp_path, pytestconfig) -> None:
-    """Two Codex sessions stop in one dirty repo -> each gets the commit block once."""
-    monkeypatch.setenv('SHIP_ROLE', 'worker-w0')
+    """Two Codex sessions stop in one repo with no diary -> each gets the diary block once."""
     monkeypatch.setenv('HOME', str(tmp_path / 'home'))
     repo = tmp_path / 'repo'
     subprocess.run(['git', 'init', '-q', str(repo)], check=True)
-    (repo / 'dirty.txt').write_text('x')
-    subprocess.run(['git', '-C', str(repo), 'add', 'dirty.txt'], check=True)
 
     first = run_stop(monkeypatch, capsys, pytestconfig, repo, 'cx-1')
     assert first['decision'] == 'block'
-    assert 'Uncommitted changes' in first['reason']
+    assert 'No diary entry' in first['reason']
     assert run_stop(monkeypatch, capsys, pytestconfig, repo, 'cx-1') is None
     assert run_stop(monkeypatch, capsys, pytestconfig, repo, 'cx-2')['decision'] == 'block'
 
@@ -354,13 +351,10 @@ def test_a_tool_call_of_a_codex_subagent_leaves_the_parents_stop_block(
     monkeypatch, capsys, tmp_path, pytestconfig
 ) -> None:
     """A Codex subagent's tool call carries its parent's session id and its own agent_id ->
-    no context; the parent's Stop is still blocked on the same tree."""
-    monkeypatch.setenv('SHIP_ROLE', 'worker-w0')
+    no context; the parent's Stop is still blocked on the same repo."""
     monkeypatch.setenv('HOME', str(tmp_path / 'home'))
     repo = tmp_path / 'repo'
     subprocess.run(['git', 'init', '-q', str(repo)], check=True)
-    (repo / 'dirty.txt').write_text('x')
-    subprocess.run(['git', '-C', str(repo), 'add', 'dirty.txt'], check=True)
 
     child = run_stop(
         monkeypatch, capsys, pytestconfig, repo, 'cx-1', event='PostToolUse', agent_id='w1'
@@ -368,7 +362,7 @@ def test_a_tool_call_of_a_codex_subagent_leaves_the_parents_stop_block(
     assert child is None
     parent = run_stop(monkeypatch, capsys, pytestconfig, repo, 'cx-1')
     assert parent['decision'] == 'block'
-    assert 'Uncommitted changes' in parent['reason']
+    assert 'No diary entry' in parent['reason']
 
 
 def test_a_hook_runs_under_the_codex_sessions_id(monkeypatch, capsys, tmp_path) -> None:

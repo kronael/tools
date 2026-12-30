@@ -153,15 +153,6 @@ count.
 
 A subagent gets no nudge.
 
-Under the [`ship` CLI](../ship/), each `claude` process carries its role in
-`SHIP_ROLE`. A worker (`worker-<id>`) also gets a commit nudge while
-`git status --porcelain -uno` shows changes ("Run /commit"): it is what makes
-a worker commit. A `git status` that fails there blocks with its stderr, and a
-Stop while a background agent of the worker runs gets no commit nudge. Any
-other non-empty role (validator, spec-check, planner, replanner, reviewer,
-verifier) judges rather than builds, and the hook exits silently for it, on
-Stop and PostToolUse alike.
-
 The hook never writes a diary header. Pure script, no LLM call, NEVER pushes.
 
 A Claude Code `Stop` more than 15 minutes after the user's last typed prompt, with a
