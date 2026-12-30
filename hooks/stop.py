@@ -38,21 +38,17 @@ AWAY_NUDGE = (
 )
 
 
-def git_run(cwd, *args, timeout=5):
-    return subprocess.run(
-        args,
+def main_tree(cwd):
+    """The main worktree: first entry of `git worktree list`, or None outside a repo."""
+    r = subprocess.run(
+        ['git', 'worktree', 'list', '--porcelain', '-z'],
         capture_output=True,
         text=True,
         errors='replace',
-        timeout=timeout,
+        timeout=5,
         cwd=cwd,
         check=False,
     )
-
-
-def main_tree(cwd):
-    """The main worktree: first entry of `git worktree list`, or None outside a repo."""
-    r = git_run(cwd, 'git', 'worktree', 'list', '--porcelain', '-z')
     if r.returncode != 0:
         return None
     return r.stdout.split('\0', 1)[0].removeprefix('worktree ')

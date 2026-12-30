@@ -211,8 +211,6 @@ def test_failed_posttool_check_fails_open(monkeypatch, capsys, tmp_path) -> None
 
 def test_stop_continues_once_then_not_again(monkeypatch, capsys, tmp_path) -> None:
     subprocess.run(['git', 'init', '-q', str(tmp_path)], check=True)
-    (tmp_path / 'dirty.txt').write_text('x')
-    subprocess.run(['git', '-C', str(tmp_path), 'add', 'dirty.txt'], check=True)
     fields = {'terminationReason': 'NO_TOOL_CALL'}
     first = fire(monkeypatch, capsys, tmp_path, 'Stop', executionNum=0, **fields)
     assert first is not None
@@ -226,8 +224,6 @@ def test_stop_in_a_continuation_stays_silent_while_a_nudge_is_due(
     monkeypatch, capsys, tmp_path, extra
 ) -> None:
     subprocess.run(['git', 'init', '-q', str(tmp_path)], check=True)
-    (tmp_path / 'dirty.txt').write_text('x')
-    subprocess.run(['git', '-C', str(tmp_path), 'add', 'dirty.txt'], check=True)
     fields = {'terminationReason': 'NO_TOOL_CALL'}
     assert fire(monkeypatch, capsys, tmp_path, 'Stop', **fields, **extra) == {}
     due = fire(monkeypatch, capsys, tmp_path, 'Stop', executionNum=0, **fields)
@@ -262,11 +258,9 @@ def test_a_hook_runs_under_the_conversations_id(monkeypatch, tmp_path) -> None:
 
 
 def test_stop_of_a_subagent_conversation_is_silent(monkeypatch, capsys, tmp_path) -> None:
-    """A subagent conversation stops in a dirty repo -> no nudge; its root conversation's
+    """A subagent conversation stops in a repo with no diary -> no nudge; its root conversation's
     stop carries it."""
     subprocess.run(['git', 'init', '-q', str(tmp_path)], check=True)
-    (tmp_path / 'dirty.txt').write_text('x')
-    subprocess.run(['git', '-C', str(tmp_path), 'add', 'dirty.txt'], check=True)
     fields = {'terminationReason': 'NO_TOOL_CALL'}
 
     assert fire(monkeypatch, capsys, tmp_path, 'Stop', conversationId='sub', **fields) == {}

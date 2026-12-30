@@ -115,8 +115,8 @@ its group. The `dispatch` launcher starts a CLI worker in a slot of its model's
 group (4, 4 and 2), and `pretool_nudge.py` blocks a `codex exec`, `agy -p` or
 `claude -p` started past it. Exit 75 means every slot of the group is taken and
 the worker did not start: ALWAYS wait for a worker to end or tell the user.
-NEVER hide a launch in a script: `pretool_nudge.py` reads only the command, so
-such a worker takes no slot. Without `dispatch` on `PATH`, ALWAYS start
+NEVER hide a launch in a script: a worker started there without `dispatch`
+takes no slot, and the hook does not see it. Without `dispatch` on `PATH`, ALWAYS start
 `codex`, `agy` or `claude` itself with the same arguments.
 
 ## Execution flow
