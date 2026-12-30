@@ -8,6 +8,8 @@ trust_modes() {
     ensure_box untrusted
     untrusted=""
     if check_trust untrusted; then exit 1; fi
+    quarantine=1 ensure_box quarantine
+    [ "$(cat "$ROOT/quarantine/trust")" = quarantine ]
     rm "$ROOT/trusted/trust"
     if check_trust trusted; then exit 1; fi
 }

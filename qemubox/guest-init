@@ -295,6 +295,20 @@ then
             mount --bind /mnt/qemubox-history/history "$home_dir/$rel"
         done
     fi
+    if ! mountpoint -q "$home_dir/.claude"
+    then
+        install -d -m 700 -o "$user_uid" -g "$user_gid" "$home_dir/.claude"
+        for rel in CLAUDE.md settings.json
+        do
+            if [[ -f "/mnt/qemubox-home/.claude/$rel" ]]
+            then
+                install -T -m 600 -o "$user_uid" -g "$user_gid" \
+                    "/mnt/qemubox-home/.claude/$rel" "$home_dir/.claude/$rel"
+            else
+                rm -f "$home_dir/.claude/$rel"
+            fi
+        done
+    fi
     if [[ ! -d "$home_dir/.claude/sessions" ]]
     then
         install -d -m 700 -o "$user_uid" -g "$user_gid" \

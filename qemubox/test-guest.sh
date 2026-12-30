@@ -84,6 +84,7 @@ guest_home_test() {
     mkdir -p "$dir/mnt/qemubox-home/.claude" \
         "$dir/mnt/qemubox-home/.gemini/antigravity-cli"
     printf 'wisdom\n' > "$dir/mnt/qemubox-home/.claude/CLAUDE.md"
+    printf '{"model":"opus"}\n' > "$dir/mnt/qemubox-home/.claude/settings.json"
     printf '{"model":"m"}\n' \
         > "$dir/mnt/qemubox-home/.gemini/antigravity-cli/settings.json"
     printf 'token\n' \
@@ -112,11 +113,14 @@ guest_home_test() {
             "$@"
         fi
     }
-    export -f mount runuser
+    mountpoint() { [[ "$2" = "$dir/home/.claude" ]]; }
+    export dir
+    export -f mount mountpoint runuser
     export QEMUBOX_TEST_MOUNTS="$dir/mounts"
     username=guest user_uid=$(id -u) user_gid=$(id -g) \
         home_dir="$dir/home" mode=trusted bash -e "$dir/home-init"
     [[ "$(stat -c %a "$dir/home/.claude/sessions")" = 700 ]]
+    [[ ! -e "$dir/home/.claude/CLAUDE.md" && ! -e "$dir/home/.claude/settings.json" ]]
     [[ -f "$dir/mounts.bridge" ]]
     [[ "$(stat -c %a "$dir/home/.ssh/authorized_keys")" = 600 ]]
     [[ "$(stat -c %a "$dir/home/.ssh")" = 700 ]]
@@ -226,6 +230,19 @@ guest_home_test() {
     [[ "$(jq -c 'has("statusLine")' "$dir/managed/settings.json")" = false ]]
     [[ "$(jq -c 'has("statusLine")' \
         "$dir/untrusted/.gemini/antigravity-cli/settings.json")" = false ]]
+    for rel in CLAUDE.md settings.json
+    do
+        cmp "$dir/mnt/qemubox-home/.claude/$rel" "$dir/linkhome/.claude/$rel"
+        [[ "$(stat -c '%u:%g:%a' "$dir/linkhome/.claude/$rel")" = "$(id -u):$(id -g):600" ]]
+    done
+    [[ ! -e "$dir/untrusted/.claude/CLAUDE.md" ]]
+    rm "$dir/mnt/qemubox-home/.claude/settings.json"
+    username=guest user_uid=$(id -u) user_gid=$(id -g) \
+        home_dir="$dir/linkhome" mode=trusted bash -e "$dir/home-init"
+    [[ -e "$dir/linkhome/.claude/CLAUDE.md" && ! -e "$dir/linkhome/.claude/settings.json" ]]
+    username=guest user_uid=$(id -u) user_gid=$(id -g) \
+        home_dir="$dir/newhome" mode=trusted bash -e "$dir/home-init"
+    [[ "$(stat -c %a "$dir/newhome/.claude")" = 700 ]]
     mkdir -p "$dir/statushome/.claude/hooks"
     : > "$dir/statushome/.claude/hooks/statusline.py"
     username=guest user_uid=$(id -u) user_gid=$(id -g) \

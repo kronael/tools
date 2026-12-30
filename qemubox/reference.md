@@ -39,7 +39,7 @@ host; the next launch boots that disk and keeps files in the guest home.
 A launch into a running VM skips the boot, starts the forward unit if it is down and
 opens the session, so a larger `QEMUBOX_LINGER` keeps re-entry fast for longer.
 A missing recorded base image refuses launch with a `qemubox rm` hint.
-Each disk records trusted or `-U` mode. A mismatch or missing trust record
+Each disk records trusted, `-U` or `-Q` mode. A mismatch or missing trust record
 refuses launch; use `-n` for another box or `qemubox rm` to delete the disk.
 Re-entering a running box from a second terminal joins the live VM; a launch
 during a boot waits on the per-VM lock, which covers the box files, the start
@@ -183,7 +183,7 @@ stays inside the VM; `docker run --network host` uses the guest's network.
 Each VM gets its own SSH key on a localhost-only forwarded port, so guests can't reach or
 log into each other. `-G` mounts `~/.config/gcloud` ro, `-g` forwards `GH_TOKEN`/`GITHUB_TOKEN`.
 
-Each trusted box has the user unit `qemubox-fwd@<name>.service`: one SSH connection
+Each box except `-U` has the user unit `qemubox-fwd@<name>.service`: one SSH connection
 that holds the gpg-agent's restricted extra socket and your SSH agent in the guest. An idle
 session, and work left running after its session closed, can use them until the VM stops. A launch
 starts the unit; it reconnects 5 s after a drop and stops with the VM. The SSH agent answers
@@ -207,6 +207,27 @@ runs. It cannot export your secret keys: the agent answers "Forbidden".
 a `.qemuboxrc` `-e`) and forces the network off. Project dirs and explicit `-v` paths
 remain mounted, so they must not contain credentials you want to withhold. The agent can't authenticate with
 no credentials, so `-U` is for `bash`/build/test, not for running the agent.
+
+### Quarantine
+
+`-Q` (or `--quarantine`) runs an agent that sees nothing of your earlier work. The host does not
+share it, so `sudo` in the guest cannot reach it.
+
+| In the box | From the host |
+|---|---|
+| `~/.claude`, `~/.codex`, `~/.pi`, `~/.agents` | nothing; they live on the box's disk |
+| `CLAUDE.md`, `settings.json` in `~/.claude` | a copy, renewed at each boot |
+| its `skills`, `hooks`, `agents`, `output-styles` | your directories, read-only |
+
+Transcripts, memory, plans, jobs, prompt and shell history, `LOCAL.md`, plugins and
+`~/.claude.json` stay on the host. The Claude login stays there too: a renewed copy could end your
+own. Sign in once inside the box, or export `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token` makes
+one). The Antigravity sign-in, the agent tokens and the gpg socket cross as in a trusted box.
+
+Project dirs, their Git history and `-v` paths stay visible, those of `~/.qemuboxrc` included, and
+so does `/tmp/capture.png`. The network is on, so the agent can still search the web. `-Q` implies
+`-N`: the launcher looks for a session to resume only on the host. A base image older than the flag does not copy
+the two files; run `qemubox build-base` and use a new box.
 
 ## Configuration
 

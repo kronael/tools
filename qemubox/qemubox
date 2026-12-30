@@ -78,6 +78,7 @@ mount_sensitive=""
 new_session=""
 gcloud_creds=""
 untrusted=""
+quarantine=""
 session_pid=""
 args=()
 dirs=()
@@ -90,7 +91,7 @@ mount_srcs=()
 mount_dests=()
 mount_modes=()
 
-host_cfg_files=(.claude.json .gitconfig .claude/CLAUDE.md)
+host_cfg_files=(.claude.json .gitconfig .claude/CLAUDE.md .claude/settings.json)
 agy_dir=.gemini/antigravity-cli
 
 usage() {
@@ -141,6 +142,11 @@ Options:
     -U         Untrusted: inject NO host config/credentials, force network off,
                but still mount the project dir(s). --untrusted also works.
                The agent cannot authenticate here -- use it for bash/build/test.
+    -Q         Quarantine: the agent works, but sees no transcript, memory, plan or
+               history of the host. ~/.claude is on the box's disk, with a copy of
+               CLAUDE.md and settings.json, and the host's skills, hooks, agents
+               and output styles ro. Sign in once inside the box, or export
+               CLAUDE_CODE_OAUTH_TOKEN. Implies -N. --quarantine also works.
     -A         Forward SSH agent into the box until it stops, for every session,
                and copy ~/.ssh config, config.d, known_hosts and *.pub into the
                box (never a private key)
@@ -318,12 +324,23 @@ ensure_base() {
     fi
 }
 
+trust_mode() {
+    if [ -n "$untrusted" ]
+    then
+        echo untrusted
+    elif [ -n "$quarantine" ]
+    then
+        echo quarantine
+    else
+        echo trusted
+    fi
+}
+
 check_trust() {
     local dir mode saved=unknown
     dir="$(box_dir "$1")"
     [ -f "$dir/upper.raw" ] || return 0
-    mode=trusted
-    [ -z "$untrusted" ] || mode=untrusted
+    mode=$(trust_mode)
     [ ! -f "$dir/trust" ] || saved=$(cat "$dir/trust")
     [ "$saved" = "$mode" ] || {
         echo "qemubox-$1: disk trust is $saved, requested $mode; use -n for a new box or qemubox rm $1" >&2
@@ -452,9 +469,7 @@ ensure_box() {
         mkfs.ext4 -q -F "$dir/upper.raw.tmp" || return
         mv "$dir/upper.raw.tmp" "$dir/upper.raw" || return
         printf '%s\n' "$image_id" > "$dir/image-id" || return
-        mode=trusted
-        [ -z "$untrusted" ] || mode=untrusted
-        printf '%s\n' "$mode" > "$dir/trust" || return
+        trust_mode > "$dir/trust" || return
     }
     flock -u 8
     exec 8>&-
@@ -755,12 +770,12 @@ stage_host_cfg() {
     mkdir -p "$cfg/.gnupg"
     chmod 700 "$cfg"
     for rel in "${host_cfg_files[@]}"; do
-        if [ -f "$HOME/$rel" ] && { [ "$rel" != .claude/CLAUDE.md ] || [ ! -L "$HOME/$rel" ]; }
+        rm -f "$cfg/$rel"
+        if [ -f "$HOME/$rel" ] && { [[ "$rel" != .claude/* ]] || [ ! -L "$HOME/$rel" ]; } &&
+            { [ "$rel" != .claude.json ] || [ -z "$quarantine" ]; }
         then
             mkdir -p "$(dirname -- "$cfg/$rel")"
             cp -pL "$HOME/$rel" "$cfg/$rel"
-        else
-            rm -f "$cfg/$rel"
         fi
     done
     rm -f "$cfg/$agy_dir"/antigravity-oauth-*
@@ -1319,7 +1334,10 @@ start_args() {
         return 1
     fi
     start_cmd=(-n "$name")
-    [ "$(cat "$dir/trust" 2>/dev/null)" != untrusted ] || start_cmd+=(-U)
+    case "$(cat "$dir/trust" 2>/dev/null)" in
+        untrusted) start_cmd+=(-U) ;;
+        quarantine) start_cmd+=(-Q) ;;
+    esac
     if [ "$workdir" = "$TMP_WORKDIR" ]
     then
         start_cmd+=(-T)
@@ -1502,6 +1520,7 @@ apply_flag() {
         N) new_session=1 ;;
         H) network="" ;;
         U) untrusted=1; network="" ;;
+        Q) quarantine=1; new_session=1 ;;
         A) ssh_agent=1 ;;
         P) persist_builds=1 ;;
         B) eph_no_tmpfs=1 ;;
@@ -1537,7 +1556,7 @@ project_rc() {
         [[ "${rc_tokens[$i]}" != --no-ephemeral ]] || rc_tokens[$i]=-P
     done
     OPTIND=1
-    while getopts ":n:d:e:v:c:m:z:HUAgGPBTN" opt "${rc_tokens[@]}"
+    while getopts ":n:d:e:v:c:m:z:HUQAgGPBTN" opt "${rc_tokens[@]}"
     do
         case "$opt" in
             c|m|z)
@@ -1660,20 +1679,30 @@ assemble_mounts() {
         host_cfg="$(box_dir "$name")/hostcfg"
         stage_host_cfg "$host_cfg"
         add_mount "$host_cfg" "/mnt/qemubox-home" ro
-        for d in .claude .codex .agents .pi; do
-            add_mount "$HOME/$d" "$HOME/$d" rw
-        done
-        add_mount "$HOME/.claude/plugins" "$HOME/.claude/plugins" ro
-        history_dir="$(box_dir "$name")/history"
-        mkdir -p "$history_dir"
-        chmod 700 "$history_dir"
-        [ -f "$HOME/.qemubox_history" ] || touch "$HOME/.qemubox_history"
-        if [ ! "$HOME/.qemubox_history" -ef "$history_dir/history" ]
-        then
-            ln -fL "$HOME/.qemubox_history" "$history_dir/history"
-        fi
-        add_mount "$history_dir" /mnt/qemubox-history rw
     fi
+    case "$(trust_mode)" in
+        quarantine)
+            for d in skills hooks agents output-styles
+            do
+                add_mount "$HOME/.claude/$d" "$HOME/.claude/$d" ro
+            done
+            ;;
+        trusted)
+            for d in .claude .codex .agents .pi; do
+                add_mount "$HOME/$d" "$HOME/$d" rw
+            done
+            add_mount "$HOME/.claude/plugins" "$HOME/.claude/plugins" ro
+            history_dir="$(box_dir "$name")/history"
+            mkdir -p "$history_dir"
+            chmod 700 "$history_dir"
+            [ -f "$HOME/.qemubox_history" ] || touch "$HOME/.qemubox_history"
+            if [ ! "$HOME/.qemubox_history" -ef "$history_dir/history" ]
+            then
+                ln -fL "$HOME/.qemubox_history" "$history_dir/history"
+            fi
+            add_mount "$history_dir" /mnt/qemubox-history rw
+            ;;
+    esac
     if [ -n "$gcloud_creds" ]
     then
         add_mount "$HOME/.config/gcloud" "$GUEST_HOME/.config/gcloud" ro required || return 1
@@ -1714,8 +1743,8 @@ a wrong line here is a qemubox launcher bug.
 
 - Host files are absent unless mounted below. Outbound network: $net.
 - Survives the box: the rw mounts below and the guest disk until the box is
-  removed. \`~/.claude\` shares the host's config unless -U omits it, so edits
-  to shared skills, memory and settings reach the host. NEVER edit a
+  removed. \`~/.claude\` shares the host's config unless -U or -Q omits it, so
+  edits to shared skills, memory and settings reach the host. NEVER edit a
   \`server-*\` skill here: it describes the host, not this VM.
 - The VM powers off once its last session has exited and QEMUBOX_LINGER
   seconds (default 1200) pass with no session. Disk files survive re-entry;
@@ -1798,6 +1827,7 @@ while [ "$#" -gt 0 ]; do
         --) shift; break ;;
         --no-ephemeral) apply_flag P ;;
         --untrusted) apply_flag U ;;
+        --quarantine) apply_flag Q ;;
         --mount-sensitive) mount_sensitive=1 ;;
         --cpus|--mem|--swap|--disk)
             [ "$#" -ge 2 ] || { echo "qemubox: $1 needs a value" >&2; exit 2; }

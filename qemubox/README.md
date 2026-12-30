@@ -87,6 +87,7 @@ qemubox exec make test     # run a command in the project's VM
 qemubox -v ~/src/lib .     # extra read-only mount (:rw for read-write)
 qemubox -T zsh             # new scratch VM: no project mount, works in /tmp/work
 qemubox -N                 # new Claude session, no resume picker
+qemubox -Q -n fresh .      # quarantine: an agent that sees none of your past sessions
 qemubox -c 8 -m 16G -z 80G .    # size the VM: --cpus, --mem, --disk (--swap MiB too)
 ```
 
@@ -148,7 +149,8 @@ What it does **not** give you — do **not** run genuinely hostile code here:
   shares your live `~/.claude` / `~/.codex` / `~/.pi` (tokens included) and the agent
   token variables, and copies your Antigravity sign-in.
   Guest code can read, change and exfiltrate those tokens and config files.
-- **A trusted box can use your keys until it powers off.** It signs and decrypts
+  `-Q` [shares none of these directories](reference.md#quarantine).
+- **Each box except `-U` can use your keys until it powers off.** It signs and decrypts
   through your gpg-agent, and after `-A` uses your SSH agent, also with no
   session open.
 - **Writable shares reach host code.** The project dir is shared read-write,

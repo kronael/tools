@@ -8,7 +8,7 @@ mount_mode() {
 run_assemble() {
     reset_mounts
     name=testbox; primary="$PROJ"; dirs=("$PROJ")
-    gcloud_creds=""; untrusted=""; extra_dirs=(); extra_modes=()
+    gcloud_creds=""; untrusted=""; quarantine=""; extra_dirs=(); extra_modes=()
     eval "${1:-:}"
     assemble_mounts
 }
@@ -108,6 +108,35 @@ eq   "untrusted: no .pi mount"         "$(mount_mode "$HOME/.pi")" ""
 eq   "untrusted: no qemubox-home"      "$(mount_mode /mnt/qemubox-home)" ""
 eq   "untrusted: no per-slug memory"   "$(mount_mode "$slug_dest")" ""
 eq   "untrusted: no history"          "$(mount_mode /mnt/qemubox-history)" ""
+
+mkdir -p "$HOME/.claude"/{projects/-old/memory,plans,jobs,skills/demo,hooks,agents,output-styles,plugins} "$HOME/.codex/sessions"
+echo PASTMARK | tee "$HOME/.claude/projects/-old/s.jsonl" "$HOME/.claude/projects/-old/memory/MEMORY.md" \
+    "$HOME/.claude/plans/p.md" "$HOME/.claude/jobs/j" "$HOME/.claude/history.jsonl" "$HOME/.claude/LOCAL.md" \
+    "$HOME/.claude/.credentials.json" "$HOME/.claude/plugins/data" "$HOME/.claude.json" \
+    "$HOME/.codex/sessions/s.jsonl" "$HOME/.pi/s" "$HOME/.qemubox_history" > /dev/null
+echo skill > "$HOME/.claude/skills/demo/SKILL.md"
+echo wisdom > "$HOME/.claude/CLAUDE.md"
+echo '{"model":"opus"}' > "$HOME/.claude/settings.json"
+run_assemble 'quarantine=1; name=quarbox'
+eq "-Q: project rw" "$(mount_mode "$PROJ")" "rw"
+eq "-Q: no .claude share" "$(mount_mode "$HOME/.claude")" ""
+for d in skills hooks agents output-styles; do
+    eq "-Q: $d ro" "$(mount_mode "$HOME/.claude/$d")" "ro"
+done
+eq "-Q: only the project is rw" "$(printf '%s\n' "${mount_modes[@]}" | grep -c rw)" 1
+eq "-Q: wisdom staged" "$(cat "$ROOT/quarbox/hostcfg/.claude/CLAUDE.md")" wisdom
+eq "-Q: settings staged" "$(cat "$ROOT/quarbox/hostcfg/.claude/settings.json")" '{"model":"opus"}'
+eq "-Q: no share holds a file of the past" "$(grep -rlF PASTMARK "${mount_srcs[@]}")" ""
+run_assemble
+true_ "the same search finds the past in a default box" 'grep -rqF PASTMARK "${mount_srcs[@]}"'
+rm "$HOME/.claude/settings.json"
+ln -s "$HOME/.claude/history.jsonl" "$HOME/.claude/settings.json"
+run_assemble 'quarantine=1; name=quarbox'
+false_ "-Q: a settings symlink is not followed" '[ -e "$ROOT/quarbox/hostcfg/.claude/settings.json" ]'
+rm "$HOME/.claude/settings.json"
+run_assemble 'untrusted=1; quarantine=1'
+eq "-U wins over -Q" "$(mount_mode "$HOME/.claude/skills")" ""
+rm "$HOME/.claude/CLAUDE.md"
 
 run_assemble 'dirs=()'
 eq "-T: project not mounted" "$(mount_mode "$PROJ")" ""

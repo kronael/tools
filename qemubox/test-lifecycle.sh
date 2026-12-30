@@ -30,6 +30,8 @@ exits 2 'remove_boxes --bad' "rm rejects unknown options"
     touch "$ROOT/staged/hostcfg/.claude.json" "$ROOT/staged/hostcfg/.gitconfig" \
         "$ROOT/staged/hostcfg/.gnupg/pubring.kbx" "$ROOT/staged/hostcfg/.gnupg/pubring.gpg"
     ln -s "$fixture/gone-agent" "$ROOT/staged/ssh-agent"
+    mkdir "$ROOT/staged/hostcfg/.claude"
+    touch "$ROOT/staged/hostcfg/.claude/CLAUDE.md" "$ROOT/staged/hostcfg/.claude/settings.json"
     remove_box staged
     [ ! -e "$ROOT/staged" ]
 ) > "$fixture/removal-hostcfg.log" 2>&1
@@ -59,6 +61,13 @@ exits 2 'remove_boxes --bad' "rm rejects unknown options"
     [ "${start_cmd[*]}" = "-n scratch -T" ]
     start_args locked
     [ "${start_cmd[*]:0:3}" = "-n locked -U" ]
+    echo quarantine > "$ROOT/locked/trust"
+    start_args locked
+    [ "${start_cmd[*]:0:3}" = "-n locked -Q" ]
+    if check_trust locked 2>/dev/null; then exit 1; fi
+    quarantine=1
+    check_trust locked
+    if untrusted=1 check_trust locked 2>/dev/null; then exit 1; fi
     for bad in blank nodisk gone 'rep*' ''
     do
         if start_args "$bad" 2>/dev/null; then exit 1; fi

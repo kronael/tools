@@ -119,6 +119,22 @@ STUB
     grep -qE '&& cd /tmp/work && exec claude --model ' "$STUB/command"
     rm "$HOME/.claude/projects/-tmp-work/session.jsonl"
     rmdir "$HOME/.claude/projects/-tmp-work"
+    past="$HOME/.claude/projects/${PROJ//[^A-Za-z0-9]/-}"
+    mkdir -p "$past"
+    touch "$past/session.jsonl" "$QEMUBOX_HOME/cli/upper.raw"
+    echo quarantine > "$QEMUBOX_HOME/cli/trust"
+    for flag in -Q --quarantine
+    do
+        bash "$here/qemubox" "$flag" -n cli -d claude "$PROJ" </dev/null > "$STUB/output" 2>&1
+        grep -qE '&& exec claude --model ' "$STUB/command"
+    done
+    printf '%s\n' -Q > "$PROJ/.qemuboxrc"
+    bash "$here/qemubox" -n cli -d claude "$PROJ" </dev/null > "$STUB/output" 2>&1
+    rm "$PROJ/.qemuboxrc"
+    if bash "$here/qemubox" -n cli -d claude "$PROJ" </dev/null > "$STUB/output" 2>&1; then exit 1; fi
+    grep -qF 'disk trust is quarantine, requested trusted' "$STUB/output"
+    rm "$past/session.jsonl" "$QEMUBOX_HOME/cli/upper.raw" "$QEMUBOX_HOME/cli/trust"
+    rmdir "$past"
     grep -qxF 'export CLAUDE_CODE_OAUTH_TOKEN=zzsecret-oat\ \$x' "$STUB/env"
     if grep -qE 'ANTHROPIC_API_KEY|GEMINI_API_KEY' "$STUB/env"; then exit 1; fi
     bash "$here/qemubox" -T -n cli -d pi </dev/null > "$STUB/output" 2>&1
