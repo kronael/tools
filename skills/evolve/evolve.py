@@ -77,20 +77,25 @@ def find_best(tries: list[Try]) -> int:
     return scores.index(max(scores))
 
 
-def run_scorer(run: Run) -> tuple[float | None, str | None]:
+def run_scorer(run: Run, output: Path) -> tuple[float | None, str | None]:
+    """The scorer writes to `output`.out and `output`.err, which stay whatever happens to it."""
+    output.parent.mkdir(exist_ok=True)
+    out, err = Path(f'{output}.out'), Path(f'{output}.err')
     try:
-        done = subprocess.run(
-            run.scorer,
-            capture_output=True,
-            text=True,
-            timeout=run.timeout_minutes * 60,
-            check=False,
-        )
+        with out.open('wb') as stdout, err.open('wb') as stderr:
+            done = subprocess.run(
+                run.scorer,
+                stdout=stdout,
+                stderr=stderr,
+                timeout=run.timeout_minutes * 60,
+                check=False,
+            )
     except subprocess.TimeoutExpired:
-        return None, f'no score after {run.timeout_minutes:g} minutes'
+        load = os.getloadavg()[0]
+        return None, f'no score after {run.timeout_minutes:g} minutes at load {load:.0f}'
     if done.returncode != 0:
-        return None, f'exit {done.returncode}: {done.stderr.strip()[-500:]}'
-    lines = done.stdout.split('\n')
+        return None, f'exit {done.returncode}: {err.read_text(errors="replace").strip()[-500:]}'
+    lines = out.read_text(errors='replace').split('\n')
     last = next((line for line in reversed(lines) if line.strip()), '')
     try:
         score = float(last)
@@ -101,7 +106,7 @@ def run_scorer(run: Run) -> tuple[float | None, str | None]:
     return score, None
 
 
-def do_score(run: Run, db: sqlite3.Connection) -> None:
+def do_score(run: Run, directory: Path, db: sqlite3.Connection) -> None:
     if run_git('status', '--porcelain'):
         raise RunError('Commit the try first: the tree has changes')
     commit = run_git('rev-parse', 'HEAD')
@@ -117,7 +122,7 @@ def do_score(run: Run, db: sqlite3.Connection) -> None:
         raise RunError(f'The try changes the scorer, so it gets no score: {changed}')
     run_git('update-ref', f'refs/keep/{run.name}/{commit}', commit)
     at = time.time()
-    score, error = run_scorer(run)
+    score, error = run_scorer(run, directory / 'output' / f'{commit}_{at:.0f}')
     with db:
         row = commit, score, error, time.time() - at, at, scorer
         db.execute('insert into scores values (?, ?, ?, ?, ?, ?)', row)
@@ -167,7 +172,7 @@ def main() -> int:
         }
         db.execute(SCHEMA)
         if args.command == 'score':
-            do_score(run, db)
+            do_score(run, directory, db)
         else:
             print_next(run, db)
     except (RunError, OSError, TypeError, tomllib.TOMLDecodeError) as error:

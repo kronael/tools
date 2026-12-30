@@ -113,9 +113,28 @@ def test_a_try_gets_a_row_and_a_ref_that_keeps_it(toy):
 def test_a_try_without_a_score_is_recorded_as_failed(toy, text, error):
     toy.score(1)
     toy.score(text)
-    assert toy.rows()[1][1:] == (None, error)
+    assert toy.rows()[1][1] is None
+    assert toy.rows()[1][2].startswith(error)
+    assert len(list((toy.run / 'output').glob(f'{toy.rows()[1][0]}_*.out'))) == 1
     assert ' failed other' not in toy.evolve('next').stdout.splitlines()[1]
     assert '    failed line ' in toy.evolve('next').stdout
+
+
+def test_every_score_keeps_what_the_scorer_printed(toy):
+    start = toy.score(1)
+    [out] = (toy.run / 'output').glob(f'{start}_*.out')
+    assert out.read_text() == 'some log\n-6.0\n'
+
+
+def test_a_scorer_that_prints_no_text_keeps_its_bytes(toy):
+    (toy.repo / 'scorer.py').write_text(
+        "import sys\nsys.stderr.buffer.write(b'\\xff')\nsys.stdout.buffer.write(b'\\xff\\n7')\n"
+    )
+    toy.git('add', 'scorer.py')
+    start = toy.score(1)
+    assert toy.rows() == [(start, 7.0, None)]
+    [out] = (toy.run / 'output').glob('*.out')
+    assert out.read_bytes() == b'\xff\n7'
 
 
 def test_uncommitted_work_gets_no_score(toy):

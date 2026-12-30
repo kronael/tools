@@ -14,8 +14,8 @@ hands over one winner. Git holds the change, the idea and the parent of a try;
 says what comes next.
 
 The run is named `YYYYMMDD_<tag>` (WISDOM § Git). Its directory is
-`<record dir>/YYYYMMDD_<tag>/` (`ship` § Work record): `run.toml`, `scores.db`
-and `map.md`.
+`<record dir>/YYYYMMDD_<tag>/` (`ship` § Work record): `run.toml`, `scores.db`,
+`map.md` and § Traces.
 
 ## Set up
 
@@ -105,6 +105,22 @@ the ancestors and descendants of the `best`, `other` all the rest.
    each avenue taught, and the winner as one change against the start
    (`squash`). A run without a winner is a result; ALWAYS report it as plainly.
    ALWAYS add what the run taught to `map.md`.
+
+## Traces
+
+The run directory keeps what a later improvement of this skill needs. ALWAYS
+fill it before the report, also for a run that failed:
+
+- `output/<hash>_<time>.out` and `.err` — `evolve.py` lets the scorer write
+  there. A timeout names the load of the machine; under a high one it says little.
+- `lab/` — the scripts and logs of every experiment outside the scorer and of
+  § End, each with its command and commit, without their data.
+- `trace/` — the transcripts, compressed: the session that ran the tries, the map
+  and each judge (`~/.claude/projects/<slug>/<session>.jsonl` and its
+  `subagents/`), and each audit with its brief. A CLI worker started without a
+  saved session gets its output redirected here.
+- `lessons.md` — each instruction of this page that was unclear, missing or not
+  followed, each score lost to the machine, and what the owner corrected.
 
 The refs `refs/keep/<run>/*` keep every try. NEVER push them, and delete them
 only on the owner's word.
