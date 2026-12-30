@@ -1,5 +1,32 @@
 # Changelog
 
+## [v0.5.72] — 20261230
+
+> kronael v0.5.72 — many scored tries, and a box without your past
+>
+> The new `/evolve` skill searches for a better model or program over many tries, and a quarantined box hides your old sessions.
+>
+> • Search — `/evolve` makes each try one commit, scores it and says when to climb, change direction or stop
+> • Search — a run starts with a map of everything you already know; it starts only when you type it
+> • qemubox — `-Q` hides transcripts, memory, plans and prompt history; your computer never shares them
+> • qemubox — skills, hooks and rules still work in such a box, and the network stays on
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Added
+
+- evolve: `evolve.py score` and `evolve.py next`; every try stays under `refs/keep/<run>/`.
+- qemubox: `-Q`, `--quarantine`; sign in to Claude once inside the box, or pass `CLAUDE_CODE_OAUTH_TOKEN`.
+
+### Fixed
+
+- qemubox: a read-only `~/.gitconfig` or `CLAUDE.md` on the host no longer stops the second boot.
+
+### Operator note
+
+Run `make -C qemubox install`. It builds a new base image; an older one gives a `-Q` box no
+`CLAUDE.md` and no `settings.json`. A box keeps its mode: use `-n` for a `-Q` box beside a normal one.
+
 ## [v0.5.71] — 20261229
 
 > kronael v0.5.71 — fewer prompts, firm worker limits
