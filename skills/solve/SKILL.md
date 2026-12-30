@@ -59,7 +59,8 @@ the listing.
   the owner decides
 - **Doing** — `ship`: build a spec-sized change to the end; `fin`: finish without
   stops; `continue`: resume paused work; `fix`: one small bug from a screenshot or a
-  short report; `improve`: one targeted improvement; `ans`: answer only, touch
+  short report; `improve`: one targeted improvement; `evolve`: many tries against a score, typed by
+  the owner only; `ans`: answer only, touch
   nothing; `next`: park a finding and go on; `bugs`: the queue of open defects
 - **Git and GitHub** — `commit`, `merge`, `squash`, `release`, `pr-draft`,
   `gh-comment`; `gh-issue`: file an issue; `worktree`: a second checkout for a

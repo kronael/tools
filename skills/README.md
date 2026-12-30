@@ -43,6 +43,7 @@ Refinement is a deliberate second pass that re-reads the rules with
 the diff visible.
 
 - **improve**: DO → CRITICIZE → EVALUATE → IMPROVE → VERIFY → REPEAT on changed code
+- **evolve**: many versions of one target, each a scored commit; the owner starts it with `/evolve`
 - **readme**: sync README/ARCHITECTURE/CHANGELOG with what shipped
 - **refine**: orchestrates both, validates build/test, commits `refa: …`
 

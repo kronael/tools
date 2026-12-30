@@ -27,6 +27,7 @@ test: skills-frontmatter lints $(addprefix test-,$(PROJECTS))
 	$(PYTEST) -q skills/caveman/test_check.py
 	$(PYTEST) -q skills/readme/test_page_measure.py
 	$(PYTEST) -q skills/wisdom/test_model_calls.py
+	$(PYTEST) -q skills/evolve/test_evolve.py
 	@echo "all tests passed ($(PROJECTS))"
 
 clean: $(addprefix clean-,$(PROJECTS))

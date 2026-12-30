@@ -16,6 +16,7 @@ exclude = [".venv", "tmp", "tweetfeed_cookies", "skills/create", "skills/*/lints
 "skills/readme/*.py" = "py310"
 "skills/bugs/*.py" = "py310"
 "skills/wisdom/*.py" = "py310"
+"skills/evolve/*.py" = "py311"
 
 [lint.per-file-ignores]
 "hooks/*.py"   = ["T20", "S603", "S607"]   # hooks print to stdout, run subprocess
@@ -31,3 +32,4 @@ exclude = [".venv", "tmp", "tweetfeed_cookies", "skills/create", "skills/*/lints
 "skills/readme/*.py" = ["T20", "S603", "S607"]  # CLI prints the report, runs agent-browser
 "skills/bugs/*.py" = ["T20"]  # CLI prints the page
 "skills/wisdom/*.py" = ["T20"]  # CLI prints the calls
+"skills/evolve/*.py" = ["T20", "S603", "S607"]  # CLI prints the step, runs git and the scorer
