@@ -141,7 +141,8 @@ For a gallery, a chat or a form, `visuals.md` § Four orders comes first.
 - ALWAYS show the main measure with its unit and period. ALWAYS distinguish
   measured values from forecasts. ALWAYS flag stale data and show its date when
   known. ALWAYS mark missing values and say why. NEVER turn them into zero.
-- ALWAYS check chart labels against the data. A chart has a text alternative and,
+- ALWAYS check chart labels against the data. Axes, units and the direction of time:
+  `research/report.md` § Axes. A chart has a text alternative and,
   when its measure is unfamiliar, a link to the manual.
 - When an input of a total is missing, ALWAYS write "at least" and name the
   missing part. A failed source marks only the values it feeds.

@@ -190,7 +190,8 @@ For an app's working screens, ALWAYS use the `ui` skill.
   and size inside. NEVER a table or a row of equal boxes for a byte layout.
 - A wide and a narrow variant of one diagram carry the same edge labels.
 - ALWAYS give a chart one stated comparison, only the series that comparison
-  uses, and its reading beside it. On a report page, its library and colours: `research/report.md`.
+  uses, and its reading beside it. Its axes and the direction of time: `research/report.md`
+  § Axes. On a report page, its library and colours: the same file.
 
 ## Small explanatory graphics
 
