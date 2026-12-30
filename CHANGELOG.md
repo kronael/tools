@@ -1,5 +1,19 @@
 # Changelog
 
+## [v0.5.74] — 20261230
+
+> kronael v0.5.74 — a search that leaves its traces
+>
+> Each `/evolve` run now keeps all it needs to make the next search better.
+>
+> • Scores — the full output of the scorer stays for every try, also after a crash or a timeout
+> • Traces — the run saves side experiments, transcripts, audits and lessons in one place
+> • Timeouts — the message names the load of the machine, so a slow computer is not taken for a bad idea
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- evolve: `output/<hash>_<time>.out` and `.err` in the run directory; `lab/`, `trace/` and `lessons.md` by hand.
+
 ## [v0.5.73] — 20261230
 
 > kronael v0.5.73 — the ship command goes, the ship skill stays
