@@ -1,5 +1,26 @@
 # Changelog
 
+## [v0.5.73] — 20261230
+
+> kronael v0.5.73 — the ship command goes, the ship skill stays
+>
+> `/ship` builds a change from inside your session; the separate `ship` program is gone.
+>
+> • `/ship` works as before and needs no extra program
+> • Reviews — one that ends without a verdict, on a usage limit for example, no longer counts as a pass
+> • Workers — after a worker that may only read, the main agent checks that no file changed
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Removed
+
+- The `ship` command, its docs and its place in the qemubox image.
+- Stop hook: the commit reminder and the `SHIP_ROLE` variable, which only the `ship` command used.
+
+### Operator note
+
+Run `uv tool uninstall ship` on each machine that has it; a sync does not remove it.
+
 ## [v0.5.72] — 20261230
 
 > kronael v0.5.72 — many scored tries, and a box without your past
