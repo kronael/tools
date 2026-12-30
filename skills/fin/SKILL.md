@@ -24,12 +24,13 @@ NEVER treat finish mode as human sign-off; ALWAYS prepare the reviewable result 
 - Two valid approaches with significant tradeoffs
 - Contradictory requirements in the request
 - Missing critical information that can't be inferred
+- A new mechanism where the repo has a way to do the job: the owner's decision (`software/code.md` § System changes)
 
 ## What doesn't count
 
 - Implementation details (pick one and go)
 - Minor style choices (use existing patterns)
-- Uncertainty about best approach (try the obvious one first)
+- Uncertainty about best approach (try the repo's existing way first)
 
 ## Scope ledger
 

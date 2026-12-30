@@ -1,7 +1,7 @@
 ---
 name: owner
 description: How the owner thinks, decides and wants to be told things — the why behind WISDOM, read before a design answer, a plan, a review or a sub brief. NOT for the rules themselves (use global and the skill that owns each rule).
-when_to_use: "the owner, what does the owner want, owner's taste, how to answer the owner, push back, the owner says bulshit, wtf, why would this exist, what is X, too complex, overdo, minimal, standard, design answer, plan brief, review lens"
+when_to_use: "the owner, what does the owner want, owner's taste, how to answer the owner, push back, the owner says bulshit, wtf, why would this exist, what is X, dont code, how is it done here, too complex, overdo, minimal, standard, design answer, plan brief, review lens"
 ---
 
 # The owner
@@ -15,8 +15,13 @@ skill owns is not repeated here.
 
 The owner converges by stripping options. The question is "what is the least
 that covers the cases in the code today"; a second case is added when it
-exists.
+exists. Least counts mechanisms and names, not lines.
 
+- ALWAYS open a design or a how-to answer with how the job is done here
+  today — the command, the install, the place such files live, the step done
+  by hand — and move the new part onto it, paths included (`software` →
+  `code.md` § System changes). A mechanism nobody asked for, automation of a
+  hand step included, is a proposal (WISDOM § Bug triage), NEVER a build.
 - ALWAYS give one recommendation and its one caveat. NEVER an option matrix
   or a tiered design: it invites work on the taxonomy.
 - ALWAYS treat a deviation from the house standard as a migration target.
@@ -34,8 +39,13 @@ exists.
 "bulshit" and "or disprove me" judge the last thing shown, not the agent. The
 owner changes position on evidence and distrusts a retraction without one.
 
-- ALWAYS answer with the reason the piece exists and the case that needs it.
-  With no case, delete it and say so.
+- ALWAYS answer with the reason the piece exists and the case that needs it,
+  after checking that what the repo already has cannot serve that case: a
+  reason that follows from the piece's own design is no reason. With no case,
+  delete it and say so.
+- NEVER answer with a rework: ALWAYS name another shape of the piece in one
+  line and build it on the owner's next word. "explain" and "dont code" hold
+  until the owner orders the change.
 - ALWAYS give the one load-bearing reason. NEVER weak reasons beside it as
   equals: the weak one gets attacked and the real one is lost.
 - ALWAYS concede a fact in one line when the owner is right, and move on.

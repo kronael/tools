@@ -57,10 +57,13 @@ ALWAYS apply `../software/code.md` § System changes to runtime/deployment edits
   cleanup to the owner as a one-off command in the reply.
 - ALWAYS keep a service's settings word for word in one file per unit,
   `cfg/<server>/<unit>.<ext>`, built into its image or copied by the
-  `docker-service` role when the image comes from another repository. A secret
-  is a file in `/srv/key/<unit>/` that the settings name. NEVER template the
-  settings, and NEVER write play tasks for one service before `docker-service`
-  was extended for all of them.
+  `docker-service` role when the image comes from another repository. NEVER
+  template the settings, and NEVER write play tasks for one service before
+  `docker-service` was extended for all of them.
+- A secret the operator places — a password, a token, a certificate and its
+  key — is a file in `/srv/key/<unit>/` that the unit's settings name, put
+  there with the project's upload command. ALWAYS point the unit at that
+  path, a daemon that a role installs included.
 - ALWAYS check how the owner runs a play before removing its entry point
   (an on-host `provision`/`ansible-local`, a local inventory): a disabled flag
   in the defaults does not prove the path is unused.

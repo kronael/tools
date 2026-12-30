@@ -205,11 +205,15 @@ your diff against every `##` heading here before calling an edit done.
   NEVER include discretionary cleanup, including comment or formatting changes.
 - ALWAYS grep for the existing mechanism (guard, helper, runner, parameter,
   table, log site, config, the test that creates the database and reads the
-  result) before adding one, and extend the ORIGINAL. NEVER a parallel second
-  path, a stage beside it or a helper around it — two paths drift. A new
-  module, stage, helper or knob is the plan's or the owner's decision, NEVER
-  the executor's. If the original is wrong, fix it or say so; NEVER route
-  around it.
+  result; in a deployment the operator's command, the install target, the
+  directory such files live in, the step done by hand) before adding one, and
+  extend the ORIGINAL. NEVER a parallel second path, a stage beside it or a
+  helper around it — two paths drift. Where the new part does not fit the
+  mechanism — it reads another path, name or format — ALWAYS change the new
+  part, NEVER add a mechanism that feeds it. A new module, stage, helper,
+  entry point or knob is the plan's or the owner's decision, NEVER the
+  executor's. If the original is wrong, fix it or say so; NEVER route around
+  it.
 - ALWAYS read the nearest working entry point or build recipe before changing
   wiring, and copy the repo's framework, routes, config loader, logging and
   `main` idioms; name each deviation in review.
