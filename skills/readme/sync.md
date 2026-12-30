@@ -39,7 +39,9 @@ one-fact fix runs inline.
       at your own risk."). ALWAYS word it the same in the README, the docs
       landing page, the first guide page and the onepager, and change them
       together. NEVER leave the status to a Limitations section the reader
-      who stops at the pitch never reaches.
+      who stops at the pitch never reaches. The line states the release
+      and audit state: NEVER a bug count, a defect or a pointer to the
+      limits, `BUGS.md` holds those.
    4. Why use it — the gap it fills: what someone does instead today and what
       that costs them. Concrete, not adjectival. Then what adopting costs,
       by § Rules. With a docs site, the README links to the Why page that

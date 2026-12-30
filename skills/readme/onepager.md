@@ -26,8 +26,36 @@ fact list is the one step between them and the page.
   not name the reader: a wrong reader costs the whole page, a wrong row costs
   one line.
 - ALWAYS keep the fact list in the record dir (`ship` § Work record), NEVER
-  in the repo. A second page for a second reader takes the same rows in a
-  different order, NEVER a second set of facts.
+  in the repo. A second page for a second reader takes its rows from the
+  same fact list, NEVER from a second set of facts.
+
+## Distill — three passes from the fact list to the page
+
+The fact list holds every true row. A page that states them all is an
+inventory: the reader cannot tell which row decides.
+
+ALWAYS run three passes over the fact list before the skeleton, each one
+against a wider context. In each pass read the named sources and rewrite the
+page's point in one sentence.
+
+1. The project. Read the README, the spec and plan titles and the latest
+   release notes. The sentence says what the project exists for.
+2. The owner. Read the request and, where they exist, the conversation, the
+   diary and the memory. The sentence says the point in the owner's words.
+   With no owner text beyond the request, keep sentence 1.
+3. The reader. Read the section 4 rows and their sources: what the reader
+   uses today. The sentence says what changes for the reader. With no
+   alternative on record, compare with the reader's cost today.
+
+- ALWAYS write the three sentences at the head of the fact list. The third
+  fills the change slot of section 2.
+- ALWAYS take off the page, after pass 3, each row that leaves the reader's
+  decision the same, and mark it in the fact list. A count of parts — tools,
+  files, rules, releases — is such a row.
+- NEVER take off the status line, the cost formula and its figure (`sync.md`
+  § Rules), a § Money offers fact or a critique verdict on file. NEVER empty
+  a section that holds a row. NEVER let a pass add a section, a number or a
+  limit.
 
 ## Skeleton and measurement
 
@@ -67,9 +95,14 @@ fact list is the one step between them and the page.
    § Small explanatory graphics.
 4. **What is different** — comparison against real alternatives, named. A
    comparison against nobody reads as marketing.
-5. **Limits** — what works today, what does not, what is assumed —
-   from the bug queue and open questions, not imagination. A page with no
-   limits is not believed.
+5. **Limits** — what the reader cannot do today, or must accept or trust,
+   that changes their decision; one line each. From the bug queue and open
+   questions, not imagination. NEVER a bug count, a severity tally or a
+   defect of a part the next step does not give the reader. A limit left
+   off stays in a public file, `BUGS.md` or the README's limits, one link in
+   this section's sources note (`topology.md` § Keeping it); a limit no
+   public file holds stays on the page. A page with no limits is not
+   believed.
 6. **Numbers** — cost, effort, scale, latency, with cost stated by
    `sync.md` § Rules. Only numbers a run, file, or recorded estimate
    produced; NEVER invent one.
@@ -104,7 +137,8 @@ fact list is the one step between them and the page.
 
 ## Rules
 
-- ALWAYS cap body prose near 500 words — longer material links out.
+- ALWAYS cap body prose near 500 words — longer material links out. NEVER
+  add a sentence to reach the cap.
 - ALWAYS lead each section with its conclusion, then support it.
 - NEVER present planned behavior as shipped — a project with no code says so
   in its first sentence, and "How it works" is labeled as the design.
