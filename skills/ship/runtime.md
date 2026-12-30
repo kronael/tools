@@ -15,7 +15,8 @@ ALWAYS classify the last action as progress, a verified wait, or no progress:
 - **No progress:** restated status, an unexecuted plan, or a repeated failed
   approach with no new evidence.
 
-A review or acceptance check that times out is inconclusive, NEVER a pass.
+A review or acceptance check that ends without its verdict (a timeout, a
+usage limit, a refusal, an empty reply) is inconclusive, NEVER a pass.
 
 An observation timeout is not worker failure. Re-poll the same handle or
 inspect its state. A stale lock, file or remembered dispatch does not prove

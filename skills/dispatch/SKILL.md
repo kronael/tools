@@ -115,8 +115,8 @@ its group. The `dispatch` launcher starts a CLI worker in a slot of its model's
 group (4, 4 and 2), and `pretool_nudge.py` blocks a `codex exec`, `agy -p` or
 `claude -p` started past it. Exit 75 means every slot of the group is taken and
 the worker did not start: ALWAYS wait for a worker to end or tell the user.
-NEVER hide a launch in a script; the workers of the `ship` CLI take no slot, so
-ALWAYS count them yourself. Without `dispatch` on `PATH`, ALWAYS start
+NEVER hide a launch in a script: `pretool_nudge.py` reads only the command, so
+such a worker takes no slot. Without `dispatch` on `PATH`, ALWAYS start
 `codex`, `agy` or `claude` itself with the same arguments.
 
 ## Execution flow
@@ -171,6 +171,9 @@ that stalls. NEVER use it for a lookup or a fact the parent can verify itself.
   checklist or existing work record. Mark it complete when its result is read.
 - ALWAYS ask for changed paths, commands with output, findings and deviations.
   ALWAYS inspect the diff or evidence before accepting the worker's report.
+- NEVER take a read-only brief as proof of an unchanged tree. ALWAYS record the
+  snapshot of `plan.md` § 4 before a read-only worker too, and read
+  `git diff <snapshot>` and `git status` when it returns.
 - ALWAYS obey WISDOM's shared-tree rule and use `worktree` when isolation is
   required. A worker assigned one bounded step performs it itself; NEVER
   recursively delegate that same assignment. A Fable implementation lead
