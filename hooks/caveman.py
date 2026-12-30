@@ -76,7 +76,7 @@ def fault(message, lift=1, cap=SCREENS[DEFAULT_SCREEN]):
         return f'{lines} lines, limit {cap_lines * lift}'
     wide = max(table_widths(message), default=0) if lift == 1 else 0
     if wide > COLUMNS:
-        return f'a table {wide} columns wide, limit {COLUMNS}'
+        return f'table {wide} columns wide, limit {COLUMNS}'
     return None
 
 
@@ -136,9 +136,7 @@ def check(data, home):
         'hookSpecificOutput': {
             'hookEventName': 'PreToolUse',
             'permissionDecision': 'deny',
-            'permissionDecisionReason': (
-                f'Too long: {found}. Cut it, or resend with this first line: {OVERRIDE} {key}'
-            ),
+            'permissionDecisionReason': (f'{found}. Cut it, or start with: {OVERRIDE} {key}'),
         }
     }
 

@@ -112,9 +112,7 @@ def test_a_message_over_the_word_ceiling_is_denied_with_the_count(home) -> None:
 
     assert decision(out) == 'deny'
     assert out['hookSpecificOutput']['hookEventName'] == 'PreToolUse'
-    assert reason_text(out).startswith(
-        'Too long: 61 words, limit 60. Cut it, or resend with this first line: override with '
-    )
+    assert reason_text(out).startswith('61 words, limit 60. Cut it, or start with: override with ')
 
 
 def test_a_message_over_the_line_ceiling_is_denied_with_the_count(home) -> None:
@@ -122,7 +120,7 @@ def test_a_message_over_the_line_ceiling_is_denied_with_the_count(home) -> None:
 
     out = check(payload('\n'.join(['line'] * 7)), home)
 
-    assert reason_text(out).startswith('Too long: 7 lines, limit 6. Cut it')
+    assert reason_text(out).startswith('7 lines, limit 6. Cut it')
 
 
 @pytest.mark.parametrize('name', ['terminal', 'tablet', None])
@@ -136,9 +134,9 @@ def test_the_terminal_screen_and_the_default_lift_the_ceiling(home, monkeypatch,
 
     out = check(payload(words(145)), home)
 
-    assert reason_text(out).startswith('Too long: 145 words, limit 144. Cut it')
+    assert reason_text(out).startswith('145 words, limit 144. Cut it')
     assert reason_text(check(payload('\n'.join(['line'] * 17)), home)).startswith(
-        'Too long: 17 lines, limit 16. Cut it'
+        '17 lines, limit 16. Cut it'
     )
 
 
@@ -146,7 +144,7 @@ def test_the_first_key_lifts_the_terminal_ceiling_three_times(home, monkeypatch)
     monkeypatch.setenv('CAVEMAN_SCREEN', 'terminal')
     key = denied_key(check(payload(words(145)), home))
     out = check(payload(f'override with {key}\n' + words(433)), home)
-    assert reason_text(out).startswith('Too long: 433 words, limit 432.')
+    assert reason_text(out).startswith('433 words, limit 432.')
 
 
 def test_the_first_key_lifts_the_line_ceiling_three_times(home) -> None:
@@ -156,7 +154,7 @@ def test_the_first_key_lifts_the_line_ceiling_three_times(home) -> None:
 
     key = denied_key(check(payload('\n'.join(['line'] * 7)), home))
     out = check(payload(f'override with {key}\n' + '\n'.join(['line'] * 19)), home)
-    assert reason_text(out).startswith('Too long: 19 lines, limit 18.')
+    assert reason_text(out).startswith('19 lines, limit 18.')
 
 
 def test_characters_do_not_count(home) -> None:
@@ -180,7 +178,7 @@ def test_a_table_wider_than_the_terminal_is_denied(home) -> None:
     out = check(payload(wide), home)
 
     assert decision(out) == 'deny'
-    assert reason_text(out).startswith('Too long: a table 81 columns wide, limit 80.')
+    assert reason_text(out).startswith('table 81 columns wide, limit 80.')
 
 
 def test_the_denial_names_the_word_count_before_the_table(home) -> None:
@@ -188,7 +186,7 @@ def test_the_denial_names_the_word_count_before_the_table(home) -> None:
 
     out = check(payload(f'{words(70)}\n\n{wide}'), home)
 
-    assert reason_text(out).startswith('Too long: 81 words, limit 60. Cut it')
+    assert reason_text(out).startswith('81 words, limit 60. Cut it')
 
 
 def test_the_denial_names_a_key_that_passes_the_next_message_once(home) -> None:
@@ -214,7 +212,7 @@ def test_the_first_key_lifts_the_ceiling_to_three_times_and_no_further(home) -> 
     key = denied_key(check(payload(OVER), home))
     out = check(payload(f'override with {key}\n{words(181)}'), home)
     assert decision(out) == 'deny'
-    assert reason_text(out).startswith('Too long: 181 words, limit 180.')
+    assert reason_text(out).startswith('181 words, limit 180.')
 
 
 def test_the_second_key_passes_any_length_once(home) -> None:
@@ -258,7 +256,7 @@ def test_a_denial_after_the_second_key_starts_from_the_first_ceiling(home) -> No
 
     denied = check(payload(long), home)
 
-    assert reason_text(denied).startswith('Too long: 1000 words, limit 60.')
+    assert reason_text(denied).startswith('1000 words, limit 60.')
 
 
 def test_a_stamp_that_holds_no_ceiling_is_no_key(home) -> None:

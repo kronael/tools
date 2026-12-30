@@ -209,9 +209,8 @@ caveman output style, lives here too; `prompt_nudge.py` imports it.
 4. Over the cap or `COLUMNS`: write a new key (`secrets.token_hex(4)`) and its lift to the
    stamp and deny. The first key lifts the cap `LIFT` times; a message over
    that under the first key gets a second key with no ceiling. The reason is
-   one line, `Too long: <size>, limit <cap>. Cut it, or resend with this first
-   line: override with <key>`: the measured size, the cap, and the key line
-   the caveman Override rule allows.
+   one line, `<size>, limit <cap>. Cut it, or start with: override with <key>`:
+   the measured size, the cap, and the key line the caveman Override rule allows.
    A key that cannot be stored means no denial.
 
 The hook cannot tell the fact, action and explanation tiers apart, so it holds
