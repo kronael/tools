@@ -73,8 +73,16 @@ apart, gives every row its numbers and states the scan counts.
   second yield or a range, and a small chart beside them that adds up net day by day.
   Write § Order's measure explanations to `help.html` from static text in the
   code on each run and link each label to its explanation there.
+- ALWAYS let a reader hand the report to an LLM. Write the tables behind the page's numbers as
+  files under `data/` in the report's tag (rows as CSV, nested records as JSON, values not
+  rounded), and a guide `llms.txt` at the tag root: the window, each file with a relative link,
+  its columns and units, the formulas of the main numbers, one check that recomputes them from
+  the files, and the limits. Generate its definitions from the text the page or `help.html`
+  uses, NEVER a second copy. The last line of `index.html`, below About or the footer, is
+  ALWAYS one muted "For LLMs:" line that links the guide and each data file.
 - NEVER put a secret under the report root: a served root is readable by
-  anyone who has its address.
+  anyone who has its address. A free-text cell of a source can hold one: ALWAYS leave
+  it out of the data files and export its row number.
 - Where the host's web server serves the report root, a page is online once
   written; NEVER publish it a second way. Its address lives in the deployment
   config and the host's facts (`server-init`), NEVER in a repo.

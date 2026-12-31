@@ -117,6 +117,9 @@ of it. `<run>` is the run's tag directory, `<code>` the experiment's code,
   (`report.md` § Order).
 - ALWAYS open the `index.html` beside `<page>` and the first line of each
   page it links against `report.md` § Build.
+- ALWAYS run the check that `llms.txt` states, on the files under `data/` alone:
+  a missing guide, a link that leads to no file, or a number that differs from
+  the page is a finding (`report.md` § Build).
 
 ## Coupling and page weight `simplify`
 
