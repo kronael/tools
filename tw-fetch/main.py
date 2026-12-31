@@ -109,7 +109,7 @@ def parse_tweet(elem):
         except ValueError:
             return None
 
-    except (NoSuchElementException, StaleElementReferenceException):
+    except NoSuchElementException, StaleElementReferenceException:
         return None
     return {'id': id_, 'url': link, 'author': author, 'text': text, 'ctime': ctime}
 

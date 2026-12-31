@@ -11,7 +11,7 @@ dependencies = ["aiohttp>=3.7.4", "jsonschema>=4.26.0", "referencing>=0.28.4", "
 llm-server = "llm_server.main:main"
 
 [dependency-groups]
-dev = ["pytest-asyncio>=0.24", "pyright>=1.1.0", "ruff==0.12.1", "types-jsonschema>=4.26.0"]
+dev = ["pytest-asyncio>=0.24", "pyright>=1.1.0", "ruff==0.17.8", "types-jsonschema>=4.26.0"]
 
 [build-system]
 requires = ["hatchling"]

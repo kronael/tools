@@ -853,15 +853,23 @@ def test_process_blocks_recursive_codex_inside_codex(command: str, monkeypatch) 
         'codex exec --help',
         'codex exec resume --help',
         'codex resume --help',
-        'codex exec --ephemeral --dangerously-bypass-approvals-and-sandbox '
-        '-m gpt-6.2-sol -c model_reasoning_effort="xhigh" '
-        '"Start by invoking the solve skill on this request."',
-        'codex exec --ephemeral --dangerously-bypass-approvals-and-sandbox '
-        '-m gpt-6.2-sol -c model_reasoning_effort="high" task',
-        'codex exec --ephemeral --dangerously-bypass-approvals-and-sandbox '
-        '-m gpt-6.1-terra -c model_reasoning_effort="high" task',
-        'codex exec --ephemeral --dangerously-bypass-approvals-and-sandbox '
-        '-m gpt-6-luna -c model_reasoning_effort="high" task',
+        (
+            'codex exec --ephemeral --dangerously-bypass-approvals-and-sandbox '
+            '-m gpt-6.2-sol -c model_reasoning_effort="xhigh" '
+            '"Start by invoking the solve skill on this request."'
+        ),
+        (
+            'codex exec --ephemeral --dangerously-bypass-approvals-and-sandbox '
+            '-m gpt-6.2-sol -c model_reasoning_effort="high" task'
+        ),
+        (
+            'codex exec --ephemeral --dangerously-bypass-approvals-and-sandbox '
+            '-m gpt-6.1-terra -c model_reasoning_effort="high" task'
+        ),
+        (
+            'codex exec --ephemeral --dangerously-bypass-approvals-and-sandbox '
+            '-m gpt-6-luna -c model_reasoning_effort="high" task'
+        ),
         'codex exec --ephemeral "Explain codex exec resume --last"',
         "printf '%s\\n' 'codex exec resume --last'",
         'echo codex exec resume --last',

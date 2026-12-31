@@ -492,8 +492,10 @@ def check_leaks(doc: Path) -> list[Finding]:
             (
                 'skill-local-path',
                 LOCAL_PATH,
-                'an absolute home path (an illustrative one takes a one-character '
-                f'account, or the file opts out with {ALLOW_LOCAL_PATH} on a line of its own)',
+                (
+                    'an absolute home path (an illustrative one takes a one-character '
+                    f'account, or the file opts out with {ALLOW_LOCAL_PATH} on a line of its own)'
+                ),
             )
         )
     findings: list[Finding] = []

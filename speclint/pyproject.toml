@@ -20,7 +20,7 @@ only-include = ["speclint.py"]
 only-include = ["speclint.py", "pyproject.toml", "README.md", "Makefile", "test_speclint.py", "test_integration.py", "uv.lock"]
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff==0.12.1", "basedpyright>=1.31", "pre-commit>=4"]
+dev = ["pytest>=8", "ruff==0.17.8", "basedpyright>=1.31", "pre-commit>=4"]
 
 [tool.basedpyright]
 typeCheckingMode = "strict"
@@ -61,6 +61,8 @@ ignore = [
     "TRY003",  # long exception messages
     "S101",    # assert — fine for invariants
     "TC",      # type-checking import blocks — breaks runtime use
+    "CPY001",  # copyright notice per file — LICENSE covers the tree
+    "ASYNC240", # local path calls in async code — they return at once
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -71,6 +73,7 @@ force-single-line = true
 
 [tool.ruff.format]
 quote-style = "single"
+exclude = ["*.md"]  # doc snippets are fragments; formatting breaks the SQL ones
 
 [tool.pytest.ini_options]
 testpaths = ["test_speclint.py", "test_integration.py"]

@@ -42,7 +42,7 @@ def main():
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
     if config.get('descendant'):
         signal.signal(signal.SIGCHLD, signal.SIG_IGN)
-        child = subprocess.Popen(  # noqa: S603 -- fixed test child command
+        child = subprocess.Popen(
             [
                 sys.executable,
                 '-c',

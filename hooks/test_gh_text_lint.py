@@ -313,8 +313,10 @@ REFUSED = [
     ('gh pr comment 176 --body-file tmp/end-robot.md', 'belongs at the start only'),
     ('gh pr review 176 --comment --body "Looks good, ship it"', 'must start with'),
     (
-        "gh api repos/o/r/pulls/176/reviews --method POST --input - <<'EOF'\n"
-        '{"commit_id": "abc", "comments": [{"path": "a.py", "line": 1, "body": "Overflows at u64::MAX."}]}\nEOF',
+        (
+            "gh api repos/o/r/pulls/176/reviews --method POST --input - <<'EOF'\n"
+            '{"commit_id": "abc", "comments": [{"path": "a.py", "line": 1, "body": "Overflows at u64::MAX."}]}\nEOF'
+        ),
         f'must start with "{ROBOT} "',
     ),
     (
