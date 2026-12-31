@@ -3,6 +3,8 @@ import os
 import sqlite3
 import subprocess
 import sys
+import time
+from pathlib import Path
 
 import pytest
 from evolve import Run
@@ -105,7 +107,6 @@ def test_a_try_gets_a_row_and_a_ref_that_keeps_it(toy):
     ('text', 'error'),
     [
         ('crash', 'exit 1: boom'),
-        ('hang', 'no score after 0.05 minutes'),
         ('nan', 'the score is nan'),
         ('word', 'the last line is no number: word'),
     ],
@@ -118,6 +119,64 @@ def test_a_try_without_a_score_is_recorded_as_failed(toy, text, error):
     assert len(list((toy.run / 'output').glob(f'{toy.rows()[1][0]}_*.out'))) == 1
     assert ' failed other' not in toy.evolve('next').stdout.splitlines()[1]
     assert '    failed line ' in toy.evolve('next').stdout
+
+
+def test_a_timeout_stops_all_the_scorer_started(toy):
+    (toy.repo / 'scorer.py').write_text(
+        "import subprocess\nchild = subprocess.Popen(['sleep', '60'])\n"
+        'print(child.pid, flush=True)\nchild.wait()\n'
+    )
+    toy.git('add', 'scorer.py')
+    toy.score(1)
+    [out] = (toy.run / 'output').glob('*.out')
+    status = Path(f'/proc/{out.read_text().strip()}/status')
+    assert not status.exists() or 'State:\tZ' in status.read_text()
+
+
+def test_a_timeout_costs_no_step_and_a_later_score_counts(toy):
+    start = toy.score(1)
+    late = toy.score('hang')
+    assert toy.evolve('next').stdout.splitlines() == [
+        f'climb {start}',
+        f'{start}         -6 best  try 1',
+    ]
+    db = sqlite3.connect(toy.run / 'scores.db')
+    with db:
+        db.execute(
+            'insert into scores select hash, -1, null, 1, at + 1, scorer from scores where score is null'
+        )
+    assert toy.evolve('next').stdout.splitlines()[0] == f'climb {late}'
+
+
+def test_a_start_that_timed_out_stays_the_start(toy):
+    start = toy.score('hang')
+    assert f'Score the start commit first: {start}' in toy.evolve('next').stderr
+    toy.commit(5)
+    assert f'Score the start commit first: {start}' in toy.evolve('score').stderr
+    toy.git('switch', '-q', '--detach', start)
+    assert toy.evolve('score').returncode == 0
+    db = sqlite3.connect(toy.run / 'scores.db')
+    with db:
+        db.execute('update scores set score = 1, error = null where rowid = 2')
+        db.execute('update scores set at = at - 3700')
+        db.execute('update scores set at = at + 3700 where rowid = 2')
+    assert toy.evolve('next').stdout.startswith('stop the 1 hours are over')
+
+
+def test_a_stopped_run_stops_the_scorer(toy):
+    toy.commit('hang')
+    command = [sys.executable, str(toy.script), 'score', str(toy.run)]
+    (toy.run / 'run.toml').write_text(
+        (toy.run / 'run.toml').read_text().replace('timeout_minutes = 0.05', 'timeout_minutes = 5')
+    )
+    with subprocess.Popen(command, cwd=toy.repo, env=ENV) as driver:
+        children = Path(f'/proc/{driver.pid}/task/{driver.pid}/children')
+        while not list((toy.run / 'output').glob('*.err')) or not children.read_text().strip():
+            time.sleep(0.05)
+        scorer = children.read_text().split()[-1]
+        driver.terminate()
+    assert driver.returncode == 143
+    assert not Path(f'/proc/{scorer}').exists()
 
 
 def test_every_score_keeps_what_the_scorer_printed(toy):

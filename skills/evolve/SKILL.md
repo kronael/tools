@@ -47,7 +47,12 @@ The run is named `YYYYMMDD_<tag>` (WISDOM § Git). Its directory is
    hours = 12
    ```
 
-6. Commit the start in a detached worktree of its own (`worktree`) and score it.
+6. **Attack** — before the first try, write the cheats a try could use: a value
+   from after its moment, the kept-out data, the labels, the scorer's own files, a
+   date from memory. Run each against the scorer, outside the run. The scorer refuses
+   all of them, and they stay as its tests.
+7. Commit the start in a detached worktree of its own (`worktree`), NEVER in
+   `/tmp`, and score it.
 
 A run whose tries must not see past results works in a `qemubox -Q` box; the
 map is then the one file of the past inside it.
@@ -64,7 +69,7 @@ the ancestors and descendants of the `best`, `other` all the rest.
 | Tries without a new best | Step | Do |
 |---|---|---|
 | 0, 1 | `climb` | a new idea on the printed base |
-| 2 | `pivot` | a judge picks another base |
+| 2 | `pivot` | the judges name an idea and a base |
 | 3 | `reset` | a new avenue from the start commit |
 | 4 to 8 | the same three steps again, on the new line | |
 | 9, or the time limit | `stop` | § End |
@@ -74,12 +79,21 @@ the ancestors and descendants of the `best`, `other` all the rest.
    the table first, so that none runs twice.
 3. Commit it. The message states the idea and the avenue of the map.
 4. `python3 ~/.claude/skills/evolve/evolve.py score <run dir>`. A failed try
-   counts; repair it in the next one when the idea still stands.
+   counts; repair it in the next one when the idea still stands. NEVER let another
+   job of the run compute beside the scorer.
 
-- **Judge, on a pivot** — a fresh model reads the map, the table and the diffs.
-  It picks a commit marked `other` that may lead further than the best, however
-  low its score, and says why. With no `other`, it picks any commit but the best.
-  It NEVER edits code and NEVER decides what the best is: the score does.
+- **Operator** — send the owner a summary after each new best and at each pivot:
+  what won and by how much, where the model gains, where its error is largest with
+  a few concrete cases, what stayed unanswered, and one question. Take the cases
+  from data the scorer does not score. An idea of the owner is the next
+  try, before the choice of a pivot or a reset.
+- **Bench** — sort ideas on a held-out part of the learning data before they cost
+  a try. Log what failed there too.
+- **Judge, on a pivot** — three fresh models of different families (`dispatch`)
+  read the map, the table, the diffs and where the error is, each without the
+  others' answers. Each gives one idea and the commit to build it on, which may be
+  one marked `other`, however low its score. Try the one furthest from what was
+  tried. A judge NEVER edits code and NEVER decides what the best is.
 - **Reset** — read every try since the start. Write into `map.md` which belief
   was wrong and what the scores say about it. Take an avenue that no try has
   touched, and make its first try a full version of it: three weak tries prove
@@ -87,6 +101,10 @@ the ancestors and descendants of the `best`, `other` all the rest.
 - **Noisy scorer** — score a new best twice more before building on it: the
   highest of many scores is partly luck. `evolve.py` takes the mean,
   and one failed repeat fails the try.
+- **Timeout** — no verdict on the idea: it costs no step and is not in the table.
+  Raise `timeout_minutes` or make the try cheaper, and score again.
+- **Interruption** — the state is in Git and `scores.db`: run a missing repeat of the
+  best, then `next` says where to go on.
 - **New data** — store each source as a file with where it came from and when
   each value became known. A forecast NEVER reads a value before that time.
 - NEVER work around a refusal of `evolve.py`. A scorer that is wrong ends the
@@ -97,8 +115,9 @@ the ancestors and descendants of the `best`, `other` all the rest.
 1. Take one part out of the winner at a time and score the rest on the learning
    data. Leave the part out when the loss is within the noise, and take the next
    part from what is left. Commit the result: it is the winner.
-2. Score the start and the winner once on the kept-out data. The gain counts
-   when it is larger than its standard error over the kept-out cases or days.
+2. Score the start and the winner once on the kept-out data, and keep the result of
+   each case, so that no later question needs a second look. The gain counts when
+   it is larger than its standard error over the kept-out cases or days.
 3. Run the test of the goal beyond the score (§ Set up, 1).
 4. Read the final diff for a trick that raises the number without doing the job.
 5. Report: both scores on both data sets, the number of tries and resets, what
