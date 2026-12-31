@@ -77,10 +77,10 @@ result.
   open positions with no fill, so only the worst positions vanished and PnL
   was biased upward. ALWAYS name every PnL by what it is — raw, adjusted,
   marked — and keep operator economics on the ledger only.
-
-- A bar with one cost term left out: every rate built on it is a rate of another
-  question. ALWAYS rebuild a threshold from its definition before quoting how often it
-  is passed, and compare one row by hand.
+- A threshold built with one cost term left out: every rate of how often it is
+  passed answered another question, and a later study took its goal from one.
+  ALWAYS rebuild a threshold from its definition before quoting a rate on it,
+  and check one row by hand.
 
 ## Reports
 

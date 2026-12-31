@@ -1,103 +1,81 @@
 # Forecast — how a model that beats a strong base is built
 
-For a forecast of a price, a size or a chance from time series. What its score must
-carry is `method.md`; a search over many versions is the `evolve` skill.
+For a forecast of a price, a size or a chance from time series. `method.md` owns what its
+score must carry, `search.md` the tuning of a knob.
 
 ## Does the target pay
 
-A better forecast is worth nothing until something uses it. ALWAYS test that before
-the first model: hand the true answers to the very rule that will use the forecast,
-then the answers mixed half with chance, each against a control of the same volume.
-When the true answers do not pay under that rule, change the target or the rule before
-any search. When only the full answers pay, a real forecast is unlikely to. NEVER
-infer the use from offline ranking power, which often does not convert.
+ALWAYS test before the first model that a better forecast earns something. Hand the true
+answers to the rule that will use the forecast, then the answers mixed half with chance, each
+against a random choice of the same count. When the true answers do not pay, change the target
+or the rule. When only the full answers pay, a real forecast is unlikely to. NEVER take
+ranking power offline as proof: it often does not convert.
 
-## Work in this order
+## Information first, tuning last
 
-New information, then a new learner, then adapting to recent weeks, and tuning last:
-each step usually pays less than the one before. When several learners leave one part
-of the error where it was, suspect missing information there and look for a source.
-
-ALWAYS map the error by market and hour of day, as a share of the whole, with the
-largest single misses beside it, on data the score does not use. Show that map to
-the owner: a person who knows the market names the missing source from it.
+ALWAYS look for new information first, then a new learner, then adapting to recent weeks, and
+tune last. A part of the error that every learner leaves where it was lacks information: look
+for a source there. ALWAYS map the error by the groups of the data, such as market and hour of
+day, as shares of the whole with the largest single misses, on data the score does not use.
+Show the map to the owner: a person who knows the domain names the missing source from it.
 
 ## Outside sources
 
-- ALWAYS store a source as rows of `known_at, at, kind, source`: when the row became
-  public, what moment it speaks of, what it is, and the full URL that shows it.
-- `known_at` needs evidence: the publisher's own date, a feed's time stamp or the
-  capture time of a web archive. NEVER fill it from a rule of thumb, and NEVER write
-  a date or an event from a model's memory: a language model knows how the year went.
-- A moved event keeps its first row; the new date is a new row. An unscheduled one has
-  no row before it happened.
-- **Cut test** — delete all rows and prices after some twenty random moments and run
-  the forecast again: nothing before each moment may change.
-- **Row shift** — hand the model prices one bar late, so that a bar still open cannot
-  be read at all. The cut test samples; the shift makes the fault impossible.
-- **Moved control** — run the same source moved in time: a calendar by one weekday, a
-  daily series by some weeks. The true one must win on paired cases.
-- **Rare events** — a forest with large leaves cannot see them: one kind has fewer rows
-  than a leaf. Fit them as a second stage on the forest's logit: for each kind one
-  effect that fades with the minutes until the event and one with the minutes since,
-  each pulled toward the mean of all kinds.
-- **Prove the screen first** — run it on a source known to help and on that source
-  moved in time. A screen that misses the known one says nothing about a new one.
+- ALWAYS store a source as rows of `known_at, at, kind, source`: when the row became public,
+  the moment it speaks of, what it is, and the full URL that shows it. A moved event keeps
+  its first row and gets a new one.
+- ALWAYS take `known_at` from evidence: the publisher's date, a feed's time stamp or the
+  capture time of a web archive. NEVER from a rule of thumb, and NEVER a date or an event
+  from a model's memory: a language model knows how the year went.
+- **Leak** — ALWAYS shift the prices before the model gets them, so that the newest bar a step
+  can read closed before it: a bar still open then cannot be read at all. ALWAYS run the cut
+  test too, though it only samples: delete all rows and prices after each of some twenty
+  random moments and run again. No forecast before a moment may change.
+- **Screen** — ALWAYS compare a source with itself at the wrong time, on the same rows and
+  seeds, paired over held-out weeks: a calendar moved by one weekday, any other series with
+  its days shuffled. Several shuffles show how far two nulls lie apart. NEVER compare a
+  forest with the forest that lacks the columns: any added column, noise too, changes which
+  columns a split may try, and with few inputs that alone reads as a gain.
+- ALWAYS prove a screen first, on a source known to help and on that source moved in time: a
+  screen that misses the known source says nothing about a new one.
+- **Rare events** — a forest with large leaves cannot see them: one kind has fewer rows than
+  a leaf. Fit them as a second stage on the forest's logit: for each kind one effect that
+  fades with the time until the event and one with the time since, each pulled toward the
+  mean of all kinds.
 
 ## Learners
 
-ALWAYS give a learner the base's own forecast: as an offset, in logits for a chance and
-in logs for a size, or as one more input for a tree. ALWAYS put relative inputs in: a
-value over its usual level at that time of day, not the level itself. A tree cannot
-answer beyond what it saw.
+ALWAYS give a learner the base's own forecast: as an offset, in logits for a chance and in
+logs for a size, or as one more input for a tree. ALWAYS give a tree relative inputs, a value
+over its usual level at that time of day: a tree cannot answer beyond the levels it saw.
 
-| Learner | Use it for |
-|---|---|
-| ridge line on the base's offset | the floor every other learner must beat |
-| random forest | the first test of a source that has a value at every step; the whole distribution from one fit |
-| boosted trees | the last part of the gain, once the inputs stand |
-| small neural net | one member of a blend, only when leaving it out costs a clear loss |
+A ridge line on the base's offset is the floor that every other learner must beat. A random
+forest is the first test of a source. Boosted trees take the last part of the gain, once the
+inputs stand. A small neural net is at most one member of a blend.
 
-A random forest is the fast first tool: few settings, no scaling, cheap to refit.
+- **Many thresholds, one forest** — for the chance that a size passes a threshold, give the
+  forest one 0/1 column per threshold, from far below the asked one to far above it. Each
+  split then serves the whole distribution, and the column of the asked threshold is the
+  chance. The other learners fit the size too (`method.md` § Scoring rules).
+- **Overlap** — rows minutes apart share their outcome. Give each tree a draw of whole days,
+  and inside it steps one horizon apart with another start per tree: the leaf size then
+  counts outcomes. NEVER read the out-of-bag score of a row bootstrap: a left-out row has
+  its twin in the bag.
+- **Blend** — blend chances in logits, clipped away from 0 and 1, and sizes in logs, with
+  fixed simple shares. Leave each member out once, and drop it when the paired loss is not
+  clear.
 
-- **Screen a source** — compare the forest that has the source with one that has the same
-  columns with their days shuffled, on the same rows and seeds, paired over held-out
-  weeks. NEVER compare with the forest that lacks them: any added column, noise too,
-  changes which columns a split may try, and with few inputs that alone looks like a
-  gain. Several shuffles show how far apart two nulls lie. To rank inside one fit,
-  permute all columns of a source together. NEVER rank by the impurity importance: it
-  favours columns with many values and is measured on the training rows.
-- **One fit, many thresholds** — give the forest one 0/1 column per threshold of the
-  size, from far below the asked bar to far above it. Each split then serves the whole
-  distribution, and the column of the asked bar is the chance. Often this beats a
-  forest that sees only the asked bar. For any other quantile of the same outcome,
-  weight the training rows: equal shares inside each leaf, then the mean over trees.
-- **Overlap** — steps minutes apart share their outcome. Give each tree a draw of whole
-  days, and inside it steps one horizon apart, with another start per tree; the leaf
-  size then counts outcomes. NEVER use the out-of-bag score on overlapping rows: a
-  left-out row mostly has its twin in the bag.
-- **Settings** — the leaf size and the share of columns tried at a split (start at a
-  third) matter; the number of trees only needs to be enough. Choose them on held-out
-  weeks: leaves too small and too large both lose.
+## Refits and drift
 
-Teach the size, not only the side, to the other learners too. Blend chances in logits,
-clipped away from 0 and 1, and sizes in logs, with fixed simple shares. Then leave each
-member out once and drop it when the paired loss is unclear.
+ALWAYS score the model as it will run: refit on a schedule, each fit on outcomes that are
+complete by then. For slow drift between refits, add an offset per group from the model's own
+errors of the last weeks, with a short half-life and a ridge toward zero.
 
-## Time
-
-ALWAYS refit on a schedule, each time on outcomes that are complete by then, and score
-that walk-forward, because it is what will run. Slow drift between refits: add an
-offset per market and part of the day from the model's own errors of the last weeks,
-with a short half-life and a ridge toward zero.
-
-A held-out part that ranks many ideas wears out: the first large gains carry over,
-small late ones often lose half or more. ALWAYS judge a late idea by its paired
-difference over weeks, and say how many ideas the same part has ranked.
+A held-out part that has ranked many ideas flatters the next one. ALWAYS judge a late idea by
+its paired difference over weeks, and say how many ideas that part has ranked.
 
 ## Before it goes live
 
-The live feed is not the research file. ALWAYS score the final model on inputs as thin
-as the server stores them: with few quotes a bar, high minus low reads far too low and
-a quote count means nothing. List for every input where the server gets it at that
-moment, refits and stored outcomes included.
+ALWAYS score the final model on inputs as thin as the server stores them: with few quotes a
+bar, high minus low reads far too low and a quote count means nothing. ALWAYS list for every
+input where the server gets it at that moment, refits and stored outcomes included.

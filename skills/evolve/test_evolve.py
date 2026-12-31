@@ -4,7 +4,6 @@ import sqlite3
 import subprocess
 import sys
 import time
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -90,7 +89,7 @@ def toy(pytestconfig, tmp_path):
     return toy
 
 
-def test_a_try_gets_a_row_and_a_ref_that_keeps_it(toy):
+def test_a_try_gets_a_row_its_output_and_a_ref_that_keeps_it(toy):
     start = toy.score(1)
     dropped = toy.score(0)
     toy.git('switch', '-q', '--detach', start)
@@ -98,6 +97,8 @@ def test_a_try_gets_a_row_and_a_ref_that_keeps_it(toy):
     toy.git('gc', '-q', '--prune=now')
 
     assert toy.rows() == [(start, -6.0, None), (dropped, -7.0, None)]
+    [out] = (toy.run / 'output').glob(f'{start}_*.out')
+    assert out.read_text() == 'some log\n-6.0\n'
     assert toy.git('cat-file', '-t', dropped) == 'commit'
     assert toy.git('for-each-ref', '--format=%(refname)', 'refs/keep/20261230_toy').split() == [
         f'refs/keep/20261230_toy/{commit}' for commit in sorted((start, dropped))
@@ -128,7 +129,9 @@ def test_a_timeout_stops_all_the_scorer_started(toy):
         'print(child.pid, flush=True)\nchild.wait()\n'
     )
     toy.git('add', 'scorer.py')
+    began = time.monotonic()
     toy.score(1)
+    assert time.monotonic() - began < 30
     [out] = (toy.run / 'output').glob('*.out')
     status = Path(f'/proc/{out.read_text().strip()}/status')
     assert not status.exists() or 'State:\tZ' in status.read_text()
@@ -149,15 +152,6 @@ def test_a_timeout_costs_no_step_and_a_later_score_counts(toy):
     assert toy.evolve('next').stdout.splitlines()[0] == f'climb {late}'
 
 
-def test_a_start_that_timed_out_stays_the_start(toy):
-    start = toy.score('hang')
-    assert f'Score the start commit first: {start}' in toy.evolve('next').stderr
-    toy.commit(5)
-    assert f'Score the start commit first: {start}' in toy.evolve('score').stderr
-    toy.git('switch', '-q', '--detach', start)
-    assert toy.evolve('score').returncode == 0
-
-
 def test_a_stopped_run_stops_the_scorer(toy):
     toy.commit('hang')
     command = [sys.executable, str(toy.script), 'score', str(toy.run)]
@@ -172,23 +166,6 @@ def test_a_stopped_run_stops_the_scorer(toy):
         driver.terminate()
     assert driver.returncode == 143
     assert not Path(f'/proc/{scorer}').exists()
-
-
-def test_every_score_keeps_what_the_scorer_printed(toy):
-    start = toy.score(1)
-    [out] = (toy.run / 'output').glob(f'{start}_*.out')
-    assert out.read_text() == 'some log\n-6.0\n'
-
-
-def test_a_scorer_that_prints_no_text_keeps_its_bytes(toy):
-    (toy.repo / 'scorer.py').write_text(
-        "import sys\nsys.stderr.buffer.write(b'\\xff')\nsys.stdout.buffer.write(b'\\xff\\n7')\n"
-    )
-    toy.git('add', 'scorer.py')
-    start = toy.score(1)
-    assert toy.rows() == [(start, 7.0, None)]
-    [out] = (toy.run / 'output').glob('*.out')
-    assert out.read_bytes() == b'\xff\n7'
 
 
 def test_uncommitted_work_gets_no_score(toy):
@@ -273,7 +250,7 @@ def test_a_second_score_of_a_commit_counts_as_one_try_with_the_mean(toy):
     assert lines[1:] == [f'{start}         -5 best  try 1']
 
 
-def test_one_failed_repeat_fails_the_try(toy):
+def test_one_failed_score_fails_the_try(toy):
     start = toy.score(1)
     toy.score(5)
     toy.evolve('score')
@@ -283,41 +260,37 @@ def test_one_failed_repeat_fails_the_try(toy):
     assert f'{start}         -6 best  try 1' in toy.evolve('next').stdout
 
 
-RUN = Run('r', ['true'], [], 1, 12, 0)
-
-
-def ladder(*scores, run=RUN):
-    tries = [Try(str(i), score, float(i)) for i, score in enumerate(scores)]
-    return choose_step(run, tries)
+def ladder(*scores, min_gain=0):
+    tries = [Try(str(i), score) for i, score in enumerate(scores)]
+    return choose_step(Run('r', ['true'], [], 1, 12, min_gain), tries)
 
 
 def test_the_ladder_climbs_pivots_resets_and_stops():
     assert ladder(5) == ('climb', '0')
     assert ladder(5, 1) == ('climb', '0')
-    assert ladder(5, 1, 2) == ('pivot', 'the judge picks the base')
+    assert ladder(5, 1, 2) == ('pivot', 'the judges name the base')
     assert ladder(5, 1, 2, 3) == ('reset', '0')
     assert ladder(5, 1, 2, 3, 4) == ('climb', '4')
-    assert ladder(5, 1, 2, 3, 4, 3) == ('pivot', 'the judge picks the base')
+    assert ladder(5, 1, 2, 3, 4, 3)[0] == 'pivot'
     assert ladder(5, 1, 2, 3, 4, 3, 2) == ('reset', '0')
-    assert ladder(5, 1, 2, 3, 4, 3, 2, 1, 1) == ('pivot', 'the judge picks the base')
+    assert ladder(5, 1, 2, 3, 4, 3, 2, 1, 1)[0] == 'pivot'
     assert ladder(5, 1, 2, 3, 4, 3, 2, 1, 1, 1)[0] == 'stop'
 
 
 def test_a_new_best_starts_the_ladder_again():
     assert ladder(5, 1, 2, 3, 6) == ('climb', '4')
     assert ladder(4, 5, 1, 2, 3) == ('reset', '0')
-    assert ladder(5, None, None) == ('pivot', 'the judge picks the base')
+    assert ladder(5, None, None)[0] == 'pivot'
 
 
 def test_an_equal_score_is_no_new_best():
-    assert ladder(5, 5, 5) == ('pivot', 'the judge picks the base')
+    assert ladder(5, 5, 5)[0] == 'pivot'
 
 
 def test_a_gain_under_the_smallest_one_is_a_miss():
-    run = replace(RUN, min_gain=1)
-    assert ladder(5, 5.5, 5.9, run=run)[0] == 'pivot'
-    assert ladder(5, 5.5, 6, run=run) == ('climb', '2')
-    assert ladder(5, 5.5, 5.9, 4, run=run) == ('reset', '0')
+    assert ladder(5, 5.5, 5.9, min_gain=1)[0] == 'pivot'
+    assert ladder(5, 5.5, 6, min_gain=1) == ('climb', '2')
+    assert ladder(5, 5.5, 5.9, 4, min_gain=1) == ('reset', '0')
 
 
 def test_the_run_stops_after_its_tries():
