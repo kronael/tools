@@ -64,10 +64,13 @@ apart, gives every row its numbers and states the scan counts.
   The YTD page through 31 December is the yearly report.
 - ALWAYS write the newest date and every missing date in each series. NEVER
   change, move or delete older pages, even on a tag refresh or retirement.
-- ALWAYS have the job write `index.html` as the newest YTD page plus the
-  one-line-per-page list above of all dated pages. Apply § Order's history rule to dated pages.
+- ALWAYS have the job write one index per series: the newest page plus the list of all
+  dated pages of that series alone (`index.html` for YTD, `mtd/index.html`). The list has a
+  block per year, months left to right, the days as links and the full month in bold. A dated
+  page only links to the index of its series. Apply § Order's history rule to dated pages.
 - ALWAYS scope the opening line's siblings to the same date and add `help.html`.
-  Lead with the net result and one yield (total money returned per 1 unit spent).
+  Lead with the net result and one yield (total money returned per 1 unit spent), NEVER a
+  second yield or a range, and a small chart beside them that adds up net day by day.
   Write § Order's measure explanations to `help.html` from static text in the
   code on each run and link each label to its explanation there.
 - NEVER put a secret under the report root: a served root is readable by
@@ -84,6 +87,15 @@ apart, gives every row its numbers and states the scan counts.
 
   plotly.js and d3 load as one pinned version from a CDN — on a report page
   the one exception to the no-CDN rule in `writing` → `page.md` § Layout.
+
+## Axes
+
+These hold for every chart, on a report page or elsewhere.
+
+- ALWAYS describe both axes and put the unit in square brackets: `Net before servers [USD]`,
+  `Time [month]`, `Accounts [count]`. The column header does it for a chart in a table cell.
+- ALWAYS run time from left to right, in lines and bars alike. ONLY a cross-section, several
+  items at one time, may run from top to bottom.
 
 ## Figures inside a table
 
