@@ -1,5 +1,21 @@
 # Changelog
 
+## [v0.5.76] — 20261231
+
+> kronael v0.5.76 — first check that the goal pays
+>
+> The research skill now holds how to build a forecast that beats a strong one, and `/evolve` tests the goal before it searches.
+>
+> • Goal first — hand the true answers to the rule that will use them; if they do not pay, change the goal
+> • New data — each outside value carries the moment it became public, and two tests catch a look ahead
+> • Random forests — a fast first test for a new source; one fit learns many sizes at once
+> • `/evolve` — a run ends after a number of tries, and only a gain worth having counts
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- research: `forecast.md`; a trap about a threshold with one cost term left out.
+- evolve: `run.toml` takes `tries` and `min_gain` in place of `hours`.
+
 ## [v0.5.75] — 20261231
 
 > kronael v0.5.75 — your ideas steer the search
