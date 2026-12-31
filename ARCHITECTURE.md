@@ -17,10 +17,9 @@ arizuko.yml                 arizuko package manifest (kronael-tools)
 codex/AGENTS.md             Kronael block merged into ~/.codex/AGENTS.md
 codex/config.toml           Codex keys a sync merges into ~/.codex/config.toml
 AGENTS.md                   repo conventions for Codex and Claude Code; CLAUDE.md links to it
-COOKBOOK.md                 daily git recipes (detached HEAD with rig)
 BUGS.md                     open issues
 NOTICE                      upstream attribution
-docs/                       research notes behind individual skills
+docs/                       research notes behind individual skills; docs/agents, how to set up a repository
 skills/astgrep/check.py      lint runner and fixture harness (make lints)
 .github/                    the CI workflow, which other repositories call; Dependabot
 sgconfig.yml                ast-grep config listing the skill lint rule dirs

@@ -29,18 +29,11 @@ rim feature         # fetch + merge origin/feature into current
 rip main            # push result to origin/main
 ```
 
-**Rebase before push** (clean history):
-
-```bash
-rco feature         # fetch + checkout origin/feature (detached)
-# ... make changes, commit ...
-rir main            # fetch + rebase -i on origin/main
-rip feature         # push rebased HEAD to origin/feature
-```
-
 Detached HEAD is safe: reflog keeps all commits for 30 days. If you
 lose track, `git reflog` finds everything. No local branches to
 maintain, no tracking to configure, no stale branches to clean up.
+
+Rebase before a push, recover a lost commit, switch between branches: [cookbook](cookbook.md).
 
 ## Commands
 
@@ -54,6 +47,7 @@ maintain, no tracking to configure, no stale branches to clean up.
 | `rig merge` / `rig m` | `rim` | Fetch + merge origin/branch |
 
 **Selection flags**: `-n` dry-run, `?` force fzf.
+`-h` prints the help of one command: `rco -h`.
 `rco`, `rir`, and `rim` also accept `-z` offline (no fetch); `gco` never fetches.
 
 ## Git aliases
@@ -175,6 +169,7 @@ rim ?             # Interactive branch selection
 
 ## Reference
 
+- [Cookbook](cookbook.md) — recipes for daily work
 - [Push and fetch with the gh token](reference.md#push-and-fetch-with-the-gh-token)
 - [How It Works](reference.md#how-it-works)
 

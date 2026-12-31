@@ -89,8 +89,8 @@ Critical sync rules (full table: `ARCHITECTURE.md#sync-strategies`):
   `skills/AGENTS.md`. Only port skills that work **locally** — no paid APIs,
   no cloud accounts, no required external apps (local CLI/lib deps like
   ffmpeg, manim, pyfiglet are fine).
-- **At most 200 lines**: `AGENTS.md` files, `README.md`, `ARCHITECTURE.md`
-  and `COOKBOOK.md`; `SKILL.md` bodies follow `skills/AGENTS.md` § Length
+- **At most 200 lines**: `AGENTS.md` files, `README.md` and
+  `ARCHITECTURE.md`; `SKILL.md` bodies follow `skills/AGENTS.md` § Length
   cap. Overflow moves to linked sibling files loaded on demand; a cold
   sibling data file has no cap. Skill and `AGENTS.md` content uses
   **ALWAYS/NEVER** statements and targets non-obvious patterns LLMs miss — not

@@ -7,11 +7,6 @@
   `hooks/gh_text_lint.py:573`, `skills/recall-memories/recall.py:644`, `:669` and `:702`.
   **Expected:** a frozen dataclass that names each position. No test — design.
 
-- **COOKBOOK-OVER-200-LINES** (LOW, docs) — found 2026-12-26, release audit.
-  `COOKBOOK.md` holds 240 lines; `AGENTS.md` § Repo-specific conventions caps it
-  at 200. **Fix:** move § Set up a repository for agents to a linked sibling
-  file. No test — docs.
-
 - **REFACTOR-STACK-NAMES-A-PR-BODY-LINE-PR-DRAFT-LACKS** (LOW, docs) — found
   2026-12-26, PR boundary pass. `skills/software/refactor-stack.md` § Landing
   on GitHub says the PR body's `⚠️` line (`pr-draft`) states a stack's merge

@@ -229,6 +229,22 @@ so does `/tmp/capture.png`. The network is on, so the agent can still search the
 `-N`: the launcher looks for a session to resume only on the host. A base image older than the flag does not copy
 the two files; run `qemubox build-base` and use a new box.
 
+### An SSH key that lands in a box
+
+Pin one key to a box in `~/.ssh/authorized_keys`. Every login with that key
+starts in the VM, so a broken session stays off the host:
+
+```
+command="qemubox -U -n jail bash",restrict,pty ssh-ed25519 AAAA... jail-key
+```
+
+`-U` injects no host config or credentials and turns the network off. `-v`
+mounts from the account's `~/.qemuboxrc` still apply under `-U`, writable ones
+included: give the jail account an rc file with none. An
+idle VM costs almost no CPU; it holds its RAM until it powers off after the
+last session. A trusted key uses `command="bash -ic 'cd ~/src && exec qemubox mzsh'"`:
+`-i` loads the agent tokens an interactive `~/.bashrc` exports.
+
 ## Configuration
 
 `~/.qemuboxrc` supplies default flags, one per line, with blank lines and

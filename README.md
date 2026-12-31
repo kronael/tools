@@ -116,7 +116,8 @@ Third-party notices are in [NOTICE](NOTICE).
 |-----|---------|
 | [AGENTS.md](AGENTS.md) | Repo conventions for Codex and Claude Code; `CLAUDE.md` is a symlink to it |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Repo shape, sync paths, sync strategies, org overlays |
-| [COOKBOOK.md](COOKBOOK.md) | Daily git recipes — detached-HEAD with `rig`, `qemubox`, and the toolkit |
+| [rig/cookbook.md](rig/cookbook.md) | Daily git recipes with `rig` on a detached HEAD |
+| [docs/agents/repository.md](docs/agents/repository.md) | Set up a repository for agents |
 | [skills/README.md](skills/README.md) | Skill rationale, index, and workflow diagram |
 | [skills/astgrep/lints.md](skills/astgrep/lints.md) | Adopt the lint packs in a project; refine fallback and rule tests |
 | [hooks/README.md](hooks/README.md) | Hook system overview |
@@ -126,5 +127,5 @@ Third-party notices are in [NOTICE](NOTICE).
 | [kronael/sync/SKILL.md](kronael/sync/SKILL.md) | Sync procedure (all paths) |
 | [CHANGELOG.md](CHANGELOG.md) | Release history |
 | [BUGS.md](BUGS.md) | Open issues |
-| [docs/](docs/) | Research notes behind individual skills |
+| [docs/](docs/) | Research notes behind individual skills; the repository guide above |
 | [NOTICE](NOTICE), [LICENSE](LICENSE) | Upstream attribution; the Unlicense |
