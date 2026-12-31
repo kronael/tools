@@ -78,6 +78,10 @@ result.
   was biased upward. ALWAYS name every PnL by what it is — raw, adjusted,
   marked — and keep operator economics on the ledger only.
 
+- A bar with one cost term left out: every rate built on it is a rate of another
+  question. ALWAYS rebuild a threshold from its definition before quoting how often it
+  is passed, and compare one row by hand.
+
 ## Reports
 
 - Generated text outruns its data. A README asserted "every model
