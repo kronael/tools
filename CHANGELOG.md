@@ -1,5 +1,20 @@
 # Changelog
 
+## [v0.5.77] — 20261231
+
+> kronael v0.5.77 — less to read, same search
+>
+> The forecast page and `/evolve` are shorter, and each rule now stands in one place.
+>
+> • `/evolve` — noise has one place, the smallest gain that counts
+> • `/evolve` — a kept-out gain counts only when its whole interval is above zero
+> • Research — one test for a new data source: compare it with itself at the wrong time
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- evolve: the first commit with a verdict is the start; tries are ordered by row, not by the clock.
+- evolve: a kept-out score of a forecast or a strategy needs the owner's sign-off.
+
 ## [v0.5.76] — 20261231
 
 > kronael v0.5.76 — first check that the goal pays
