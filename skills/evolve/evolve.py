@@ -40,7 +40,8 @@ class Run:
     scorer: list[str]
     locked: list[str]
     timeout_minutes: float
-    hours: float
+    tries: int
+    min_gain: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,13 +145,22 @@ def do_score(run: Run, directory: Path, db: sqlite3.Connection) -> None:
     print(f'{commit} {"failed: " + error if error else score}')
 
 
-def choose_step(run: Run, tries: list[Try], seconds: float) -> tuple[str, str]:
+def count_misses(tries: list[Try], min_gain: float) -> int:
+    """The tries since the last gain that counts: `min_gain` over the one before it."""
+    top, last = -math.inf, 0
+    for index, one in enumerate(tries):
+        if one.score is not None and one.score > top and one.score >= top + min_gain:
+            top, last = one.score, index
+    return len(tries) - 1 - last
+
+
+def choose_step(run: Run, tries: list[Try]) -> tuple[str, str]:
     best = find_best(tries)
-    misses = len(tries) - 1 - best
+    misses = count_misses(tries, run.min_gain)
     if misses >= LADDER * (RESETS + 1):
-        return 'stop', f'{misses} tries since the best, {RESETS} resets among them'
-    if seconds >= run.hours * 3600:
-        return 'stop', f'the {run.hours:g} hours are over'
+        return 'stop', f'{misses} tries without a gain that counts, {RESETS} resets among them'
+    if len(tries) > run.tries:
+        return 'stop', f'the {run.tries} tries are done'
     if misses and misses % LADDER == 0:
         return 'reset', tries[0].hash
     if misses % LADDER == LADDER - 1:
@@ -163,7 +173,7 @@ def print_next(run: Run, db: sqlite3.Connection) -> None:
     if not first:
         raise RunError('Score the start commit first')
     check_start(tries, first.hash)
-    step, detail = choose_step(run, tries, time.time() - first.at)
+    step, detail = choose_step(run, tries)
     print(f'{step} {detail}')
     best = tries[find_best(tries)].hash
     for one in tries:

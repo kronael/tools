@@ -19,16 +19,19 @@ The run is named `YYYYMMDD_<tag>` (WISDOM § Git). Its directory is
 
 ## Set up
 
-1. **Goal** — settle with the owner what a win is, what a try may use, the time
-   limit, and what the winner must do beyond its score, such as earn money.
-2. **Scorer** — one command whose last output line is one number, higher is
+1. **Goal** — settle with the owner what a win is, what a try may use, the number
+   of tries, and what the winner must do beyond its score, such as earn money.
+2. **Ceiling** — where the winner must do more than score, run that test FIRST, on
+   a try that reads the answers. NEVER start the search on a target whose true
+   answers do not pass (`research` → `forecast.md` § Does the target pay).
+3. **Scorer** — one command whose last output line is one number, higher is
    better. It fails a try that breaks a stated guard. Where the full score is
    slow, it prints an approximation in every try, and § End gives the full score
    to the three best. ALWAYS follow `research` → `method.md` for a
    forecast or a strategy.
-3. **Data** — the scorer reads the learning data and refuses every other date.
+4. **Data** — the scorer reads the learning data and refuses every other date.
    A second command scores the kept-out data; it runs once, in § End.
-4. **Map** — ALWAYS have a fresh Fable worker (`dispatch`, high) assemble all
+5. **Map** — ALWAYS have a fresh Fable worker (`dispatch`, high) assemble all
    past experience on the target into `map.md`: what is known, each number with
    its source; what it means; the dead ends and the number that killed each;
    five to eight orthogonal avenues, each with its belief, its data, its
@@ -36,29 +39,29 @@ The run is named `YYYYMMDD_<tag>` (WISDOM § Git). Its directory is
    avenues are orthogonal when one can fail and tell nothing about the other.
    ALWAYS read the map, and recompute from raw data each number that sets the
    goal or the first avenue: a record repeats its own error.
-5. **`run.toml`** — `locked` names every path that defines the score: the
+6. **`run.toml`** — `locked` names every path that defines the score: the
    scorer, its cases, its definitions, its config. Paths start at the root of
-   the repository, and the scorer runs there.
+   the repository, and the scorer runs there. `min_gain` is the
+   smallest gain worth a summary to the owner, well above the noise between two like
+   tries. A smaller one stays in the code, and the ladder counts it as a miss until
+   the sum of such gains passes it.
 
    ```toml
    scorer = ["python3", "score.py"]
    locked = ["score.py", "config.toml"]
    timeout_minutes = 20
-   hours = 12
+   tries = 12
+   min_gain = 0.001
    ```
 
-6. **Attack** — before the first try, write the cheats a try could use: a value
+7. **Attack** — before the first try, write the cheats a try could use: a value
    from after its moment, the kept-out data, the labels, the scorer's own files, a
    date from memory. Run each against the scorer, outside the run. The scorer refuses
    all of them, and they stay as its tests.
-7. Commit the start in a detached worktree of its own (`worktree`), NEVER in
+8. Commit the start in a detached worktree of its own (`worktree`), NEVER in
    `/tmp`, and score it.
 
-A run whose tries must not see past results works in a `qemubox -Q` box; the
-map is then the one file of the past inside it.
-
-Completion criterion: the start has a score. A scorer that uses chance or a time
-limit is noisy, also when a second score of the start is the same.
+Completion criterion: the start has a score.
 
 ## Loop
 
@@ -66,29 +69,30 @@ limit is noisy, also when a second score of the start is the same.
 base commit, and every try with its score, its mark and its idea. `line` marks
 the ancestors and descendants of the `best`, `other` all the rest.
 
-| Tries without a new best | Step | Do |
+| Tries without a gain that counts | Step | Do |
 |---|---|---|
 | 0, 1 | `climb` | a new idea on the printed base |
 | 2 | `pivot` | the judges name an idea and a base |
 | 3 | `reset` | a new avenue from the start commit |
 | 4 to 8 | the same three steps again, on the new line | |
-| 9, or the time limit | `stop` | § End |
+| 9, or all `tries` | `stop` | § End |
 
 1. `git switch --detach <base>`.
-2. Make the change. It may be of any size, a rewrite included. Read the ideas in
-   the table first, so that none runs twice.
+2. Make one change, of any size. A cheaper fit or a repair is a commit of its own.
+   Read the ideas in the table first, so that none runs twice.
 3. Commit it. The message states the idea and the avenue of the map.
 4. `python3 ~/.claude/skills/evolve/evolve.py score <run dir>`. A failed try
    counts; repair it in the next one when the idea still stands. NEVER let another
    job of the run compute beside the scorer.
 
-- **Operator** — send the owner a summary after each new best and at each pivot:
+- **Operator** — send the owner a summary after each gain that counts and at each pivot:
   what won and by how much, where the model gains, where its error is largest with
   a few concrete cases, what stayed unanswered, and one question. Take the cases
   from data the scorer does not score. An idea of the owner is the next
   try, before the choice of a pivot or a reset.
 - **Bench** — sort ideas on a held-out part of the learning data before they cost
-  a try. Log what failed there too.
+  a try, and log what failed there too. A bench that ranked many ideas flatters the
+  next one. When none looks good there, take the reset now.
 - **Judge, on a pivot** — three fresh models of different families (`dispatch`)
   read the map, the table, the diffs and where the error is, each without the
   others' answers. Each gives one idea and the commit to build it on, which may be
@@ -97,8 +101,9 @@ the ancestors and descendants of the `best`, `other` all the rest.
 - **Reset** — read every try since the start. Write into `map.md` which belief
   was wrong and what the scores say about it. Take an avenue that no try has
   touched, and make its first try a full version of it: three weak tries prove
-  nothing against the best. When none is left, a fresh Fable worker charts new ones.
-- **Noisy scorer** — score a new best twice more before building on it: the
+  nothing against the best. An avenue that adds a part to the model may build on the
+  best. When none is left, a fresh Fable worker charts new ones.
+- **Noisy scorer** — one that uses chance or a clock: score a new best twice more before building on it: the
   highest of many scores is partly luck. `evolve.py` takes the mean,
   and one failed repeat fails the try.
 - **Timeout** — no verdict on the idea: it costs no step and is not in the table.

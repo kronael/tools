@@ -4,6 +4,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -80,7 +81,7 @@ def toy(pytestconfig, tmp_path):
     run.mkdir()
     (run / 'run.toml').write_text(
         f"scorer = ['{sys.executable}', 'scorer.py']\nlocked = ['scorer.py']\n"
-        'timeout_minutes = 0.05\nhours = 1\n'
+        'timeout_minutes = 0.05\ntries = 12\nmin_gain = 0\n'
     )
     toy = Toy(pytestconfig.rootpath / 'skills' / 'evolve' / 'evolve.py', repo, run)
     toy.git('init', '-q')
@@ -155,12 +156,6 @@ def test_a_start_that_timed_out_stays_the_start(toy):
     assert f'Score the start commit first: {start}' in toy.evolve('score').stderr
     toy.git('switch', '-q', '--detach', start)
     assert toy.evolve('score').returncode == 0
-    db = sqlite3.connect(toy.run / 'scores.db')
-    with db:
-        db.execute('update scores set score = 1, error = null where rowid = 2')
-        db.execute('update scores set at = at - 3700')
-        db.execute('update scores set at = at + 3700 where rowid = 2')
-    assert toy.evolve('next').stdout.startswith('stop the 1 hours are over')
 
 
 def test_a_stopped_run_stops_the_scorer(toy):
@@ -229,7 +224,7 @@ def test_the_folder_of_the_call_changes_nothing(toy):
 def test_another_scorer_in_the_same_run_gets_no_score(toy):
     toy.score(1)
     config = toy.run / 'run.toml'
-    config.write_text(config.read_text().replace('hours = 1', 'hours = 2'))
+    config.write_text(config.read_text().replace('tries = 12', 'tries = 13'))
     toy.score(2)
     config.write_text(config.read_text().replace("'scorer.py']\nl", "'scorer.py', 'x']\nl"))
     toy.commit(3)
@@ -288,12 +283,12 @@ def test_one_failed_repeat_fails_the_try(toy):
     assert f'{start}         -6 best  try 1' in toy.evolve('next').stdout
 
 
-RUN = Run('r', ['true'], [], 1, 12)
+RUN = Run('r', ['true'], [], 1, 12, 0)
 
 
-def ladder(*scores, now=0.0):
+def ladder(*scores, run=RUN):
     tries = [Try(str(i), score, float(i)) for i, score in enumerate(scores)]
-    return choose_step(RUN, tries, now)
+    return choose_step(run, tries)
 
 
 def test_the_ladder_climbs_pivots_resets_and_stops():
@@ -318,6 +313,13 @@ def test_an_equal_score_is_no_new_best():
     assert ladder(5, 5, 5) == ('pivot', 'the judge picks the base')
 
 
-def test_the_run_stops_at_its_time_limit():
-    assert ladder(5, 6, now=12 * 3600 - 1)[0] == 'climb'
-    assert ladder(5, 6, now=12 * 3600)[0] == 'stop'
+def test_a_gain_under_the_smallest_one_is_a_miss():
+    run = replace(RUN, min_gain=1)
+    assert ladder(5, 5.5, 5.9, run=run)[0] == 'pivot'
+    assert ladder(5, 5.5, 6, run=run) == ('climb', '2')
+    assert ladder(5, 5.5, 5.9, 4, run=run) == ('reset', '0')
+
+
+def test_the_run_stops_after_its_tries():
+    assert ladder(*range(12))[0] == 'climb'
+    assert ladder(*range(13)) == ('stop', 'the 12 tries are done')
