@@ -1,5 +1,22 @@
 # Changelog
 
+## [v0.5.75] — 20261231
+
+> kronael v0.5.75 — your ideas steer the search
+>
+> An `/evolve` run now shows you where the model is wrong, and your idea is the next try.
+>
+> • You — a short summary after each new best: what won, where the error is, and one question to you
+> • Fresh ideas — when the search is stuck, three different model families each propose a direction
+> • Honest scores — the scorer is attacked with cheats before the first try
+> • Timeouts — a slow computer no longer counts as a bad idea
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- evolve: a timeout is left out of the ladder and the table; score the commit again with more time.
+- evolve: a late or stopped `score` ends every process the scorer started.
+- evolve: the first commit stays the start, and the run's hours count from it, also after a timeout.
+
 ## [v0.5.74] — 20261230
 
 > kronael v0.5.74 — a search that leaves its traces
