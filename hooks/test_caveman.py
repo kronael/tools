@@ -112,7 +112,7 @@ def test_a_message_over_the_word_ceiling_is_denied_with_the_count(home) -> None:
 
     assert decision(out) == 'deny'
     assert out['hookSpecificOutput']['hookEventName'] == 'PreToolUse'
-    assert reason_text(out).startswith('61 words, limit 60. Cut it, or start with: override with ')
+    assert reason_text(out).startswith('61 words, limit 60. Cut it, or override with ')
 
 
 def test_a_message_over_the_line_ceiling_is_denied_with_the_count(home) -> None:
@@ -298,9 +298,12 @@ def test_a_delivered_message_spends_the_issued_key(home) -> None:
     assert decision(check(payload(f'override with {key}\n{OVER}'), home)) == 'deny'
 
 
-def test_an_override_line_with_no_key_issued_is_denied(home) -> None:
-    assert check(payload(f'override with None\n{SHORT}'), home) is None
-    assert decision(check(payload(f'override with None\n{OVER}'), home)) == 'deny'
+@pytest.mark.parametrize('line', ['override with None', 'override with the plan'])
+def test_an_override_line_without_a_key_is_removed_and_lifts_nothing(home, line) -> None:
+    out = check(payload(f'{line}\n\n{SHORT}'), home)
+    assert out['hookSpecificOutput']['updatedInput']['message'] == SHORT
+    assert check(payload(line), home) is None
+    assert decision(check(payload(f'{line}\n{OVER}'), home)) == 'deny'
 
 
 def test_the_key_must_be_the_whole_first_line(home) -> None:

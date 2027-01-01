@@ -200,7 +200,8 @@ caveman output style, lives here too; `prompt_nudge.py` imports it.
    `override with <key>` with that key, the call's answer is `updatedInput`, its
    input with that line, any key line of an earlier denial under it and the
    blank lines after them removed from `message`, and the key's lift
-   multiplies the cap.
+   multiplies the cap. Any other first line that begins with `override with ` and has
+   text under it is removed the same way, with no lift.
 3. Drop fenced code and link targets, then count words and non-empty lines
    and measure each pipe
    table by its drawn width, the widest cell of each column plus borders. At
@@ -209,7 +210,7 @@ caveman output style, lives here too; `prompt_nudge.py` imports it.
 4. Over the cap or `COLUMNS`: write a new key (`secrets.token_hex(4)`) and its lift to the
    stamp and deny. The first key lifts the cap `LIFT` times; a message over
    that under the first key gets a second key with no ceiling. The reason is
-   one line, `<size>, limit <cap>. Cut it, or start with: override with <key>`:
+   one line, `<size>, limit <cap>. Cut it, or override with <key>`:
    the measured size, the cap, and the key line the caveman Override rule allows.
    A key that cannot be stored means no denial.
 

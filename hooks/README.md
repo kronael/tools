@@ -89,7 +89,7 @@ The ceiling is the hard ceiling of `../skills/caveman/SKILL.md` § Budget for th
 lines. A qemubox session gets the variable through `-e CAVEMAN_SCREEN`, from the command line or
 `~/.qemuboxrc`. The words get
 20% slack on the words for the agent's own miscount, and 80 columns for a table. A longer message is
-denied with one line, `61 words, limit 60. Cut it, or start with: override with <key>`, and Claude
+denied with one line, `61 words, limit 60. Cut it, or override with <key>`, and Claude
 Code does not deliver a denied message, so the user reads one copy.
 
 Each denial names a random one-time key. A resend whose first line is
@@ -97,8 +97,8 @@ Each denial names a random one-time key. A resend whose first line is
 that line from the delivered message. A resend over that is denied with a
 second key, which passes at any length: the two steps of
 `../skills/caveman/SKILL.md` § Override. A key covers the next
-`SendUserMessage` call only: that call spends it, whatever it carries. An `override with` line with any other key is
-plain text, measured with the rest of the message.
+`SendUserMessage` call only: that call spends it, whatever it carries. The hook also removes a first
+line `override with <anything else>` when text follows it, and that line lifts no ceiling.
 
 Silent unless `~/.claude/settings.json` selects `caveman`; a project's own
 `outputStyle` setting is not read. Each call is measured alone, so several

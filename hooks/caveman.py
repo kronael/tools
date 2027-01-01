@@ -112,8 +112,9 @@ def check(data, home):
         return None
     pending, lift = take_key(stamp)
     head, _, body = message.partition('\n')
+    lifted = bool(pending) and head == f'{OVERRIDE} {pending}'
     passed = None
-    if pending and head == f'{OVERRIDE} {pending}':
+    if head.startswith(f'{OVERRIDE} ') and body.strip():
         message = body.lstrip('\n')
         message = message[KEY_LINES.match(message).end() :]
         passed = {
@@ -122,21 +123,21 @@ def check(data, home):
                 'updatedInput': {**tool_input, 'message': message},
             }
         }
-    else:
+    if not lifted:
         lift = 1
     if not lift:
         return passed
     found = fault(message, lift, SCREENS[screen()])
     if not found:
         return passed
-    key = issue_key(stamp, 0 if passed else LIFT)
+    key = issue_key(stamp, 0 if lifted else LIFT)
     if not key:
         return passed
     return {
         'hookSpecificOutput': {
             'hookEventName': 'PreToolUse',
             'permissionDecision': 'deny',
-            'permissionDecisionReason': (f'{found}. Cut it, or start with: {OVERRIDE} {key}'),
+            'permissionDecisionReason': f'{found}. Cut it, or {OVERRIDE} {key}',
         }
     }
 
