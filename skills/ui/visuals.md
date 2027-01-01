@@ -116,6 +116,28 @@ app. An app needs only some of them, and its `DESIGN.md` lists which.
 [Tags are not buttons](https://design-system.service.gov.uk/components/tag/) ·
 [Progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/)
 
+## Charts: the form first, then the tool
+
+| The reader asks | Form |
+|---|---|
+| how a price that holds until it changes has moved | step line, with each threshold as a labelled line |
+| how a measure moved over days | line, broken at a day without data, with a zero line when the sign matters |
+| which rows can make money, given a low and a high | in the table: dot and bar on one axis, with zero and the threshold marked |
+| how each group stands against a threshold | in the table: bar on a track with a tick at the threshold |
+| how two parts of a count moved, such as sold and unsold | stacked bars |
+
+- ALWAYS pick the tool by what the page may run, and NEVER add a second one for
+  the same job:
+  - an app chart over time that the reader points at: uPlot, served by the app
+    (MIT, about 50 KB minified; stepped lines, time axis, live legend, gaps).
+    It draws on a canvas, so ALWAYS give its numbers in a table too and pass it
+    the colour roles from CSS.
+  - a page without script, or a figure inside a table: SVG or CSS drawn on the
+    server. A report page follows `research/report.md`.
+  - a page that must filter or zoom many traces: `research/report.md` § Build.
+
+[uPlot](https://github.com/leeoniya/uPlot)
+
 ## A normal state is quiet
 
 - ALWAYS render nothing, or muted text, for a healthy state. A sign appears when
