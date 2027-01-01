@@ -139,7 +139,7 @@ shows the windows on your desktop and adds `(firebox)` to each title.
 Its [display and sound tests](ARCHITECTURE.md#firebox) ran without a VM; no real VM has run it yet.
 
 Follow [Install](#install), even if you already use qemubox. The host also needs Python 3.11
-or newer and a [supported xpra client](https://github.com/Xpra-org/xpra/wiki/Download).
+or newer and [xpra](https://github.com/Xpra-org/xpra/wiki/Download) 6 or newer; the 5.1 series does not start.
 For sound, install GStreamer with Python bindings and WAV support. On Arch the audio packages
 are `gst-python` and `gst-plugins-good`. Try either command in a desktop terminal.
 

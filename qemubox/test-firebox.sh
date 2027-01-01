@@ -32,10 +32,14 @@ printf '%s\n' "$@" > "$STUB/viewer"
 dir=$(dirname "${2#socket://}")
 for ((i=0; i<200; i++)); do [ ! -S "$dir/filter.sock" ] || break; sleep 0.05; done
 [ -S "$dir/filter.sock" ] && touch "$dir/xpra.sock" "$STUB/filtered"
-[ -z "${STUB_HOLD:-}" ] || exec sleep 20
+[ -z "${STUB_HOLD:-}" ] || { echo "$$" > "$STUB/viewer.pid"; exec sleep 20; }
 EOF
     chmod +x "$STUB/bin/"*
     export PATH="$STUB/bin:$PATH"
+    if bash "$STUB/firebox" -v /etc > "$STUB/output" 2>&1; then exit 1; fi
+    if bash "$STUB/firebox" start kept > "$STUB/output" 2>&1; then exit 1; fi
+    grep -q 'usage: qemubox start' "$STUB/output"
+    [ -z "$(find "$QEMUBOX_HOME" -mindepth 1 -maxdepth 1 -name 'firebox-*')" ]
     printf '%s\n' '-v /etc' '-e LEAK=zzsecret' QEMUBOX_MEM=bad > "$HOME/.qemuboxrc"
     printf '%s\n' '-e LEAK=zzsecret' QEMUBOX_MEM=bad > "$PROJ/.qemuboxrc"
 
@@ -77,6 +81,7 @@ EOF
     kill -TERM "$parent" 2>/dev/null || true
     if wait "$parent"; then exit 1; else [ "$?" = 143 ]; fi
     if pgrep -f "$QEMUBOX_HOME/.*/filter.sock"; then exit 1; fi
+    if kill -0 "$(cat "$STUB/viewer.pid")" 2>/dev/null; then exit 1; fi
     [ -z "$(find "$QEMUBOX_HOME" -mindepth 1 -maxdepth 1 -name 'firebox-*')" ]
 
     rm "$STUB/bin/xpra" "$HOME/.qemuboxrc" "$PROJ/.qemuboxrc"
@@ -160,7 +165,7 @@ regression 'the firebox filter refuses the host and private addresses and relays
 
 firebox_session_test() {
     local bin="$fixture/session-bin" work="$fixture/session-work"
-    local url="https://example.com/?a=1&b='2' \$(id) ;#x"
+    local url="https://example.com/?a=1&b='2' \$(id) ;#ž"
     mkdir -p "$bin" "$work"
     cat > "$bin/xpra" <<'EOF'
 #!/usr/bin/env python3
@@ -172,7 +177,7 @@ open("xpra", "w").write(" ".join(sys.argv[1:]))
 EOF
     printf '#!/bin/sh\nprintf "%%s\\n" "$HOME" "$@" > firefox\n' > "$bin/firefox-esr"
     chmod +x "$bin/"*
-    (cd "$work" && PATH="$bin:$PATH" timeout 10 bash "$here/firebox-session" "$url")
+    (cd "$work" && LC_ALL=C PATH="$bin:$PATH" timeout 10 bash "$here/firebox-session" "$url")
     [ "$(cat "$work/firefox")" = "$work"$'\n--profile\n'"$work/profile"$'\n'"$url" ]
     [ -e "$work/ready" ]
     if grep -q -- --bind-tcp "$work/xpra"; then exit 1; fi

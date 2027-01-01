@@ -88,6 +88,7 @@ untrusted=""
 quarantine=""
 session_pid=""
 filter_pid=""
+viewer_pid=""
 args=()
 dirs=()
 extra_dirs=()
@@ -668,7 +669,7 @@ check_box() {
 }
 
 leave_session() {
-    local rc=$?
+    local rc=$? pid
     trap - EXIT
     [ -n "$firebox" ] || trap - HUP TERM INT
     if [ -n "$session_pid" ]
@@ -678,8 +679,14 @@ leave_session() {
     fi
     if [ -n "$firebox" ]
     then
-        [ -z "$filter_pid" ] || { kill "$filter_pid"; wait "$filter_pid"; } || true
-        { lock_box "$name" && remove_box "$name" >&2 && rm -f "$ROOT/.locks/$name"; } || rc=1
+        exec >&3 2>&3
+        for pid in $filter_pid $viewer_pid
+        do
+            kill "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+        done
+        lock_box "$name" && remove_box "$name" >&2 || rc=1
+        rm -f "$ROOT/.locks/$name"
         exit "$rc"
     fi
     printf '%s\n' "$LINGER" > "$(box_dir "$name")/idle"
@@ -695,6 +702,7 @@ enter_session() {
     trap 'rc=$?; cleanup_capture "$name" || rc=1; exit "$rc"' EXIT
     if [ -n "$firebox" ]
     then
+        exec 3>&2
         trap 'trap "" HUP TERM INT; exit 129' HUP
         trap 'trap "" HUP TERM INT; exit 143' TERM
         trap 'trap "" HUP TERM INT; exit 130' INT
@@ -827,10 +835,11 @@ show_window() {
         kill -0 "$session_pid" 2>/dev/null || return 1
         sleep 0.1
     done
-    XPRA_SOUND_START_TIMEOUT=60000 XPRA_AUDIO_START_TIMEOUT=60000 \
+    XPRA_SSH_AGENT=0 XPRA_SOUND_START_TIMEOUT=60000 XPRA_AUDIO_START_TIMEOUT=60000 \
         exec xpra attach "socket://$1" --reconnect=no --bind=none --splash=no --tray=no --title="@title@ (firebox)" \
-        --encodings=rgb --speed=100 --speaker=on --speaker-codec=wav --microphone=disabled --webcam=no \
-        --clipboard=no --file-transfer=no --control=no --notifications=no --remote-logging=no
+        --encodings=rgb --video-decoders=none --speed=100 --mmap=no --opengl=no --speaker=on --speaker-codec=wav --microphone=disabled --webcam=no \
+        --clipboard=no --file-transfer=no --control=no --notifications=no --system-tray=no \
+        --remote-logging=no
 }
 
 validate_mount_paths() {
@@ -1886,7 +1895,7 @@ case "${1:-}" in
         status_box "$2"; exit 0 ;;
     rm) shift; rc=0; remove_boxes "$@" || rc=$?; prune_bases || rc=1; exit "$rc" ;;
     start)
-        [ "$#" -eq 2 ] || { echo "usage: qemubox start <name>" >&2; exit 2; }
+        [[ "$#" -eq 2 && -z "$firebox" ]] || { echo "usage: qemubox start <name>" >&2; exit 2; }
         start_args "$2" || exit 1
         set -- "${start_cmd[@]}" ;;
     stop) shift; stop_boxes "$@"; exit $? ;;
@@ -2014,7 +2023,6 @@ then
     }
     primary="$TMP_WORKDIR"
     resolve_resources
-    name_override="${name_override:-$(random_name)}"
     new_session=1
 else
     [ "${#dirs[@]}" -gt 0 ] || dirs=("$PWD")
@@ -2039,6 +2047,7 @@ then
     tool_cmd "$entrypoint"
     resume_session
 fi
+[ -z "$tmp_session" ] || name_override="${name_override:-$(random_name)}"
 name="$(box_name "${name_override:-${primary##*/}}")"
 
 for var in "${agent_tokens[@]}"
@@ -2082,7 +2091,7 @@ note "running in qemubox-$name:$primary"
 if [ -n "$firebox" ]
 then
     dir="$(box_dir "$name")"
-    exec </dev/null > >(cat -v >&2) 2>&1
+    exec </dev/null > >(cat -v >&3) 2>&1
     filter_net "$dir/filter.sock" &
     filter_pid=$!
     tty=(-o ExitOnForwardFailure=yes -L "$dir/xpra.sock:$TMP_WORKDIR/xpra.sock"
@@ -2095,7 +2104,9 @@ session_pid=$!
 if [ -n "$firebox" ]
 then
     show_window "$dir/xpra.sock" &
-    wait "$!" || rc=$?
+    viewer_pid=$!
+    wait "$viewer_pid" || rc=$?
+    viewer_pid=""
     exit "$rc"
 fi
 wait "$session_pid" || rc=$?

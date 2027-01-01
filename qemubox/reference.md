@@ -257,10 +257,11 @@ The systemd helpers and ordinary `qemubox` commands still read `~/.qemuboxrc`. I
 
 - The only default shares are the read-only base image and boot configuration. The VM sees
   your user and host names, group IDs, home path and paths to the box's files. It gets no
-  SSH or gpg agent. Explicit `-v` mounts and most `-e` variables still reach the VM.
+  SSH or gpg agent. The xpra client also sends your full name, its command line and the host's
+  machine ID. Explicit `-v` mounts and most `-e` variables still reach the VM.
   Keep secrets out of both and out of URLs on the command line.
-- The xpra client disables clipboard and file transfer, notifications, remote control,
-  remote logging, microphone and webcam access.
+- The xpra client disables clipboard and file transfer, notifications, tray icons, remote
+  control, remote logging, video decoders, microphone and webcam access.
 - Firefox uses a [SOCKS proxy](ARCHITECTURE.md#firebox). The host resolves names and checks
   the first IPv4 result. The proxy accepts TCP to public addresses only. It rejects loopback,
   private and multicast addresses. Your host or router can still be reachable at a public address.
