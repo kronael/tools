@@ -64,10 +64,16 @@ apart, gives every row its numbers and states the scan counts.
   The YTD page through 31 December is the yearly report.
 - ALWAYS write the newest date and every missing date in each series. NEVER
   change, move or delete older pages, even on a tag refresh or retirement.
-- ALWAYS have the job write one index per series: the newest page plus the list of all
-  dated pages of that series alone (`index.html` for YTD, `mtd/index.html`). The list has a
-  block per year, months left to right, the days as links and the full month in bold. A dated
-  page only links to the index of its series. Apply § Order's history rule to dated pages.
+- ALWAYS give every periodic report, financial or not, one index per series,
+  written by the job: the newest page's content, then the history of that
+  series alone (`index.html` for the first series, `<series>/index.html` for
+  each other). A dated page only links to the index of its series. Apply
+  § Order's history rule to dated pages.
+  - The top line links the series and `help.html`, the current one as plain text.
+  - The history has a block per year. Each month is one row: its name, its days
+    as links from left to right, and the full month in bold at the row's end.
+    Year blocks flow into as many columns as fit, one on a phone.
+  - NEVER a flat list of page titles in place of the history.
 - ALWAYS scope the opening line's siblings to the same date and add `help.html`.
   Lead with the profit, and with the free cash flow under it. Profit counts a purchase that
   serves longer than the period as it is used up, NEVER in full when it is paid: cash alone
