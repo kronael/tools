@@ -5,13 +5,18 @@ score must carry, `search.md` the tuning of a knob.
 
 ## Does the target pay
 
-ALWAYS test before the first model that a better forecast earns something. Name first what is
-scarce where the forecast is used, such as the places for open trades, and measure what fills
-it. Let the true answers choose what takes the scarce place, then the answers mixed half with
-chance, each against the same choice at random. Everything else stays, the amount of business
-included: a test that takes options away measures the lost volume. When the true answers do not pay, change the target
-or the rule. When only the full answers pay, a real forecast is unlikely to. NEVER take
-ranking power offline as proof: it often does not convert.
+ALWAYS test before the first model that a better forecast earns something. First count what
+limits the business where the forecast is used: which rule blocks each opening, what ends each
+position and how long a place stays empty. Often one of these rules costs more than any
+forecast can win: test that rule first.
+
+Then let the true answers choose what takes the scarce place, and the answers mixed half with
+chance, each against the same choice at random. Everything else stays, the number of trades
+included: a test that takes options away measures the lost volume. Judge the gain against the
+spread that a harmless change makes, such as the same random choice with another seed: on few
+simulated paths a paired t of 2 appears from nothing. When the true answers do not pay, change
+the target or the rule. When only the full answers pay, a real forecast is unlikely to. NEVER
+take ranking power offline as proof: it often does not convert.
 
 ## Information first, tuning last
 
