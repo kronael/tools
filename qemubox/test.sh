@@ -287,6 +287,7 @@ source "$here/test-memory.sh"
 source "$here/test-resume.sh"
 source "$here/test-boot.sh"
 source "$here/test-kernel.sh"
+source "$here/test-firebox.sh"
 
 echo "qemubox/test.sh: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

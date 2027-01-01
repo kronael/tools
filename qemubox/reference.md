@@ -245,6 +245,40 @@ idle VM costs almost no CPU; it holds its RAM until it powers off after the
 last session. A trusted key uses `command="bash -ic 'cd ~/src && exec qemubox mzsh'"`:
 `-i` loads the agent tokens an interactive `~/.bashrc` exports.
 
+### Firebox
+
+`firebox [options] [url...]` is a link to `qemubox`. It starts a `-T -U` box with a random name,
+`firebox-<two words>`, no swap and no rc file, and deletes it when the window closes, Firefox
+quits, the boot fails or the terminal goes away.
+
+```text
+Firefox ──► xpra in the VM ──► unix socket ──► ssh -L ──► xpra, a window on your desktop
+Firefox ──► 127.0.0.1:1080 ──► ssh -R ──► filter on the host ──► public IPv4 addresses
+```
+
+- The VM has no network of its own. The filter resolves each name on the host and connects to
+  public IPv4 addresses only, so the host's loopback and private networks are out of reach.
+  UDP does not pass: no calls over WebRTC, no HTTP/3.
+- The Firefox profile, its cache and downloads live in `/tmp/work`, guest RAM. The box's disk
+  holds boot files only. The host can swap guest RAM out.
+- Pictures cross uncompressed, the fastest way for video on one machine, and sound comes out in
+  stereo. The clipboard, files, printing, links, notifications, the microphone and the webcam do
+  not cross: the xpra on the host does not load those parts. WebGL runs on the processor.
+- The window title ends in "(firebox)".
+- To keep downloads, mount a directory: `firebox -v ~/in:rw`, then save to that path.
+- After a crash or a power cut of the host, `qemubox rm 'firebox-*'` removes what is left.
+
+On Arch: `sudo pacman -S xpra gst-python gst-plugins-good`. The package also makes your normal browser
+offer to open `xpra://` links; before xpra 6.5.1 such a link can run a command on the host, so open none
+you do not trust.
+
+A page that takes over the VM can still attack QEMU, `virtiofsd`, the SSH client, the filter and
+`xpra`, which run as your user; before 6.5.1, xpra has known faults that a hostile server can use.
+On an X11 desktop, code that runs in `xpra` can also read the keys and the picture of your other
+windows. The page can read your user name, host name and the paths of the box's state, use your
+internet address, and reach any public address: your router's, a server of yours, or one that the
+host itself holds. It also writes the boot console text that your user journal keeps.
+
 ## Configuration
 
 `~/.qemuboxrc` supplies default flags, one per line, with blank lines and

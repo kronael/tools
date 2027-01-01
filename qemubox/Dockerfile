@@ -237,11 +237,18 @@ COPY dispatch/ /tmp/tools/dispatch/
 RUN make -C /tmp/tools/dispatch install PREFIX=/usr/local/bin \
   && find /tmp/tools -delete
 
+RUN apt-get update && apt-get install -y --no-install-recommends \
+  firefox-esr xpra python3-lz4 python3-pil pulseaudio pulseaudio-utils python3-gst-1.0 \
+  gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-pulseaudio \
+  && apt-get clean && rm -f /var/lib/apt/lists/*_*
+
 COPY codex/AGENTS.md /opt/qemubox/codex-AGENTS.md
 COPY qemubox/qemubox-codex-bridge /usr/local/bin/qemubox-codex-bridge
+COPY qemubox/firebox-session /usr/local/bin/firebox-session
 COPY qemubox/guest-init /usr/local/bin/qemubox-init
 COPY qemubox/mzshrc /etc/zsh/mobile/.zshrc
 RUN chmod 755 /usr/local/bin/qemubox-init /usr/local/bin/qemubox-codex-bridge \
+    /usr/local/bin/firebox-session \
     && touch /opt/qemubox/memory-hotplug
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/qemubox-init"]
 WORKDIR /

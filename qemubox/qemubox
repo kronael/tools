@@ -4,6 +4,13 @@ set -Eeuo pipefail
 RC_PROJECT_KEYS=(QEMUBOX_CPUS QEMUBOX_MEM QEMUBOX_SWAP QEMUBOX_DISK)
 declare -A rc_vars=() env_set=() flag_res=()
 from_home_rc=""
+home_rc="$HOME/.qemuboxrc"
+firebox=""
+if [ "${BASH_SOURCE[0]##*/}" = firebox ]
+then
+    firebox=1
+    home_rc=/dev/null
+fi
 declare -A RES_KEY=([c]=QEMUBOX_CPUS [m]=QEMUBOX_MEM [z]=QEMUBOX_DISK)
 
 read_rc() {
@@ -37,7 +44,7 @@ for key in "${RC_PROJECT_KEYS[@]}"
 do
     [ -z "${!key+x}" ] || env_set[$key]=1
 done
-read_rc "$HOME/.qemuboxrc"
+read_rc "$home_rc"
 for key in "${!rc_vars[@]}"
 do
     if [[ "$key" != QEMUBOX_* ]]
@@ -80,6 +87,7 @@ gcloud_creds=""
 untrusted=""
 quarantine=""
 session_pid=""
+filter_pid=""
 args=()
 dirs=()
 extra_dirs=()
@@ -102,6 +110,7 @@ Usage: qemubox [options] [tool] [dirs...] [tool-args...]
        qemubox build-base [-f|--force]
        qemubox [options] bash [dirs...]
        qemubox [options] exec <cmd> [args...]
+       firebox [url...]     Firefox in a VM that is deleted when its window closes
 
 Tools (first positional arg -- no leading dash):
     (default)       Claude Code, opus @ high effort
@@ -219,6 +228,7 @@ box_dir() {
 }
 
 random_name() {
+    local prefix="${firebox:+firebox-}"
     local adjectives=(bold brave calm clever eager fond gentle happy humble jolly
         keen lively lucid merry nifty proud quirky serene sharp tender upbeat vivid
         witty zealous)
@@ -229,7 +239,7 @@ random_name() {
     mkdir -p "$ROOT"
     for tries in {1..100}
     do
-        n="${adjectives[RANDOM % ${#adjectives[@]}]}-${names[RANDOM % ${#names[@]}]}"
+        n="$prefix${adjectives[RANDOM % ${#adjectives[@]}]}-${names[RANDOM % ${#names[@]}]}"
         if mkdir "$(box_dir "$n")" 2>/dev/null
         then
             printf '%s' "$n"
@@ -659,11 +669,18 @@ check_box() {
 
 leave_session() {
     local rc=$?
-    trap - EXIT HUP TERM INT
+    trap - EXIT
+    [ -n "$firebox" ] || trap - HUP TERM INT
     if [ -n "$session_pid" ]
     then
         kill "$session_pid" 2>/dev/null || true
         wait "$session_pid" 2>/dev/null || true
+    fi
+    if [ -n "$firebox" ]
+    then
+        [ -z "$filter_pid" ] || { kill "$filter_pid"; wait "$filter_pid"; } || true
+        { lock_box "$name" && remove_box "$name" >&2 && rm -f "$ROOT/.locks/$name"; } || rc=1
+        exit "$rc"
     fi
     printf '%s\n' "$LINGER" > "$(box_dir "$name")/idle"
     note "qemubox-$name stops after ${LINGER}s with no session"
@@ -676,6 +693,14 @@ enter_session() {
     trap 'exit 143' TERM
     trap 'exit 130' INT
     trap 'rc=$?; cleanup_capture "$name" || rc=1; exit "$rc"' EXIT
+    if [ -n "$firebox" ]
+    then
+        # A closing terminal sends SIGHUP twice; the second must not stop the removal.
+        trap 'trap "" HUP TERM INT; exit 129' HUP
+        trap 'trap "" HUP TERM INT; exit 143' TERM
+        trap 'trap "" HUP TERM INT; exit 130' INT
+        trap leave_session EXIT
+    fi
     start_box "$name"
     [ -n "$untrusted" ] || forward_box "$name"
     unlock_box
@@ -734,6 +759,78 @@ forward_box() {
         "$(command -v ssh)" -f -A -b "$FORWARD_SRC" -o ServerAliveInterval=0 \
         "${ssh_opts[@]}" -o ExitOnForwardFailure=yes "${gpg[@]}" \
         "$GUEST_USER@127.0.0.1" "$remote"
+}
+
+filter_net() {
+    exec python3 -I - "$1" <<'EOF'
+import asyncio
+import ipaddress
+import socket
+import sys
+
+
+async def pump(reader, writer):
+    while data := await reader.read(65536):
+        writer.write(data)
+        await writer.drain()
+    writer.write_eof()
+
+
+async def dial(reader):
+    _, _, _, kind = await reader.readexactly(4)
+    size = {1: 4, 4: 16}.get(kind) or (await reader.readexactly(1))[0]
+    raw = await reader.readexactly(size)
+    port = int.from_bytes(await reader.readexactly(2), "big")
+    host = raw.decode("ascii") if kind == 3 else str(ipaddress.ip_address(raw))
+    found = await asyncio.get_running_loop().getaddrinfo(
+        host, port, family=socket.AF_INET, type=socket.SOCK_STREAM
+    )
+    address = ipaddress.ip_address(found[0][4][0])
+    if not address.is_global or address.is_multicast:
+        raise PermissionError(address)
+    return await asyncio.open_connection(str(address), port)
+
+
+async def serve(reader, writer):
+    out = None
+    try:
+        _, methods = await reader.readexactly(2)
+        await reader.readexactly(methods)
+        writer.write(b"\5\0")
+        try:
+            async with asyncio.timeout(30):
+                back, out = await dial(reader)
+        except (OSError, ValueError):
+            writer.write(b"\5\2\0\1" + bytes(6))
+            return
+        writer.write(b"\5\0\0\1" + bytes(6))
+        await asyncio.gather(pump(reader, out), pump(back, writer))
+    except (OSError, EOFError):
+        pass
+    finally:
+        writer.close()
+        if out:
+            out.close()
+
+
+async def main():
+    async with await asyncio.start_unix_server(serve, sys.argv[1]) as server:
+        await server.serve_forever()
+
+
+asyncio.run(main())
+EOF
+}
+
+show_window() {
+    until ssh_plain_box "$name" "test -e $TMP_WORKDIR/ready" </dev/null 2>/dev/null
+    do
+        kill -0 "$session_pid" 2>/dev/null || return 1
+        sleep 0.1
+    done
+    XPRA_SOUND_START_TIMEOUT=60000 exec xpra attach "socket://$1" --reconnect=no --bind=none --splash=no --tray=no --title="@title@ (firebox)" \
+        --encodings=rgb --speed=100 --speaker=on --speaker-codec=wav --microphone=disabled --webcam=no \
+        --clipboard=no --file-transfer=no --control=no --notifications=no --remote-logging=no
 }
 
 validate_mount_paths() {
@@ -854,7 +951,7 @@ start_box() {
     assemble_mounts
     ensure_box "$name"
     cleanup_capture "$name" || return
-    stage_capture "$name" || return
+    [ -n "$firebox" ] || stage_capture "$name" || return
     add_mount "$dir/config" /run/qemubox/config ro required cfg
     add_mount "$base" /.qemubox/lower ro required root
     for i in "${!mount_tags[@]}"
@@ -1076,7 +1173,8 @@ remove_box() {
     rm -f "$dir/known_hosts" "$dir/key" "$dir/key.pub" "$dir/port" "$dir/qmp" "$dir/ssh-agent" \
         "$dir/serial.log" "$dir/idle.log" "$dir/pid" "$dir/.lock"
     rm -f "$dir/idle" "$dir"/qbx*.sock "$dir/cfg.sock" \
-        "$dir/root.sock" "$dir/capture.sock" "$dir"/*.sock.pid
+        "$dir/root.sock" "$dir/capture.sock" "$dir"/*.sock.pid \
+        "$dir/xpra.sock" "$dir/filter.sock"
     for rel in "${host_cfg_files[@]}"; do rm -f "$dir/hostcfg/$rel"; done
     rm -f "$dir/hostcfg/$agy_dir"/antigravity-oauth-* "$dir"/hostcfg/.gnupg/pubring.*
     rm -f "$dir/history/history"
@@ -1856,6 +1954,23 @@ while [ "$#" -gt 0 ]; do
     shift
 done
 
+if [ -n "$firebox" ]
+then
+    command -v xpra >/dev/null || {
+        echo "firebox: xpra is missing (qemubox/README.md)" >&2
+        exit 1
+    }
+    apply_flag T
+    apply_flag U
+    name_override=""
+    SWAP=0
+    unset 'flag_res[QEMUBOX_SWAP]'
+    LINGER=0
+    entrypoint=exec
+    entrypoint_explicit=1
+    set -- firebox-session "$@"
+fi
+
 if [ -z "$entrypoint_explicit" ] && [ "$#" -gt 0 ]; then
     case "$1" in
         /*|./*|.) : ;;
@@ -1964,9 +2079,26 @@ printf -v remote ' %q' "${cmd[@]}" "${args[@]}"
 rc=0
 remote=". $env_file && rm -f $env_file && $cd_workdir && exec$remote"
 note "running in qemubox-$name:$primary"
-session_tty
+if [ -n "$firebox" ]
+then
+    dir="$(box_dir "$name")"
+    # The guest must not write escape codes to the terminal or read what is typed there.
+    exec </dev/null > >(cat -v >&2) 2>&1
+    filter_net "$dir/filter.sock" &
+    filter_pid=$!
+    tty=(-o ExitOnForwardFailure=yes -L "$dir/xpra.sock:$TMP_WORKDIR/xpra.sock"
+        -R "127.0.0.1:1080:$dir/filter.sock")
+else
+    session_tty
+fi
 ssh_box "$name" "${tty[@]}" "$remote" <&0 &
 session_pid=$!
+if [ -n "$firebox" ]
+then
+    show_window "$dir/xpra.sock" &
+    wait "$!" || rc=$?
+    exit "$rc"
+fi
 wait "$session_pid" || rc=$?
 session_pid=""
 exit "$rc"

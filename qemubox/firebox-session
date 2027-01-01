@@ -1,0 +1,22 @@
+#!/bin/bash
+set -eu
+# Firefox sets a broken opaque region on its first window, and xpra then drops the window.
+export HOME="$PWD" XDG_RUNTIME_DIR="$PWD" XPRA_OPAQUE_REGION=0 XPRA_SOUND_START_TIMEOUT=60000
+mkdir profile
+cat > profile/user.js <<'EOF'
+user_pref("network.proxy.type", 1);
+user_pref("network.proxy.socks", "127.0.0.1");
+user_pref("network.proxy.socks_port", 1080);
+user_pref("network.proxy.socks_version", 5);
+user_pref("network.proxy.socks_remote_dns", true);
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("browser.shell.checkDefaultBrowser", false);
+user_pref("datareporting.policy.dataSubmissionEnabled", false);
+user_pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
+user_pref("browser.newtabpage.activity-stream.showWeather", false);
+user_pref("browser.toolbars.bookmarks.visibility", "never");
+user_pref("browser.tabs.inTitlebar", 0);
+EOF
+xpra start :0 --daemon=no --bind="$PWD/xpra.sock" --mdns=no --html=no --notifications=no --speaker=on \
+    --start="touch ready" --start-child="firefox-esr --profile $PWD/profile ${*@Q}" \
+    --exit-with-children=yes > xpra.log 2>&1 || tail -n 20 xpra.log

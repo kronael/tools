@@ -8,6 +8,7 @@ test:
 	bash -n guest-init
 	sh -n initrd-init
 	sh -n qemubox-codex-bridge
+	bash -n firebox-session
 	bash -n test-native.sh
 	bash test.sh
 
@@ -26,6 +27,7 @@ install: install-launcher image
 install-launcher:
 	$(MAKE) -C ../dispatch install PREFIX="$(abspath $(PREFIX))"
 	install -Dm755 $(name) "$(PREFIX)/$(name)"
+	ln -sf $(name) "$(PREFIX)/firebox"
 
 clean:
-	rm -f "$(PREFIX)/$(name)"
+	rm -f "$(PREFIX)/$(name)" "$(PREFIX)/firebox"

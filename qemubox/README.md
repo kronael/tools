@@ -108,6 +108,11 @@ unless `-n` names it. `-v` still adds host paths, a dir argument is an error,
 and `-T` implies `-N`. Scratch VMs stay on disk after power-off: `qemubox ls`
 lists them and `qemubox rm` removes them.
 
+`firebox [url]` opens Firefox in a new VM, which is deleted when the window closes. It reads
+no `.qemuboxrc`, gets no host file or credential, and reaches the internet but not the host's
+loopback or your private network. The host needs `xpra`, and its GStreamer parts for sound
+([reference § Firebox](reference.md#firebox)).
+
 qemubox does not mount a sensitive path: `/`, a top-level dir such as `/etc`
 or `/home`, `$HOME`, an ancestor of `$HOME`, or a hidden dir directly in
 `$HOME`. A project dir or `-v` path of that kind is an error. A run from such
