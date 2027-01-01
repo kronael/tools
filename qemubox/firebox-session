@@ -18,4 +18,4 @@ user_pref("browser.tabs.inTitlebar", 0);
 EOF
 xpra start :0 --daemon=no --bind="$PWD/xpra.sock" --mdns=no --html=no --notifications=no --speaker=on \
     --start="touch ready" --start-child="firefox-esr --profile $PWD/profile ${*@Q}" \
-    --exit-with-children=yes > xpra.log 2>&1 || { tail -n 20 xpra.log; exit 1; }
+    --exit-with-children=yes --exit-with-windows=yes > xpra.log 2>&1 || { tail -n 20 xpra.log; exit 1; }

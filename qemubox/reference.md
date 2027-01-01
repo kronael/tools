@@ -284,7 +284,7 @@ mkdir "$HOME/firebox-in" && realpath "$HOME/firebox-in" && firebox -v "$HOME/fir
 ```
 
 In Firefox's save dialog, enter the path the command prints, then the file name.
-The home shortcut points elsewhere. Wait for the download to finish before you quit.
+The home shortcut points elsewhere. Wait for the download to finish before you close the last window.
 Without `:rw`, the mount is read-only.
 
 ### Remove a leftover box

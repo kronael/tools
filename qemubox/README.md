@@ -149,7 +149,7 @@ firebox -m 8G https://example.org/ https://example.com/
 ```
 
 By default the VM gets no project, agent credentials or host Firefox profile.
-Sites still see your public IP address. Quit Firefox to discard the VM and its downloads. See [access limits, downloads, cleanup and troubleshooting](reference.md#firebox).
+Sites still see your public IP address. Close the last window to discard the VM and its downloads. See [access limits, downloads, cleanup and troubleshooting](reference.md#firebox).
 
 ## Security posture
 

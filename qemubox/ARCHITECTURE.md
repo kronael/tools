@@ -76,7 +76,7 @@ The client requests RGB for speed and WAV to keep both audio channels.
 60 seconds to start.
 All 12 consecutive starts in this setup produce a window and stereo sound.
 
-When Firefox quits, the xpra server exits. The client does not reconnect.
+When the last window closes or Firefox ends, the xpra server exits. The client does not reconnect.
 The launcher waits for the client and runs `leave_session` on exit. The signal
 handlers ignore repeated hangups during cleanup. The session takes no terminal
 input, and `cat -v` makes escape characters visible in its output.
