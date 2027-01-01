@@ -1,5 +1,27 @@
 # Changelog
 
+## [v0.5.78] — 20270101
+
+> kronael v0.5.78 — Firefox in a box you throw away
+>
+> `firebox` opens Firefox in a fresh virtual machine. Close it to discard the box.
+>
+> • Files — the box shares no project or agent credentials by default
+> • Network — the host proxies TCP connections to public IPv4 addresses
+> • Desktop — xpra carries the windows and sound with clipboard and microphone sharing off
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+### Added
+
+- qemubox: [`firebox [options] [url...]`](qemubox/README.md#firebox) starts Firefox ESR with a fresh profile.
+  The display and sound tests ran without a VM; no real VM has run it yet.
+
+### Operator note
+
+Run `make -C qemubox install` to install the launcher and build the base image with Firefox and xpra.
+The host needs Python 3.11 or newer, xpra 6 or newer and, for sound, GStreamer with WAV support.
+
 ## [v0.5.77] — 20261231
 
 > kronael v0.5.77 — less to read, same search
