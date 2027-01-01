@@ -56,7 +56,9 @@ Built on (paths under skills/):
     © 2026 Peter Steinberger (MIT)
     https://github.com/steipete/agent-scripts
 
-  grill-me — adapted from mattpocock/skills `grilling` and `grill-me`
+  grill-me — adapted from mattpocock/skills `grilling` and `grill-me`;
+  software/debug.md from `diagnosing-bugs`; software/wizard.md and
+  software/wizard.sh from `wizard`
     © 2026 Matt Pocock (MIT, skills/grill-me/LICENSE)
     https://github.com/mattpocock/skills
 

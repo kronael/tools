@@ -40,7 +40,8 @@ the listing.
 - **Languages** — `go`, `py`, `sh`, `sql`, `ts`; `rs`: Rust; `tsx`: React, Next.js,
   web security headers; `htmx`: server-rendered HTML with `hx-*`; `solana`:
   on-chain programs, Anchor, contract audit; `mk`: a Makefile
-- **Building** — `software`: the code rules, and runbooks for tests, CI, a CLI, a
+- **Building** — `software`: the code rules, and runbooks for tests, debugging, a manual-step
+  wizard, CI, a CLI, a
   service, a scraper or data pipeline, logs, money, stacked PRs; `ops`: deploy,
   Docker, systemd, Ansible; `server-init`: facts of this host, its ports, disks and
   services; `astgrep`: search or rewrite code by structure; `emacs`: Emacs setup

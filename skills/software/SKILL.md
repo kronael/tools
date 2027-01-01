@@ -1,7 +1,7 @@
 ---
 name: software
 description: "Router for engineering knowledge — the language-agnostic code baseline plus engineering runbooks. NOT for language idioms (use go/rs/py/ts/sh/sql), the interface of an app (use ui) or terse Docker/systemd rules (ops)."
-when_to_use: "writing or reviewing code in any language, naming, comments policy, file layout; one PR or a separate PR, split a PR, review sign-off; writing tests, test failure diagnosis, testcontainers; Python uv Dockerfile, .dockerignore; Makefile for uv, CI targets; Ansible docker-service role; logging format, Prometheus metrics, SLO alerts; PEP 723 script, uvx; strict typing config; rename a symbol, Serena, rename_symbol, language server not found, claude mcp add; map the codebase, who calls this, blast radius, ripwire; race detector, sanitizers, fuzzing, Miri; fast JS for V8; money as float, checked overflow; refactor stack, stacked PR; NOTICE file, attribution, mutation testing, mutmut, mutation run on changed files; CLI tool, argparse/click/clap, --instance; REST API, /health endpoint; scraper, ETL pipeline, real-time feed, trading bot, exchange API"
+when_to_use: "writing or reviewing code in any language, naming, comments policy, file layout; one PR or a separate PR, split a PR, review sign-off; writing tests, test failure diagnosis, testcontainers; debug this, diagnose a hard bug, flaky failure, performance regression; setup wizard script, manual steps, credentials walkthrough; Python uv Dockerfile, .dockerignore; Makefile for uv, CI targets; Ansible docker-service role; logging format, Prometheus metrics, SLO alerts; PEP 723 script, uvx; strict typing config; rename a symbol, Serena, rename_symbol, language server not found, claude mcp add; map the codebase, who calls this, blast radius, ripwire; race detector, sanitizers, fuzzing, Miri; fast JS for V8; money as float, checked overflow; refactor stack, stacked PR; NOTICE file, attribution, mutation testing, mutmut, mutation run on changed files; CLI tool, argparse/click/clap, --instance; REST API, /health endpoint; scraper, ETL pipeline, real-time feed, trading bot, exchange API"
 ---
 
 # Software — runbook router
@@ -15,6 +15,8 @@ Paths are relative to this directory.
 | a Dockerfile: Python+uv two-layer deps/source split, m4-generated monorepo images, what `.dockerignore` must exclude | `docker.md` |
 | the Makefile every Python+uv repo gets — `prepare`/`build`/`test`/`right`/`image`/`clean` targets and what CI calls | `ci.md` |
 | to write or fix tests: naming, reading a failure down to its cause, which tests to run per edit and what a focused run proves, testcontainers, the unit/smoke/e2e boundary, hangs, gates and check durations | `testing.md` |
+| to debug a hard bug or a slowdown: a failing command first, minimise, ranked causes, one probe at a time | `debug.md` |
+| to walk a person through manual steps (credentials, CI secrets, a vendor dashboard, a cutover) with a bash wizard; template `wizard.sh` | `wizard.md` |
 | to deploy a service: the Ansible docker-service role, per-deployable subdir layout | `deploy.md` |
 | to make a running service legible: log format, Prometheus metrics, SLO burn-rate alerts, the error-handling hierarchy | `observe.md` |
 | to hand someone a Python tool: PEP 723 single-file scripts run by uvx, when a package layout is needed instead | `uvx-tools.md` |
