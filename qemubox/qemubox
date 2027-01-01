@@ -110,7 +110,7 @@ Usage: qemubox [options] [tool] [dirs...] [tool-args...]
        qemubox build-base [-f|--force]
        qemubox [options] bash [dirs...]
        qemubox [options] exec <cmd> [args...]
-       firebox [url...]     Firefox in a VM that is deleted when its window closes
+       firebox [options] [url...]   Firefox in a throwaway VM via xpra
 
 Tools (first positional arg -- no leading dash):
     (default)       Claude Code, opus @ high effort
@@ -695,7 +695,6 @@ enter_session() {
     trap 'rc=$?; cleanup_capture "$name" || rc=1; exit "$rc"' EXIT
     if [ -n "$firebox" ]
     then
-        # A closing terminal sends SIGHUP twice; the second must not stop the removal.
         trap 'trap "" HUP TERM INT; exit 129' HUP
         trap 'trap "" HUP TERM INT; exit 143' TERM
         trap 'trap "" HUP TERM INT; exit 130' INT
@@ -828,7 +827,8 @@ show_window() {
         kill -0 "$session_pid" 2>/dev/null || return 1
         sleep 0.1
     done
-    XPRA_SOUND_START_TIMEOUT=60000 exec xpra attach "socket://$1" --reconnect=no --bind=none --splash=no --tray=no --title="@title@ (firebox)" \
+    XPRA_SOUND_START_TIMEOUT=60000 XPRA_AUDIO_START_TIMEOUT=60000 \
+        exec xpra attach "socket://$1" --reconnect=no --bind=none --splash=no --tray=no --title="@title@ (firebox)" \
         --encodings=rgb --speed=100 --speaker=on --speaker-codec=wav --microphone=disabled --webcam=no \
         --clipboard=no --file-transfer=no --control=no --notifications=no --remote-logging=no
 }
@@ -2082,7 +2082,6 @@ note "running in qemubox-$name:$primary"
 if [ -n "$firebox" ]
 then
     dir="$(box_dir "$name")"
-    # The guest must not write escape codes to the terminal or read what is typed there.
     exec </dev/null > >(cat -v >&2) 2>&1
     filter_net "$dir/filter.sock" &
     filter_pid=$!

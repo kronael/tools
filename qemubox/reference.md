@@ -29,7 +29,7 @@ Sessions are the established SSH connections to the box's forwarded port, except
 the one from `127.0.0.2`, which holds the box's [socket forwards](#what-crosses-into-the-vm).
 Running containers on the native guest Docker daemon also keep the VM busy.
 An idle daemon does not count. A failed container probe preserves the VM and reports an error.
-Boot and every session exit stamp the box's `idle` file with `QEMUBOX_LINGER`
+Except for [firebox](#firebox), boot and every session exit stamp the box's `idle` file with `QEMUBOX_LINGER`
 (default 1200, twenty minutes). The timer `qemubox-check@<name>.timer` stops
 the VM once no session or container runs and the stamp is older than the seconds
 it holds; `QEMUBOX_LINGER=0` stops it as the last session exits. A launch that
@@ -245,39 +245,67 @@ idle VM costs almost no CPU; it holds its RAM until it powers off after the
 last session. A trusted key uses `command="bash -ic 'cd ~/src && exec qemubox mzsh'"`:
 `-i` loads the agent tokens an interactive `~/.bashrc` exports.
 
-### Firebox
+## Firebox
 
-`firebox [options] [url...]` is a link to `qemubox`. It starts a `-T -U` box with a random name,
-`firebox-<two words>`, no swap and no rc file, and deletes it when the window closes, Firefox
-quits, the boot fails or the terminal goes away.
+[Firebox](README.md#firebox) takes qemubox options before the first URL. Each launch
+forces `-T -U` and starts a fresh box. It ignores `-n` and `--swap`, picks a random
+`firebox-<word>-<word>` name and disables guest swap. The launcher skips both `.qemuboxrc` files.
+The systemd helpers and ordinary `qemubox` commands still read `~/.qemuboxrc`. If you set
+`QEMUBOX_HOME` there, export it in your shell before you build, launch or remove a box.
 
-```text
-Firefox ──► xpra in the VM ──► unix socket ──► ssh -L ──► xpra, a window on your desktop
-Firefox ──► 127.0.0.1:1080 ──► ssh -R ──► filter on the host ──► public IPv4 addresses
+### What the VM can reach
+
+- The only default shares are the read-only base image and boot configuration. The VM sees
+  your user and host names, group IDs, home path and paths to the box's files. It gets no
+  SSH or gpg agent. Explicit `-v` mounts and most `-e` variables still reach the VM.
+  Keep secrets out of both and out of URLs on the command line.
+- The xpra client disables clipboard and file transfer, notifications, remote control,
+  remote logging, microphone and webcam access.
+- Firefox uses a [SOCKS proxy](ARCHITECTURE.md#firebox). The host resolves names and checks
+  the first IPv4 result. The proxy accepts TCP to public addresses only. It rejects loopback,
+  private and multicast addresses. Your host or router can still be reachable at a public address.
+  Other programs in the VM can use the proxy too. It carries neither UDP nor IPv6.
+  Even `-H` leaves the proxy open.
+- A compromised VM can send data to programs running as your user, including QEMU,
+  `virtiofsd`, SSH, the proxy and xpra. On X11, a compromised client can read other windows
+  and keystrokes. Check `xpra --version` against the [supported releases](https://github.com/Xpra-org/xpra/wiki/Versions).
+  The 6.4.4 client in the tests has [known security issues](https://github.com/Xpra-org/xpra/wiki/Distribution-Packages).
+  Do not open untrusted `xpra://` links in your host browser.
+
+### Keep a download
+
+Firefox uses `/tmp/work` as its home in guest RAM. Its profile and ordinary downloads
+disappear at shutdown. To keep a file, share a new directory. The VM can read, change
+or delete anything in it.
+
+```sh
+mkdir "$HOME/firebox-in" && realpath "$HOME/firebox-in" && firebox -v "$HOME/firebox-in:rw"
 ```
 
-- The VM has no network of its own. The filter resolves each name on the host and connects to
-  public IPv4 addresses only, so the host's loopback and private networks are out of reach.
-  UDP does not pass: no calls over WebRTC, no HTTP/3.
-- The Firefox profile, its cache and downloads live in `/tmp/work`, guest RAM. The box's disk
-  holds boot files only. The host can swap guest RAM out.
-- Pictures cross uncompressed, the fastest way for video on one machine, and sound comes out in
-  stereo. The clipboard, files, printing, links, notifications, the microphone and the webcam do
-  not cross: the xpra on the host does not load those parts. WebGL runs on the processor.
-- The window title ends in "(firebox)".
-- To keep downloads, mount a directory: `firebox -v ~/in:rw`, then save to that path.
-- After a crash or a power cut of the host, `qemubox rm 'firebox-*'` removes what is left.
+In Firefox's save dialog, enter the path the command prints, then the file name.
+The home shortcut points elsewhere. Wait for the download to finish before you quit.
+Without `:rw`, the mount is read-only.
 
-On Arch: `sudo pacman -S xpra gst-python gst-plugins-good`. The package also makes your normal browser
-offer to open `xpra://` links; before xpra 6.5.1 such a link can run a command on the host, so open none
-you do not trust.
+### Remove a leftover box
 
-A page that takes over the VM can still attack QEMU, `virtiofsd`, the SSH client, the filter and
-`xpra`, which run as your user; before 6.5.1, xpra has known faults that a hostile server can use.
-On an X11 desktop, code that runs in `xpra` can also read the keys and the picture of your other
-windows. The page can read your user name, host name and the paths of the box's state, use your
-internet address, and reach any public address: your router's, a server of yours, or one that the
-host itself holds. It also writes the boot console text that your user journal keeps.
+When the [xpra client exits](ARCHITECTURE.md#firebox), the launcher stops the VM and
+removes its writable disk. It also attempts cleanup on boot failure or a terminal hangup.
+After a crash, check `qemubox ls`. Use the exact name from the NAME column, for example
+`qemubox rm qemubox-firebox-brave-turing`. A wildcard also stops and removes live sessions.
+The host can swap guest RAM to disk. The user journal keeps the VM's serial console output.
+
+### No window or no sound
+
+- If `firebox` is missing, check that the [install directory](README.md#install) is on
+  `PATH`. If `xpra` is missing, install the client on the host.
+- If the VM boots but cannot find `firebox-session`, run `make -C qemubox image` from the
+  repository root. Installing only the launcher leaves the current image in place.
+- For a boot failure, check `journalctl --user -u qemubox@firebox-brave-turing` with
+  your box name. The launcher waits for [xpra startup](ARCHITECTURE.md#firebox) after boot.
+  If the server exits with an error, look for the last 20 log lines in the terminal.
+- For silent playback, run `xpra attach --speaker-codec=help` on the host. If the list
+  lacks `wav`, check the [audio packages](README.md#firebox). If it includes `wav`,
+  check the desktop output device and the Firefox tab's mute setting.
 
 ## Configuration
 

@@ -4,15 +4,15 @@ How a VM boots, where the boot time goes, and how gpg signing reaches the
 guest. Usage and flags: [README](README.md). Lifecycle, mounts, settings and
 memory: [reference](reference.md).
 
-## The VM build installs system packages before tools and source
+## The VM build caches the toolchains
 
 ```text
-[APT packages] ──► [Toolchains and agents] ──► [Local tools and guest files]
+[Base packages] ──► [Toolchains and agents] ──► [Local tools] ──► [Firefox, xpra and guest files]
 ```
 
 One Docker stage produces the VM image. APT, NVM, Go, uv, npm and Bun clear
-their caches within their install layers. Local source comes last so edits
-reuse the downloaded tool layers. The launcher exports the rootfs to a
+their caches within their install layers. Edits to `firebox-session` reuse the
+Firefox and xpra layer. The launcher exports the rootfs to a
 directory named by the Docker image ID.
 
 The launcher caches the pinned kernel and initrd by a hash of
@@ -51,6 +51,35 @@ The launcher caches the pinned kernel and initrd by a hash of
 - The launcher polls that file over SSH, asks QMP for the rest of the RAM,
   sends the session variables over SSH, then opens the session over SSH.
   The RAM split is in [reference § Memory](reference.md#memory).
+
+## Firebox
+
+The [firebox session](reference.md#firebox) uses one SSH connection for two forwards.
+QEMU restricts the guest network. The host opens both the display connection and
+the outbound TCP connections.
+
+```text
+guest                                            host
+Firefox ◄──► xpra ◄──► xpra.sock ◄─── ssh -L ───► xpra client
+Firefox ──► SOCKS5 at 127.0.0.1:1080 ─ ssh -R ──► filter.sock ──► filter_net
+```
+
+`firebox-session` starts Firefox as a child of xpra. A socket can appear before xpra
+finishes its codec checks. To avoid a blank window, `show_window` waits for xpra to
+run `touch ready` in `/tmp/work`. `XPRA_OPAQUE_REGION=0` tells the server to ignore
+Firefox's opaque region hint, which can hide the first window.
+
+In a video test without a VM, xpra 6.4.4 on the host side and 5.1.7 on the guest side
+deliver 42 to 49 frames per second with RGB and 11 to 24 with H.264 or WebP.
+The client requests RGB for speed and WAV to keep both audio channels.
+`XPRA_SOUND_START_TIMEOUT`, in xpra 7 `XPRA_AUDIO_START_TIMEOUT`, gives the sound helper
+60 seconds to start.
+All 12 consecutive starts in this setup produce a window and stereo sound.
+
+When Firefox quits, the xpra server exits. The client does not reconnect.
+The launcher waits for the client and runs `leave_session` on exit. The signal
+handlers ignore repeated hangups during cleanup. The session takes no terminal
+input, and `cat -v` makes escape characters visible in its output.
 
 ## A cold boot took 3.8 s to the ready file
 
@@ -132,7 +161,7 @@ host               qemubox-fwd@<name>      guest
 └──────────────────────┘            └───────────────────────────┘
 ```
 
-- Sessions open no forward: of two connections that bind one guest path, only
+- Sessions open no agent forward: of two connections that bind one guest path, only
   the newer one is reachable.
 - The service connects from `127.0.0.2`, so the idle check does not count it as
   a session. It is bound to the VM unit and stops with it; any other end restarts it.

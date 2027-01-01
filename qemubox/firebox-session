@@ -1,6 +1,5 @@
 #!/bin/bash
 set -eu
-# Firefox sets a broken opaque region on its first window, and xpra then drops the window.
 export HOME="$PWD" XDG_RUNTIME_DIR="$PWD" XPRA_OPAQUE_REGION=0 XPRA_SOUND_START_TIMEOUT=60000
 mkdir profile
 cat > profile/user.js <<'EOF'
