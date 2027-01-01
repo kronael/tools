@@ -69,8 +69,12 @@ apart, gives every row its numbers and states the scan counts.
   block per year, months left to right, the days as links and the full month in bold. A dated
   page only links to the index of its series. Apply § Order's history rule to dated pages.
 - ALWAYS scope the opening line's siblings to the same date and add `help.html`.
-  Lead with the net result and one yield (total money returned per 1 unit spent), NEVER a
-  second yield or a range, and a small chart beside them that adds up net day by day.
+  Lead with the profit, and with the free cash flow under it. Profit counts a purchase that
+  serves longer than the period as it is used up, NEVER in full when it is paid: cash alone
+  shows growth as a loss. ALWAYS state the write-off rule and make each column add up:
+  profit = free cash flow + change of the value held. A small chart beside them adds up both
+  day by day. Show one yield (money returned per 1 unit spent) for the year, NEVER a second
+  one or a range.
   Write § Order's measure explanations to `help.html` from static text in the
   code on each run and link each label to its explanation there.
 - ALWAYS let a reader hand the report to an LLM. Write the tables behind the page's numbers as
