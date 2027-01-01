@@ -5,9 +5,11 @@ score must carry, `search.md` the tuning of a knob.
 
 ## Does the target pay
 
-ALWAYS test before the first model that a better forecast earns something. Hand the true
-answers to the rule that will use the forecast, then the answers mixed half with chance, each
-against a random choice of the same count. When the true answers do not pay, change the target
+ALWAYS test before the first model that a better forecast earns something. Name first what is
+scarce where the forecast is used, such as the places for open trades, and measure what fills
+it. Let the true answers choose what takes the scarce place, then the answers mixed half with
+chance, each against the same choice at random. Everything else stays, the amount of business
+included: a test that takes options away measures the lost volume. When the true answers do not pay, change the target
 or the rule. When only the full answers pay, a real forecast is unlikely to. NEVER take
 ranking power offline as proof: it often does not convert.
 
