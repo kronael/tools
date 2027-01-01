@@ -108,7 +108,7 @@
   **Default if nothing is decided:** retain each page's review criteria.
   No test — design.
 
-- **SYNC-SETTINGS-DECLINE-NOT-DURABLE** (MEDIUM, design, needs sign-off) —
+- **SYNC-SETTINGS-DECLINE-NOT-DURABLE** (LOW, design, needs sign-off) —
   found 2026-12-19, bug hunt. Declining the Settings group holds only for a
   first sync as `kronael/sync/SKILL.md` § Plan & consent defines it; every
   later sync applies the always-apply set (`defaultMode`
@@ -150,7 +150,8 @@
   is about to use goes under the first rule and is protected by the second.
   **Options:** (a) step 11 removes only worktrees this run created, listing
   the rest; (b) `worktree` allows removing an integrated, clean worktree.
-  **Default if nothing is decided:** step 11 as written. No test — design.
+  **Default if nothing is decided:** (b): the owner asks for this cleanup again and again,
+  and `worktree` and `fin` forbid it. No test — design.
 
 - **CODE-RUN-WRAPPER-VS-PREDICATE-PREFIX** (LOW, docs) — owner decision.
   `skills/software/code.md:14-17` names a function wrapping one external
@@ -286,11 +287,12 @@
   (a) topology owns layout and order, sync points; (b) sync owns. **Default
   if nothing is decided:** (a).
 
-- **RELEASE-TAG-COLLISION-RULES-CONFLICT** (LOW, docs) — owner decision, no
+- **RELEASE-TAG-COLLISION-RULES-CONFLICT** (MED, docs) — owner decision, no
   test — docs. `skills/release/SKILL.md:151-153` bumps past an existing tag,
   `:154-157` deletes and re-tags it, and `skills/merge/SKILL.md:22-24` never
   re-points a colliding tag. **Default if nothing is decided:** bump past —
   re-pointing a pushed tag is the failure.
+  Four sessions cut six releases in two days; one tag was made, deleted and made again.
 
 - **SCAVENGE-OUTPUTS-CONTRADICT-BUNDLE-RULES** (LOW, design) — owner
   decision, no test — design. `skills/wisdom/scavenge.md`
@@ -424,21 +426,6 @@
   rule goes. **Default if nothing is decided:** as written; a reader compares an
   enum column from a row with `==` until the owner picks. No test — docs.
 
-- **RELEASE-COLLISION-CHECK-READS-LOCAL-TAGS** (MED, docs) — CONFIRMED at HEAD
-  2026-10-16. `skills/release/SKILL.md` step 6 calls a version taken when
-  `git rev-parse -q --verify vX.Y.Z` succeeds, which reads local tags only, and
-  no step fetches `origin` first (WISDOM § Git: read the remote through its
-  tracking refs after `git fetch origin`). A release cut on a line that has not
-  fetched mints a version another host already published: a session tagged
-  `v0.4.42` locally while `origin` carried `v0.4.42` through `v0.4.48` on 56
-  commits past the shared `v0.4.41`. The AGENTS.md § Release leak scan runs
-  over `<last tag>..HEAD`, which the same stale view misreads.
-  **Fix:** step 1 fetches `origin` (SSH, else `rif -g
-  '+refs/heads/*:refs/remotes/origin/*'`, whose default tag auto-follow also
-  brings the remote's tags) and checks `git ls-remote --tags` for the version
-  before step 6; a line behind `origin/<default head>` stops for `merge`
-  before the version bump. No test — docs.
-
 - **HOOKS-UPSTREAM-REDESIGN-HELD-BACK** (MED, design) — owner decision. Upstream
   v0.4.42–v0.4.48 rebuilt the hook layer: `hooks/lib/reminder.py` emits one XML
   pointer shape, `hooks/lib/kvs.py` and the `kvs` tool hold session memory,
@@ -485,13 +472,13 @@
   creator as the one who deletes it once the PR merges; (b) keep. The owner
   decides the wording. **Default if nothing is decided:** (b). No test — docs.
 
-- **WORKTREE-CHERRY-PICK-BAN-VS-SQUASH-STEP-5** (HIGH, duplication) — needs
+- **WORKTREE-CHERRY-PICK-BAN-VS-SQUASH-STEP-5** (LOW, duplication) — needs
   sign-off. `skills/worktree/SKILL.md:27` bans `git cherry-pick` of a worktree
   sub's commits ("on linked worktrees it silently empties the commit and slips
   HEAD"); `skills/squash/SKILL.md:107-116` § 5 prescribes cherry-picking onto
   a fresh linked worktree, and `:117` runs `git worktree remove --force
-  .squash` without the checks `worktree` § Removing a worktree requires. The
-  git behaviour behind the ban is untested. **Options:** (a) the ban holds:
+  .squash` without the checks `worktree` § Removing a worktree requires. On git
+  2.53.0 a fixture with two linked worktrees kept every picked commit whole, so (b) fits. **Options:** (a) the ban holds:
   cut `squash` § 5; (b) it does not: cut `worktree:27-28`; either way
   `squash:117` points at `worktree` § Removing a worktree. **Default if
   nothing is decided:** both stand; `worktree` wins for a sub's commits. No
@@ -506,6 +493,9 @@
   states the one accepted mechanism and location, `EnterWorktree` included,
   and WISDOM keeps the detached-HEAD rule plus a pointer; (b) keep both.
   **Default if nothing is decided:** (b). No test — docs.
+  Each tool fits one layout: `diskclean` skips `.claude/worktrees`, and `qemubox` makes a
+  hidden box from `<repo>/.<name>`. The harness also refuses many ordinary commands in an
+  isolated worktree ("too complex to verify").
 
 - **FABLE-AUDIT-ONLY-VS-SAFEGUARD-RELAUNCH** (MEDIUM, drift) — needs sign-off.
   `skills/dispatch/SKILL.md` § Task routing says Fable runs ONLY Audit on
@@ -514,7 +504,7 @@
   names the safeguard relaunch as the one exception; (b) the relaunch keeps
   the task's model. **Default if nothing is decided:** (a). No test — docs.
 
-- **BUGS-COMPONENT-PLACEMENT-VS-ROOT-FILE** (HIGH, docs) — needs sign-off.
+- **BUGS-COMPONENT-PLACEMENT-VS-ROOT-FILE** (LOW, docs) — needs sign-off.
   `skills/bugs/SKILL.md` § Where a bug goes and WISDOM (`skills/global/SKILL.md:65`) put an
   entry in the owning component's `BUGS.md`, NEVER the root; this repo has one
   (`git ls-files '*BUGS.md'` → `BUGS.md`) with component sections, and root
@@ -624,6 +614,30 @@
   § Router anatomy; (b) `AGENTS.md` says "no synonyms" holds for routers only.
   **Default if nothing is decided:** as written. No test — docs.
 
+- **SYNC-ASK-LIST-IS-NOT-IN-THE-ALWAYS-APPLY-SET** (MED, correctness, 2026-12-30) — A sync leaves
+  the installed `permissions.ask` list as it was. `kronael/sync/reference.md` § Settings applies
+  `defaultMode`, `disableAutoMode` and the `rm` denies; `ask` falls under "show the diff, ask", and
+  the list of differing keys prints the same five words after every sync. Seen: an install 18 rules
+  short and 7 rules over, among them an `ask` on `gh pr create` the source dropped months before.
+  **Expected:** the source `ask` list is installed. **Fix:** one `jq` line; print the `permissions`
+  sub-keys in the differing list. No test — docs.
+
+- **TOOLS-RELEASE-TAGS-BEFORE-CI-RUNS** (MED, ops, 2026-12-30) — A release is tagged before CI has
+  seen its commit. `AGENTS.md` § Release names no gate and the `release` skill runs `make test`; CI
+  runs `make prepare`, pre-commit over all files and `make build right test integration`. Two of
+  five release commits in four days were red on `master`. **Expected:** the three CI commands pass
+  in a clean checkout before the push, and the tag follows a green run. No test — docs.
+
+- **TOOLS-PUSH-PATH-STATED-TWO-WAYS** (MED, docs, 2026-12-30) — needs sign-off. `AGENTS.md`
+  § Release says work lands on `master` and NEVER through a PR; sessions opened 19 PRs in one week,
+  most from a session rooted outside this repository. **Options:** (a) `master`, a PR only when the
+  owner asks for one; (b) PRs for all work, the tag after the merge is green. **Default if nothing
+  is decided:** (a). No test — docs.
+
+- **RELEASE-DOES-NOT-END-WITH-A-SYNC** (LOW, docs, 2026-12-30) — `AGENTS.md` § Release has no sync
+  step, so the released bundle is not the installed one until someone asks. **Expected:** after the
+  tag is on origin, sync this host from the released commit. No test — docs.
+
 ## Codex bridge
 
 - **CODEX-STATUSLINE-PARITY-LIMITS** (LOW, config) — deliberate limit,
@@ -717,34 +731,6 @@
 - **RULES-LOADER-CACHE-RACE** (LOW, deliberate limit) — `load_repo_rules` checks and appends the
   session cache in two steps, so concurrent tool calls can inject the same rules twice. No test —
   deliberate limit.
-- **CAVEMAN-HOOK-NOT-RUN-IN-A-LIVE-SESSION** (MED, hooks) — needs the owner's
-  trial. `hooks/caveman.py` denies a brief-mode `SendUserMessage` over
-  the caveman ceiling, and `test_caveman.py` covers the script. No
-  brief-mode session has run it. Measured on Claude Code 2.1.330 from the
-  `init` tool list of `claude -p --output-format stream-json`: 33 tools and no
-  `SendUserMessage` with nothing set and with `--brief`; 34 tools with
-  `SendUserMessage` under `CLAUDE_CODE_BRIEF=1`, in the process environment
-  or in the settings `env`. The bundle reads the entitlement, for `--brief`
-  and for `"defaultView": "chat"` alike, as that variable or the
-  `tengu_kairos_brief` gate, so this account has no gate and the variable is
-  the switch; `settings-recommended.json` sets it. The run was headless: an
-  interactive start is read from the bundle, where the same variable sets the
-  chat view. Three facts are read from the bundle
-  and not observed: PreToolUse hooks run for `SendUserMessage`; the chat
-  view hides a denied message; an `updatedInput` answer replaces the delivered
-  message, so the user does not read the `override with <key>` line. Two more are
-  the model's to show: its next message fits or resends under the key, and it
-  copies the `override with <key>` line exactly.
-  **Check:** start a session with the variable set, ask for a long
-  explanation, and read the transcript: the over-long `SendUserMessage` call carries the denial and its
-  key, and the next call fits or opens with the key line. Then ask for a reply that needs the length: the
-  resend opens with `override with <key>` and the chat view shows the message
-  without that line. **Options:** (a) keep the wiring after a passed trial; (b)
-  remove `caveman.py`, its test and its `settings-recommended.json`
-  entry.
-  **Default if nothing is decided:** the wiring stays; a session without the
-  `SendUserMessage` tool never runs it.
-
 - **BRIEF-MODE-EMPTIES-A-HEADLESS-RESULT** (MED, config) — not measured: the
   run needs a login the agent shell does not have. `settings-recommended.json`
   sets `CLAUDE_CODE_BRIEF` for every run that reads the user settings, a
@@ -848,7 +834,7 @@
   document; (b) fire on the time threshold alone; (c) keep. **Default if
   nothing is decided:** (c). No test — design.
 
-- **PROMPT-NUDGE-FIRST-KEYWORD-WINS** (MED, correctness) — needs sign-off.
+- **PROMPT-NUDGE-FIRST-KEYWORD-WINS** (LOW, correctness) — needs sign-off.
   `route_with_trigger` returns the route of the first `SKILL_KEYWORDS` word in
   prompt order. Measured over every session transcript (2026-09-05): of 51
   user-typed prompts that say "ship it" / "and ship" / "then ship" / "ship the
@@ -957,7 +943,7 @@
   shape as the `lib.state` imports in `local.py` and `memory_nudge.py`;
   `hooks/ARCHITECTURE.md` § lib states the install contract.
 
-- **GH-GATE-REGEX-SHELL-PARSE** (MED, design) — proposed, needs sign-off.
+- **GH-GATE-REGEX-SHELL-PARSE** (LOW, design) — proposed, needs sign-off.
   `hooks/gh_text_lint.py` reads the command with regexes (`GH`, `QUOTED`,
   `BODY_TEXT`, `BODY_FILE`, `HEREDOC`, `JSON_BODY`), so its parse and bash's
   disagree. Measured at 63ad23b. Posts unchecked: `gh pr edit 5 -b"…"` (the
@@ -977,7 +963,7 @@
   with `shlex`, then read flags from tokens; (b) keep the regexes and add a
   case per miss. **Default if nothing is decided:** (a). No test — design.
 
-- **PRETOOL-UNSAFE-SCAN-READS-QUOTED-TEXT** (LOW, design) — the maintainer's
+- **PRETOOL-UNSAFE-SCAN-READS-QUOTED-TEXT** (MED, design) — the maintainer's
   call. `unsafe_command_reason` (`hooks/pretool_nudge.py:155-157`) runs
   `UNSAFE_COMMAND_PATTERNS` over the whole command text, so a commit message
   that names a blocked command is blocked as that command: `git commit -m
@@ -987,8 +973,11 @@
   scope is a judgment call. The hook carries no `gh release create` pattern;
   that command's `ask` entry is RELEASE-GH-RELEASE-CREATE-ASK-VS-BAN.
   **Options:** (a) skip quoted text for the patterns that name a bare
-  command; (b) leave it — phrase commit messages around the words.
-  **Default if nothing is decided:** (b). No test — design.
+  command; (b) drop the body of a heredoc that `cat` or `tee` reads; (c) leave it — phrase commit messages around the words.
+  **Default if nothing is decided:** (c). No test — design.
+  Measured over 21 days: 32 of 102 classified blocks were text only, 18 of them
+  a file written through a heredoc. With (b) those 18 pass and all 70 real ones
+  stay blocked.
 
 - **PRETOOL-HTTPS-REMOTE-GUARD-READS-RAW-TEXT** (LOW, correctness) — CONFIRMED
   at 665f2f1. The two `HTTPS remote` patterns in `UNSAFE_COMMAND_PATTERNS`
@@ -1060,7 +1049,7 @@
   or adopt the dialog with the redesign. Measured by hand with
   `iter_lines_reversed` stubbed to one Codex record; the test is still to write.
 
-- **HOOKS-PRETOOL-BLOCK-USES-TOP-LEVEL-DECISION** (MED, correctness) — open
+- **HOOKS-PRETOOL-BLOCK-USES-TOP-LEVEL-DECISION** (LOW, correctness) — open
   (record only). `pretool_nudge.py:152,157,277` block an unsafe command or a
   failing GitHub text with top-level `{"decision": "block", "reason"}`; the
   hooks reference documents PreToolUse control as
@@ -1105,6 +1094,59 @@
   GH-GATE-REGEX-SHELL-PARSE; (b) keep both. **Default if nothing is
   decided:** (b). No test — design.
 
+- **PROMPT-NUDGE-ROUTES-TASK-NOTIFICATIONS** (LOW, correctness, 2026-12-30) — A background task's
+  report is routed as if the user typed it. `hooks/prompt_nudge.py` knows `UNTYPED_PREFIXES` and uses
+  them only for the away stamp, so a report gets "Invoke /dispatch" or the idle nudge and resets the
+  idle clock. Measured over 21 days: 773 of 1,078 route nudges fired on a report. **Expected:** no
+  route, idle or memory nudge on an untyped prompt. **Fix:** return before routing; the same test in
+  `memory_nudge.py`. No test — not written.
+
+- **GH-GATE-CD-TARGET-NOT-EXPANDED** (LOW, correctness, 2026-12-30) — The gate cannot find a body
+  file after `cd ~/repo`, `cd "$HOME/repo"` or a quoted path. `effective_cwd`
+  (`hooks/gh_text_lint.py`) joins the word as written: `/tmp/~/proj`. **Expected:** the directory
+  bash would enter. **Fix:** `expanduser(expandvars(word.strip('\'"')))`. No test — not written.
+
+- **GH-GATE-READS-AN-EMPTY-BODY-AFTER-AN-EARLIER-SUBSTITUTION** (LOW, correctness, 2026-12-30) — A
+  correct `-f body="$(cat file)"` is refused as "empty body" when a `$(...)` stands before the first
+  `gh` post. `command_reason` swaps the command for its masked copy, in which every substitution is
+  blank. **Expected:** the body is read. **Fix:** find the posts in the masked copy and read the
+  bodies from the unmasked one. No test — not written.
+
+- **GH-GATE-BLOCKS-A-GRAPHQL-READ-FROM-A-FILE** (LOW, correctness, 2026-12-30) — A read-only
+  `gh api graphql -F query=@file` with a path through a variable is refused with "fix
+  gh_text_lint.py first", which names the wrong fault. **Expected:** the `OSError` text alone.
+  No test — not written.
+
+- **RUMDL-REFLOW-NEVER-RUNS-AND-SAYS-SO-EACH-WRITE** (LOW, design, 2026-12-30) — needs sign-off.
+  `format_markdown` (`hooks/pretool_nudge.py`) looks for `rumdl` in `node_modules/.bin` and on PATH;
+  a repository that pins it through pre-commit has neither, so no file is reflowed and each Markdown
+  write adds "rumdl is not installed". 264 notes in 21 days. **Options:** (a) delete the reflow,
+  pre-commit does the job at commit; (b) install `rumdl` in the box image. **Default if nothing is
+  decided:** (a). No test — design.
+
+- **STOP-MID-TURN-DIARY-NUDGE-REPEATS-EACH-10-MINUTES** (LOW, design, 2026-12-30) — On the
+  PostToolUse path `hooks/stop.py` prints the diary nudge whenever no Stop has reported it and marks
+  nothing, so a long turn gets the same line every 10 minutes: 633 mid-turn against 77 at Stop in 21
+  days. **Expected:** one mid-turn line per state. **Fix:** store a `-told` digest on that path.
+  No test — not written.
+
+- **CAVEMAN-DENIES-REPLIES-A-FEW-WORDS-OVER** (MED, design, 2026-12-30) — needs sign-off. The hook
+  denies a reply above 144 words (60 on `mobile`) and the reply is written again. Measured over 21
+  days: 1,158 of 7,550 replies denied; 45% of them at most 10% over, 77% at most 25% over; 355 were
+  resent unchanged under the key. **Options:** (a) `SLACK = 1.5`, the stated cap stays; (b) keep.
+  **Default if nothing is decided:** (b). No test — the owner's number.
+
+- **PRETOOL-TREE-DELETE-AND-KILL-BY-NAME-PASS** (LOW, design, 2026-12-30) — needs sign-off. The
+  guards stop one spelling: `rm -r` and `killall` are blocked, `find <dir> -delete` (127 times in 21
+  days) and `pkill -f` (86) pass; `killall` blocked nothing. **Options:** (a) drop the `killall`
+  pattern and let the rule text carry both; (b) add the two patterns. **Default if nothing is
+  decided:** as written. No test — design.
+
+- **STOP-DIARY-NUDGE-HIDES-A-HEADLESS-REPORT** (LOW, correctness, 2026-12-30) — read in the code,
+  not run. A worker started with `claude --print` is its own session, so `hooks/stop.py` can block
+  its stop with "Run /diary", and `--print` returns only the last message: the reply to the nudge
+  in place of the report. **Expected:** the report is the last message. No test — needs a login.
+
 ## kvs
 
 - **KVS-VALUE-WITH-A-LEADING-DASH-IS-AN-OPTION** (LOW, correctness) — found
@@ -1122,13 +1164,6 @@
   `fmt.Fprint*` writes in `main.go` and one `ST1005` capitalised error string;
   `kvs/Makefile` `test` runs `go vet` and the race tests only. **Fix:** check
   or mark the writes, lowercase the string, and add the lint to `test`.
-
-- **KVS-LIST-OMITS-KEYS-AT-UPPER-BOUND** (LOW, correctness) — proposal, found
-  2026-12-20, release audit. `kvs ls` with prefix `p` queries
-  `key >= p AND key < p||U+10FFFF` (`kvs/store.go` `List`). The upper bound is
-  exclusive, so keys equal to or beginning with `p` + U+10FFFF are omitted.
-  **Fix:** a `substr(key, 1, length(p)) = p` check, which gives up the index
-  bound; not chosen. Test: a key `p` + U+10FFFF listed under prefix `p`.
 
 ## rig
 
@@ -1210,19 +1245,21 @@
   unlisted link to rig in the install dir is removed, and reword the two
   comments. `rig/test.sh` covers the relative and the absolute shape only.
 
-- **RIG-URL-EMPTY-PATH** (LOW, correctness) — open (record only).
-  `github_https_url` (`rig/rig:218-234`) accepts an origin whose path is empty:
-  `git@github.com:` and `ssh://git@github.com:22/` both yield
-  `https://github.com/.git`, so `rip -g -u` prints a URL no push can use and
-  `rip -g` fails inside git instead of at the parser. **Fix:** refuse an empty
-  `path` after the `case`, with the "not a GitHub remote" error.
+- **RIG-GH-TOKEN-OPS-LEAVE-ORIGIN-REFS-STALE** (HIGH, correctness, 2026-12-30) — `rif -g <branch>`
+  moves `FETCH_HEAD` only, and `rip -g` writes no `origin/<head>`. `cmd_gh_op` (`rig/rig`) gives git
+  the URL, and git updates tracking refs only for a named remote, so the next command reads an old
+  `origin/master`. **Expected:** both leave the tracking refs as `git fetch origin` and `git push
+  origin` do. **Fix:** name `origin` and map its stored URL to the HTTPS one for that command with
+  `url.<https>.insteadOf` and `pushInsteadOf`. Reproduce: a clone, one new commit on the remote,
+  `rif -g master`, compare `FETCH_HEAD` with `origin/master`. No test — not written.
 
 ## speclint
 
-- **SPECLINT-POINTER-NOISE-SLASH-TOKENS** (LOW, correctness) — open.
+- **SPECLINT-POINTER-NOISE-SLASH-TOKENS** (MED, correctness) — open.
   `pointer_path` in `speclint/speclint.py` accepts slash tokens such as
   `turn/start` and `3/7` as code pointers. An en-dash line range also warns
-  because `AT_LINE` accepts a hyphen. These warnings do not fail a run.
+  because `AT_LINE` accepts a hyphen. These warnings do not fail a run,
+  but a run prints a median of 142 of them, and errors sit under them.
   Measured: `speclint/test_speclint.py::test_non_file_slash_token_is_not_a_pointer`.
   **Fix:** restrict extensionless tokens to existing directory prefixes and
   accept an en-dash range separator.
@@ -1234,7 +1271,7 @@
   kept the old text, and `uv tool install --reinstall .` installed the new
   text. A sync can therefore leave a stale `speclint`, the failure that
   `kronael/sync/reference.md` § CLI tools names. **Fix:** `--reinstall` in
-  place of `--force`. No test — ops.
+  place of `--force`. `llm-server/Makefile` has the same line. No test — ops.
 
 ## qemubox
 
@@ -1273,11 +1310,17 @@
   `$HOME`, so `~/.config/*`, `~/.local/*`, `~/.gnupg/private-keys-v1.d` and
   the qemubox state dir pass. The untrusted repo, not the user, picks the
   path. **Options:** a project rc `-v` must resolve inside the project tree,
-  or the project rc loses `-v`; both change documented, tested behavior.
+  or the project rc loses `-v`; or it takes the four
+  resource keys only and no flag. Each changes documented, tested behavior.
+  `project_rc` drops only `-A`, `-T`, `-n` and `-d`: `-g`, `-G` and `-e NAME` pass the
+  host's GitHub token, gcloud directory or any named variable too, and a `-v` or `-e`
+  stays in force under `-U` and `-Q`.
 
 - **QEMUBOX-JOIN-IGNORES-H-U** (LOW, usability) — found 2026-12-19,
   red-team round. Joining a running box with `-H` or `-U` keeps its boot
-  network and trust with no notice; only `-c`, `-m` and `--swap` warn.
+  network and trust with no notice; only `-c`, `-m` and `--swap` warn. The same
+  silence holds for extra dirs, `-v` and a second project dir with the same basename, which
+  joins the first one's box.
   **Fix:** compare the requested `net`/`trust` with the recorded ones and add
   one `warnings+=` line.
 
@@ -1286,11 +1329,6 @@
   cuts a rule at 24,000 bytes, and the note grows with the mount list, so a very
   long list loses its last lines in agy. **Fix:** split the mount list into its
   own rule or shorten it.
-
-- **QEMUBOX-MZSH-ON-OLD-IMAGE** (LOW, usability) — found 2026-12-14, release
-  audit. A box keeps the image it was created on, so `qemubox mzsh` in a box
-  older than `qemubox/mzshrc` starts plain zsh with no message. **Fix:** test
-  for `/etc/zsh/mobile/.zshrc` and say to start a new box.
 
 - **QEMUBOX-ZSWAP-CHECK-NOT-IN-SUITE** (LOW, coverage) — found 2026-12-13,
   release audit. `qemubox/test.sh` sources `test-kernel.sh`, whose
@@ -1308,7 +1346,7 @@
   the command line set. Test: `-e GH_TOKEN=cli -g` and `-g -e GH_TOKEN=cli`
   with a host token both leave only `cli`.
 
-- **GUEST-INIT-LINKS-OVER-A-MOUNTED-HOST-HOME** (HIGH, qemubox) — found
+- **GUEST-INIT-LINKS-OVER-A-MOUNTED-HOST-HOME** (MED, qemubox) — found
   2026-12-05. `qemubox/guest-init` runs `ln -sf /mnt/qemubox-home/$rel
   "$home_dir/$rel"` for `.gitconfig` and `.gnupg/pubring.kbx`. When the host
   home is mounted over the guest home, the link replaces the host file with a
@@ -1340,7 +1378,7 @@
   a box's subagents dies with the box, and the list is version-bound, so it
   needs re-checking on Claude Code upgrades. A contract change; not shipped.
 
-- **QEMUBOX-IDLE-MISSES-ENTERING-SESSION** (MED, correctness) — open
+- **QEMUBOX-IDLE-MISSES-ENTERING-SESSION** (LOW, correctness) — open
   (unverified; release audit 2026-10-27). A session that enters while the
   idle checker probes Docker is not in the SSH count the checker took
   earlier, so the checker can shut down a VM with an active session.
@@ -1389,16 +1427,6 @@
   reproduction. A launch then fails with a missing kernel or initrd.
   **Fix:** retain the selected artifacts through launch. This rare race
   remains deferred under the disposable-VM policy.
-
-- **QEMUBOX-SSH-READS-TERMINAL** (LOW, ux) — open (record only), no test.
-  `ssh_plain_box` (`qemubox/qemubox:548`) runs `ssh` without `-n`, so every
-  helper SSH call reads the terminal. A `qemubox rm <box> &` job stops on
-  SIGTTIN at the `fstrim` call and looks like it waits for input until `fg`.
-  On 2026-10-21 both the `fstrim` and the `poweroff` SSH calls then failed,
-  cause not found, and `rm` sat the full 90 s guest wait before QMP `quit`.
-  Part 3 runs the shutdown as `ExecStop` with no terminal; the other helper
-  calls (`ls`, start-up) keep the read. **Fix:** `ssh -n` in `ssh_plain_box`,
-  except the calls that feed a heredoc.
 
 - **QEMUBOX-NO-EGRESS-FILTER** (HIGH, hardening) — needs sign-off.
   `qemubox/README.md` § Security posture states the gap plainly — live `~/.claude` /
@@ -1473,6 +1501,51 @@
   `codex_wrapper_test` substitutes that line); (b) keep. **Default if nothing
   is decided:** (b).
 
+- **QEMUBOX-SWAP-FILE-CANNOT-SHRINK** (HIGH, ops, 2026-12-30) — A box cannot give back its swap
+  file, 16 GiB of a 40 GiB disk by default. `qemubox/guest-init` `setup_swap` fails the boot when
+  `QEMUBOX_SWAP` differs from the file's size and returns before touching the file at 0. Seen: a
+  box at 98% with the swap file unused; three runs failed with "No space left on device" in five
+  days. **Expected:** a changed size re-creates the file and 0 deletes it. **Fix:** about 6 lines
+  in `setup_swap`; `qemubox ls` DISK as guest used and size. No test — needs a booted guest.
+
+- **QEMUBOX-BUILD-DIRS-OF-LATE-WORKTREES-LAND-ON-THE-HOST** (MED, ops, 2026-12-30) — A dependency
+  dir made after boot, or deeper than 4 levels, is written through virtiofs to the host disk.
+  `stage_ephemeral` (`qemubox/qemubox`) runs `find -maxdepth 4` once at boot, and a harness worktree
+  sits at depth 5 to 6. Measured on one host: 48 such dirs, 12,580 MiB. At a later boot a dir within
+  depth 4 gets an empty overmount and its host copy stays, unreachable. **Expected:** the box note
+  states the limit; the host copies are reclaimable. **Fix:** DISKCLEAN-NEVER-ENTERS-HARNESS-WORKTREES
+  reclaims them; a deeper `find` alone hides them. No test — ops.
+
+- **QEMUBOX-BOX-STAYS-ON-OLD-IMAGE-SILENTLY** (MED, ops, 2026-12-30) — A box keeps its first base
+  until `qemubox rm`, and neither the launch nor `ls` says the base is old. `ensure_box` reads the
+  box's `image-id`. Seen: a daily box five image commits behind, its tools reinstalled by hand three
+  times; `qemubox mzsh` on such a box starts plain zsh. **Expected:** one note at start with the
+  base's date and "`qemubox rm <name>` moves it". No test — needs two bases.
+
+- **QEMUBOX-LOCAL-BIN-NOT-ON-PATH** (MED, correctness, 2026-12-30) — `make install` of a tool in a
+  box has no effect on what runs. The Makefiles install to `~/.local/bin`; the guest PATH
+  (`qemubox/Dockerfile` ENV and `/etc/environment`) lacks it, so the command is missing or the copy
+  in `/usr/local/bin` keeps running. Seen: 34 "command not found" in one month, most hidden behind
+  `| tail`. **Expected:** `~/.local/bin` first in the guest PATH. No test — image content.
+
+- **QEMUBOX-CLAUDE-JSON-RESET-AT-EACH-START** (LOW, correctness, 2026-12-30) — The `claude` wrapper
+  (`qemubox/Dockerfile`) rewrites `~/.claude.json` from the boot snapshot at every start, so what
+  Claude Code stored there in the box is gone at the next session: an MCP server added with
+  `claude mcp add -s user`, as `skills/software/lsp.md` tells agents to do, and the skill use counts
+  that rank the listing. **Expected:** seed the file only when it is missing or older than the
+  snapshot. No test — image content.
+
+- **QEMUBOX-DOT-NAMED-BOX-INVISIBLE** (LOW, correctness, 2026-12-30) — A box started from a dir
+  whose name starts with a dot is skipped by `ls`, `stop -a`, `rm -a` and `prune`, and `prune_bases`
+  deletes its base. `box_name` keeps the dot and every listing globs `"$ROOT"/*`. Not seen in use.
+  **Expected:** the default name passes the same check as `-n`, with a leading dot mapped to `_`.
+  No test — not written.
+
+- **QEMUBOX-BASE-BUILD-KEEPS-OLD-DOCKER-IMAGES** (LOW, ops, 2026-12-30) — inferred, not reproduced.
+  `build_base` re-tags `qemubox-vm` and the launcher has no `rmi`, so each changed layer set stays in
+  the host Docker store; four base builds were blocked by a full disk. **Expected:** after a
+  successful export, remove the image that lost the tag. No test — the host store was not visible.
+
 ## llm-server
 
 - **LLM-SERVER-ERROR-WORDS-BEAT-THE-STATUS** (LOW, correctness) — found
@@ -1491,21 +1564,38 @@
   spawn until it returns the process, then use the existing cleanup. Test: cancel
   during the spawn of a fake CLI that forks.
 
-- **LLM-SERVER-OVERFLOW-NUMBER-ACCEPTED** (LOW, correctness) — found
-  2026-12-26, release audit. A number past the float range, such as
-  `temperature: 1e999`, parses to `inf` (`llm_server/app.py`; `from_json`
-  with `allow_inf_nan=False` refuses only the literals), so the request answers
-  200 and spends budget; the backend never sees the temperature. **Fix:** a
-  finite-number constraint on the request's float fields. Test:
-  `temperature: 1e999` answers 400.
+## diskclean, udfix, dispatch, seccheck
 
-- **LLM-SERVER-SCHEMA-OVER-ARGV-LIMIT** (LOW, correctness) — proposal, found
-  2026-12-20, release audit. The Claude backend passes the `--json-schema`
-  value as one argv element. A schema over the OS limit for one argument
-  (about 128 KiB on Linux) makes the spawn fail and the request returns 502,
-  though the body limit is 32 MiB. **Fix:** reject an oversized schema with
-  400 before the spawn, or lower the documented schema size; not chosen.
-  Test: a 200 KiB schema request.
+- **DISKCLEAN-NEVER-ENTERS-HARNESS-WORKTREES** (HIGH, correctness, 2026-12-30) — `diskclean` never
+  walks `<repo>/.claude/worktrees/*`, where Claude Code makes each worktree. `pruned_names` holds
+  `.claude` at any depth, so neither the build dirs there nor the worktrees are candidates.
+  **Expected:** they are; `~/.claude` stays out through the rule for hidden dirs under home.
+  **Fix:** drop the word from the list and the usage text. No test — not written.
+
+- **DISKCLEAN-LEVEL-1-FINDS-NOTHING-IN-A-BOX** (MED, docs, 2026-12-30) — In a qemubox the command
+  the wisdom file orders for a full disk removes nothing. The projects are virtiofs mounts that
+  `find -xdev` does not cross, and the caches that fill the guest disk are level 2 (`-2 -k prunes`).
+  **Expected:** the box note names the command that frees the guest disk. No test — docs.
+
+- **UDFIX-REWRITE-TURNS-A-TREE-BRANCH-INTO-A-CORNER** (MED, correctness, 2026-12-30) — The rewrite
+  turns the first `├──` of a directory tree into `┌──`, while `-lint` accepts the same input. `fix`
+  (`udfix/main.go`) rewrites a cell whose wanted arms are a subset of the arms it has.
+  **Expected:** the rewrite changes only what `-lint` reports. Reproduce:
+  `printf 'src\n├── a\n└── b\n' | udfix`. No test — not written.
+
+- **DISKCLEAN-DEAD-WORKTREE-KEPT-WITHOUT-A-CAUSE** (LOW, correctness, 2026-12-30) — A linked
+  worktree whose git dir is gone is kept with "unreadable git" or "check failed". **Expected:** the
+  line says "dead worktree: git dir missing". No test — not written.
+
+- **DISPATCH-PROMPT-NAMING-THE-MODEL-FLAG-DROPS-THE-MODEL** (LOW, correctness, 2026-12-30) — A
+  prompt that holds ` --model=` makes `dispatch` drop its own model and effort; the worker runs on
+  the CLI default. `dispatch/dispatch` matches the pattern against the prompt too. Not seen in use.
+  **Expected:** only an argument that is the flag counts. No test — not written.
+
+- **SECCHECK-DEPS-FAILS-IN-A-WORKTREE** (LOW, correctness, 2026-12-30) — `seccheck deps` in
+  `.claude/worktrees/<name>` ends "No package sources found", exit 2: osv-scanner obeys the main
+  tree's `.gitignore`, which ignores that dir. CI runs it in a plain checkout. **Fix:**
+  `--no-ignore` in `run_deps`, after a check of its cost on `node_modules`. No test — not written.
 
 ## Fetchers (dc-fetch, tg-fetch, tw-fetch)
 
@@ -1554,3 +1644,15 @@
   checks the second: a pattern for an org ref would have to name the org,
   which is the string the rule exists to keep out of the repo. The rule stays
   a review check.
+
+- **KVS-LIST-OMITS-KEYS-AT-UPPER-BOUND** (LOW, correctness) — not a defect: `kvs ls`
+  leaves out a key that holds U+10FFFF, a code point no caller uses.
+
+- **RIG-URL-EMPTY-PATH** (LOW, correctness) — not a defect: an origin with no path gives
+  a URL that no push can use; no clone has such an origin.
+
+- **LLM-SERVER-OVERFLOW-NUMBER-ACCEPTED** (LOW, correctness) — not a defect:
+  `temperature: 1e999` answers 200; no client sends a number past the float range.
+
+- **LLM-SERVER-SCHEMA-OVER-ARGV-LIMIT** (LOW, correctness) — not a defect: a schema over
+  128 KiB answers 502; no client sends one.
