@@ -65,8 +65,8 @@ Firefox ──► SOCKS5 at 127.0.0.1:1080 ─ ssh -R ──► filter.sock ─�
 ```
 
 `firebox-session` starts Firefox as a child of xpra. A socket can appear before xpra
-finishes its codec checks. To avoid a blank window, `show_window` waits for xpra to
-run `touch ready` in `/tmp/work`. `XPRA_OPAQUE_REGION=0` tells the server to ignore
+finishes its codec checks. To avoid a blank window, `show_window` waits up to 120 seconds
+for xpra to run `touch ready` in `/tmp/work`. `XPRA_OPAQUE_REGION=0` tells the server to ignore
 Firefox's opaque region hint, which can hide the first window.
 
 In a video test without a VM, xpra 6.4.4 on the host side and 5.1.7 on the guest side
@@ -77,7 +77,7 @@ The client requests RGB for speed and WAV to keep both audio channels.
 All 12 consecutive starts in this setup produce a window and stereo sound.
 
 When the last window closes or Firefox ends, the xpra server exits. The client does not reconnect.
-The launcher waits for the client and runs `leave_session` on exit. The signal
+The launcher runs `leave_session` when the client or `filter_net` ends. The signal
 handlers ignore repeated hangups during cleanup. The session takes no terminal
 input, and `cat -v` makes escape characters visible in its output.
 

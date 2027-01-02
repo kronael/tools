@@ -1,6 +1,7 @@
 #!/bin/bash
 set -eu
 export LC_ALL=C.UTF-8 HOME="$PWD" XDG_RUNTIME_DIR="$PWD" XPRA_OPAQUE_REGION=0 XPRA_SOUND_START_TIMEOUT=60000
+chmod 700 .
 mkdir profile
 cat > profile/user.js <<'EOF'
 user_pref("network.proxy.type", 1);

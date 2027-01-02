@@ -1546,6 +1546,11 @@
   the host Docker store; four base builds were blocked by a full disk. **Expected:** after a
   successful export, remove the image that lost the tag. No test — the host store was not visible.
 
+- **QEMUBOX-FIREBOX-LEAVES-DIR-WITHOUT-USER-MANAGER** (LOW, correctness, 2027-01-02) — Where
+  `systemctl --user` does not answer, `firebox` prints the reason and leaves one empty
+  `firebox-*` directory in the state directory: `remove_box` cannot read the unit's state.
+  **Expected:** the dependency check runs before the directory exists. Reproduced with a stub.
+
 ## llm-server
 
 - **LLM-SERVER-ERROR-WORDS-BEAT-THE-STATUS** (LOW, correctness) — found

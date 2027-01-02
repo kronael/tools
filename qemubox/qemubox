@@ -689,7 +689,8 @@ leave_session() {
             kill "$pid" 2>/dev/null || true
             wait "$pid" 2>/dev/null || true
         done
-        lock_box "$name" && remove_box "$name" >&2 || rc=1
+        lock_box "$name" || exit 1
+        remove_box "$name" >&2 || rc=1
         rm -f "$ROOT/.locks/$name"
         exit "$rc"
     fi
@@ -834,9 +835,11 @@ EOF
 }
 
 show_window() {
+    local deadline=$((SECONDS + 120))
     until ssh_plain_box "$name" "test -e $TMP_WORKDIR/ready" </dev/null 2>/dev/null
     do
         kill -0 "$session_pid" 2>/dev/null || return 1
+        ((SECONDS < deadline)) || { echo "firebox: xpra did not start in 120 s" >&2; return 1; }
         sleep 0.1
     done
     XPRA_SSH_AGENT=0 XPRA_SOUND_START_TIMEOUT=60000 XPRA_AUDIO_START_TIMEOUT=60000 \
@@ -2109,8 +2112,7 @@ if [ -n "$firebox" ]
 then
     show_window "$dir/xpra.sock" &
     viewer_pid=$!
-    wait "$viewer_pid" || rc=$?
-    viewer_pid=""
+    wait -n "$viewer_pid" "$filter_pid" || rc=$?
     exit "$rc"
 fi
 wait "$session_pid" || rc=$?

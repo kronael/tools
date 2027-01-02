@@ -84,6 +84,18 @@ EOF
     if kill -0 "$(cat "$STUB/viewer.pid")" 2>/dev/null; then exit 1; fi
     [ -z "$(find "$QEMUBOX_HOME" -mindepth 1 -maxdepth 1 -name 'firebox-*')" ]
 
+    local long
+    long="$fixture/$(printf 'x%.0s' {1..90})"
+    mkdir "$long"
+    if STUB_HOLD=1 QEMUBOX_HOME="$long" timeout 15 bash "$STUB/firebox" </dev/null > "$STUB/output" 2>&1
+    then
+        exit 1
+    else
+        [ "$?" = 1 ]
+    fi
+    grep -q 'path too long' "$STUB/output"
+    [ -z "$(find "$long" -mindepth 1 -maxdepth 1 -name 'firebox-*')" ]
+
     rm "$STUB/bin/xpra" "$HOME/.qemuboxrc" "$PROJ/.qemuboxrc"
     mkdir "$STUB/tools"
     ln -s /usr/bin/* "$STUB/tools"
@@ -116,6 +128,27 @@ firebox_boot_test() {
 }
 regression 'firebox refuses an image without its session; its VM has no host file and no network' \
     firebox_boot_test
+
+firebox_wait_test() (
+    ssh_plain_box() { SECONDS=$((SECONDS + 60)); return 1; }
+    session_pid=$BASHPID
+    name=firebox-slow
+    if show_window "$fixture/none.sock" 2> "$fixture/slow"; then exit 1; fi
+    grep -q 'xpra did not start' "$fixture/slow"
+)
+regression 'firebox stops waiting when xpra never starts' firebox_wait_test
+
+firebox_lock_test() {
+    regression_setup
+    firebox=1; filter_pid=""; viewer_pid=""; session_pid=""
+    name=firebox-locked
+    mkdir -p "$ROOT/.locks"
+    touch "$ROOT/.locks/$name"
+    lock_box() { return 1; }
+    if (exec 3>&2; leave_session); then exit 1; fi
+    [ -e "$ROOT/.locks/$name" ]
+}
+regression 'firebox keeps a lock file that another command holds' firebox_lock_test
 
 filter_test() (
     [ "$(filter_ask is_global "$fixture/filter-real")" = '2 2 2 2 2 2' ]
@@ -185,6 +218,7 @@ EOF
     (cd "$work" && LC_ALL=C PATH="$bin:$PATH" timeout 10 bash "$here/firebox-session" "$url")
     [ "$(cat "$work/firefox")" = "$work"$'\n--profile\n'"$work/profile"$'\n'"$url" ]
     [ -e "$work/ready" ]
+    [ "$(stat -c %a "$work")" = 700 ]
     if grep -q -- --bind-tcp "$work/xpra"; then exit 1; fi
     grep -qF 'network.proxy.socks_remote_dns", true' "$work/profile/user.js"
 }
