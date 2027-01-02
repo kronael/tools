@@ -99,3 +99,13 @@ result.
 - A recorded result goes stale when the engine is fixed. A one-character
   reader fix shifts every recorded equity curve by one bar per day; the fix is
   not done until the records that depend on it are re-run or marked.
+- A study keeps the engine it branched from while the default head moves on.
+  Five studies ran on an engine four weeks old; a rule aimed at most of
+  their worst days had landed two weeks before. ALWAYS list
+  `git log <base>..origin/<default head> -- <engine paths>` before a study
+  starts and again before its result is used.
+- A switch that does nothing reads as an idea that does not pay. A factor on
+  the entry chance was capped by a later check, so the arm barely differed and
+  was rejected. ALWAYS show on a short run that the switch moves the count it
+  is meant to move before reading a score; arms that agree at every strength
+  are the sign of a dead switch.
