@@ -1,5 +1,25 @@
 # Changelog
 
+## [v0.5.79] — 20270102
+
+> kronael v0.5.79 — firebox says what is wrong
+>
+> `firebox` now stops with a clear message when your VM image is too old to hold Firefox.
+>
+> • Old image — the message names the command that rebuilds it, before any VM starts
+> • Slow start — it gives up after about 120 seconds if the display server never comes up
+> • Lost network — it ends with an error if its network filter fails
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- qemubox: `firebox` refuses a VM image that was built before firebox existed.
+- qemubox: `firebox` ends when xpra does not start in about 120 seconds or the network filter stops.
+- qemubox: `firebox` removes its VM also when you close the terminal during the clean-up.
+
+### Operator note
+
+Update the repository, then run `make -C qemubox install` to rebuild the VM image.
+
 ## [v0.5.78] — 20270101
 
 > kronael v0.5.78 — Firefox in a box you throw away
