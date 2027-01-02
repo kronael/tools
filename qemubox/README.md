@@ -2,28 +2,19 @@
 
 Real isolation with zero ceremony — **security that gets out of your way.**
 
-A QEMU VM runs a coding agent with its own kernel. Project files and agent
-config are shared with the host. The VM powers off twenty minutes after its
-last session exits; its disk and guest home survive the next launch.
-`qemubox rm` deletes the disk.
-Build tmpfs mounts last for one boot. Files written to host shares remain.
-[Firebox](#firebox) runs Firefox in a separate, throwaway VM.
-Boot path, boot time and gpg signing internals: [ARCHITECTURE](ARCHITECTURE.md).
+Run `qemubox` in a project directory to start Claude Code in a QEMU virtual machine (VM).
+The VM has its own kernel, but it shares your project files and agent settings with
+the host. **Guest edits to shared files change your host files.** Read the
+[security warnings](#security-posture) before you run unfamiliar code.
+
+By default, the VM powers off about twenty minutes after the last session ends
+unless a container is still running. Power-off clears temporary build directories
+but keeps the guest home and installed software until you run `qemubox rm`.
+For Firefox in a separate, throwaway VM, see [Firebox](#firebox).
 
 ## Install
 
-```sh
-cd qemubox
-make install
-```
-
-`make install` puts `qemubox` and its `firebox` link in `~/.local/bin` by default, then runs the
-same VM build as `make image`, even with parallel Make. If the build fails or
-is interrupted, run `make image` to retry it.
-`qemubox build-base -f` or `--force` refreshes the agent CLI build layer.
-`build-base` and `rm` remove each base that is not current and that no VM uses.
-
-System packages:
+Install the system packages for your distribution first.
 
 ```sh
 # Debian
@@ -35,23 +26,30 @@ sudo pacman -S qemu-base virtiofsd openssh tar python e2fsprogs docker
 sudo dnf install qemu virtiofsd openssh-clients tar python3 e2fsprogs moby-engine docker-cli
 ```
 
-The build needs Docker and GNU tar. It streams the Docker export directly to
-the state filesystem and preserves file modes. All files in the rootfs belong
-to the host user; the read-only root share maps that user to guest root in both
-directions. The build checks free space against the merged rootfs size plus
-1 GiB before export.
-Published rootfs directories stay immutable; only their root share uses permanent
-virtiofs caching. Project and config shares keep automatic caching.
-Debian installs `mkfs.ext4` in `/usr/sbin`; the launcher adds that directory to PATH.
+Make sure your account can run Docker and GNU tar. Start in the repository root.
+
+```sh
+cd qemubox
+make install
+```
+
+`make install` puts `qemubox` and its `firebox` link in `~/.local/bin` by default.
+Even with parallel Make, installation finishes before `make image` builds the VM image.
+If the build fails or stops early, retry with `make image`.
+See the [architecture guide](ARCHITECTURE.md) for disk space, caching, boot times and gpg signing.
+To refresh the agent tools, set [`QEMUBOX_SOURCE`](reference.md#configuration) and run
+`qemubox build-base -f` or `qemubox build-base --force`. Both `build-base` and `rm`
+remove unused base images except the current one.
 
 KVM acceleration needs read and write access to `/dev/kvm`. Without it qemubox falls back to slow
 software emulation.
 
-Each VM is a systemd user unit. A launch needs systemd 254 or newer,
-`systemctl --user` to answer,
-`ss` from iproute2, and lingering, without which the user manager stops every
-VM at your last logout. A launch refuses to start without lingering; enable it
-once with `loginctl enable-linger $(id -un)`.
+Each VM runs as a systemd user unit. You need systemd 254 or newer, a user manager
+that answers `systemctl --user` and `ss` from iproute2. Before the first launch, run
+`loginctl enable-linger $(id -un)` once. qemubox requires lingering so the user manager
+keeps your VMs running when you log out.
+
+On Debian the launcher adds `/usr/sbin` to `PATH` to find `mkfs.ext4`.
 The launcher finds `virtiofsd` in PATH, `/usr/lib/virtiofsd`, or
 `/usr/libexec/virtiofsd`. The daemon must support `--readonly` and
 `--translate-uid`/`--translate-gid` with `map:` mappings.
@@ -66,8 +64,8 @@ printf '[Service]\nLimitNOFILE=16777216\n' \
     > /etc/systemd/system/user@.service.d/nofile.conf
 ```
 
-Each `virtiofsd` unit asks for the manager's full limit; login shells keep
-theirs. A running share takes the limit with
+Each `virtiofsd` unit requests the manager's full limit. Login shells keep
+their own limits. To raise the limit for a running share, use
 `prlimit --pid <virtiofsd pid> --nofile=16777216:16777216`.
 
 ## Usage
@@ -88,33 +86,41 @@ qemubox exec make test     # run a command in the project's VM
 qemubox -v ~/src/lib .     # extra read-only mount (:rw for read-write)
 qemubox -T zsh             # new scratch VM: no project mount, works in /tmp/work
 qemubox -N                 # new Claude session, no resume picker
-qemubox -Q -n fresh .      # quarantine: an agent that sees none of your past sessions
+qemubox -Q -n fresh .      # quarantine keeps host session history out of the box
 qemubox -c 8 -m 16G -z 80G .    # size the VM: --cpus, --mem, --disk (--swap MiB too)
 ```
 
-`qemubox [tool] [dirs] [args]`. The first bare (non-path) argument is the tool:
-`claude` (default, opus @ high), `haiku` / `sonnet` / `opus` / `fable` for
-Claude models, `agents` for Claude Code's agent view (`agents` in a box shell too), `codex` / `gpt` / `mini` /
-`spark` for Codex, `pi` and `agy` with their own default models and resume
-arguments, `helium` (medium) / `neon` / `carbon` (high) for agy on a Gemini model, `bash` / `zsh` for
-a login shell, or any binary in the VM. `exec <cmd>` passes every later argument
-through untouched. The aliases are the models of the [dispatch](../dispatch/) tool,
-which `make install` installs beside `qemubox`; `dispatch/dispatch` holds the one
-model table. The default VM name is the project dir basename; `-n name` gives a separate box.
+Use `qemubox [tool] [dirs] [args]`. The first argument after the options selects the tool
+unless it starts with `/` or `./` or is `.`. The last directory sets the working directory.
+Its last path component gives the VM its default name.
+Use `-n name` for a separate box. To pass every argument unchanged, use `exec <cmd>`.
 
-`-T` starts a temporary session: qemubox mounts no project dir, and the
-session starts in `/tmp/work` on the guest tmpfs, which power-off clears.
-Each `-T` run gets a new random VM name, such as `brave-turing`,
-unless `-n` names it. `-v` still adds host paths, a dir argument is an error,
-and `-T` implies `-N`. Scratch VMs stay on disk after power-off: `qemubox ls`
-lists them and `qemubox rm` removes them.
+| Tool | What runs in the VM |
+|---|---|
+| `claude` or no tool | Claude Code with Opus at high effort |
+| `haiku`, `sonnet`, `opus`, `fable` | Claude Code with the named model |
+| `agents` | Claude Code's agent view, also available as `agents` in a box shell |
+| `codex`, `gpt`, `mini`, `spark` | Codex |
+| `pi`, `agy` | Pi or Antigravity with its own default model and resume options |
+| `helium`, `neon`, `carbon` | Antigravity with Gemini (Helium at medium effort, Neon and Carbon at high) |
+| `bash`, `zsh`, `sh` | A login shell (`sh` starts zsh) |
+| Any other command | The corresponding binary in the VM |
 
-qemubox does not mount a sensitive path: `/`, a top-level dir such as `/etc`
-or `/home`, `$HOME`, an ancestor of `$HOME`, or a hidden dir directly in
-`$HOME`. A project dir or `-v` path of that kind is an error. A run from such
-a dir with no dir argument starts a scratch VM, as `-T` does. The guest home
-then stays the guest's own, so the guest shell uses only the image's `/etc`
-defaults and not the host dotfiles. `--mount-sensitive` mounts the path.
+`make install` includes [dispatch](../dispatch/). Its model table in `dispatch/dispatch`
+defines the aliases.
+
+Use `-T` to work without a project mount. The session starts in `/tmp/work`,
+which disappears at power-off. The VM disk remains. Find it with `qemubox ls`
+and remove it with `qemubox rm`. Unless you supply `-n`, each `-T` run gets a
+random name such as `brave-turing`. `-T` implies `-N` and rejects project
+directories. You can still share host paths with `-v`.
+
+By default, qemubox rejects sensitive paths as project directories or `-v` mounts.
+These include `/`, top-level directories such as `/etc` and `/home`, `$HOME`, its ancestors
+and hidden directories directly under `$HOME`. Use `--mount-sensitive` to allow the mount.
+If you start there without naming a directory, qemubox defaults to a scratch VM.
+The guest shell uses the image's `/etc` defaults and its own dotfiles, but qemubox
+still shares agent settings by default.
 
 Management:
 
@@ -129,17 +135,19 @@ qemubox rm 'repo-*'      # remove by glob (only * or ? trigger glob matching)
 qemubox rm -a            # remove all VMs (bare `rm` refuses; -a or '*' means all)
 qemubox rm --stopped 72  # remove VMs stopped for over 72 whole hours
 qemubox prune            # stop running idle VMs past 4h; reclaim unused bases
-qemubox build-base       # (re)bake the prebuilt base image
+qemubox build-base       # build the base image
 ```
 
 ## Firebox
 
-`firebox [options] [url...]` opens Firefox ESR with a fresh profile. The xpra client
-shows the windows on your desktop and adds `(firebox)` to each title.
-Its [display and sound tests](ARCHITECTURE.md#firebox) ran without a VM; no real VM has run it yet.
+`firebox [options] [url...]` starts Firefox ESR with a fresh profile in a new VM.
+The xpra client shows the windows on your desktop with `(firebox)` in each title.
+The [display and sound tests](ARCHITECTURE.md#firebox) run without a VM.
+**Real VM testing covers boot only. A complete firebox session remains untested.**
 
-Follow [Install](#install), even if you already use qemubox. The host also needs Python 3.11
-or newer and [xpra](https://github.com/Xpra-org/xpra/wiki/Download) 6 or newer; the 5.1 series does not start.
+Follow [Install](#install) even if you already use qemubox. The host also needs Python 3.11
+or newer and [xpra](https://github.com/Xpra-org/xpra/wiki/Download) 6 or newer.
+The 5.1 client cannot start with these options.
 For sound, install GStreamer with Python bindings and WAV support. On Arch the audio packages
 are `gst-python` and `gst-plugins-good`. Try either command in a desktop terminal.
 
@@ -149,43 +157,35 @@ firebox -m 8G https://example.org/ https://example.com/
 ```
 
 By default the VM gets no project, agent credentials or host Firefox profile.
-Sites still see your public IP address. Close the last window to discard the VM and its downloads. See [access limits, downloads, cleanup and troubleshooting](reference.md#firebox).
+Sites still see your public IP address. Closing the last window discards the VM
+and its downloads. See [access limits, saving files and troubleshooting](reference.md#firebox).
 
 ## Security posture
 
-For coding sessions, qemubox gives you:
+**Do not run hostile code here.** The VM has its own kernel and persistent ext4 disk.
+The guest sees host files through shares and explicit forwards. QEMU's seccomp filter
+(`-sandbox on`) blocks `exec`, `setuid` and other system calls. It does not protect
+the files and credentials you share with a coding session.
 
-- **Host-filesystem confinement.** The guest is a real VM with its own kernel;
-  it can only touch the project dir(s) you mount and its own persistent disk.
-  Host paths outside the shares stay inaccessible unless explicitly forwarded.
-- **Persistent guest storage.** The ext4 upper keeps installs and guest
-  files across boots. `qemubox rm` deletes it.
-- **A seccomp filter on qemu.** `-sandbox on` blocks exec, setuid and other
-  calls qemu does not need, as libvirt does for every VM.
+- Guest code can change your project even under `-U`. It can edit `.git/hooks`,
+  a `Makefile`, a package script or a shared hook in `~/.claude` or `~/.pi`.
+  Your next `git`, `make` or agent run on the host can execute those changes.
+- By default, the guest can read and change files in `~/.claude`, `~/.codex`,
+  `~/.agents` and `~/.pi`, including credentials. It also gets agent tokens and a copy
+  of your Antigravity sign-in file. [Quarantine with `-Q`](reference.md#quarantine) hides host
+  session history but still passes tokens and the sign-in file.
+- Except under `-U`, guest processes can sign and decrypt through your gpg-agent.
+  After `-A` they can also use your SSH agent. Access lasts until power-off,
+  even with no session open.
+- Outbound networking defaults to on, so guest code can send your data and tokens
+  elsewhere. Use `-H` or `-U` at boot to disable it for coding sessions.
+- The guest user has passwordless sudo. Claude uses `--dangerously-skip-permissions`
+  and Codex uses `--dangerously-bypass-approvals-and-sandbox`. Antigravity gets
+  `"toolPermission": "always-proceed"`. Pi keeps its own policy.
 
-What it does **not** give you — do **not** run genuinely hostile code here:
-
-- **Your real agent credentials are shared read-write.** Qemubox
-  shares your live `~/.claude` / `~/.codex` / `~/.pi` (tokens included) and the agent
-  token variables, and copies your Antigravity sign-in.
-  Guest code can read, change and exfiltrate those tokens and config files.
-  `-Q` [shares none of these directories](reference.md#quarantine).
-- **Each box except `-U` can use your keys until it powers off.** It signs and decrypts
-  through your gpg-agent, and after `-A` uses your SSH agent, also with no
-  session open.
-- **Writable shares reach host code.** The project dir is shared read-write,
-  also under `-U`. Guest code can change `.git/hooks`, a `Makefile` or a
-  package script there, or a hook in `~/.claude` or `~/.pi`; the host runs
-  that change at your next host `git`, `make` or agent start. To inspect
-  untrusted code, use `-U -T -v <dir>`: no credentials, no network, the
-  project read-only; `-v` mounts in `~/.qemuboxrc` still apply.
-- **Outbound network is on by default.** Pass `-H` (egress kill-switch) to
-  disable it, or `-U` for a credential-free, network-off inspection mode.
-  Without either, the path for exfiltration is open.
-- **In-guest agents run with permission checks bypassed**
-  (`--dangerously-skip-permissions` / `--dangerously-bypass-approvals-and-sandbox`;
-  Antigravity through `"toolPermission": "always-proceed"`; Pi keeps its own policy)
-  and the guest user has passwordless sudo.
+Before inspecting unfamiliar code, check `~/.qemuboxrc` for extra `-v` mounts and
+`-e` variables. Use `-U -T -v <dir>` to mount the project read-only without automatic
+credential forwarding or outbound networking. [Check what still crosses into the VM](reference.md#what-crosses-into-the-vm).
 
 ## Reference
 

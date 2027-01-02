@@ -1,8 +1,7 @@
 # qemubox architecture
 
-How a VM boots, where the boot time goes, and how gpg signing reaches the
-guest. Usage and flags: [README](README.md). Lifecycle, mounts, settings and
-memory: [reference](reference.md).
+For installation and commands, see the [README](README.md). The [reference](reference.md)
+covers the VM lifecycle, mounts, settings and memory.
 
 ## The VM build caches the toolchains
 
@@ -10,13 +9,19 @@ memory: [reference](reference.md).
 [Base packages] ──► [Toolchains and agents] ──► [Local tools] ──► [Firefox, xpra and guest files]
 ```
 
-One Docker stage produces the VM image. APT, NVM, Go, uv, npm and Bun clear
-their caches within their install layers. Edits to `firebox-session` reuse the
-Firefox and xpra layer. The launcher exports the rootfs to a
-directory named by the Docker image ID.
+One Docker stage builds the image. APT, NVM, Go, uv, npm and Bun clear their caches
+in their install layers. Edits to `firebox-session` reuse the Firefox and xpra layer.
 
-The launcher caches the pinned kernel and initrd by a hash of
-`Dockerfile.kernel`, `kernel.fragment` and `initrd-init`.
+Before export, the launcher checks for space on the state filesystem for the merged
+root filesystem plus 1 GiB. GNU tar unpacks the Docker export directly into a directory
+named after the image ID. It preserves file modes and gives the host user ownership.
+The read-only root share maps that user to guest root in both directions. Only this
+share uses permanent virtiofs caching because the published files never change.
+Project and configuration shares use automatic caching.
+
+The launcher caches the pinned kernel and initrd by a hash of `Dockerfile.kernel`,
+`kernel.fragment` and `initrd-init`. The kernel includes all the drivers the guest
+needs, so the initrd loads no modules.
 
 ## Boot runs launcher, systemd units, QEMU, then guest-init
 
@@ -36,27 +41,26 @@ The launcher caches the pinned kernel and initrd by a hash of
          └───────────────────────────────────────────────────────┘
 ```
 
-- `qemubox` starts one virtiofsd per share, then QEMU, as systemd user units.
-- `Dockerfile.kernel` builds a pinned Linux with every needed driver built in;
-  `kernel.fragment` holds the options. The initrd loads no modules.
 - `initrd-init` mounts the base image read-only over virtiofs, overlays the
   persistent ext4 disk on it, and runs `tini`, which runs `guest-init`.
   The guest has no systemd.
-- `guest-init` sets up the user, swap, `/tmp` and the shares, writes the agent
-  guidance (`/etc/qemubox/AGENTS.md`, linked for a guest-only Pi, and the
-  Antigravity rule and settings), starts Docker and sshd, then writes
-  `/run/qemubox/ready`. Pi history is JSONL and rides the shared `~/.pi`;
-  Antigravity keeps conversation SQLite files on the guest overlay because
-  sharing their write-ahead logs across host and VM is unsafe.
-- The launcher polls that file over SSH, asks QMP for the rest of the RAM,
-  sends the session variables over SSH, then opens the session over SSH.
-  The RAM split is in [reference § Memory](reference.md#memory).
+- `guest-init` starts Docker after it sets up the user. While Docker starts,
+  `guest-init` sets up swap, `/tmp`, the shares and agent settings. It starts
+  sshd and writes `/run/qemubox/ready` without waiting for Docker to answer.
+- The launcher checks for `/run/qemubox/ready` over SSH. Once it finds the file,
+  it requests the [remaining RAM](reference.md#memory) through QEMU's control
+  protocol (QMP), sends the session variables over SSH and opens the SSH session.
+
+Pi shares JSONL history through `~/.pi` when available. Otherwise, `guest-init` links
+`/etc/qemubox/AGENTS.md` for Pi. The [agent settings](reference.md#what-crosses-into-the-vm)
+explain why Antigravity keeps its SQLite files in the guest.
 
 ## Firebox
 
-The [firebox session](reference.md#firebox) uses one SSH connection for two forwards.
-QEMU restricts the guest network. The host opens both the display connection and
-the outbound TCP connections.
+Before boot, `ensure_box` checks for `/usr/local/bin/firebox-session` in the image.
+QEMU restricts the guest network, so the [firebox session](reference.md#firebox) uses
+two forwards over one SSH connection. The host connects to the guest display and
+opens outbound TCP connections for the guest through `filter_net`.
 
 ```text
 guest                                            host
@@ -64,22 +68,25 @@ Firefox ◄──► xpra ◄──► xpra.sock ◄─── ssh -L ───�
 Firefox ──► SOCKS5 at 127.0.0.1:1080 ─ ssh -R ──► filter.sock ──► filter_net
 ```
 
-`firebox-session` starts Firefox as a child of xpra. A socket can appear before xpra
-finishes its codec checks. To avoid a blank window, `show_window` waits about 120 seconds
-for xpra to run `touch ready` in `/tmp/work`. `XPRA_OPAQUE_REGION=0` tells the server to ignore
-Firefox's opaque region hint, which can hide the first window.
+`firebox-session` starts Firefox as a child of xpra. The socket can appear before
+xpra finishes checking its codecs, so connecting immediately can leave the window blank.
+To avoid this, `show_window` polls over SSH for `/tmp/work/ready`, which xpra creates
+with `touch ready`. It gives up after about 120 seconds or sooner if the session ends.
+`XPRA_OPAQUE_REGION=0` tells the server to ignore Firefox's opaque region hint,
+which can hide the first window.
 
-In a video test without a VM, xpra 6.4.4 on the host side and 5.1.7 on the guest side
+In a video test without a VM, the xpra 6.4.4 client and 5.1.7 server
 deliver 42 to 49 frames per second with RGB and 11 to 24 with H.264 or WebP.
 The client requests RGB for speed and WAV to keep both audio channels.
-`XPRA_SOUND_START_TIMEOUT`, in xpra 7 `XPRA_AUDIO_START_TIMEOUT`, gives the sound helper
-60 seconds to start.
-All 12 consecutive starts in this setup produce a window and stereo sound.
+The client sets `XPRA_SOUND_START_TIMEOUT` and xpra 7's `XPRA_AUDIO_START_TIMEOUT`
+to allow the sound helper 60 seconds to start. All 12 consecutive starts in this
+setup produce a window and stereo sound.
 
 When the last window closes or Firefox ends, the xpra server exits. The client does not reconnect.
-The launcher runs `leave_session` when the client or `filter_net` ends. The signal
-handlers ignore repeated hangups during cleanup. The session takes no terminal
-input, and `cat -v` makes escape characters visible in its output.
+The launcher waits for the client or `filter_net` to exit and returns the first exit status
+if cleanup succeeds. During cleanup, `leave_session` ignores repeated hangups and writes
+directly to the original standard error. The session takes no terminal input.
+`cat -v` makes escape characters visible in the session output.
 
 ## A cold boot took 3.8 s to the ready file
 
@@ -107,20 +114,19 @@ Time from QEMU start to the first serial line of init, median of 3 runs.
 |---|---:|
 | 2 GiB boot RAM | 1.93 s |
 | Add `pci=lastbus=0` | 1.31 s |
-| Add 1 GiB boot RAM, as shipped | 1.10 s |
+| Keep `pci=lastbus=0` and reduce boot RAM to 1 GiB | 1.10 s |
 
 - `pci=lastbus=0` stops the kernel probing 255 absent PCI buses. With
   `initcall_debug`, that probe took 448 ms in `pci_subsys_init`. ACPI and
   bridge enumeration still find every device.
-- `ensure_box` boots with 1 GiB when the image supports memory growth and the
-  ceiling is 1152 MiB or more. The rest arrives after SSH starts.
+- With memory growth and a ceiling of at least 1152 MiB, `ensure_box` reserves 1 GiB
+  plus any remainder below 128 MiB for boot. The rest arrives after SSH starts.
 - `guest-init` creates only an Ed25519 SSH host key, once per disk. Standalone,
   5 runs each in a qemubox guest: 7 ms, against 147 ms for `ssh-keygen -A`.
 
-A cold interactive shell in about 1 s is unproven. In nested KVM, a minimal
-guest with the real devices took 2.19 s to a device-ready marker, before
-`guest-init` and SSH; one run, with qboot. Re-entering a running VM skips the
-boot.
+These tests do not establish a 1 s cold start for an interactive shell. In one nested
+KVM run with qboot, a minimal guest with real devices takes 2.19 s just to reach
+the device-ready marker, before `guest-init` or SSH. Joining a running VM skips boot.
 
 ## Measured options not adopted
 
@@ -134,14 +140,10 @@ boot.
 
 ## SSH round trips are the largest open cut
 
-By the 2026-10-25 phases, largest first:
-
-- SSH: the launcher opens at least three connections in sequence: the ready
-  poll, the env file and the session.
-- `guest-init`: user and group setup and swap setup run on every boot,
-  about 1.0 s together with the rest of `guest-init`.
-- Before Linux: launcher, virtiofsd start, QEMU start and firmware are not
-  timed apart.
+The launcher opens at least three SSH connections in sequence to check readiness,
+send the environment file and start the session. The 2026-10-25 measurements include
+user, group and swap setup in `guest-init`'s 1.0 s on every boot. They give no separate
+times for the launcher, virtiofsd, QEMU startup or firmware before Linux starts.
 
 ## One service per trusted box holds the gpg and SSH agent sockets
 
@@ -161,26 +163,23 @@ host               qemubox-fwd@<name>      guest
 └──────────────────────┘            └───────────────────────────┘
 ```
 
-- Sessions open no agent forward: of two connections that bind one guest path, only
-  the newer one is reachable.
-- The service connects from `127.0.0.2`, so the idle check does not count it as
-  a session. It is bound to the VM unit and stops with it; any other end restarts it.
+- One service handles forwarding because only the latest connection to bind a guest
+  path stays reachable. It connects from `127.0.0.2` so the idle check excludes it.
+  systemd restarts it if it exits while the VM runs and stops it with the VM.
 - `forward_box` tries `systemctl start` before `systemd-run`: a unit that waits
   for its restart is still loaded, and `systemd-run` refuses its name. When a
   launch reports "already loaded", the cause is in the unit's journal.
 - `-A` takes over a host agent only when it answers: `ssh-add -l` exits 1 for a
   live agent without keys and 2 for one it cannot reach.
-- The SSH agent goes through `ssh -A`, not `-R`: only `-A` tells the host agent
-  that a request is remote, so it refuses to load a provider library. `-A` needs
-  a session, so the service runs `sleep`, after it links `~/.ssh/agent.sock` to
-  the socket sshd made.
+- Only `ssh -A` marks requests as remote so the host agent refuses to load a provider
+  library. Unlike `-R`, `-A` needs a session. The service links `~/.ssh/agent.sock`
+  to the socket sshd creates and runs `sleep` to keep the session open.
 - No connection to a box reads your SSH config (`-F none`): an `IdentityAgent`
   there would give the box an agent without `-A`, and a `ControlPersist` master
   would keep an idle box up.
 - `ssh-agent` in the box's state dir is a link that a `-A` launch points at its
   `SSH_AUTH_SOCK`. Boot deletes it, so without `-A` the guest gets no agent.
-- The gpg forward uses the agent's extra socket. The guest can sign and decrypt;
-  the agent refuses secret-key export.
+- The gpg-agent extra socket allows signing and decryption but refuses secret-key export.
 - The guest has no systemd, so `/run/user/<uid>` does not exist and guest gpg
   looks for its agent in `~/.gnupg`, where the forward lands.
 - On trusted boots, `guest-init` adds `no-autostart` to `~/.gnupg/gpg.conf`
