@@ -449,6 +449,10 @@ ensure_box() {
         echo "Missing base rootfs $base; run qemubox rm $name, then qemubox build-base" >&2
         return 1
     }
+    [[ -z "$firebox" || -e "$base/usr/local/bin/firebox-session" ]] || {
+        echo "firebox: the VM image has no firebox-session; update the tools repo and run make -C qemubox image there" >&2
+        exit 1
+    }
     if [[ -f "$base/opt/qemubox/memory-hotplug" ]]
     then
         extra=$((MEM > 1024 ? (MEM - 1024) / 128 * 128 : 0))

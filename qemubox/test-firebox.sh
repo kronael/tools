@@ -103,6 +103,10 @@ firebox_boot_test() {
     mount_tags=(); mount_srcs=(); mount_dests=(); mount_modes=()
     name=$(random_name)
     [[ "$name" = firebox-* ]]
+    if (start_box "$name") 2> "$fixture/old-image"; then exit 1; fi
+    grep -q 'no firebox-session.*make -C qemubox image' "$fixture/old-image"
+    mkdir -p "$ROOT/base/fixture/rootfs/usr/local/bin"
+    touch "$ROOT/base/fixture/rootfs/usr/local/bin/firebox-session"
     start_box "$name"
     unlock_box
     [ ! -e "$fixture/captured" ]
@@ -110,7 +114,8 @@ firebox_boot_test() {
     [ "$(cat "$ROOT/$name/net")" = off ]
     [ "$(cat "$ROOT/$name/config/swap")" = 0 ]
 }
-regression 'a firebox VM mounts no host file and has no network of its own' firebox_boot_test
+regression 'firebox refuses an image without its session; its VM has no host file and no network' \
+    firebox_boot_test
 
 filter_test() (
     [ "$(filter_ask is_global "$fixture/filter-real")" = '2 2 2 2 2 2' ]

@@ -299,8 +299,8 @@ The host can swap guest RAM to disk. The user journal keeps the VM's serial cons
 
 - If `firebox` is missing, check that the [install directory](README.md#install) is on
   `PATH`. If `xpra` is missing, install the client on the host.
-- If the VM boots but cannot find `firebox-session`, run `make -C qemubox image` from the
-  repository root. Installing only the launcher leaves the current image in place.
+- If `firebox` says that the VM image has no `firebox-session`, update the repository and run
+  `make -C qemubox image` from its root. Installing only the launcher leaves the current image in place.
 - For a boot failure, check `journalctl --user -u qemubox@firebox-brave-turing` with
   your box name. The launcher waits for [xpra startup](ARCHITECTURE.md#firebox) after boot.
   If the server exits with an error, look for the last 20 log lines in the terminal.
