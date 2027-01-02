@@ -675,7 +675,8 @@ check_box() {
 leave_session() {
     local rc=$? pid
     trap - EXIT
-    [ -n "$firebox" ] || trap - HUP TERM INT
+    trap - HUP TERM INT
+    [ -z "$firebox" ] || trap '' HUP TERM INT
     if [ -n "$session_pid" ]
     then
         kill "$session_pid" 2>/dev/null || true

@@ -65,7 +65,7 @@ Firefox ──► SOCKS5 at 127.0.0.1:1080 ─ ssh -R ──► filter.sock ─�
 ```
 
 `firebox-session` starts Firefox as a child of xpra. A socket can appear before xpra
-finishes its codec checks. To avoid a blank window, `show_window` waits up to 120 seconds
+finishes its codec checks. To avoid a blank window, `show_window` waits about 120 seconds
 for xpra to run `touch ready` in `/tmp/work`. `XPRA_OPAQUE_REGION=0` tells the server to ignore
 Firefox's opaque region hint, which can hide the first window.
 

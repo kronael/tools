@@ -130,11 +130,14 @@ regression 'firebox refuses an image without its session; its VM has no host fil
     firebox_boot_test
 
 firebox_wait_test() (
-    ssh_plain_box() { SECONDS=$((SECONDS + 60)); return 1; }
+    SECONDS=0
+    polls=0
+    ssh_plain_box() { polls=$((polls + 1)); SECONDS=$((SECONDS + 60)); ((polls > 9)); }
     session_pid=$BASHPID
     name=firebox-slow
     if show_window "$fixture/none.sock" 2> "$fixture/slow"; then exit 1; fi
     grep -q 'xpra did not start' "$fixture/slow"
+    [ "$polls" = 2 ]
 )
 regression 'firebox stops waiting when xpra never starts' firebox_wait_test
 
@@ -149,6 +152,17 @@ firebox_lock_test() {
     [ -e "$ROOT/.locks/$name" ]
 }
 regression 'firebox keeps a lock file that another command holds' firebox_lock_test
+
+firebox_hangup_test() {
+    regression_setup
+    firebox=1; filter_pid=""; viewer_pid=""; session_pid=""
+    name=firebox-closing
+    remove_box() { kill -HUP "$BASHPID"; touch "$fixture/removed"; }
+    (exec 3>&2; trap 'exit 129' HUP; leave_session)
+    [ -e "$fixture/removed" ]
+    [ ! -e "$ROOT/.locks/$name" ]
+}
+regression 'closing the terminal during firebox cleanup does not stop the cleanup' firebox_hangup_test
 
 filter_test() (
     [ "$(filter_ask is_global "$fixture/filter-real")" = '2 2 2 2 2 2' ]
@@ -215,6 +229,7 @@ open("xpra", "w").write(" ".join(sys.argv[1:]))
 EOF
     printf '#!/bin/sh\nprintf "%%s\\n" "$HOME" "$@" > firefox\n' > "$bin/firefox-esr"
     chmod +x "$bin/"*
+    chmod 755 "$work"
     (cd "$work" && LC_ALL=C PATH="$bin:$PATH" timeout 10 bash "$here/firebox-session" "$url")
     [ "$(cat "$work/firefox")" = "$work"$'\n--profile\n'"$work/profile"$'\n'"$url" ]
     [ -e "$work/ready" ]
