@@ -1,5 +1,21 @@
 # Changelog
 
+## [v0.5.80] — 20270102
+
+> kronael v0.5.80 — qemubox docs you can follow
+>
+> The `qemubox` and `firebox` docs now start with what you need and tell you what to do when a start fails.
+>
+> • Install — the steps stand in the order you run them, system packages first
+> • Security — the warnings say what a box can still read and change, also with `-U` and `-Q`
+> • Firebox — each error message has its cause and its fix
+>
+> Full notes: https://github.com/kronael/tools/blob/master/CHANGELOG.md
+
+- qemubox docs: a running container keeps a box awake after the last session ends.
+- qemubox docs: `-Q` still passes agent tokens, the Antigravity sign-in and the gpg socket to the box.
+- qemubox docs: `-U` still passes `-v` mounts and most `-e` variables to the box.
+
 ## [v0.5.79] — 20270102
 
 > kronael v0.5.79 — firebox says what is wrong
